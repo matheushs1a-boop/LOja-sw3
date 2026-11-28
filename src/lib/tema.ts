@@ -13,7 +13,7 @@ export const MODOS_TEMA: {
   {
     id: "escuro",
     label: "Escuro",
-    descricao: "Base preta sumi com alto contraste.",
+    descricao: "Noite Crimson Sakura (#09090D) com alto contraste.",
   },
   {
     id: "claro",
@@ -32,7 +32,7 @@ export const CORES_DESTAQUE: {
   label: string;
   amostra: string;
 }[] = [
-  { id: "vermelho", label: "Vermelho", amostra: "#C22B24" },
+  { id: "vermelho", label: "Vermelho", amostra: "#C62838" },
   { id: "verde", label: "Verde", amostra: "#1F7A4D" },
   { id: "azul", label: "Azul", amostra: "#2266B5" },
   { id: "roxo", label: "Roxo", amostra: "#6E44A8" },
@@ -99,7 +99,7 @@ export function aplicarTemaNoDocumento(prefs: PreferenciasTema): void {
       prefs.mode === "escuro" ||
       (prefs.mode === "sistema" &&
         !window.matchMedia("(prefers-color-scheme: light)").matches);
-    meta.content = escuroAtivo ? "#0D0D10" : "#F4EFE4";
+    meta.content = escuroAtivo ? "#09090D" : "#F4EFE4";
   }
 }
 
@@ -107,4 +107,4 @@ export function aplicarTemaNoDocumento(prefs: PreferenciasTema): void {
  * Script inline executado no <head> ANTES da primeira pintura (sem FOUC / sem "piscar").
  * Lê a preferência salva por usuário (localStorage agora; depois sincronizado com o perfil no Supabase).
  */
-export const SCRIPT_TEMA_PRE_PINTURA = `(function(){try{var u=localStorage.getItem("sw3:tema:kaito")||localStorage.getItem("sw3:tema:ultimo");var p=u?JSON.parse(u):{};var m=p.mode==="claro"||p.mode==="sistema"||p.mode==="escuro"?p.mode:"escuro";var a=["vermelho","verde","azul","roxo","laranja","rosa"].indexOf(p.accent)>=0?p.accent:"vermelho";var r=document.documentElement;r.setAttribute("data-mode",m);r.setAttribute("data-accent",a);var light=m==="claro"||(m==="sistema"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches);var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",light?"#F4EFE4":"#0D0D10");}catch(e){}})();`;
+export const SCRIPT_TEMA_PRE_PINTURA = `(function(){try{var u=localStorage.getItem("sw3:tema:kaito")||localStorage.getItem("sw3:tema:ultimo");var p=u?JSON.parse(u):{};var m=p.mode==="claro"||p.mode==="sistema"||p.mode==="escuro"?p.mode:"escuro";var a=["vermelho","verde","azul","roxo","laranja","rosa"].indexOf(p.accent)>=0?p.accent:"vermelho";var r=document.documentElement;r.setAttribute("data-mode",m);r.setAttribute("data-accent",a);var light=m==="claro"||(m==="sistema"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches);var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",light?"#F4EFE4":"#09090D");}catch(e){}})();`;

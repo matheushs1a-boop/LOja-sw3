@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { Header } from "@/components/Header";
 import { Toast } from "@/components/Toast";
+import { JapaneseAmbientBackground } from "@/components/ambient/JapaneseAmbientBackground";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -45,9 +46,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      {/* Cenário panorâmico japonês noturno — Japanese Dark Fantasy: Crimson Sakura */}
+      <JapaneseAmbientBackground />
+
       <div
         ref={shellRef}
         id="sw-app-shell"
+        className="sw-shell"
         aria-hidden={fundoInerte || undefined}
       >
         <Header

@@ -22,14 +22,14 @@ const zenKaku = Zen_Kaku_Gothic_New({
 export const metadata: Metadata = {
   title: "Loja SW3 — Shinobi World 3",
   description:
-    "Loja do RPG Shinobi World 3. Armas, pergaminhos, jutsus e equipamentos adquiridos com Ryō.",
+    "Mercado noturno oficial do RPG Shinobi World 3. Armas, pergaminhos, jutsus e equipamentos adquiridos com Ryō.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0D0D10",
+  themeColor: "#09090D",
 };
 
 export default function RootLayout({

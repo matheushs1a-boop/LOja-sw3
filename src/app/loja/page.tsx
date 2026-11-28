@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useApp } from "@/context/AppContext";
-import { Countdown } from "@/components/Countdown";
+import { BannerFestival } from "@/components/BannerFestival";
 import { FiltroCategorias } from "@/components/FiltroCategorias";
 import { ItemCard } from "@/components/ItemCard";
 import { ModalCompra } from "@/components/ModalCompra";
@@ -67,23 +66,7 @@ export default function LojaPage() {
         Loja SW3
       </h1>
 
-      <div className="event">
-        <div>
-          <h2>Festival da Lua Rubra</h2>
-          <p>
-            Itens lendários com até 30% de desconto. Cada ninja pode levar um
-            item único.
-          </p>
-        </div>
-        <div className="when">
-          <span className="clock">
-            <Countdown alvoMs={eventoFimMs} prefixo="Termina em " />
-          </span>
-          <Link href="/eventos" className="btn sec sm">
-            Ver evento
-          </Link>
-        </div>
-      </div>
+      <BannerFestival eventoFimMs={eventoFimMs} />
 
       <FiltroCategorias
         busca={busca}

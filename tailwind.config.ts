@@ -9,14 +9,19 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Tokens obrigatórios do tema shinobi SW3 (base preto + vermelho)
-        fire: "#C22B24",
-        blood: "#9E1F19",
-        gold: "#D4AF4E",
-        comum: "#8A8F98",
-        raro: "#3F7FB8",
-        epico: "#8160AE",
-        lendario: "#B8932F",
+        // Paleta Crimson Sakura — Japanese Dark Fantasy
+        fire: "#C62838",
+        crimson: "#E53946",
+        blood: "#58151F",
+        sakura: "#B84C65",
+        sakuraSoft: "#D18B9D",
+        gold: "#D4AF67",
+
+        // Raridades
+        comum: "#9CA3AF",
+        raro: "#4D94DB",
+        epico: "#9B72CF",
+        lendario: "#D4AF67",
 
         // Tokens dinâmicos ligados às CSS variables (data-mode e data-accent)
         accent: {
@@ -26,6 +31,7 @@ const config: Config = {
         base: {
           DEFAULT: "var(--bg)",
           2: "var(--bg-2)",
+          card: "var(--surface)",
           3: "var(--bg-3)",
           line: "var(--line)",
         },
