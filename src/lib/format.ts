@@ -52,7 +52,7 @@ export const TIPOS_MURAL: Record<
   aviso: { label: "Aviso", color: "var(--gold)" },
   venda: { label: "Venda", color: "var(--ok)" },
   troca: { label: "Troca", color: "var(--info)" },
-  procura: { label: "Procura", color: "#C6AEEC" },
+  procura: { label: "Procura", color: "var(--procura)" },
 };
 
 export const STATUS_NOTA_META: Record<

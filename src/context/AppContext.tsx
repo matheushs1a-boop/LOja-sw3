@@ -4,6 +4,7 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -21,13 +22,22 @@ import {
   MOCK_VENDAS_HOJE,
 } from "@/lib/mock";
 import { formatarAgora, formatarRyo, STATUS_NOTA_META } from "@/lib/format";
+import {
+  aplicarTemaNoDocumento,
+  lerTemaSalvo,
+  salvarTemaUsuario,
+  TEMA_PADRAO,
+} from "@/lib/tema";
 import type {
+  CorDestaque,
   EstadoToast,
   EventoAgenda,
   ItemInventario,
   ItemLoja,
   JogadorPerfil,
+  ModoTema,
   PostMuralItem,
+  PreferenciasTema,
   RegistroAuditoria,
   StatusNota,
   TipoPostMural,
@@ -49,6 +59,12 @@ interface AppContextValue {
   alternarCargoPreview: () => void;
   usuarioAtual: JogadorPerfil;
   saldo: number;
+
+  // Sistema de temas (salvo por usuário em localStorage; pronto para Supabase profiles)
+  tema: PreferenciasTema;
+  definirModoTema: (mode: ModoTema) => void;
+  definirCorDestaque: (accent: CorDestaque) => void;
+  restaurarTemaPadrao: () => void;
 
   // Dados mock da UI
   itens: ItemLoja[];
@@ -101,6 +117,7 @@ const DURACAO_EVENTO_MS = ((2 * 24 + 14) * 3600 + 22 * 60) * 1000;
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(true);
+  const [tema, setTema] = useState<PreferenciasTema>(TEMA_PADRAO);
   const [itens, setItens] = useState<ItemLoja[]>(MOCK_ITENS);
   const [inventario] = useState<ItemInventario[]>(MOCK_INVENTARIO);
   const [extrato, setExtrato] = useState<TransacaoRyo[]>(MOCK_EXTRATO);
@@ -121,6 +138,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const usuarioAtual = useMemo(
+    () =>
+      jogadores.find((j) => j.id === MOCK_USUARIO_ATUAL_ID) ?? jogadores[0],
+    [jogadores],
+  );
+
+  // Sincroniza estado React com o tema já aplicado pelo script pré-pintura no <head>
+  useEffect(() => {
+    const salvo = lerTemaSalvo(usuarioAtual.id);
+    setTema(salvo);
+    aplicarTemaNoDocumento(salvo);
+  }, [usuarioAtual.id]);
+
+  // Atualiza <meta name="theme-color"> quando modo = "sistema" e o SO troca de tema
+  useEffect(() => {
+    if (tema.mode !== "sistema" || typeof window === "undefined") return;
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const aoMudar = () => aplicarTemaNoDocumento(tema);
+    mq.addEventListener("change", aoMudar);
+    return () => mq.removeEventListener("change", aoMudar);
+  }, [tema]);
 
   const fecharToast = useCallback(() => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -146,6 +185,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [],
   );
+
+  const definirModoTema = useCallback(
+    (mode: ModoTema) => {
+      setTema((prev) => {
+        const proximo: PreferenciasTema = { ...prev, mode };
+        aplicarTemaNoDocumento(proximo);
+        salvarTemaUsuario(usuarioAtual.id, proximo);
+        return proximo;
+      });
+    },
+    [usuarioAtual.id],
+  );
+
+  const definirCorDestaque = useCallback(
+    (accent: CorDestaque) => {
+      setTema((prev) => {
+        const proximo: PreferenciasTema = { ...prev, accent };
+        aplicarTemaNoDocumento(proximo);
+        salvarTemaUsuario(usuarioAtual.id, proximo);
+        return proximo;
+      });
+    },
+    [usuarioAtual.id],
+  );
+
+  const restaurarTemaPadrao = useCallback(() => {
+    setTema(TEMA_PADRAO);
+    aplicarTemaNoDocumento(TEMA_PADRAO);
+    salvarTemaUsuario(usuarioAtual.id, TEMA_PADRAO);
+    mostrarToast("Tema padrão (Preto + Vermelho) restaurado");
+  }, [mostrarToast, usuarioAtual.id]);
 
   const registrarSheetAberta = useCallback(() => {
     setSheetsAbertas((c) => c + 1);
@@ -416,12 +486,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [itens, mostrarToast],
   );
 
-  const usuarioAtual = useMemo(
-    () =>
-      jogadores.find((j) => j.id === MOCK_USUARIO_ATUAL_ID) ?? jogadores[0],
-    [jogadores],
-  );
-
   const notasPendentesCount = useMemo(
     () =>
       jogadores.reduce(
@@ -437,6 +501,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       alternarCargoPreview,
       usuarioAtual,
       saldo: usuarioAtual.ryo,
+      tema,
+      definirModoTema,
+      definirCorDestaque,
+      restaurarTemaPadrao,
       itens,
       inventario,
       extrato,
@@ -465,6 +533,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       isAdmin,
       alternarCargoPreview,
       usuarioAtual,
+      tema,
+      definirModoTema,
+      definirCorDestaque,
+      restaurarTemaPadrao,
       itens,
       inventario,
       extrato,

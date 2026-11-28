@@ -9,38 +9,42 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Tokens obrigatórios do tema shinobi SW3
-        fire: "#C2372B",
-        blood: "#A82D22",
-        gold: "#C9A646",
+        // Tokens obrigatórios do tema shinobi SW3 (base preto + vermelho)
+        fire: "#C22B24",
+        blood: "#9E1F19",
+        gold: "#D4AF4E",
         comum: "#8A8F98",
         raro: "#3F7FB8",
         epico: "#8160AE",
         lendario: "#B8932F",
 
-        // Tokens completos da paleta do protótipo
-        indigo: {
-          DEFAULT: "#16233F",
-          2: "#1C2C4D",
-          3: "#263A61",
-          line: "#33476F",
+        // Tokens dinâmicos ligados às CSS variables (data-mode e data-accent)
+        accent: {
+          DEFAULT: "var(--accent)",
+          hover: "var(--accent-2)",
+        },
+        base: {
+          DEFAULT: "var(--bg)",
+          2: "var(--bg-2)",
+          3: "var(--bg-3)",
+          line: "var(--line)",
         },
         washi: {
-          DEFAULT: "#E8E2D2",
-          2: "#DDD5C1",
+          DEFAULT: "var(--washi)",
+          2: "var(--washi-2)",
         },
         sumi: {
-          DEFAULT: "#1D1C22",
-          2: "#4A4740",
+          DEFAULT: "var(--sumi)",
+          2: "var(--sumi-2)",
         },
         txt: {
-          DEFAULT: "#E9ECF3",
-          2: "#A9B3C8",
-          3: "#94A1BC",
+          DEFAULT: "var(--txt)",
+          2: "var(--txt-2)",
+          3: "var(--txt-3)",
         },
-        ok: "#4FA77A",
-        warn: "#D9A03F",
-        info: "#5B9BD5",
+        ok: "var(--ok)",
+        warn: "var(--warn)",
+        info: "var(--info)",
       },
       fontFamily: {
         display: ["var(--font-display)", "Georgia", "serif"],

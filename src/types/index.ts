@@ -28,7 +28,23 @@ export type IconeUiId =
   | "i-perfil"
   | "i-admin"
   | "i-search"
-  | "i-eye";
+  | "i-eye"
+  | "i-ajustes";
+
+export type ModoTema = "escuro" | "claro" | "sistema";
+
+export type CorDestaque =
+  | "vermelho"
+  | "verde"
+  | "azul"
+  | "roxo"
+  | "laranja"
+  | "rosa";
+
+export interface PreferenciasTema {
+  mode: ModoTema;
+  accent: CorDestaque;
+}
 
 export type OrdenacaoLoja = "" | "asc" | "desc" | "rar";
 

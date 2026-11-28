@@ -92,6 +92,16 @@ export function Header({
             </Link>
 
             <Link
+              href="/ajustes"
+              className="icon-btn"
+              aria-label="Ajustes de aparência"
+              aria-current={estaAtivo("/ajustes") ? "page" : undefined}
+              title="Ajustes"
+            >
+              <SwIcon name="i-ajustes" />
+            </Link>
+
+            <Link
               href="/perfil"
               className="av"
               aria-label={`Perfil de ${nomeAvatar}`}
