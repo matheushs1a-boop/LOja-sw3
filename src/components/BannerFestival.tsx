@@ -27,6 +27,7 @@ export function BannerFestival({
         decoding="async"
         aria-hidden="true"
       />
+      <div className="festival-moon-pulse" aria-hidden="true" />
       <div className="festival-scrim" aria-hidden="true" />
       <div className="festival-ornaments" aria-hidden="true">
         <span className="f-corner f-tl" />

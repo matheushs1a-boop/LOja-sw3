@@ -7,6 +7,7 @@ import { FogLayer } from "@/components/ambient/FogLayer";
 import { ToriiLayer } from "@/components/ambient/ToriiLayer";
 import { SakuraLayer } from "@/components/ambient/SakuraLayer";
 import { PetalParticles } from "@/components/ambient/PetalParticles";
+import { WindWispLayer } from "@/components/ambient/WindWispLayer";
 import { AmbientLighting } from "@/components/ambient/AmbientLighting";
 import { ContentOverlay } from "@/components/ambient/ContentOverlay";
 
@@ -101,6 +102,7 @@ export function JapaneseAmbientBackground({
 
       {/* Primeiro plano */}
       <SakuraLayer />
+      {!desativarAnimacoes ? <WindWispLayer /> : null}
       {!desativarAnimacoes ? <PetalParticles /> : null}
 
       {/* Iluminação cinematográfica + vinheta + canal central para leitura */}

@@ -485,6 +485,185 @@ body {
   width: 100%;
   height: auto;
   filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.6));
+  will-change: transform;
+}
+
+.amb-sakura-tl .amb-sakura-img {
+  transform-origin: 4% 10%;
+  animation: sakuraSwayTL 9.6s ease-in-out infinite;
+}
+
+.amb-sakura-tr .amb-sakura-img {
+  transform-origin: 96% 24%;
+  animation: sakuraSwayTR 11.4s ease-in-out -2.6s infinite;
+}
+
+@keyframes sakuraSwayTL {
+  0%,
+  100% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  28% {
+    transform: rotate(1.45deg) translate3d(3px, 2px, 0);
+  }
+  56% {
+    transform: rotate(-0.6deg) translate3d(-1.5px, -1px, 0);
+  }
+  78% {
+    transform: rotate(0.95deg) translate3d(2px, 1px, 0);
+  }
+}
+
+@keyframes sakuraSwayTR {
+  0%,
+  100% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  32% {
+    transform: rotate(-1.55deg) translate3d(-3px, 2px, 0);
+  }
+  62% {
+    transform: rotate(0.55deg) translate3d(1.5px, -1px, 0);
+  }
+  84% {
+    transform: rotate(-0.85deg) translate3d(-2px, 1px, 0);
+  }
+}
+
+/* Traços sutis de vento balançando pela noite */
+.amb-wind {
+  z-index: 6;
+  overflow: hidden;
+  opacity: var(--amb-opacity);
+}
+
+.amb-wind-wisp {
+  position: absolute;
+  opacity: 0;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 0 6px rgba(209, 139, 157, 0.16));
+}
+
+.amb-wind-path {
+  stroke-dasharray: 180 340;
+  stroke-dashoffset: 340;
+}
+
+.amb-wind-sub {
+  stroke-dasharray: 110 340;
+  stroke-dashoffset: 340;
+}
+
+.amb-wind-1 {
+  top: 15%;
+  left: 4%;
+  width: clamp(220px, 28vw, 390px);
+  height: 58px;
+  animation: windGlide1 13.5s ease-in-out -1.5s infinite;
+}
+
+.amb-wind-1 .amb-wind-path {
+  animation: windStroke 13.5s ease-in-out -1.5s infinite;
+}
+
+.amb-wind-2 {
+  top: 34%;
+  right: 3%;
+  width: clamp(200px, 26vw, 360px);
+  height: 54px;
+  animation: windGlide2 17.5s ease-in-out -6.5s infinite;
+}
+
+.amb-wind-2 .amb-wind-path {
+  animation: windStroke 17.5s ease-in-out -6.5s infinite;
+}
+
+.amb-wind-3 {
+  bottom: 16%;
+  right: 12%;
+  width: clamp(220px, 28vw, 380px);
+  height: 50px;
+  animation: windGlide3 21s ease-in-out -11s infinite;
+}
+
+.amb-wind-3 .amb-wind-path {
+  animation: windStroke 21s ease-in-out -11s infinite;
+}
+
+@keyframes windStroke {
+  0%,
+  12% {
+    stroke-dashoffset: 360;
+  }
+  52% {
+    stroke-dashoffset: -140;
+  }
+  100% {
+    stroke-dashoffset: -240;
+  }
+}
+
+@keyframes windGlide1 {
+  0%,
+  10% {
+    opacity: 0;
+    transform: translate3d(-44px, 6px, 0) rotate(-1.5deg);
+  }
+  22% {
+    opacity: 0.78;
+    transform: translate3d(10px, -4px, 0) rotate(1.1deg);
+  }
+  38% {
+    opacity: 0.62;
+    transform: translate3d(68px, 5px, 0) rotate(-0.8deg);
+  }
+  54%,
+  100% {
+    opacity: 0;
+    transform: translate3d(126px, -6px, 0) rotate(1.2deg);
+  }
+}
+
+@keyframes windGlide2 {
+  0%,
+  12% {
+    opacity: 0;
+    transform: translate3d(42px, -4px, 0) rotate(1.4deg);
+  }
+  26% {
+    opacity: 0.7;
+    transform: translate3d(-12px, 5px, 0) rotate(-1deg);
+  }
+  42% {
+    opacity: 0.55;
+    transform: translate3d(-66px, -4px, 0) rotate(0.9deg);
+  }
+  58%,
+  100% {
+    opacity: 0;
+    transform: translate3d(-120px, 6px, 0) rotate(-1.1deg);
+  }
+}
+
+@keyframes windGlide3 {
+  0%,
+  14% {
+    opacity: 0;
+    transform: translate3d(-36px, 4px, 0) rotate(-1deg);
+  }
+  28% {
+    opacity: 0.64;
+    transform: translate3d(18px, -5px, 0) rotate(0.9deg);
+  }
+  44% {
+    opacity: 0.48;
+    transform: translate3d(64px, 3px, 0) rotate(-0.7deg);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: translate3d(112px, -4px, 0) rotate(0.8deg);
+  }
 }
 
 /* Pétalas de cerejeira caindo suavemente */
@@ -642,6 +821,13 @@ body {
   }
   .amb-petal:not(.amb-petal-m) {
     display: none;
+  }
+  .amb-wind-3 {
+    display: none;
+  }
+  .amb-wind-1,
+  .amb-wind-2 {
+    opacity: 0.55;
   }
 }
 
@@ -1028,6 +1214,44 @@ main.sw-main {
   object-fit: cover;
   object-position: 74% 38%;
   pointer-events: none;
+}
+
+/* Pulso ocasional e suave da lua rubra */
+.festival-moon-pulse {
+  position: absolute;
+  top: -18%;
+  right: 6%;
+  width: clamp(230px, 34vw, 420px);
+  height: clamp(230px, 34vw, 420px);
+  border-radius: 50%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    circle,
+    rgba(229, 57, 70, 0.42) 0%,
+    rgba(198, 40, 56, 0.22) 38%,
+    rgba(184, 76, 101, 0.08) 62%,
+    transparent 76%
+  );
+  animation: moonPulse 11.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes moonPulse {
+  0%,
+  58%,
+  100% {
+    opacity: 0.14;
+    transform: scale(0.95);
+  }
+  74% {
+    opacity: 0.78;
+    transform: scale(1.13);
+  }
+  88% {
+    opacity: 0.28;
+    transform: scale(1.01);
+  }
 }
 
 .festival-scrim {
@@ -2500,13 +2724,16 @@ main.sw-main {
     animation: none !important;
     transition: none !important;
   }
-  .amb-petal {
+  .amb-petal,
+  .amb-wind,
+  .festival-moon-pulse {
     display: none !important;
   }
   .amb-mountains,
   .amb-torii,
   .amb-sakura-tl,
-  .amb-sakura-tr {
+  .amb-sakura-tr,
+  .amb-sakura-img {
     transform: none !important;
   }
 }
