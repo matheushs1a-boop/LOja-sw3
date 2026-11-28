@@ -13,6 +13,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const shellRef = useRef<HTMLDivElement | null>(null);
 
   const {
+    modoSupabase,
+    autenticado,
     saldo,
     isAdmin,
     usuarioAtual,
@@ -58,10 +60,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Header
           saldo={saldo}
           isAdmin={isAdmin}
+          autenticado={autenticado}
+          modoSupabase={modoSupabase}
           notasPendentes={notasPendentesCount}
-          inicialAvatar={usuarioAtual.nome.charAt(0).toUpperCase()}
-          nomeAvatar={usuarioAtual.nome}
-          onAlternarCargo={handleAlternarCargo}
+          inicialAvatar={(usuarioAtual?.nome ?? "N").charAt(0).toUpperCase()}
+          nomeAvatar={usuarioAtual?.nome ?? "Visitante"}
+          onAlternarCargo={modoSupabase ? undefined : handleAlternarCargo}
         />
 
         <main className="sw-main">{children}</main>

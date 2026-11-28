@@ -24,6 +24,8 @@ export const MOCK_ITENS: ItemLoja[] = [
     raridade: "comum",
     preco: 350,
     estoque: 42,
+    limitePorJogador: null,
+    eventoNome: null,
     icone: "kunai",
     descricao: "Lâmina leve e equilibrada. A arma padrão de todo genin.",
     ativo: true,
@@ -36,6 +38,8 @@ export const MOCK_ITENS: ItemLoja[] = [
     raridade: "raro",
     preco: 1200,
     estoque: 15,
+    limitePorJogador: null,
+    eventoNome: null,
     icone: "shuriken",
     descricao: "Par de shurikens que volta para quem lançou.",
     ativo: true,
@@ -48,6 +52,8 @@ export const MOCK_ITENS: ItemLoja[] = [
     raridade: "raro",
     preco: 1800,
     estoque: 8,
+    limitePorJogador: null,
+    eventoNome: null,
     icone: "scroll",
     descricao: "Sela um objeto ou uma invocação por uma cena.",
     ativo: true,
@@ -60,6 +66,8 @@ export const MOCK_ITENS: ItemLoja[] = [
     raridade: "epico",
     preco: 4800,
     estoque: 3,
+    limitePorJogador: null,
+    eventoNome: null,
     icone: "flame",
     descricao: "Jutsu de fogo de alto custo de chakra. Exige rank Chūnin.",
     descontoEvento: 20,
@@ -73,6 +81,8 @@ export const MOCK_ITENS: ItemLoja[] = [
     raridade: "epico",
     preco: 3600,
     estoque: 5,
+    limitePorJogador: null,
+    eventoNome: null,
     icone: "mask",
     descricao: "Esconde sua identidade e dá +1 em furtividade.",
     ativo: true,
@@ -85,6 +95,8 @@ export const MOCK_ITENS: ItemLoja[] = [
     raridade: "comum",
     preco: 250,
     estoque: 99,
+    limitePorJogador: null,
+    eventoNome: null,
     icone: "flask",
     descricao: "Recupera parte do chakra durante um combate.",
     ativo: true,
@@ -97,10 +109,97 @@ export const MOCK_ITENS: ItemLoja[] = [
     raridade: "lendario",
     preco: 15000,
     estoque: 1,
+    limitePorJogador: 1,
+    eventoNome: "Festival da Lua Rubra",
     icone: "sword",
     descricao: "Item único do festival. Existe apenas uma no servidor.",
+    descricaoLonga: `Forjada sob a última lua vermelha, a lâmina absorve o chakra de quem a empunha.
+
+### Como funciona
+- Cada golpe acumula **1 marca lunar** no alvo (máx. 3).
+- Com 3 marcas, a próxima técnica especial causa **dano dobrado**.
+
+*Item único: só existe uma no servidor.*`,
     descontoEvento: 30,
     ativo: true,
+    notas: [
+      { id: 1, rotulo: "Criador", valor: "Raiden", cor: "verde", ordem: 0 },
+      { id: 2, rotulo: "Requisito", valor: "Rank Chūnin", cor: "azul", ordem: 1 },
+      {
+        id: 3,
+        rotulo: "Observação",
+        valor: "Não pode ser trocado",
+        cor: "vermelho",
+        ordem: 2,
+      },
+    ],
+    tecnicas: [
+      {
+        id: 1,
+        aba: "base",
+        nome: "Corte crescente",
+        tipo: "basico",
+        descricao:
+          "Um corte horizontal rápido. Aplica 1 marca lunar no alvo.",
+        tags: ["Rápido"],
+        stats: [
+          { rotulo: "Dano", valor: "8" },
+          { rotulo: "Chakra", valor: "0" },
+          { rotulo: "Recarga", valor: "Nenhuma" },
+        ],
+        ordem: 0,
+      },
+      {
+        id: 2,
+        aba: "base",
+        nome: "Eclipse rubro",
+        tipo: "especial",
+        descricao:
+          "Usada durante a preparação de outro golpe, cancela o ataque sem atraso e deixa a técnica pronta de novo. Serve para enganar o oponente.",
+        tags: ["Sem armadura", "Finta"],
+        stats: [
+          { rotulo: "Dano", valor: "Nenhum" },
+          { rotulo: "Chakra", valor: "10" },
+          { rotulo: "Recarga", valor: "1 turno" },
+        ],
+        ordem: 1,
+      },
+      {
+        id: 3,
+        aba: "base",
+        nome: "Eclipse rubro: arremesso",
+        tipo: "variante",
+        descricao:
+          "Se houver um objeto por perto, o golpe o arremessa contra o alvo. Diferente da versão normal, esta gasta chakra extra.",
+        tags: [
+          "Imbloqueável",
+          "Sem armadura",
+          "Ignora derrubada",
+          "Projétil",
+        ],
+        stats: [
+          { rotulo: "Dano", valor: "15 (objeto)" },
+          { rotulo: "Chakra", valor: "20" },
+          { rotulo: "Recarga", valor: "2 turnos" },
+        ],
+        ordem: 2,
+      },
+      {
+        id: 4,
+        aba: "despertar",
+        nome: "Maré de sangue",
+        tipo: "ultimate",
+        descricao:
+          "Consome todas as marcas lunares e libera uma onda em área. O dano aumenta 10 por marca consumida.",
+        tags: ["Imbloqueável", "Área", "Ignora esquiva"],
+        stats: [
+          { rotulo: "Dano", valor: "30 + 10/marca" },
+          { rotulo: "Chakra", valor: "50" },
+          { rotulo: "Recarga", valor: "1 por cena" },
+        ],
+        ordem: 0,
+      },
+    ],
   },
   {
     id: 8,
@@ -110,6 +209,8 @@ export const MOCK_ITENS: ItemLoja[] = [
     raridade: "lendario",
     preco: 9000,
     estoque: 2,
+    limitePorJogador: 1,
+    eventoNome: null,
     icone: "spiral",
     descricao:
       "Pacto com uma criatura à sua escolha. A staff aprova a criatura.",
@@ -123,6 +224,8 @@ export const MOCK_ITENS: ItemLoja[] = [
     raridade: "comum",
     preco: 600,
     estoque: 3,
+    limitePorJogador: null,
+    eventoNome: null,
     icone: "vest",
     descricao: "Proteção básica com bolsos para ferramentas.",
     ativo: true,
@@ -135,6 +238,8 @@ export const MOCK_ITENS: ItemLoja[] = [
     raridade: "raro",
     preco: 900,
     estoque: 0,
+    limitePorJogador: null,
+    eventoNome: null,
     icone: "pill",
     descricao: "Restaura o vigor por três turnos.",
     ativo: true,
@@ -214,14 +319,18 @@ export const MOCK_JOGADORES: JogadorPerfil[] = [
     notas: [
       {
         id: "n-1",
+        notaDbId: 1,
         texto: "Entregar Kunai de aço negro (3x) no RP",
+        tipo: "entrega",
         status: "feito",
         alteradoPor: "Raiden",
         alteradoEm: "24/11, 22:05",
       },
       {
         id: "n-2",
+        notaDbId: 2,
         texto: "Gerar ficha do jutsu Dragão de brasa",
+        tipo: "ficha",
         status: "pendente",
         alteradoPor: "Raiden",
         alteradoEm: "25/11, 09:12",
@@ -239,7 +348,9 @@ export const MOCK_JOGADORES: JogadorPerfil[] = [
     notas: [
       {
         id: "n-3",
+        notaDbId: 3,
         texto: "Pagar prêmio do torneio (2.000 Ryō)",
+        tipo: "recompensa",
         status: "gerado",
         alteradoPor: "Hana",
         alteradoEm: "23/11, 19:30",
@@ -257,7 +368,9 @@ export const MOCK_JOGADORES: JogadorPerfil[] = [
     notas: [
       {
         id: "n-4",
+        notaDbId: 4,
         texto: "Verificar denúncia de troca no mural",
+        tipo: null,
         status: "pendente",
         alteradoPor: "Hana",
         alteradoEm: "26/11, 08:41",

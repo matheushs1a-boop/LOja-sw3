@@ -9,6 +9,8 @@ import type { IconeUiId } from "@/types";
 export interface HeaderProps {
   saldo: number;
   isAdmin: boolean;
+  autenticado?: boolean;
+  modoSupabase?: boolean;
   notasPendentes: number;
   inicialAvatar?: string;
   nomeAvatar?: string;
@@ -33,6 +35,8 @@ const NAV_ITEMS: NavLinkItem[] = [
 export function Header({
   saldo,
   isAdmin,
+  autenticado = true,
+  modoSupabase = false,
   notasPendentes,
   inicialAvatar = "K",
   nomeAvatar = "Kaito Hayabusa",
@@ -70,12 +74,12 @@ export function Header({
           </nav>
 
           <div className="top-r">
-            {onAlternarCargo ? (
+            {!modoSupabase && onAlternarCargo ? (
               <button
                 type="button"
                 className="proto"
                 onClick={onAlternarCargo}
-                title="Alternância de visualização do protótipo (no ar o cargo vem do servidor)"
+                title="Alternância de visualização do protótipo (com Supabase o cargo vem do servidor)"
               >
                 <SwIcon name="i-eye" />
                 <span>
@@ -84,30 +88,53 @@ export function Header({
               </button>
             ) : null}
 
-            <Link href="/perfil" className="purse" aria-label="Seu saldo de Ryō">
-              <span className="ryo-g" aria-hidden="true">
-                両
-              </span>
-              <span>{formatarRyo(saldo)}</span>
-            </Link>
+            {autenticado ? (
+              <>
+                <Link
+                  href="/perfil"
+                  className="purse"
+                  aria-label="Seu saldo de Ryō"
+                >
+                  <span className="ryo-g" aria-hidden="true">
+                    両
+                  </span>
+                  <span>{formatarRyo(saldo)}</span>
+                </Link>
 
-            <Link
-              href="/ajustes"
-              className="icon-btn"
-              aria-label="Ajustes de aparência"
-              aria-current={estaAtivo("/ajustes") ? "page" : undefined}
-              title="Ajustes"
-            >
-              <SwIcon name="i-ajustes" />
-            </Link>
+                <Link
+                  href="/ajustes"
+                  className="icon-btn"
+                  aria-label="Ajustes de aparência"
+                  aria-current={estaAtivo("/ajustes") ? "page" : undefined}
+                  title="Ajustes"
+                >
+                  <SwIcon name="i-ajustes" />
+                </Link>
 
-            <Link
-              href="/perfil"
-              className="av"
-              aria-label={`Perfil de ${nomeAvatar}`}
-            >
-              {inicialAvatar}
-            </Link>
+                <Link
+                  href="/perfil"
+                  className="av"
+                  aria-label={`Perfil de ${nomeAvatar}`}
+                >
+                  {inicialAvatar}
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/ajustes"
+                  className="icon-btn"
+                  aria-label="Ajustes de aparência"
+                  aria-current={estaAtivo("/ajustes") ? "page" : undefined}
+                  title="Ajustes"
+                >
+                  <SwIcon name="i-ajustes" />
+                </Link>
+                <a href="/auth/login" className="btn sm">
+                  Entrar com Discord
+                </a>
+              </>
+            )}
           </div>
         </div>
       </header>

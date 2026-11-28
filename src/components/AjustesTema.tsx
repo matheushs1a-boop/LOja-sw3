@@ -1,33 +1,137 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { CORES_DESTAQUE, MODOS_TEMA } from "@/lib/tema";
-import type { CorDestaque, ModoTema } from "@/types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
+import { CORES_ATALHO, MODOS_TEMA, resolverModoEfetivo } from "@/lib/tema";
+import {
+  gerarPaleta,
+  hex2rgb,
+  hslToHex,
+  normalizarCorHex,
+  rgb2hsl,
+} from "@/lib/tema/paleta";
+import type { CorTemaHex, ModoTema } from "@/types";
 
 export interface AjustesTemaProps {
   modo: ModoTema;
-  destaque: CorDestaque;
+  cor: CorTemaHex;
   usuarioHandle: string;
+  modoSupabase?: boolean;
   onModoChange: (mode: ModoTema) => void;
-  onDestaqueChange: (accent: CorDestaque) => void;
+  onCorChange: (cor: CorTemaHex, persistirAgora?: boolean) => void;
   onRestaurar: () => void;
 }
 
+const WHEEL_SIZE = 184;
+const WHEEL_R = WHEEL_SIZE / 2;
+
 export function AjustesTema({
   modo,
-  destaque,
+  cor,
   usuarioHandle,
+  modoSupabase = false,
   onModoChange,
-  onDestaqueChange,
+  onCorChange,
   onRestaurar,
 }: AjustesTemaProps) {
+  const corNormalizada = normalizarCorHex(cor);
+  const ehAtalho = CORES_ATALHO.some((c) => c.hex === corNormalizada);
+
+  const [personalizadaAberta, setPersonalizadaAberta] = useState(!ehAtalho);
+  const [hexTexto, setHexTexto] = useState(corNormalizada);
+  const [erroHex, setErroHex] = useState<string | null>(null);
+
+  // Guarda {tom, intensidade} em memória para não perder o tom quando intensidade = 0
+  const [hs, setHs] = useState<{ tom: number; intensidade: number }>(() => {
+    const [h, s] = rgb2hsl(hex2rgb(corNormalizada));
+    return { tom: Math.round(h), intensidade: Math.round(s) };
+  });
+
+  const wheelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setHexTexto(corNormalizada);
+  }, [corNormalizada]);
+
+  const paleta = useMemo(
+    () => gerarPaleta(corNormalizada, resolverModoEfetivo(modo)),
+    [corNormalizada, modo],
+  );
+
+  const aplicarHs = (
+    tom: number,
+    intensidade: number,
+    persistirAgora: boolean,
+  ) => {
+    const h = ((tom % 360) + 360) % 360;
+    const s = Math.min(100, Math.max(0, Math.round(intensidade)));
+    setHs({ tom: Math.round(h), intensidade: s });
+    const novoHex = hslToHex(h, s, 50);
+    setHexTexto(novoHex);
+    setErroHex(null);
+    onCorChange(novoHex, persistirAgora);
+  };
+
+  const atualizarPorPonteiro = (
+    e: PointerEvent<HTMLDivElement>,
+    persistirAgora: boolean,
+  ) => {
+    const rect = wheelRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const dx = e.clientX - (rect.left + rect.width / 2);
+    const dy = e.clientY - (rect.top + rect.height / 2);
+    const dist = Math.min(rect.width / 2, Math.hypot(dx, dy));
+    // 0° no topo, sentido horário
+    const deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+    const intensidade = (dist / (rect.width / 2)) * 100;
+    aplicarHs(deg, intensidade, persistirAgora);
+  };
+
+  const handleWheelKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const passoTom = e.shiftKey ? 15 : 5;
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      aplicarHs(hs.tom + passoTom, hs.intensidade, true);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      aplicarHs(hs.tom - passoTom, hs.intensidade, true);
+    } else if (e.key === "PageUp") {
+      e.preventDefault();
+      aplicarHs(hs.tom + 30, hs.intensidade, true);
+    } else if (e.key === "PageDown") {
+      e.preventDefault();
+      aplicarHs(hs.tom - 30, hs.intensidade, true);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      aplicarHs(hs.tom, hs.intensidade + 5, true);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      aplicarHs(hs.tom, hs.intensidade - 5, true);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      aplicarHs(hs.tom, 100, true);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      aplicarHs(hs.tom, 0, true);
+    }
+  };
+
+  const rad = ((hs.tom - 90) * Math.PI) / 180;
+  const distPx = (hs.intensidade / 100) * (WHEEL_R - 10);
+  const knobX = WHEEL_R + Math.cos(rad) * distPx;
+  const knobY = WHEEL_R + Math.sin(rad) * distPx;
+
+  const textoDoBotao =
+    paleta["--on-acc"] === "#FFFFFF" ? "branco" : "escuro";
+  const corAlteradaPeloContraste = paleta["--acc"] !== corNormalizada;
+
   return (
     <div style={{ display: "grid", gap: 18 }}>
       <div className="panel">
         <h2>Modo de cor</h2>
         <p className="note-s" style={{ marginBottom: 12 }}>
-          Escolha entre escuro (base preta), claro (papel washi) ou acompanhar o
-          sistema operacional.
+          Escolha entre escuro (noite Crimson Sakura), claro (papel washi) ou
+          acompanhar o sistema operacional.
         </p>
 
         <div className="mode-grid" role="group" aria-label="Modo de cor">
@@ -47,10 +151,10 @@ export function AjustesTema({
       </div>
 
       <div className="panel">
-        <h2>Cor de destaque</h2>
+        <h2>Cor do tema</h2>
         <p className="note-s" style={{ marginBottom: 12 }}>
-          Define botões principais, selo hanko, abas ativas e marcações. O
-          padrão da Loja SW3 é vermelho.
+          Use um atalho ou escolha qualquer cor livre (#RRGGBB). O contraste dos
+          botões e textos é ajustado automaticamente (WCAG AA).
         </p>
 
         <div
@@ -58,20 +162,159 @@ export function AjustesTema({
           role="group"
           aria-label="Cor de destaque"
         >
-          {CORES_DESTAQUE.map((cor) => (
+          {CORES_ATALHO.map((c) => (
             <button
-              key={cor.id}
+              key={c.id}
               type="button"
               className="swatch-btn"
-              style={{ "--sw": cor.amostra } as CSSProperties}
-              aria-pressed={destaque === cor.id}
-              onClick={() => onDestaqueChange(cor.id)}
+              style={{ "--sw": c.hex } as CSSProperties}
+              aria-pressed={corNormalizada === c.hex && !personalizadaAberta}
+              onClick={() => {
+                const [h, s] = rgb2hsl(hex2rgb(c.hex));
+                setHs({ tom: Math.round(h), intensidade: Math.round(s) });
+                setErroHex(null);
+                onCorChange(c.hex, true);
+              }}
             >
               <span className="swatch-dot" aria-hidden="true" />
-              <span>{cor.label}</span>
+              <span>{c.label}</span>
             </button>
           ))}
+
+          <button
+            type="button"
+            className="swatch-btn"
+            style={{ "--sw": corNormalizada } as CSSProperties}
+            aria-expanded={personalizadaAberta}
+            aria-pressed={personalizadaAberta || !ehAtalho}
+            onClick={() => {
+              setPersonalizadaAberta((v) => !v);
+              const [h, s] = rgb2hsl(hex2rgb(corNormalizada));
+              setHs({ tom: Math.round(h), intensidade: Math.round(s) });
+            }}
+          >
+            <span className="swatch-dot swatch-rainbow" aria-hidden="true" />
+            <span>Personalizada</span>
+          </button>
         </div>
+
+        {personalizadaAberta ? (
+          <div className="wheel-panel">
+            <div className="wheel-wrap">
+              <div
+                ref={wheelRef}
+                className="wheel-disk"
+                role="slider"
+                tabIndex={0}
+                aria-label="Roda de cores do tema"
+                aria-valuemin={0}
+                aria-valuemax={360}
+                aria-valuenow={hs.tom}
+                aria-valuetext={`Tom ${hs.tom} graus, intensidade ${hs.intensidade}%`}
+                onKeyDown={handleWheelKey}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  atualizarPorPonteiro(e, false);
+                }}
+                onPointerMove={(e) => {
+                  if (e.buttons === 1 || e.pressure > 0) {
+                    atualizarPorPonteiro(e, false);
+                  }
+                }}
+                onPointerUp={(e) => {
+                  atualizarPorPonteiro(e, true);
+                }}
+              >
+                <span
+                  className="wheel-knob"
+                  style={{
+                    left: `${knobX}px`,
+                    top: `${knobY}px`,
+                    background: corNormalizada,
+                  }}
+                />
+              </div>
+              <p className="note-s" style={{ textAlign: "center" }}>
+                Arraste ou use ← → (tom) e ↑ ↓ (intensidade).
+              </p>
+            </div>
+
+            <div className="wheel-controls">
+              <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+                <label htmlFor="campo-cor-hex" style={{ flex: 1 }}>
+                  Código #RRGGBB
+                  <input
+                    id="campo-cor-hex"
+                    value={hexTexto}
+                    maxLength={7}
+                    placeholder="#C62838"
+                    aria-invalid={erroHex ? "true" : undefined}
+                    aria-describedby={erroHex ? "erro-cor-hex" : undefined}
+                    onChange={(e) => {
+                      const val = e.target.value.toUpperCase();
+                      setHexTexto(val);
+                      if (/^#[0-9A-F]{6}$/.test(val)) {
+                        setErroHex(null);
+                        const [h, s] = rgb2hsl(hex2rgb(val));
+                        setHs({
+                          tom: Math.round(h),
+                          intensidade: Math.round(s),
+                        });
+                        onCorChange(val, true);
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!/^#[0-9A-F]{6}$/.test(hexTexto.trim())) {
+                        setErroHex("Use o formato #RRGGBB, ex.: #2F7BEA.");
+                      } else {
+                        setErroHex(null);
+                      }
+                    }}
+                  />
+                </label>
+
+                <label
+                  htmlFor="campo-cor-nativa"
+                  style={{ width: 52, flex: "none" }}
+                >
+                  <span className="sr">Seletor nativo de cor</span>
+                  <input
+                    id="campo-cor-nativa"
+                    type="color"
+                    value={corNormalizada}
+                    style={{ padding: 4, cursor: "pointer" }}
+                    onChange={(e) => {
+                      const val = e.target.value.toUpperCase();
+                      setHexTexto(val);
+                      setErroHex(null);
+                      const [h, s] = rgb2hsl(hex2rgb(val));
+                      setHs({ tom: Math.round(h), intensidade: Math.round(s) });
+                      onCorChange(val, true);
+                    }}
+                  />
+                </label>
+              </div>
+
+              {erroHex ? (
+                <p id="erro-cor-hex" className="field-err" role="alert">
+                  {erroHex}
+                </p>
+              ) : null}
+
+              <p className="note-s" aria-live="polite">
+                Texto dos botões: <strong>{textoDoBotao}</strong> (contraste{" "}
+                {paleta.contrasteBotao}:1). As cores de texto são ajustadas
+                sozinhas para continuar legíveis.
+                {corAlteradaPeloContraste ? (
+                  <>
+                    {" "}
+                    Cor aplicada nos botões: <strong>{paleta["--acc"]}</strong>.
+                  </>
+                ) : null}
+              </p>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <div className="panel">
@@ -80,7 +323,7 @@ export function AjustesTema({
           <span className="hanko" aria-hidden="true">
             忍
           </span>
-          <span className="kind live">Acontecendo agora</span>
+          <span className="kind live">Destaque</span>
           <button type="button" className="btn sm" tabIndex={-1}>
             Botão principal
           </button>
@@ -100,8 +343,9 @@ export function AjustesTema({
           }}
         >
           <p className="note-s">
-            Salvo localmente para <strong>{usuarioHandle}</strong> (será
-            sincronizado com o perfil do Supabase no backend).
+            {modoSupabase
+              ? `Salvo no cookie sw3-tema e sincronizado com o perfil de ${usuarioHandle}.`
+              : `Salvo no navegador (cookie sw3-tema + localStorage) para ${usuarioHandle}.`}
           </p>
           <button type="button" className="btn sec sm" onClick={onRestaurar}>
             Restaurar padrão

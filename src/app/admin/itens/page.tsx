@@ -58,7 +58,7 @@ export default function AdminItensPage() {
     setCategoria(item.categoria);
     setRaridade(item.raridade);
     setPreco(String(item.preco));
-    setEstoque(String(item.estoque));
+    setEstoque(item.estoque === null ? "" : String(item.estoque));
     setDescontoEvento(item.descontoEvento ? String(item.descontoEvento) : "");
     setIcone(item.icone);
     setDescricao(item.descricao);
@@ -70,15 +70,20 @@ export default function AdminItensPage() {
     e.preventDefault();
     const proxErros: ErrosItemForm = {};
     const precoNum = parseInt(preco, 10);
-    const estoqueNum = parseInt(estoque, 10);
+    const estoqueVazio = estoque.trim() === "";
+    const estoqueNum = estoqueVazio ? null : parseInt(estoque, 10);
     const descontoNum = descontoEvento ? parseInt(descontoEvento, 10) : 0;
 
-    if (!nome.trim()) proxErros.nome = "Informe o nome do item.";
+    if (nome.trim().length < 2)
+      proxErros.nome = "Informe o nome do item (mín. 2 caracteres).";
     if (!Number.isFinite(precoNum) || precoNum <= 0) {
       proxErros.preco = "Informe um preço maior que zero.";
     }
-    if (!Number.isFinite(estoqueNum) || estoqueNum < 0) {
-      proxErros.estoque = "O estoque não pode ser negativo.";
+    if (
+      estoqueNum !== null &&
+      (!Number.isFinite(estoqueNum) || estoqueNum < 0)
+    ) {
+      proxErros.estoque = "O estoque não pode ser negativo (vazio = ilimitado).";
     }
     if (!Number.isFinite(descontoNum) || descontoNum < 0 || descontoNum > 90) {
       proxErros.desconto = "O desconto deve ficar entre 0% e 90%.";
@@ -157,7 +162,11 @@ export default function AdminItensPage() {
             fontWeight: i.estoque === 0 ? 700 : 400,
           }}
         >
-          {i.estoque === 0 ? "Esgotado" : `${i.estoque} un.`}
+          {i.estoque === null
+            ? "Ilimitado"
+            : i.estoque === 0
+              ? "Esgotado"
+              : `${i.estoque} un.`}
         </span>
       ),
     },

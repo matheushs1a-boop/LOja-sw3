@@ -10,16 +10,22 @@ export default function EventosPage() {
     useApp();
   const [codigo, setCodigo] = useState("");
   const [erroCupom, setErroCupom] = useState<string | null>(null);
+  const [validando, setValidando] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const res = aplicarCupom(codigo);
-    if (!res.ok) {
-      setErroCupom(res.erro ?? "Código inválido.");
-      return;
+    setValidando(true);
+    try {
+      const res = await aplicarCupom(codigo);
+      if (!res.ok) {
+        setErroCupom(res.erro ?? "Código inválido.");
+        return;
+      }
+      setErroCupom(null);
+      setCodigo("");
+    } finally {
+      setValidando(false);
     }
-    setErroCupom(null);
-    setCodigo("");
   };
 
   return (
@@ -39,6 +45,7 @@ export default function EventosPage() {
                 id="campo-cupom"
                 placeholder="Ex.: LUARUBRA"
                 autoCapitalize="characters"
+                maxLength={24}
                 value={codigo}
                 aria-invalid={erroCupom ? "true" : undefined}
                 aria-describedby={erroCupom ? "erro-cupom" : "dica-cupom"}
@@ -54,8 +61,8 @@ export default function EventosPage() {
               ) : null}
             </label>
 
-            <button className="btn" type="submit">
-              Aplicar cupom
+            <button className="btn" type="submit" disabled={validando}>
+              {validando ? "Validando..." : "Aplicar cupom"}
             </button>
 
             <p id="dica-cupom" className="note-s">
@@ -85,7 +92,11 @@ export default function EventosPage() {
                   {ev.ativo ? (
                     <>
                       {ev.faixa}
-                      <Countdown alvoMs={eventoFimMs} />
+                      <Countdown
+                        alvoMs={
+                          ev.fimIso ? new Date(ev.fimIso).getTime() : eventoFimMs
+                        }
+                      />
                     </>
                   ) : (
                     ev.faixa

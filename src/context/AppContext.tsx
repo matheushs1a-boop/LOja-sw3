@@ -9,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { useRouter } from "next/navigation";
 import {
   MOCK_AUDITORIA,
   MOCK_CUPONS,
@@ -28,10 +29,20 @@ import {
   salvarTemaUsuario,
   TEMA_PADRAO,
 } from "@/lib/tema";
+import { normalizarCorHex } from "@/lib/tema/paleta";
+import { comprarItem as comprarItemAction, validarCupom as validarCupomAction } from "@/app/loja/actions";
+import {
+  ajustarRyo as ajustarRyoAction,
+  criarNotaJogador as criarNotaAction,
+  mudarStatusNota as mudarStatusNotaAction,
+} from "@/app/admin/actions";
+import { salvarTema as salvarTemaAction } from "@/app/ajustes/actions";
+import { publicarMural as publicarMuralAction } from "@/app/mural/actions";
 import type {
-  CorDestaque,
+  CorTemaHex,
   EstadoToast,
   EventoAgenda,
+  InitialAppData,
   ItemInventario,
   ItemLoja,
   JogadorPerfil,
@@ -51,22 +62,27 @@ export interface NovoPostInput {
   texto: string;
 }
 
-export type SalvarItemInput = Omit<ItemLoja, "id"> & { id?: number };
+export type SalvarItemInput = Omit<ItemLoja, "id" | "slug"> & {
+  id?: number;
+  slug?: string;
+};
 
 interface AppContextValue {
-  // Visualização / usuário mock
+  // Modo de execução (Supabase real vs mock offline)
+  modoSupabase: boolean;
+  autenticado: boolean;
   isAdmin: boolean;
   alternarCargoPreview: () => void;
-  usuarioAtual: JogadorPerfil;
+  usuarioAtual: JogadorPerfil | null;
   saldo: number;
 
-  // Sistema de temas (salvo por usuário em localStorage; pronto para Supabase profiles)
+  // Sistema de temas (#RRGGBB livre conforme 0006_tema_livre.sql)
   tema: PreferenciasTema;
   definirModoTema: (mode: ModoTema) => void;
-  definirCorDestaque: (accent: CorDestaque) => void;
+  definirCorTema: (corHex: CorTemaHex, persistirAgora?: boolean) => void;
   restaurarTemaPadrao: () => void;
 
-  // Dados mock da UI
+  // Dados da loja / perfil / staff
   itens: ItemLoja[];
   inventario: ItemInventario[];
   extrato: TransacaoRyo[];
@@ -78,24 +94,34 @@ interface AppContextValue {
   notasPendentesCount: number;
   eventoFimMs: number;
 
-  // Cupom (somente estado visual)
+  // Cupom e compra
   cupomAtivo: string;
   descontoCupom: number;
-  aplicarCupom: (codigo: string) => { ok: boolean; erro?: string };
+  aplicarCupom: (codigo: string) => Promise<{ ok: boolean; erro?: string }>;
+  executarCompra: (
+    item: ItemLoja,
+    quantidade?: number,
+  ) => Promise<{ ok: boolean; mensagem?: string; modoPreview?: boolean }>;
 
-  // Ações de prévia na interface (sem Supabase e sem lógica de compra)
-  criarPostMural: (input: NovoPostInput) => void;
+  // Ações de Mural / Staff (RPC no Supabase ou prévia no mock)
+  criarPostMural: (
+    input: NovoPostInput,
+  ) => Promise<{ ok: boolean; erro?: string }>;
   ajustarRyoComDesfazer: (
     jogadorId: string,
     quantidade: number,
     sinal: 1 | -1,
-  ) => void;
-  adicionarNotaJogador: (jogadorId: string, texto: string) => void;
+    motivo: string,
+  ) => Promise<{ ok: boolean; erro?: string }>;
+  adicionarNotaJogador: (
+    jogadorId: string,
+    texto: string,
+  ) => Promise<{ ok: boolean; erro?: string }>;
   alterarStatusNota: (
     jogadorId: string,
     notaId: string,
     status: StatusNota,
-  ) => void;
+  ) => Promise<void>;
   salvarItemMock: (input: SalvarItemInput) => void;
 
   // Controle de fundo inerte para BottomSheet / ModalCompra
@@ -115,21 +141,75 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 const DURACAO_EVENTO_MS = ((2 * 24 + 14) * 3600 + 22 * 60) * 1000;
 
-export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [isAdmin, setIsAdmin] = useState(true);
-  const [tema, setTema] = useState<PreferenciasTema>(TEMA_PADRAO);
-  const [itens, setItens] = useState<ItemLoja[]>(MOCK_ITENS);
-  const [inventario] = useState<ItemInventario[]>(MOCK_INVENTARIO);
-  const [extrato, setExtrato] = useState<TransacaoRyo[]>(MOCK_EXTRATO);
-  const [posts, setPosts] = useState<PostMuralItem[]>(MOCK_POSTS_MURAL);
-  const [jogadores, setJogadores] = useState<JogadorPerfil[]>(MOCK_JOGADORES);
-  const [auditoria, setAuditoria] =
-    useState<RegistroAuditoria[]>(MOCK_AUDITORIA);
-  const [eventos] = useState<EventoAgenda[]>(MOCK_EVENTOS);
-  const [vendasHoje] = useState<number>(MOCK_VENDAS_HOJE);
+function slugify(nome: string): string {
+  return (
+    nome
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || `item-${Date.now()}`
+  );
+}
+
+export function AppProvider({
+  initialData,
+  children,
+}: {
+  initialData?: InitialAppData | null;
+  children: React.ReactNode;
+}) {
+  const router = useRouter();
+  const modoSupabase = Boolean(initialData?.modoSupabase);
+  const autenticado = modoSupabase
+    ? Boolean(initialData?.autenticado)
+    : true;
+
+  const [previewAdmin, setPreviewAdmin] = useState(true);
+  const [tema, setTema] = useState<PreferenciasTema>(
+    initialData?.temaInicial ?? TEMA_PADRAO,
+  );
+  const [itens, setItens] = useState<ItemLoja[]>(
+    initialData ? initialData.itens : MOCK_ITENS,
+  );
+  const [inventario, setInventario] = useState<ItemInventario[]>(
+    initialData ? initialData.inventario : MOCK_INVENTARIO,
+  );
+  const [extrato, setExtrato] = useState<TransacaoRyo[]>(
+    initialData ? initialData.extrato : MOCK_EXTRATO,
+  );
+  const [posts, setPosts] = useState<PostMuralItem[]>(
+    initialData ? initialData.posts : MOCK_POSTS_MURAL,
+  );
+  const [jogadores, setJogadores] = useState<JogadorPerfil[]>(
+    initialData ? initialData.jogadores : MOCK_JOGADORES,
+  );
+  const [usuarioServer, setUsuarioServer] = useState<JogadorPerfil | null>(
+    initialData?.usuarioAtual ?? null,
+  );
+  const [auditoria, setAuditoria] = useState<RegistroAuditoria[]>(
+    initialData ? initialData.auditoria : MOCK_AUDITORIA,
+  );
+  const [eventos] = useState<EventoAgenda[]>(
+    initialData ? initialData.eventos : MOCK_EVENTOS,
+  );
+  const [vendasHoje] = useState<number>(
+    initialData ? initialData.vendasHoje : MOCK_VENDAS_HOJE,
+  );
   const [cupomAtivo, setCupomAtivo] = useState("");
   const [descontoCupom, setDescontoCupom] = useState(0);
-  const [eventoFimMs] = useState<number>(() => Date.now() + DURACAO_EVENTO_MS);
+
+  const [eventoFimMs] = useState<number>(() => {
+    const ativo = (initialData ? initialData.eventos : MOCK_EVENTOS).find(
+      (e) => e.ativo && e.fimIso,
+    );
+    if (ativo?.fimIso) {
+      const ms = new Date(ativo.fimIso).getTime();
+      if (!Number.isNaN(ms)) return ms;
+    }
+    return Date.now() + DURACAO_EVENTO_MS;
+  });
+
   const [sheetsAbertas, setSheetsAbertas] = useState(0);
   const [toast, setToast] = useState<EstadoToast>({
     mensagem: "",
@@ -138,21 +218,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const temaSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const usuarioAtual = useMemo(
-    () =>
-      jogadores.find((j) => j.id === MOCK_USUARIO_ATUAL_ID) ?? jogadores[0],
-    [jogadores],
-  );
-
-  // Sincroniza estado React com o tema já aplicado pelo script pré-pintura no <head>
+  // Sincroniza quando o servidor revalida dados no modo Supabase
   useEffect(() => {
-    const salvo = lerTemaSalvo(usuarioAtual.id);
+    if (!initialData) return;
+    setItens(initialData.itens);
+    setInventario(initialData.inventario);
+    setExtrato(initialData.extrato);
+    setPosts(initialData.posts);
+    setJogadores(initialData.jogadores);
+    setUsuarioServer(initialData.usuarioAtual);
+    setAuditoria(initialData.auditoria);
+  }, [initialData]);
+
+  const usuarioAtual = useMemo<JogadorPerfil | null>(() => {
+    if (modoSupabase) return usuarioServer;
+    return jogadores.find((j) => j.id === MOCK_USUARIO_ATUAL_ID) ?? jogadores[0] ?? null;
+  }, [jogadores, modoSupabase, usuarioServer]);
+
+  const isAdmin = useMemo(() => {
+    if (modoSupabase) {
+      return (
+        usuarioAtual?.cargo === "admin" || usuarioAtual?.cargo === "dono"
+      );
+    }
+    return previewAdmin;
+  }, [modoSupabase, previewAdmin, usuarioAtual?.cargo]);
+
+  const usuarioChave = usuarioAtual?.id ?? MOCK_USUARIO_ATUAL_ID;
+
+  // Aplica e sincroniza paleta CSS ao montar
+  useEffect(() => {
+    const salvo = initialData?.temaInicial ?? lerTemaSalvo(usuarioChave);
     setTema(salvo);
     aplicarTemaNoDocumento(salvo);
-  }, [usuarioAtual.id]);
+  }, [initialData?.temaInicial, usuarioChave]);
 
-  // Atualiza <meta name="theme-color"> quando modo = "sistema" e o SO troca de tema
+  // Atualiza paleta quando o modo = "sistema" e o SO troca entre claro/escuro
   useEffect(() => {
     if (tema.mode !== "sistema" || typeof window === "undefined") return;
     const mq = window.matchMedia("(prefers-color-scheme: light)");
@@ -186,36 +289,49 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const persistirTemaServidor = useCallback((proximo: PreferenciasTema) => {
+    if (temaSaveTimerRef.current) clearTimeout(temaSaveTimerRef.current);
+    temaSaveTimerRef.current = setTimeout(() => {
+      void salvarTemaAction({ modo: proximo.mode, cor: proximo.cor });
+    }, 350);
+  }, []);
+
   const definirModoTema = useCallback(
     (mode: ModoTema) => {
       setTema((prev) => {
         const proximo: PreferenciasTema = { ...prev, mode };
         aplicarTemaNoDocumento(proximo);
-        salvarTemaUsuario(usuarioAtual.id, proximo);
+        salvarTemaUsuario(usuarioChave, proximo);
+        persistirTemaServidor(proximo);
         return proximo;
       });
     },
-    [usuarioAtual.id],
+    [persistirTemaServidor, usuarioChave],
   );
 
-  const definirCorDestaque = useCallback(
-    (accent: CorDestaque) => {
+  const definirCorTema = useCallback(
+    (corEntrada: CorTemaHex, persistirAgora = true) => {
+      const cor = normalizarCorHex(corEntrada);
       setTema((prev) => {
-        const proximo: PreferenciasTema = { ...prev, accent };
+        const proximo: PreferenciasTema = { ...prev, cor };
         aplicarTemaNoDocumento(proximo);
-        salvarTemaUsuario(usuarioAtual.id, proximo);
+        if (persistirAgora) {
+          salvarTemaUsuario(usuarioChave, proximo);
+          persistirTemaServidor(proximo);
+        }
         return proximo;
       });
     },
-    [usuarioAtual.id],
+    [persistirTemaServidor, usuarioChave],
   );
 
   const restaurarTemaPadrao = useCallback(() => {
     setTema(TEMA_PADRAO);
     aplicarTemaNoDocumento(TEMA_PADRAO);
-    salvarTemaUsuario(usuarioAtual.id, TEMA_PADRAO);
+    salvarTemaUsuario(usuarioChave, TEMA_PADRAO);
+    persistirTemaServidor(TEMA_PADRAO);
     mostrarToast("Tema padrão (Preto + Vermelho) restaurado");
-  }, [mostrarToast, usuarioAtual.id]);
+  }, [mostrarToast, persistirTemaServidor, usuarioChave]);
 
   const registrarSheetAberta = useCallback(() => {
     setSheetsAbertas((c) => c + 1);
@@ -225,7 +341,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const alternarCargoPreview = useCallback(() => {
-    setIsAdmin((prev) => {
+    if (modoSupabase) return;
+    setPreviewAdmin((prev) => {
       const next = !prev;
       mostrarToast(
         next
@@ -234,14 +351,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       );
       return next;
     });
-  }, [mostrarToast]);
+  }, [modoSupabase, mostrarToast]);
 
   const aplicarCupom = useCallback(
-    (codigoBruto: string): { ok: boolean; erro?: string } => {
+    async (codigoBruto: string): Promise<{ ok: boolean; erro?: string }> => {
       const codigo = codigoBruto.trim().toUpperCase();
       if (!codigo) {
         return { ok: false, erro: "Digite um código de cupom." };
       }
+
+      if (modoSupabase) {
+        const res = await validarCupomAction(codigo);
+        if (!res.ok) {
+          return { ok: false, erro: res.mensagem };
+        }
+        setCupomAtivo(res.data.codigo);
+        setDescontoCupom(res.data.desconto_pct);
+        mostrarToast(
+          `Cupom ${res.data.codigo} aplicado: ${res.data.desconto_pct}% de desconto`,
+        );
+        return { ok: true };
+      }
+
       const percentual = MOCK_CUPONS[codigo];
       if (!percentual) {
         return {
@@ -254,11 +385,58 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       mostrarToast(`Cupom ${codigo} aplicado: ${percentual}% de desconto`);
       return { ok: true };
     },
-    [mostrarToast],
+    [modoSupabase, mostrarToast],
+  );
+
+  const executarCompra = useCallback(
+    async (
+      item: ItemLoja,
+      quantidade = 1,
+    ): Promise<{ ok: boolean; mensagem?: string; modoPreview?: boolean }> => {
+      if (!modoSupabase) {
+        return { ok: true, modoPreview: true };
+      }
+
+      const res = await comprarItemAction({
+        item_id: item.id,
+        quantidade,
+        cupom: cupomAtivo || null,
+      });
+
+      if (!res.ok) {
+        return { ok: false, mensagem: res.mensagem };
+      }
+
+      setUsuarioServer((prev) =>
+        prev ? { ...prev, ryo: res.data.saldo } : prev,
+      );
+      setItens((prev) =>
+        prev.map((it) =>
+          it.id === item.id && it.estoque !== null
+            ? { ...it, estoque: Math.max(0, it.estoque - quantidade) }
+            : it,
+        ),
+      );
+      router.refresh();
+      return { ok: true, modoPreview: false };
+    },
+    [cupomAtivo, modoSupabase, router],
   );
 
   const criarPostMural = useCallback(
-    ({ tipo, titulo, texto }: NovoPostInput) => {
+    async ({
+      tipo,
+      titulo,
+      texto,
+    }: NovoPostInput): Promise<{ ok: boolean; erro?: string }> => {
+      if (modoSupabase) {
+        const res = await publicarMuralAction({ tipo, titulo, texto });
+        if (!res.ok) return { ok: false, erro: res.mensagem };
+        mostrarToast("Anúncio publicado no mural");
+        router.refresh();
+        return { ok: true };
+      }
+
       const novoPost: PostMuralItem = {
         id: `post-${Date.now()}`,
         tipo,
@@ -278,14 +456,66 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return copia;
       });
       mostrarToast("Anúncio publicado no mural");
+      return { ok: true };
     },
-    [mostrarToast],
+    [modoSupabase, mostrarToast, router],
   );
 
   const ajustarRyoComDesfazer = useCallback(
-    (jogadorId: string, quantidade: number, sinal: 1 | -1) => {
+    async (
+      jogadorId: string,
+      quantidade: number,
+      sinal: 1 | -1,
+      motivo: string,
+    ): Promise<{ ok: boolean; erro?: string }> => {
       const alvo = jogadores.find((j) => j.id === jogadorId);
-      if (!alvo) return;
+      if (!alvo) return { ok: false, erro: "Jogador não encontrado." };
+
+      const motivoLimpo = motivo.trim();
+
+      if (modoSupabase) {
+        const delta = sinal * quantidade;
+        const res = await ajustarRyoAction({
+          jogadorId,
+          valor: delta,
+          motivo: motivoLimpo,
+        });
+        if (!res.ok) return { ok: false, erro: res.mensagem };
+
+        const novoSaldo = res.data.saldo;
+        setJogadores((prev) =>
+          prev.map((j) => (j.id === jogadorId ? { ...j, ryo: novoSaldo } : j)),
+        );
+        if (usuarioServer?.id === jogadorId) {
+          setUsuarioServer((prev) => (prev ? { ...prev, ryo: novoSaldo } : prev));
+        }
+        router.refresh();
+
+        mostrarToast(
+          `${sinal > 0 ? "Você deu" : "Você tirou"} 両 ${formatarRyo(quantidade)} ${sinal > 0 ? "para" : "de"} ${alvo.usuario}`,
+          {
+            duracaoMs: 7000,
+            acao: {
+              label: "Desfazer",
+              onClick: () => {
+                void ajustarRyoAction({
+                  jogadorId,
+                  valor: -delta,
+                  motivo: `Desfeito: ${motivoLimpo}`.slice(0, 200),
+                }).then((undoRes) => {
+                  if (undoRes.ok) {
+                    mostrarToast(`Ajuste em ${alvo.usuario} desfeito`);
+                    router.refresh();
+                  } else {
+                    mostrarToast(undoRes.mensagem, { erro: true });
+                  }
+                });
+              },
+            },
+          },
+        );
+        return { ok: true };
+      }
 
       const saldoAnterior = alvo.ryo;
       const saldoNovo = saldoAnterior + sinal * quantidade;
@@ -302,8 +532,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           {
             id: txId,
             data: agora,
-            descricao:
-              sinal > 0 ? "Recebido da staff" : "Removido pela staff",
+            descricao: motivoLimpo,
             valor: sinal * quantidade,
           },
           ...prev,
@@ -315,7 +544,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           id: logId,
           horario: agora,
           staff: "Você",
-          acao: `${sinal > 0 ? "Deu" : "Tirou"} ${formatarRyo(quantidade)} Ryō ${sinal > 0 ? "para" : "de"} ${alvo.usuario}`,
+          acao: `${sinal > 0 ? "Deu" : "Tirou"} ${formatarRyo(quantidade)} Ryō ${sinal > 0 ? "para" : "de"} ${alvo.usuario} (${motivoLimpo})`,
           valorAnterior: `両 ${formatarRyo(saldoAnterior)}`,
           valorNovo: `両 ${formatarRyo(saldoNovo)}`,
         },
@@ -352,16 +581,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           duracaoMs: 7000,
         },
       );
+      return { ok: true };
     },
-    [jogadores, mostrarToast],
+    [jogadores, modoSupabase, mostrarToast, router, usuarioServer?.id],
   );
 
   const adicionarNotaJogador = useCallback(
-    (jogadorId: string, texto: string) => {
+    async (
+      jogadorId: string,
+      texto: string,
+    ): Promise<{ ok: boolean; erro?: string }> => {
       const alvo = jogadores.find((j) => j.id === jogadorId);
-      if (!alvo) return;
-      const agora = formatarAgora();
+      if (!alvo) return { ok: false, erro: "Jogador não encontrado." };
 
+      if (modoSupabase) {
+        const res = await criarNotaAction({
+          jogadorId,
+          texto: texto.trim(),
+          tipo: null,
+        });
+        if (!res.ok) return { ok: false, erro: res.mensagem };
+        mostrarToast("Nota criada como pendente");
+        router.refresh();
+        return { ok: true };
+      }
+
+      const agora = formatarAgora();
       setJogadores((prev) =>
         prev.map((j) =>
           j.id === jogadorId
@@ -393,20 +638,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...prev,
       ]);
       mostrarToast("Nota criada como pendente");
+      return { ok: true };
     },
-    [jogadores, mostrarToast],
+    [jogadores, modoSupabase, mostrarToast, router],
   );
 
   const alterarStatusNota = useCallback(
-    (jogadorId: string, notaId: string, novoStatus: StatusNota) => {
+    async (jogadorId: string, notaId: string, novoStatus: StatusNota) => {
       const alvo = jogadores.find((j) => j.id === jogadorId);
       const nota = alvo?.notas.find((n) => n.id === notaId);
       if (!alvo || !nota || nota.status === novoStatus) return;
 
       const statusAnterior = nota.status;
-      const agora = formatarAgora();
       const labelNovo = STATUS_NOTA_META[novoStatus].label.toLowerCase();
 
+      if (modoSupabase && nota.notaDbId) {
+        const res = await mudarStatusNotaAction({
+          notaId: nota.notaDbId,
+          status: novoStatus,
+        });
+        if (!res.ok) {
+          mostrarToast(res.mensagem, { erro: true });
+          return;
+        }
+        router.refresh();
+        mostrarToast(`Nota marcada como ${labelNovo}`, {
+          acao: {
+            label: "Desfazer",
+            onClick: () => {
+              void mudarStatusNotaAction({
+                notaId: nota.notaDbId!,
+                status: statusAnterior,
+              }).then(() => router.refresh());
+            },
+          },
+        });
+        return;
+      }
+
+      const agora = formatarAgora();
       setJogadores((prev) =>
         prev.map((j) =>
           j.id === jogadorId
@@ -439,7 +709,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ]);
       mostrarToast(`Nota marcada como ${labelNovo}`);
     },
-    [jogadores, mostrarToast],
+    [jogadores, modoSupabase, mostrarToast, router],
   );
 
   const salvarItemMock = useCallback(
@@ -449,7 +719,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const anterior = itens.find((i) => i.id === input.id);
         setItens((prev) =>
           prev.map((i) =>
-            i.id === input.id ? { ...i, ...input, id: i.id } : i,
+            i.id === input.id
+              ? { ...i, ...input, id: i.id, slug: i.slug }
+              : i,
           ),
         );
         setAuditoria((prev) => [
@@ -459,16 +731,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             staff: "Você",
             acao: `Editou o item ${input.nome}`,
             valorAnterior: anterior
-              ? `両 ${formatarRyo(anterior.preco)} · est. ${anterior.estoque}`
+              ? `両 ${formatarRyo(anterior.preco)} · est. ${anterior.estoque ?? "∞"}`
               : "—",
-            valorNovo: `両 ${formatarRyo(input.preco)} · est. ${input.estoque}`,
+            valorNovo: `両 ${formatarRyo(input.preco)} · est. ${input.estoque ?? "∞"}`,
           },
           ...prev,
         ]);
         mostrarToast(`Item "${input.nome}" atualizado (prévia)`);
       } else {
         const novoId = itens.reduce((max, i) => Math.max(max, i.id), 0) + 1;
-        setItens((prev) => [{ ...input, id: novoId, ativo: true }, ...prev]);
+        setItens((prev) => [
+          { ...input, id: novoId, slug: input.slug ?? slugify(input.nome), ativo: true },
+          ...prev,
+        ]);
         setAuditoria((prev) => [
           {
             id: `log-${Date.now()}`,
@@ -476,7 +751,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             staff: "Você",
             acao: `Cadastrou o item ${input.nome}`,
             valorAnterior: "—",
-            valorNovo: `両 ${formatarRyo(input.preco)} · est. ${input.estoque}`,
+            valorNovo: `両 ${formatarRyo(input.preco)} · est. ${input.estoque ?? "∞"}`,
           },
           ...prev,
         ]);
@@ -497,13 +772,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<AppContextValue>(
     () => ({
+      modoSupabase,
+      autenticado,
       isAdmin,
       alternarCargoPreview,
       usuarioAtual,
-      saldo: usuarioAtual.ryo,
+      saldo: usuarioAtual?.ryo ?? 0,
       tema,
       definirModoTema,
-      definirCorDestaque,
+      definirCorTema,
       restaurarTemaPadrao,
       itens,
       inventario,
@@ -518,6 +795,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       cupomAtivo,
       descontoCupom,
       aplicarCupom,
+      executarCompra,
       criarPostMural,
       ajustarRyoComDesfazer,
       adicionarNotaJogador,
@@ -530,12 +808,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       fecharToast,
     }),
     [
+      modoSupabase,
+      autenticado,
       isAdmin,
       alternarCargoPreview,
       usuarioAtual,
       tema,
       definirModoTema,
-      definirCorDestaque,
+      definirCorTema,
       restaurarTemaPadrao,
       itens,
       inventario,
@@ -550,6 +830,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       cupomAtivo,
       descontoCupom,
       aplicarCupom,
+      executarCompra,
       criarPostMural,
       ajustarRyoComDesfazer,
       adicionarNotaJogador,

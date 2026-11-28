@@ -7,9 +7,10 @@ import { AjustesTema } from "@/components/AjustesTema";
 export default function AjustesPage() {
   const {
     tema,
+    modoSupabase,
     usuarioAtual,
     definirModoTema,
-    definirCorDestaque,
+    definirCorTema,
     restaurarTemaPadrao,
   } = useApp();
 
@@ -25,10 +26,11 @@ export default function AjustesPage() {
 
       <AjustesTema
         modo={tema.mode}
-        destaque={tema.accent}
-        usuarioHandle={usuarioAtual.usuario}
+        cor={tema.cor}
+        modoSupabase={modoSupabase}
+        usuarioHandle={usuarioAtual?.usuario ?? "visitante"}
         onModoChange={definirModoTema}
-        onDestaqueChange={definirCorDestaque}
+        onCorChange={definirCorTema}
         onRestaurar={restaurarTemaPadrao}
       />
 

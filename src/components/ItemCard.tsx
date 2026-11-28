@@ -21,8 +21,9 @@ export function ItemCard({
   onSelecionar,
 }: ItemCardProps) {
   const precoFinal = calcularPrecoExibicao(item, descontoCupom);
-  const esgotado = item.estoque === 0;
-  const estoqueBaixo = !esgotado && item.estoque <= 3;
+  const ilimitado = item.estoque === null;
+  const esgotado = !ilimitado && item.estoque === 0;
+  const estoqueBaixo = !ilimitado && !esgotado && (item.estoque ?? 0) <= 3;
 
   return (
     <button
@@ -67,11 +68,13 @@ export function ItemCard({
             {formatarRyo(precoFinal)}
           </span>
           <span className={`stk${estoqueBaixo ? " low" : ""}`}>
-            {esgotado
-              ? "Esgotado"
-              : estoqueBaixo
-                ? `Restam ${item.estoque}`
-                : `${item.estoque} em estoque`}
+            {ilimitado
+              ? "Disponível"
+              : esgotado
+                ? "Esgotado"
+                : estoqueBaixo
+                  ? `Restam ${item.estoque}`
+                  : `${item.estoque} em estoque`}
           </span>
         </span>
       </span>

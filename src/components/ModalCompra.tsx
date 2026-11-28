@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { SwIcon } from "@/components/Icons";
+import { useApp } from "@/context/AppContext";
 import {
   calcularPrecoExibicao,
   formatarRyo,
@@ -18,10 +19,6 @@ export interface ModalCompraProps {
   saldo: number;
   descontoCupom?: number;
   onFechar: () => void;
-  /**
-   * Gancho para o backend (Codex) acionar a RPC transacional `comprar_item`.
-   * O frontend NÃO executa lógica de compra nem altera saldo/estoque no banco.
-   */
   onConfirmarCompra?: (item: ItemLoja) => void;
 }
 
@@ -33,11 +30,16 @@ export function ModalCompra({
   onFechar,
   onConfirmarCompra,
 }: ModalCompraProps) {
-  const [confirmadoPreview, setConfirmadoPreview] = useState(false);
+  const { autenticado, modoSupabase, executarCompra } = useApp();
+  const [confirmado, setConfirmado] = useState<"real" | "preview" | null>(null);
+  const [comprando, setComprando] = useState(false);
+  const [erroCompra, setErroCompra] = useState<string | null>(null);
 
   useEffect(() => {
     if (!aberto) {
-      setConfirmadoPreview(false);
+      setConfirmado(null);
+      setComprando(false);
+      setErroCompra(null);
     }
   }, [aberto, item?.id]);
 
@@ -45,26 +47,51 @@ export function ModalCompra({
 
   const precoFinal = calcularPrecoExibicao(item, descontoCupom);
   const saldoDepois = saldo - precoFinal;
-  const esgotado = item.estoque === 0;
-  const saldoInsuficiente = saldoDepois < 0;
+  const ilimitado = item.estoque === null;
+  const esgotado = !ilimitado && item.estoque === 0;
+  const saldoInsuficiente = autenticado && saldoDepois < 0;
 
-  const handleConfirmar = () => {
-    onConfirmarCompra?.(item);
-    setConfirmadoPreview(true);
+  const handleConfirmar = async () => {
+    setErroCompra(null);
+    setComprando(true);
+    try {
+      onConfirmarCompra?.(item);
+      const res = await executarCompra(item, 1);
+      if (!res.ok) {
+        setErroCompra(res.mensagem ?? "Não foi possível concluir a compra.");
+        return;
+      }
+      setConfirmado(res.modoPreview ? "preview" : "real");
+    } finally {
+      setComprando(false);
+    }
   };
 
   return (
     <BottomSheet aberto={aberto} tituloId="modalCompraTitulo" onFechar={onFechar}>
-      {confirmadoPreview ? (
+      {confirmado ? (
         <div className="done">
           <div className="stamp" aria-hidden="true">
             済
           </div>
-          <h2 id="modalCompraTitulo">Solicitação visual registrada</h2>
+          <h2 id="modalCompraTitulo">
+            {confirmado === "real"
+              ? "Compra concluída"
+              : "Solicitação visual registrada"}
+          </h2>
           <p>
-            Prévia da tela de confirmação de <strong>{item.nome}</strong>. A
-            transação real (cobrança de Ryō, baixa de estoque e entrega no
-            inventário) será conectada via RPC pelo backend.
+            {confirmado === "real" ? (
+              <>
+                <strong>{item.nome}</strong> já está no seu inventário. A staff
+                recebeu a nota pendente para entregar no RP.
+              </>
+            ) : (
+              <>
+                Prévia da confirmação de <strong>{item.nome}</strong>. Com o
+                Supabase configurado no <code>.env.local</code>, este botão
+                executa a RPC transacional <code>comprar_item</code>.
+              </>
+            )}
           </p>
           <div className="acts">
             <button
@@ -121,39 +148,69 @@ export function ModalCompra({
                 両 {formatarRyo(precoFinal)}
               </dd>
             </div>
-            <div>
-              <dt>Seu saldo</dt>
-              <dd>両 {formatarRyo(saldo)}</dd>
-            </div>
-            <div>
-              <dt>Saldo depois da compra</dt>
-              <dd className={saldoInsuficiente ? "neg" : "ok"}>
-                両 {formatarRyo(saldoDepois)}
-              </dd>
-            </div>
+            {autenticado ? (
+              <>
+                <div>
+                  <dt>Seu saldo</dt>
+                  <dd>両 {formatarRyo(saldo)}</dd>
+                </div>
+                <div>
+                  <dt>Saldo depois da compra</dt>
+                  <dd className={saldoInsuficiente ? "neg" : "ok"}>
+                    両 {formatarRyo(saldoDepois)}
+                  </dd>
+                </div>
+              </>
+            ) : null}
             <div>
               <dt>Estoque</dt>
-              <dd>{esgotado ? "Esgotado" : item.estoque}</dd>
+              <dd>
+                {ilimitado ? "Ilimitado" : esgotado ? "Esgotado" : item.estoque}
+              </dd>
             </div>
+            {item.limitePorJogador ? (
+              <div>
+                <dt>Limite</dt>
+                <dd>{item.limitePorJogador} por ninja</dd>
+              </div>
+            ) : null}
           </dl>
+
+          {erroCompra ? (
+            <p
+              className="field-err"
+              role="alert"
+              style={{ marginBottom: 12, textAlign: "center" }}
+            >
+              {erroCompra}
+            </p>
+          ) : null}
 
           <div className="acts">
             <button type="button" className="btn sec" onClick={onFechar}>
               Voltar
             </button>
-            <button
-              type="button"
-              className="btn"
-              data-focus=""
-              disabled={esgotado || saldoInsuficiente}
-              onClick={handleConfirmar}
-            >
-              {esgotado
-                ? "Esgotado"
-                : saldoInsuficiente
-                  ? `Faltam 両 ${formatarRyo(-saldoDepois)}`
-                  : `Comprar por 両 ${formatarRyo(precoFinal)}`}
-            </button>
+            {modoSupabase && !autenticado ? (
+              <a href="/auth/login" className="btn" data-focus="">
+                Entrar com Discord
+              </a>
+            ) : (
+              <button
+                type="button"
+                className="btn"
+                data-focus=""
+                disabled={esgotado || saldoInsuficiente || comprando}
+                onClick={handleConfirmar}
+              >
+                {comprando
+                  ? "Comprando..."
+                  : esgotado
+                    ? "Esgotado"
+                    : saldoInsuficiente
+                      ? `Faltam 両 ${formatarRyo(-saldoDepois)}`
+                      : `Comprar por 両 ${formatarRyo(precoFinal)}`}
+              </button>
+            )}
           </div>
 
           <p className="hint">
@@ -166,7 +223,7 @@ export function ModalCompra({
 
           <p className="hint" style={{ marginTop: 8 }}>
             <Link
-              href={`/loja/${item.slug}`}
+              href={`/loja/${item.slug || item.id}`}
               onClick={onFechar}
               style={{
                 display: "inline-flex",

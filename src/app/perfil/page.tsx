@@ -11,8 +11,37 @@ import { formatarRyo } from "@/lib/format";
 type AbaPerfil = "inv" | "hist";
 
 export default function PerfilPage() {
-  const { usuarioAtual, saldo, inventario, extrato } = useApp();
+  const { usuarioAtual, saldo, inventario, extrato, autenticado, modoSupabase } =
+    useApp();
   const [aba, setAba] = useState<AbaPerfil>("inv");
+
+  if (modoSupabase && (!autenticado || !usuarioAtual)) {
+    return (
+      <section>
+        <div className="ph">
+          <h1>Meu ninja</h1>
+          <p>
+            Entre com o Discord para consultar seu saldo de Ryō, inventário e
+            histórico de compras.
+          </p>
+        </div>
+        <a href="/auth/login" className="btn">
+          Entrar com Discord
+        </a>
+      </section>
+    );
+  }
+
+  const perfil = usuarioAtual ?? {
+    id: "kaito",
+    nome: "Kaito Hayabusa",
+    usuario: "@kaito",
+    vila: "Vila do Vento Cinzento",
+    rank: "Chūnin",
+    cargo: "admin" as const,
+    ryo: saldo,
+    notas: [],
+  };
 
   const compras = extrato.filter((h) => h.valor < 0);
   const totalItens = inventario.reduce((acc, item) => acc + item.quantidade, 0);
@@ -28,14 +57,14 @@ export default function PerfilPage() {
         <div className="panel">
           <div className="card-ninja">
             <span className="big" aria-hidden="true">
-              {usuarioAtual.nome.charAt(0).toUpperCase()}
+              {perfil.nome.charAt(0).toUpperCase()}
             </span>
             <div>
-              <h2>{usuarioAtual.nome}</h2>
+              <h2>{perfil.nome}</h2>
               <p>
-                {usuarioAtual.usuario}, {usuarioAtual.vila}
+                {perfil.usuario}, {perfil.vila}
               </p>
-              <p>{usuarioAtual.rank}</p>
+              <p>{perfil.rank}</p>
             </div>
           </div>
 
@@ -58,6 +87,18 @@ export default function PerfilPage() {
               variante="grid"
             />
           </div>
+
+          {modoSupabase ? (
+            <form
+              action="/auth/logout"
+              method="post"
+              style={{ marginTop: 14 }}
+            >
+              <button type="submit" className="btn sec sm full">
+                Sair da conta
+              </button>
+            </form>
+          ) : null}
         </div>
 
         <div className="panel">
@@ -110,7 +151,7 @@ export default function PerfilPage() {
                 </Link>
               </div>
             )
-          ) : (
+          ) : extrato.length > 0 ? (
             <div className="rows">
               {extrato.map((row) => (
                 <div className="row" key={row.id}>
@@ -124,6 +165,11 @@ export default function PerfilPage() {
                   </span>
                 </div>
               ))}
+            </div>
+          ) : (
+            <div className="empty">
+              <b>Sem movimentações ainda</b>
+              Suas compras e recompensas de Ryō aparecerão aqui.
             </div>
           )}
         </div>

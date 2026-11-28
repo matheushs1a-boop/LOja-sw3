@@ -32,12 +32,25 @@ export default function AdminJogadoresPage() {
   const [confirmacaoRyo, setConfirmacaoRyo] = useState<ConfirmacaoRyo | null>(
     null,
   );
+  const [motivoRyo, setMotivoRyo] = useState("");
+  const [erroMotivo, setErroMotivo] = useState<string | null>(null);
+  const [enviandoRyo, setEnviandoRyo] = useState(false);
 
   const [textoNota, setTextoNota] = useState("");
   const [erroNota, setErroNota] = useState<string | null>(null);
+  const [enviandoNota, setEnviandoNota] = useState(false);
 
   const jogadorAtual =
     jogadores.find((j) => j.id === jogadorSelecionadoId) ?? jogadores[0];
+
+  if (!jogadorAtual) {
+    return (
+      <div className="empty">
+        <b>Nenhum jogador cadastrado</b>
+        Os perfis aparecerão aqui assim que os ninjas entrarem com o Discord.
+      </div>
+    );
+  }
 
   const handleSubmitRyo = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -59,6 +72,10 @@ export default function AdminJogadoresPage() {
     }
 
     setErroRyo(null);
+    setErroMotivo(null);
+    setMotivoRyo(
+      sinal > 0 ? "Recompensa da staff" : "Ajuste removido pela staff",
+    );
     setConfirmacaoRyo({
       jogadorId: jogadorAtual.id,
       jogadorNome: jogadorAtual.nome,
@@ -69,26 +86,52 @@ export default function AdminJogadoresPage() {
     });
   };
 
-  const confirmarAjusteRyo = () => {
+  const confirmarAjusteRyo = async (e: FormEvent) => {
+    e.preventDefault();
     if (!confirmacaoRyo) return;
-    ajustarRyoComDesfazer(
-      confirmacaoRyo.jogadorId,
-      confirmacaoRyo.quantidade,
-      confirmacaoRyo.sinal,
-    );
-    setValorRyo("");
-    setConfirmacaoRyo(null);
+    if (motivoRyo.trim().length < 3) {
+      setErroMotivo("Escreva um motivo com pelo menos 3 caracteres.");
+      return;
+    }
+
+    setErroMotivo(null);
+    setEnviandoRyo(true);
+    try {
+      const res = await ajustarRyoComDesfazer(
+        confirmacaoRyo.jogadorId,
+        confirmacaoRyo.quantidade,
+        confirmacaoRyo.sinal,
+        motivoRyo.trim(),
+      );
+      if (!res.ok) {
+        setErroMotivo(res.erro ?? "Não foi possível ajustar o saldo.");
+        return;
+      }
+      setValorRyo("");
+      setConfirmacaoRyo(null);
+    } finally {
+      setEnviandoRyo(false);
+    }
   };
 
-  const handleSubmitNota = (e: FormEvent) => {
+  const handleSubmitNota = async (e: FormEvent) => {
     e.preventDefault();
-    if (!textoNota.trim()) {
-      setErroNota("Escreva o texto da nota antes de anotar.");
+    if (textoNota.trim().length < 3) {
+      setErroNota("Escreva uma nota com pelo menos 3 caracteres.");
       return;
     }
     setErroNota(null);
-    adicionarNotaJogador(jogadorAtual.id, textoNota);
-    setTextoNota("");
+    setEnviandoNota(true);
+    try {
+      const res = await adicionarNotaJogador(jogadorAtual.id, textoNota);
+      if (!res.ok) {
+        setErroNota(res.erro ?? "Não foi possível criar a nota.");
+        return;
+      }
+      setTextoNota("");
+    } finally {
+      setEnviandoNota(false);
+    }
   };
 
   const novoSaldoPrevisto = confirmacaoRyo
@@ -189,6 +232,7 @@ export default function AdminJogadoresPage() {
               </label>
               <input
                 id="campo-nova-nota"
+                maxLength={300}
                 placeholder="Nova nota, ex.: entregar a kunai no RP"
                 value={textoNota}
                 aria-invalid={erroNota ? "true" : undefined}
@@ -204,8 +248,8 @@ export default function AdminJogadoresPage() {
                 </p>
               ) : null}
             </div>
-            <button className="btn sm" type="submit">
-              Anotar
+            <button className="btn sm" type="submit" disabled={enviandoNota}>
+              {enviandoNota ? "Salvando..." : "Anotar"}
             </button>
           </form>
 
@@ -216,7 +260,7 @@ export default function AdminJogadoresPage() {
                   key={nota.id}
                   nota={nota}
                   onAlterarStatus={(notaId, status) =>
-                    alterarStatusNota(jogadorAtual.id, notaId, status)
+                    void alterarStatusNota(jogadorAtual.id, notaId, status)
                   }
                 />
               ))
@@ -236,13 +280,11 @@ export default function AdminJogadoresPage() {
         onFechar={() => setConfirmacaoRyo(null)}
       >
         {confirmacaoRyo ? (
-          <>
-            <h2 id="confirmarRyoTitulo" style={{ marginBottom: 6 }}>
-              Confirmar alteração de Ryō
-            </h2>
-            <p className="note-s" style={{ marginBottom: 14 }}>
-              Revise antes de aplicar. Você poderá desfazer logo em seguida pelo
-              aviso na tela.
+          <form className="form" onSubmit={confirmarAjusteRyo} noValidate>
+            <h2 id="confirmarRyoTitulo">Confirmar alteração de Ryō</h2>
+            <p className="note-s">
+              Revise antes de aplicar. O motivo fica registrado no extrato do
+              jogador e na auditoria (você poderá desfazer logo em seguida).
             </p>
 
             <dl className="ledger">
@@ -269,6 +311,27 @@ export default function AdminJogadoresPage() {
               </div>
             </dl>
 
+            <label htmlFor="campo-motivo-ryo">
+              Motivo (obrigatório no banco)
+              <input
+                id="campo-motivo-ryo"
+                maxLength={200}
+                placeholder="Ex.: Missão rank B concluída"
+                value={motivoRyo}
+                aria-invalid={erroMotivo ? "true" : undefined}
+                aria-describedby={erroMotivo ? "erro-motivo-ryo" : undefined}
+                onChange={(e) => {
+                  setMotivoRyo(e.target.value);
+                  if (erroMotivo) setErroMotivo(null);
+                }}
+              />
+              {erroMotivo ? (
+                <span id="erro-motivo-ryo" className="field-err" role="alert">
+                  {erroMotivo}
+                </span>
+              ) : null}
+            </label>
+
             <div className="acts">
               <button
                 type="button"
@@ -278,15 +341,15 @@ export default function AdminJogadoresPage() {
                 Cancelar
               </button>
               <button
-                type="button"
+                type="submit"
                 className="btn"
                 data-focus=""
-                onClick={confirmarAjusteRyo}
+                disabled={enviandoRyo}
               >
-                Confirmar ajuste
+                {enviandoRyo ? "Aplicando..." : "Confirmar ajuste"}
               </button>
             </div>
-          </>
+          </form>
         ) : null}
       </BottomSheet>
     </>

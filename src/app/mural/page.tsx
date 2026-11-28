@@ -10,12 +10,18 @@ import type { TipoPostMural } from "@/types";
 type FiltroMural = "todos" | TipoPostMural;
 
 export default function MuralPage() {
-  const { posts, isAdmin, criarPostMural } = useApp();
+  const { posts, isAdmin, autenticado, modoSupabase, criarPostMural } =
+    useApp();
   const [tipo, setTipo] = useState<TipoPostMural>(isAdmin ? "aviso" : "venda");
   const [titulo, setTitulo] = useState("");
   const [texto, setTexto] = useState("");
   const [filtro, setFiltro] = useState<FiltroMural>("todos");
-  const [erros, setErros] = useState<{ titulo?: string; texto?: string }>({});
+  const [enviando, setEnviando] = useState(false);
+  const [erros, setErros] = useState<{
+    titulo?: string;
+    texto?: string;
+    geral?: string;
+  }>({});
 
   const tiposPermitidos = useMemo(
     () =>
@@ -39,14 +45,14 @@ export default function MuralPage() {
     [filtro, posts],
   );
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const proximosErros: { titulo?: string; texto?: string } = {};
-    if (!titulo.trim()) {
-      proximosErros.titulo = "Dê um título ao anúncio.";
+    if (titulo.trim().length < 3) {
+      proximosErros.titulo = "O título precisa ter pelo menos 3 caracteres.";
     }
-    if (!texto.trim()) {
-      proximosErros.texto = "Escreva os detalhes do anúncio.";
+    if (texto.trim().length < 3) {
+      proximosErros.texto = "Os detalhes precisam ter pelo menos 3 caracteres.";
     }
 
     if (proximosErros.titulo || proximosErros.texto) {
@@ -55,10 +61,19 @@ export default function MuralPage() {
     }
 
     setErros({});
-    criarPostMural({ tipo, titulo, texto });
-    setTitulo("");
-    setTexto("");
-    setFiltro("todos");
+    setEnviando(true);
+    try {
+      const res = await criarPostMural({ tipo, titulo, texto });
+      if (!res.ok) {
+        setErros({ geral: res.erro ?? "Não foi possível publicar." });
+        return;
+      }
+      setTitulo("");
+      setTexto("");
+      setFiltro("todos");
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -71,78 +86,101 @@ export default function MuralPage() {
       <div className="two">
         <div className="panel">
           <h2>Novo anúncio</h2>
-          <form className="form" onSubmit={handleSubmit} noValidate>
-            <label htmlFor="mural-tipo">
-              Tipo
-              <select
-                id="mural-tipo"
-                value={tipo}
-                onChange={(e) => setTipo(e.target.value as TipoPostMural)}
-              >
-                {tiposPermitidos.map(([chave, meta]) => (
-                  <option key={chave} value={chave}>
-                    {meta.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {modoSupabase && !autenticado ? (
+            <div style={{ display: "grid", gap: 10 }}>
+              <p className="note-s">
+                Entre com sua conta do Discord para anunciar no mural.
+              </p>
+              <a href="/auth/login" className="btn sm">
+                Entrar com Discord
+              </a>
+            </div>
+          ) : (
+            <form className="form" onSubmit={handleSubmit} noValidate>
+              <label htmlFor="mural-tipo">
+                Tipo
+                <select
+                  id="mural-tipo"
+                  value={tipo}
+                  onChange={(e) => setTipo(e.target.value as TipoPostMural)}
+                >
+                  {tiposPermitidos.map(([chave, meta]) => (
+                    <option key={chave} value={chave}>
+                      {meta.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-            <label htmlFor="mural-titulo">
-              Título
-              <input
-                id="mural-titulo"
-                maxLength={60}
-                placeholder="Ex.: Vendo Máscara do Corvo"
-                value={titulo}
-                aria-invalid={erros.titulo ? "true" : undefined}
-                aria-describedby={
-                  erros.titulo ? "erro-mural-titulo" : undefined
-                }
-                onChange={(e) => {
-                  setTitulo(e.target.value);
-                  if (erros.titulo) {
-                    setErros((prev) => ({ ...prev, titulo: undefined }));
+              <label htmlFor="mural-titulo">
+                Título
+                <input
+                  id="mural-titulo"
+                  maxLength={60}
+                  placeholder="Ex.: Vendo Máscara do Corvo"
+                  value={titulo}
+                  aria-invalid={erros.titulo ? "true" : undefined}
+                  aria-describedby={
+                    erros.titulo ? "erro-mural-titulo" : undefined
                   }
-                }}
-              />
-              {erros.titulo ? (
-                <span id="erro-mural-titulo" className="field-err" role="alert">
-                  {erros.titulo}
-                </span>
-              ) : null}
-            </label>
+                  onChange={(e) => {
+                    setTitulo(e.target.value);
+                    if (erros.titulo) {
+                      setErros((prev) => ({ ...prev, titulo: undefined }));
+                    }
+                  }}
+                />
+                {erros.titulo ? (
+                  <span
+                    id="erro-mural-titulo"
+                    className="field-err"
+                    role="alert"
+                  >
+                    {erros.titulo}
+                  </span>
+                ) : null}
+              </label>
 
-            <label htmlFor="mural-texto">
-              Detalhes
-              <textarea
-                id="mural-texto"
-                rows={4}
-                maxLength={400}
-                placeholder="Preço, o que você aceita em troca, como falar com você"
-                value={texto}
-                aria-invalid={erros.texto ? "true" : undefined}
-                aria-describedby={erros.texto ? "erro-mural-texto" : undefined}
-                onChange={(e) => {
-                  setTexto(e.target.value);
-                  if (erros.texto) {
-                    setErros((prev) => ({ ...prev, texto: undefined }));
+              <label htmlFor="mural-texto">
+                Detalhes
+                <textarea
+                  id="mural-texto"
+                  rows={4}
+                  maxLength={400}
+                  placeholder="Preço, o que você aceita em troca, como falar com você"
+                  value={texto}
+                  aria-invalid={erros.texto ? "true" : undefined}
+                  aria-describedby={
+                    erros.texto ? "erro-mural-texto" : undefined
                   }
-                }}
-              />
-              {erros.texto ? (
-                <span id="erro-mural-texto" className="field-err" role="alert">
-                  {erros.texto}
-                </span>
-              ) : null}
-            </label>
+                  onChange={(e) => {
+                    setTexto(e.target.value);
+                    if (erros.texto) {
+                      setErros((prev) => ({ ...prev, texto: undefined }));
+                    }
+                  }}
+                />
+                {erros.texto ? (
+                  <span id="erro-mural-texto" className="field-err" role="alert">
+                    {erros.texto}
+                  </span>
+                ) : null}
+              </label>
 
-            <button className="btn" type="submit">
-              Publicar anúncio
-            </button>
-            <p className="note-s">
-              A definir: anúncios de jogadores passam por aprovação da staff?
-            </p>
-          </form>
+              {erros.geral ? (
+                <p className="field-err" role="alert">
+                  {erros.geral}
+                </p>
+              ) : null}
+
+              <button className="btn" type="submit" disabled={enviando}>
+                {enviando ? "Publicando..." : "Publicar anúncio"}
+              </button>
+              <p className="note-s">
+                Limite de 5 publicações por hora. Avisos são exclusivos da staff.
+              </p>
+            </form>
+          )}
         </div>
 
         <div className="panel">
