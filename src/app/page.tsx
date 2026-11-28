@@ -1,5 +1,5 @@
-import { ShopView } from "@/components/ShopView";
+import { redirect } from "next/navigation";
 
-export default function LojaPage() {
-  return <ShopView />;
+export default function HomePage() {
+  redirect("/loja");
 }

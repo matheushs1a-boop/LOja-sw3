@@ -1,14 +1,21 @@
 import type {
-  AuditLogEntry,
-  EventSchedule,
-  InventoryEntry,
-  MuralPost,
-  PlayerProfile,
-  RyoTransaction,
-  ShopItem,
-} from "@/types/sw3";
+  EventoAgenda,
+  ItemInventario,
+  ItemLoja,
+  JogadorPerfil,
+  PostMuralItem,
+  RegistroAuditoria,
+  TransacaoRyo,
+} from "@/types";
 
-export const INITIAL_ITEMS: ShopItem[] = [
+export const MOCK_USUARIO_ATUAL_ID = "kaito";
+
+export const MOCK_CUPONS: Record<string, number> = {
+  LUARUBRA: 10,
+  NOVATO: 5,
+};
+
+export const MOCK_ITENS: ItemLoja[] = [
   {
     id: 1,
     nome: "Kunai de aço negro",
@@ -124,12 +131,24 @@ export const INITIAL_ITEMS: ShopItem[] = [
   },
 ];
 
-export const INITIAL_INVENTORY: InventoryEntry[] = [
-  { nome: "Kunai de aço negro", raridade: "comum", icone: "kunai", quantidade: 3 },
-  { nome: "Elixir de chakra", raridade: "comum", icone: "flask", quantidade: 2 },
+export const MOCK_INVENTARIO: ItemInventario[] = [
+  {
+    id: "inv-1",
+    nome: "Kunai de aço negro",
+    raridade: "comum",
+    icone: "kunai",
+    quantidade: 3,
+  },
+  {
+    id: "inv-2",
+    nome: "Elixir de chakra",
+    raridade: "comum",
+    icone: "flask",
+    quantidade: 2,
+  },
 ];
 
-export const INITIAL_HISTORY: RyoTransaction[] = [
+export const MOCK_EXTRATO: TransacaoRyo[] = [
   {
     id: "tx-1",
     data: "25/11, 14:02",
@@ -144,7 +163,7 @@ export const INITIAL_HISTORY: RyoTransaction[] = [
   },
 ];
 
-export const INITIAL_POSTS: MuralPost[] = [
+export const MOCK_POSTS_MURAL: PostMuralItem[] = [
   {
     id: "post-1",
     tipo: "aviso",
@@ -173,7 +192,7 @@ export const INITIAL_POSTS: MuralPost[] = [
   },
 ];
 
-export const INITIAL_PLAYERS: PlayerProfile[] = [
+export const MOCK_JOGADORES: JogadorPerfil[] = [
   {
     id: "kaito",
     nome: "Kaito Hayabusa",
@@ -237,22 +256,26 @@ export const INITIAL_PLAYERS: PlayerProfile[] = [
   },
 ];
 
-export const INITIAL_AUDIT_LOG: AuditLogEntry[] = [
+export const MOCK_AUDITORIA: RegistroAuditoria[] = [
   {
     id: "log-1",
     horario: "26/11, 08:41",
     staff: "Hana",
     acao: "Criou uma nota para @mei.r",
+    valorAnterior: "—",
+    valorNovo: "pendente",
   },
   {
     id: "log-2",
     horario: "25/11, 14:02",
     staff: "Raiden",
     acao: "Deu 3.000 Ryō para @kaito (missão rank B)",
+    valorAnterior: "両 9.500",
+    valorNovo: "両 12.500",
   },
 ];
 
-export const INITIAL_EVENTS: EventSchedule[] = [
+export const MOCK_EVENTOS: EventoAgenda[] = [
   {
     id: "ev-lua-rubra",
     nome: "Festival da Lua Rubra",
@@ -270,3 +293,5 @@ export const INITIAL_EVENTS: EventSchedule[] = [
     ativo: false,
   },
 ];
+
+export const MOCK_VENDAS_HOJE = 4;

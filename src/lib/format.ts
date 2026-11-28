@@ -1,28 +1,28 @@
 import type {
-  Category,
-  CategoryFilter,
-  GlyphId,
-  MuralKind,
-  NoteStatus,
-  Rarity,
-  ShopItem,
-} from "@/types/sw3";
+  Categoria,
+  FiltroCategoria,
+  IconeItemId,
+  ItemLoja,
+  Raridade,
+  StatusNota,
+  TipoPostMural,
+} from "@/types";
 
-export const RARITY_LABEL: Record<Rarity, string> = {
+export const RARIDADE_LABEL: Record<Raridade, string> = {
   comum: "Comum",
   raro: "Raro",
   epico: "Épico",
   lendario: "Lendário",
 };
 
-export const RARITY_ORDER: Record<Rarity, number> = {
+export const RARIDADE_ORDEM: Record<Raridade, number> = {
   comum: 0,
   raro: 1,
   epico: 2,
   lendario: 3,
 };
 
-export const CATEGORIES: Category[] = [
+export const CATEGORIAS: Categoria[] = [
   "Armas",
   "Pergaminhos",
   "Jutsus",
@@ -30,9 +30,9 @@ export const CATEGORIES: Category[] = [
   "Consumíveis",
 ];
 
-export const CATEGORY_FILTERS: CategoryFilter[] = ["Todos", ...CATEGORIES];
+export const FILTROS_CATEGORIA: FiltroCategoria[] = ["Todos", ...CATEGORIAS];
 
-export const GLYPH_OPTIONS: { id: GlyphId; label: string }[] = [
+export const OPCOES_ICONE: { id: IconeItemId; label: string }[] = [
   { id: "kunai", label: "Kunai" },
   { id: "shuriken", label: "Shuriken" },
   { id: "sword", label: "Lâmina" },
@@ -45,16 +45,18 @@ export const GLYPH_OPTIONS: { id: GlyphId; label: string }[] = [
   { id: "pill", label: "Pílula" },
 ];
 
-export const MURAL_KINDS: Record<MuralKind, { label: string; color: string }> =
-  {
-    aviso: { label: "Aviso", color: "var(--kin)" },
-    venda: { label: "Venda", color: "var(--ok)" },
-    troca: { label: "Troca", color: "var(--info)" },
-    procura: { label: "Procura", color: "#B79BE0" },
-  };
+export const TIPOS_MURAL: Record<
+  TipoPostMural,
+  { label: string; color: string }
+> = {
+  aviso: { label: "Aviso", color: "var(--gold)" },
+  venda: { label: "Venda", color: "var(--ok)" },
+  troca: { label: "Troca", color: "var(--info)" },
+  procura: { label: "Procura", color: "#C6AEEC" },
+};
 
-export const NOTE_STATUS_META: Record<
-  NoteStatus,
+export const STATUS_NOTA_META: Record<
+  StatusNota,
   { label: string; shortClass: "p" | "f" | "g"; color: string }
 > = {
   pendente: { label: "Pendente", shortClass: "p", color: "var(--warn)" },
@@ -62,16 +64,11 @@ export const NOTE_STATUS_META: Record<
   gerado: { label: "Gerado", shortClass: "g", color: "var(--info)" },
 };
 
-export const DEMO_COUPONS: Record<string, number> = {
-  LUARUBRA: 10,
-  NOVATO: 5,
-};
-
-export function formatRyo(value: number): string {
-  return value.toLocaleString("pt-BR");
+export function formatarRyo(valor: number): string {
+  return valor.toLocaleString("pt-BR");
 }
 
-export function formatNow(): string {
+export function formatarAgora(): string {
   const d = new Date();
   return (
     d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) +
@@ -80,10 +77,17 @@ export function formatNow(): string {
   );
 }
 
-export function calcItemPrice(item: ShopItem, couponDiscount: number): number {
+/**
+ * Apenas cálculo visual para prévia na interface.
+ * O preço oficial cobrado na compra será validado exclusivamente no banco (RPC do Codex).
+ */
+export function calcularPrecoExibicao(
+  item: ItemLoja,
+  descontoCupom = 0,
+): number {
   return Math.round(
     item.preco *
       (1 - (item.descontoEvento || 0) / 100) *
-      (1 - couponDiscount / 100),
+      (1 - descontoCupom / 100),
   );
 }

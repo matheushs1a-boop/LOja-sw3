@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Shippori_Mincho, Zen_Kaku_Gothic_New } from "next/font/google";
-import { StoreProvider } from "@/context/StoreContext";
+import { AppProvider } from "@/context/AppContext";
 import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
@@ -21,7 +21,7 @@ const zenKaku = Zen_Kaku_Gothic_New({
 export const metadata: Metadata = {
   title: "Loja SW3 — Shinobi World 3",
   description:
-    "Loja oficial do RPG Shinobi World 3. Adquira armas, pergaminhos, jutsus e equipamentos com Ryō.",
+    "Loja do RPG Shinobi World 3. Armas, pergaminhos, jutsus e equipamentos adquiridos com Ryō.",
 };
 
 export const viewport: Viewport = {
@@ -42,9 +42,9 @@ export default function RootLayout({
       className={`${shipporiMincho.variable} ${zenKaku.variable}`}
     >
       <body>
-        <StoreProvider>
+        <AppProvider>
           <AppShell>{children}</AppShell>
-        </StoreProvider>
+        </AppProvider>
       </body>
     </html>
   );

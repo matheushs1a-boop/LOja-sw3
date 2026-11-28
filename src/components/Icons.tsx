@@ -1,11 +1,11 @@
-import type { GlyphId, UiIconId } from "@/types/sw3";
+import type { IconeItemId, IconeUiId } from "@/types";
 
-interface IconProps {
-  name: GlyphId | UiIconId;
+export interface SwIconProps {
+  name: IconeItemId | IconeUiId;
   className?: string;
 }
 
-export function SwIcon({ name, className = "i" }: IconProps) {
+export function SwIcon({ name, className = "i" }: SwIconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
       {name === "kunai" && (
