@@ -18,6 +18,7 @@ export const MOCK_CUPONS: Record<string, number> = {
 export const MOCK_ITENS: ItemLoja[] = [
   {
     id: 1,
+    slug: "kunai-aco-negro",
     nome: "Kunai de aço negro",
     categoria: "Armas",
     raridade: "comum",
@@ -29,6 +30,7 @@ export const MOCK_ITENS: ItemLoja[] = [
   },
   {
     id: 2,
+    slug: "shuriken-gemea",
     nome: "Shuriken gêmea",
     categoria: "Armas",
     raridade: "raro",
@@ -40,6 +42,7 @@ export const MOCK_ITENS: ItemLoja[] = [
   },
   {
     id: 3,
+    slug: "pergaminho-selamento",
     nome: "Pergaminho de selamento",
     categoria: "Pergaminhos",
     raridade: "raro",
@@ -51,6 +54,7 @@ export const MOCK_ITENS: ItemLoja[] = [
   },
   {
     id: 4,
+    slug: "dragao-de-brasa",
     nome: "Dragão de brasa",
     categoria: "Jutsus",
     raridade: "epico",
@@ -63,6 +67,7 @@ export const MOCK_ITENS: ItemLoja[] = [
   },
   {
     id: 5,
+    slug: "mascara-do-corvo",
     nome: "Máscara do corvo",
     categoria: "Equipamentos",
     raridade: "epico",
@@ -74,6 +79,7 @@ export const MOCK_ITENS: ItemLoja[] = [
   },
   {
     id: 6,
+    slug: "elixir-de-chakra",
     nome: "Elixir de chakra",
     categoria: "Consumíveis",
     raridade: "comum",
@@ -85,6 +91,7 @@ export const MOCK_ITENS: ItemLoja[] = [
   },
   {
     id: 7,
+    slug: "lamina-da-lua-rubra",
     nome: "Lâmina da lua rubra",
     categoria: "Armas",
     raridade: "lendario",
@@ -97,6 +104,7 @@ export const MOCK_ITENS: ItemLoja[] = [
   },
   {
     id: 8,
+    slug: "pergaminho-de-invocacao",
     nome: "Pergaminho de invocação",
     categoria: "Pergaminhos",
     raridade: "lendario",
@@ -109,6 +117,7 @@ export const MOCK_ITENS: ItemLoja[] = [
   },
   {
     id: 9,
+    slug: "colete-tatico",
     nome: "Colete tático",
     categoria: "Equipamentos",
     raridade: "comum",
@@ -120,6 +129,7 @@ export const MOCK_ITENS: ItemLoja[] = [
   },
   {
     id: 10,
+    slug: "pilula-do-soldado",
     nome: "Pílula do soldado",
     categoria: "Consumíveis",
     raridade: "raro",

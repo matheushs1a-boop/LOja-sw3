@@ -3,10 +3,12 @@ import { createHash, timingSafeEqual } from "node:crypto";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// Formato devolvido por public.bot_perfil() (supabase/migrations/..._funcoes.sql)
 interface PerfilBot {
-  id: string;
   nome_ninja: string;
   ryo: number;
+  rank: string;
+  inventario: { item: string; raridade: string; quantidade: number }[];
 }
 
 function digest(value: string) {
@@ -35,38 +37,22 @@ export async function GET(request: Request) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return json({ erro: "Integração indisponível." }, 503);
 
-  const options = {
-    cache: "no-store",
-    headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
-  } satisfies RequestInit;
-
   try {
-    const profiles = new URL("/rest/v1/profiles", url);
-    profiles.search = new URLSearchParams({
-      select: "id,nome_ninja,ryo",
-      discord_id: `eq.${discordId}`,
-      limit: "1",
-    }).toString();
-    const profileResponse = await fetch(profiles, options);
-    if (!profileResponse.ok) return json({ erro: "Falha ao consultar o perfil." }, 502);
-    const [profile]: PerfilBot[] = await profileResponse.json();
-    if (!profile) return json({ erro: "Jogador não encontrado." }, 404);
-
-    const inventory = new URL("/rest/v1/inventory", url);
-    inventory.search = new URLSearchParams({
-      select: "item_id,quantidade,items(nome,raridade)",
-      user_id: `eq.${profile.id}`,
-      quantidade: "gt.0",
-      order: "item_id.asc",
-    }).toString();
-    const inventoryResponse = await fetch(inventory, options);
-    if (!inventoryResponse.ok) return json({ erro: "Falha ao consultar o inventário." }, 502);
-
-    return json({
-      nome_ninja: profile.nome_ninja,
-      ryo: profile.ryo,
-      inventario: await inventoryResponse.json(),
+    // Só service_role executa bot_perfil (grant no banco). A chave nunca sai do servidor.
+    const response = await fetch(new URL("/rest/v1/rpc/bot_perfil", url), {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ p_discord_id: discordId }),
     });
+    if (!response.ok) return json({ erro: "Falha ao consultar o perfil." }, 502);
+    const perfil: PerfilBot | null = await response.json();
+    if (!perfil) return json({ erro: "Jogador não encontrado." }, 404);
+    return json(perfil);
   } catch {
     return json({ erro: "Falha ao consultar o Supabase." }, 502);
   }

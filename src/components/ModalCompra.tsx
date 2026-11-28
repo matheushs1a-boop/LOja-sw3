@@ -166,7 +166,7 @@ export function ModalCompra({
 
           <p className="hint" style={{ marginTop: 8 }}>
             <Link
-              href={`/loja/${item.id}`}
+              href={`/loja/${item.slug}`}
               onClick={onFechar}
               style={{
                 display: "inline-flex",

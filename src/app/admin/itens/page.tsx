@@ -12,6 +12,7 @@ import {
   formatarRyo,
   OPCOES_ICONE,
   RARIDADE_LABEL,
+  slugDe,
 } from "@/lib/format";
 import type { Categoria, IconeItemId, ItemLoja, Raridade } from "@/types";
 
@@ -95,6 +96,7 @@ export default function AdminItensPage() {
 
     salvarItemMock({
       id: editando?.id,
+      slug: editando?.slug ?? slugDe(nome),
       nome: nome.trim(),
       categoria,
       raridade,

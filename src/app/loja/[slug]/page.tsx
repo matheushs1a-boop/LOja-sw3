@@ -15,13 +15,12 @@ import {
 export default function LojaItemDetalhePage({
   params,
 }: {
-  params: { id: string };
+  params: { slug: string };
 }) {
   const { itens, saldo, descontoCupom } = useApp();
   const [modalAberto, setModalAberto] = useState(false);
 
-  const itemId = Number(params.id);
-  const item = itens.find((x) => x.id === itemId) ?? null;
+  const item = itens.find((x) => x.slug === params.slug) ?? null;
 
   if (!item) {
     return (

@@ -85,9 +85,26 @@ export function calcularPrecoExibicao(
   item: ItemLoja,
   descontoCupom = 0,
 ): number {
-  return Math.round(
-    item.preco *
-      (1 - (item.descontoEvento || 0) / 100) *
-      (1 - descontoCupom / 100),
+  // Mesma fórmula de comprar_item() no banco: max(1, round(preço × (1 − desc) × (1 − cupom))).
+  // É só exibição: quem cobra é o servidor.
+  return Math.max(
+    1,
+    Math.round(
+      item.preco *
+        (1 - (item.descontoEvento || 0) / 100) *
+        (1 - descontoCupom / 100),
+    ),
+  );
+}
+
+/** Gera um slug aceito por itens.slug (check '^[a-z0-9-]+$'). */
+export function slugDe(texto: string): string {
+  return (
+    texto
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "item"
   );
 }

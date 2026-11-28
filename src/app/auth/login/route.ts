@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { appUrl } from "@/lib/supabase/origin";
 import { createServerSupabase } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const supabase = createServerSupabase();
   const { data, error } = await supabase.auth.signInWithOAuth({

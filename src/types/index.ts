@@ -56,6 +56,8 @@ export type CargoUsuario = "jogador" | "admin" | "dono";
 
 export interface ItemLoja {
   id: number;
+  /** Igual a itens.slug no banco; a página do item é /loja/[slug]. */
+  slug: string;
   nome: string;
   categoria: Categoria;
   raridade: Raridade;

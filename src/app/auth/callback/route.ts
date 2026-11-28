@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { appUrl } from "@/lib/supabase/origin";
 import { createServerSupabase } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
   const code = new URL(request.url).searchParams.get("code");
   if (!code) return new Response("Código de login ausente.", { status: 400 });
