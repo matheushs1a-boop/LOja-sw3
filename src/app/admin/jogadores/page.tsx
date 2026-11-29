@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
+import { NarutoText } from "@/components/NarutoText";
 import { NotaPlayer } from "@/components/NotaPlayer";
 import { formatarRyo } from "@/lib/format";
 
@@ -178,7 +179,9 @@ export default function AdminJogadoresPage() {
         <div>
           <div className="ph2">
             <div>
-              <h2>{jogadorAtual.nome}</h2>
+              <h2>
+                <NarutoText>{jogadorAtual.nome}</NarutoText>
+              </h2>
               <p className="note-s">
                 {jogadorAtual.usuario} · {jogadorAtual.vila} ·{" "}
                 {jogadorAtual.rank}
@@ -217,10 +220,10 @@ export default function AdminJogadoresPage() {
               </div>
 
               <button className="btn sm" type="submit" data-s="1">
-                Dar
+                <NarutoText>Dar</NarutoText>
               </button>
               <button className="btn sec sm" type="submit" data-s="-1">
-                Tirar
+                <NarutoText>Tirar</NarutoText>
               </button>
             </form>
           </div>
@@ -249,7 +252,7 @@ export default function AdminJogadoresPage() {
               ) : null}
             </div>
             <button className="btn sm" type="submit" disabled={enviandoNota}>
-              {enviandoNota ? "Salvando..." : "Anotar"}
+              <NarutoText>{enviandoNota ? "Salvando..." : "Anotar"}</NarutoText>
             </button>
           </form>
 
@@ -281,7 +284,9 @@ export default function AdminJogadoresPage() {
       >
         {confirmacaoRyo ? (
           <form className="form" onSubmit={confirmarAjusteRyo} noValidate>
-            <h2 id="confirmarRyoTitulo">Confirmar alteração de Ryō</h2>
+            <h2 id="confirmarRyoTitulo">
+              <NarutoText>Confirmar alteração de Ryō</NarutoText>
+            </h2>
             <p className="note-s">
               Revise antes de aplicar. O motivo fica registrado no extrato do
               jogador e na auditoria (você poderá desfazer logo em seguida).
@@ -338,7 +343,7 @@ export default function AdminJogadoresPage() {
                 className="btn sec"
                 onClick={() => setConfirmacaoRyo(null)}
               >
-                Cancelar
+                <NarutoText>Cancelar</NarutoText>
               </button>
               <button
                 type="submit"
@@ -346,7 +351,9 @@ export default function AdminJogadoresPage() {
                 data-focus=""
                 disabled={enviandoRyo}
               >
-                {enviandoRyo ? "Aplicando..." : "Confirmar ajuste"}
+                <NarutoText>
+                  {enviandoRyo ? "Aplicando..." : "Confirmar ajuste"}
+                </NarutoText>
               </button>
             </div>
           </form>

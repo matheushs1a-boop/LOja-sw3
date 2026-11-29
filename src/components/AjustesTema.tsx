@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import { CORES_ATALHO, MODOS_TEMA, resolverModoEfetivo } from "@/lib/tema";
+import { NarutoText } from "@/components/NarutoText";
 import {
   gerarPaleta,
   hex2rgb,
@@ -128,10 +129,12 @@ export function AjustesTema({
   return (
     <div style={{ display: "grid", gap: 18 }}>
       <div className="panel">
-        <h2>Modo de cor</h2>
+        <h2>
+          <NarutoText>Modo de cor</NarutoText>
+        </h2>
         <p className="note-s" style={{ marginBottom: 12 }}>
-          Escolha entre escuro (noite Crimson Sakura), claro (papel washi) ou
-          acompanhar o sistema operacional.
+          Escolha entre claro (creme mangá), escuro (noite quente) ou acompanhar
+          o sistema operacional.
         </p>
 
         <div className="mode-grid" role="group" aria-label="Modo de cor">
@@ -151,7 +154,9 @@ export function AjustesTema({
       </div>
 
       <div className="panel">
-        <h2>Cor do tema</h2>
+        <h2>
+          <NarutoText>Cor do tema</NarutoText>
+        </h2>
         <p className="note-s" style={{ marginBottom: 12 }}>
           Use um atalho ou escolha qualquer cor livre (#RRGGBB). O contraste dos
           botões e textos é ajustado automaticamente (WCAG AA).
@@ -247,7 +252,7 @@ export function AjustesTema({
                     id="campo-cor-hex"
                     value={hexTexto}
                     maxLength={7}
-                    placeholder="#C62838"
+                    placeholder="#F4641E"
                     aria-invalid={erroHex ? "true" : undefined}
                     aria-describedby={erroHex ? "erro-cor-hex" : undefined}
                     onChange={(e) => {
@@ -318,17 +323,21 @@ export function AjustesTema({
       </div>
 
       <div className="panel">
-        <h2>Prévia imediata</h2>
+        <h2>
+          <NarutoText>Prévia imediata</NarutoText>
+        </h2>
         <div className="theme-preview">
-          <span className="hanko" aria-hidden="true">
-            忍
+          <span className="logo-sw3" aria-hidden="true">
+            SW3
           </span>
-          <span className="kind live">Destaque</span>
+          <span className="kind live">
+            <NarutoText>Destaque</NarutoText>
+          </span>
           <button type="button" className="btn sm" tabIndex={-1}>
-            Botão principal
+            <NarutoText>Botão principal</NarutoText>
           </button>
           <span className="chip" aria-pressed="true">
-            Filtro ativo
+            <NarutoText>Filtro ativo</NarutoText>
           </span>
         </div>
 
@@ -348,7 +357,7 @@ export function AjustesTema({
               : `Salvo no navegador (cookie sw3-tema + localStorage) para ${usuarioHandle}.`}
           </p>
           <button type="button" className="btn sec sm" onClick={onRestaurar}>
-            Restaurar padrão
+            <NarutoText>Restaurar padrão</NarutoText>
           </button>
         </div>
       </div>

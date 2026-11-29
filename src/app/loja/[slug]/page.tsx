@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useApp } from "@/context/AppContext";
 import { SwIcon } from "@/components/Icons";
 import { ModalCompra } from "@/components/ModalCompra";
+import { NarutoText } from "@/components/NarutoText";
 import {
   calcularPrecoExibicao,
   formatarRyo,
@@ -76,19 +77,22 @@ function renderInlineMarkdown(linha: string): ReactNode[] {
   });
 }
 
-/** Renderizador seguro de Markdown simples (sem HTML cru, sem XSS). */
 function DescricaoMarkdown({ texto }: { texto: string }) {
   const blocos = texto.trim().split(/\n\s*\n/);
   return (
     <div className="md-body">
       {blocos.map((bloco, idx) => {
-        const linhas = bloco.split("\n").map((l) => l.trim()).filter(Boolean);
+        const linhas = bloco
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean);
         if (linhas.length === 0) return null;
 
         if (linhas.length === 1 && /^#{1,3}\s+/.test(linhas[0])) {
+          const title = linhas[0].replace(/^#{1,3}\s+/, "");
           return (
             <h3 key={idx}>
-              {renderInlineMarkdown(linhas[0].replace(/^#{1,3}\s+/, ""))}
+              <NarutoText>{title}</NarutoText>
             </h3>
           );
         }
@@ -109,7 +113,9 @@ function DescricaoMarkdown({ texto }: { texto: string }) {
               <span key={li}>
                 {li > 0 ? <br /> : null}
                 {/^#{1,3}\s+/.test(l) ? (
-                  <strong>{renderInlineMarkdown(l.replace(/^#{1,3}\s+/, ""))}</strong>
+                  <strong>
+                    {renderInlineMarkdown(l.replace(/^#{1,3}\s+/, ""))}
+                  </strong>
                 ) : (
                   renderInlineMarkdown(l)
                 )}
@@ -150,11 +156,13 @@ export default function LojaItemDetalhePage({
     return (
       <section>
         <div className="ph">
-          <h1>Item não encontrado</h1>
+          <h1>
+            <NarutoText>Item não encontrado</NarutoText>
+          </h1>
           <p>Este item pode ter sido removido ou o endereço está incorreto.</p>
         </div>
         <Link href="/loja" className="btn sm">
-          Voltar para a loja
+          <NarutoText>Voltar para a loja</NarutoText>
         </Link>
       </section>
     );
@@ -166,7 +174,6 @@ export default function LojaItemDetalhePage({
   const esgotado = !ilimitado && item.estoque === 0;
   const saldoInsuficiente = autenticado && saldoDepois < 0;
 
-  // Notas automáticas (dos campos do item) + notas da staff (item_notas)
   const notasAutomaticas: { rotulo: string; valor: string; cor: CorNotaItem }[] =
     [
       {
@@ -213,13 +220,15 @@ export default function LojaItemDetalhePage({
     <section>
       <div style={{ marginBottom: 16 }}>
         <Link href="/loja" className="btn sec sm">
-          ← Voltar para a loja
+          ← <NarutoText>Voltar para a loja</NarutoText>
         </Link>
       </div>
 
       <div className="item-page-grid">
-        {/* Coluna esquerda: card de compra */}
-        <div className="panel">
+        <aside
+          className="it-buy"
+          style={{ "--rc": `var(--${item.raridade})` } as CSSProperties}
+        >
           <div className="sh-head">
             <div
               className="sh-art"
@@ -228,7 +237,9 @@ export default function LojaItemDetalhePage({
               <SwIcon name={item.icone} className="" />
             </div>
             <div>
-              <h1 style={{ fontSize: "1.45rem" }}>{item.nome}</h1>
+              <h1>
+                <NarutoText>{item.nome}</NarutoText>
+              </h1>
               <p
                 className="rar"
                 style={{ "--rc": `var(--${item.raridade})` } as CSSProperties}
@@ -283,7 +294,7 @@ export default function LojaItemDetalhePage({
 
           {modoSupabase && !autenticado ? (
             <a href="/auth/login" className="btn full">
-              Entrar com Discord para comprar
+              <NarutoText>Entrar com Discord para comprar</NarutoText>
             </a>
           ) : (
             <button
@@ -292,11 +303,13 @@ export default function LojaItemDetalhePage({
               disabled={esgotado || saldoInsuficiente}
               onClick={() => setModalAberto(true)}
             >
-              {esgotado
-                ? "Esgotado"
-                : saldoInsuficiente
-                  ? `Faltam 両 ${formatarRyo(-saldoDepois)}`
-                  : `Comprar por 両 ${formatarRyo(precoFinal)}`}
+              <NarutoText>
+                {esgotado
+                  ? "Esgotado"
+                  : saldoInsuficiente
+                    ? `Faltam 両 ${formatarRyo(-saldoDepois)}`
+                    : `Comprar por 両 ${formatarRyo(precoFinal)}`}
+              </NarutoText>
             </button>
           )}
 
@@ -307,12 +320,13 @@ export default function LojaItemDetalhePage({
                 ? "Ganhe Ryō em missões e eventos do servidor."
                 : "A staff entrega o item no RP depois da compra."}
           </p>
-        </div>
+        </aside>
 
-        {/* Coluna direita: Sobre o item + Notas */}
         <div style={{ display: "grid", gap: 16 }}>
           <div className="panel">
-            <h2>Sobre o item</h2>
+            <h2>
+              <NarutoText>Sobre o item</NarutoText>
+            </h2>
             {item.descricaoLonga ? (
               <DescricaoMarkdown texto={item.descricaoLonga} />
             ) : (
@@ -325,15 +339,17 @@ export default function LojaItemDetalhePage({
           </div>
 
           <div className="panel">
-            <h2>Notas</h2>
+            <h2>
+              <NarutoText>Notas</NarutoText>
+            </h2>
             <div className="item-notes-list">
               {notasTodas.map((nota) => (
-                <div className="item-note-chip" key={nota.key}>
+                <div className="item-note-chip nchip" key={nota.key}>
                   <span
-                    className="item-note-label"
+                    className="item-note-label nl"
                     style={{ background: COR_NOTA[nota.cor] }}
                   >
-                    {nota.rotulo}
+                    <NarutoText>{nota.rotulo}</NarutoText>
                   </span>
                   <span className="item-note-val">{nota.valor}</span>
                 </div>
@@ -343,14 +359,22 @@ export default function LojaItemDetalhePage({
         </div>
       </div>
 
-      {/* Seção de Técnicas (moveset — 0005_pagina_do_item.sql) */}
-      <div style={{ maxWidth: 900, marginTop: 24 }}>
-        <div className="panel">
-          <h2 style={{ fontSize: "1.3rem", marginBottom: 12 }}>Técnicas</h2>
+      <section style={{ maxWidth: 900, marginTop: 28 }}>
+        <div className="sec-h">
+          <h2>
+            <NarutoText>Técnicas</NarutoText>
+          </h2>
+          <span className="brush" aria-hidden="true" />
+        </div>
 
+        <div className="panel">
           {abasVisiveis.length > 0 ? (
             <>
-              <div className="tabs" role="tablist" aria-label="Abas de técnicas">
+              <div
+                className="tabs tec-tabs"
+                role="tablist"
+                aria-label="Abas de técnicas"
+              >
                 {abasVisiveis.map((aba) => {
                   const qtd = tecnicas.filter((t) => t.aba === aba.id).length;
                   return (
@@ -362,39 +386,42 @@ export default function LojaItemDetalhePage({
                       onClick={() => setAbaAtiva(aba.id)}
                       style={{ flex: 1, justifyContent: "center" }}
                     >
-                      {aba.label} ({qtd})
+                      <NarutoText>{aba.label}</NarutoText>
+                      <span className="cnt">{qtd}</span>
                     </button>
                   );
                 })}
               </div>
 
               {tecnicasDaAba.length > 0 ? (
-                <div style={{ display: "grid", gap: 14 }}>
+                <div style={{ display: "grid", gap: 16 }}>
                   {tecnicasDaAba.map((tec) => {
                     const tipoMeta = TIPO_TECNICA_META[tec.tipo];
                     return (
                       <article
                         key={tec.id}
-                        className="tech-card"
+                        className="tech-card tec"
                         style={
                           {
                             "--rc": `var(--${item.raridade})`,
                           } as CSSProperties
                         }
                       >
-                        <div className="tech-head">
-                          <h3>{tec.nome}</h3>
+                        <div className="tech-head tec-h">
+                          <h3>
+                            <NarutoText>{tec.nome}</NarutoText>
+                          </h3>
                           <span
-                            className="tech-badge"
+                            className="tech-badge tbadge"
                             style={{ background: tipoMeta.bg }}
                           >
-                            {tipoMeta.label}
+                            <NarutoText>{tipoMeta.label}</NarutoText>
                           </span>
                         </div>
 
                         <div className="tech-body">
                           {tec.midiaUrl ? (
-                            <div className="tech-media">
+                            <div className="tech-media tmedia">
                               {tec.midiaTipo === "video" ? (
                                 <video
                                   src={tec.midiaUrl}
@@ -414,7 +441,7 @@ export default function LojaItemDetalhePage({
                             </div>
                           ) : (
                             <div
-                              className={`tech-media tech-placeholder${isAdmin ? " staff-ph" : ""}`}
+                              className={`tech-media tmedia tech-placeholder${isAdmin ? " staff-ph" : ""}`}
                               aria-hidden="true"
                             >
                               <SwIcon name={item.icone} className="i" />
@@ -427,16 +454,18 @@ export default function LojaItemDetalhePage({
                           )}
 
                           <div className="tech-info">
-                            <div className="tech-desc">{tec.descricao}</div>
+                            <div className="tech-desc tdesc">
+                              {tec.descricao}
+                            </div>
                             {tec.tags.length > 0 ? (
                               <div className="tech-tags">
                                 {tec.tags.map((tag) => (
                                   <span
                                     key={tag}
-                                    className="tech-tag"
+                                    className="tech-tag ttag"
                                     style={{ background: corDaTag(tag) }}
                                   >
-                                    {tag}
+                                    <NarutoText>{tag}</NarutoText>
                                   </span>
                                 ))}
                               </div>
@@ -446,7 +475,7 @@ export default function LojaItemDetalhePage({
 
                         {tec.stats.length > 0 ? (
                           <div
-                            className="tech-stats"
+                            className="tech-stats tstats"
                             style={{
                               gridTemplateColumns: `repeat(${tec.stats.length}, 1fr)`,
                             }}
@@ -465,19 +494,23 @@ export default function LojaItemDetalhePage({
                 </div>
               ) : (
                 <div className="empty">
-                  <b>Nenhuma técnica nesta aba</b>
+                  <b>
+                    <NarutoText>Nenhuma técnica nesta aba</NarutoText>
+                  </b>
                   Ainda não há técnicas cadastradas nesta categoria.
                 </div>
               )}
             </>
           ) : (
             <div className="empty">
-              <b>Este item não tem técnicas</b>
+              <b>
+                <NarutoText>Este item não tem técnicas</NarutoText>
+              </b>
               Ele é usado só como está descrito acima.
             </div>
           )}
         </div>
-      </div>
+      </section>
 
       <ModalCompra
         aberto={modalAberto}

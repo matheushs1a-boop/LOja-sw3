@@ -1,9 +1,10 @@
 import type { CorTemaHex, ModoTema, PreferenciasTema } from "@/types";
 import { gerarPaleta, normalizarCorHex } from "@/lib/tema/paleta";
 
+// Padrão Ninja Trinity (migration 20261128000007_tema_trinity_padrao.sql)
 export const TEMA_PADRAO: PreferenciasTema = {
-  mode: "escuro",
-  cor: "#C62838",
+  mode: "claro",
+  cor: "#F4641E",
 };
 
 export const MODOS_TEMA: {
@@ -12,14 +13,14 @@ export const MODOS_TEMA: {
   descricao: string;
 }[] = [
   {
-    id: "escuro",
-    label: "Escuro",
-    descricao: "Noite Crimson Sakura (#09090D) com alto contraste.",
-  },
-  {
     id: "claro",
     label: "Claro",
-    descricao: "Papel washi claro com tinta escura.",
+    descricao: "Creme mangá (#FEE8B1) com coral e tinta.",
+  },
+  {
+    id: "escuro",
+    label: "Escuro",
+    descricao: "Noite quente (#1A0C03) com contorno profundo.",
   },
   {
     id: "sistema",
@@ -28,12 +29,17 @@ export const MODOS_TEMA: {
   },
 ];
 
+// Atalhos na ordem exata do prompt Ninja Trinity
 export const CORES_ATALHO: {
   id: string;
   label: string;
   hex: CorTemaHex;
 }[] = [
-  { id: "vermelho", label: "Vermelho", hex: "#C62838" },
+  { id: "laranja-trinity", label: "Laranja Trinity", hex: "#F4641E" },
+  { id: "azul-redemoinho", label: "Azul redemoinho", hex: "#0A64C3" },
+  { id: "torii", label: "Torii", hex: "#7A2B23" },
+  { id: "pergaminho", label: "Pergaminho", hex: "#4F6D63" },
+  { id: "vermelho", label: "Vermelho", hex: "#D72F2A" },
   { id: "verde", label: "Verde", hex: "#23A55A" },
   { id: "azul", label: "Azul", hex: "#2F7BEA" },
   { id: "roxo", label: "Roxo", hex: "#8B4FE6" },
@@ -53,11 +59,11 @@ export function resolverModoEfetivo(mode: ModoTema): "escuro" | "claro" {
   if (mode === "claro") return "claro";
   if (mode === "escuro") return "escuro";
   if (typeof window !== "undefined") {
-    return window.matchMedia("(prefers-color-scheme: light)").matches
-      ? "claro"
-      : "escuro";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "escuro"
+      : "claro";
   }
-  return "escuro";
+  return "claro";
 }
 
 export function lerTemaCookieBrowser(): PreferenciasTema | null {
@@ -126,7 +132,7 @@ export function aplicarTemaNoDocumento(prefs: PreferenciasTema) {
   const modoEfetivo = resolverModoEfetivo(prefs.mode);
   const paleta = gerarPaleta(prefs.cor, modoEfetivo);
   const root = document.documentElement;
-  root.setAttribute("data-mode", prefs.mode);
+  root.setAttribute("data-mode", modoEfetivo);
 
   for (const [k, v] of Object.entries(paleta)) {
     if (k.startsWith("--")) {
@@ -138,7 +144,7 @@ export function aplicarTemaNoDocumento(prefs: PreferenciasTema) {
     'meta[name="theme-color"]',
   );
   if (meta) {
-    meta.content = modoEfetivo === "escuro" ? "#09090D" : "#F4EFE4";
+    meta.content = modoEfetivo === "escuro" ? "#1A0C03" : "#F26954";
   }
 
   return paleta;
@@ -146,6 +152,6 @@ export function aplicarTemaNoDocumento(prefs: PreferenciasTema) {
 
 /**
  * Script inline executado no <head> ANTES da primeira pintura (sem FOUC / sem "piscar").
- * Lê o cookie `sw3-tema` (formato do Supabase/Codex) ou fallback em localStorage.
+ * Padrão Ninja Trinity: { modo: "claro", cor: "#F4641E" }.
  */
-export const SCRIPT_TEMA_PRE_PINTURA = `(function(){try{var ck=document.cookie.split("; ").find(function(x){return x.indexOf("sw3-tema=")===0});var p=ck?JSON.parse(decodeURIComponent(ck.slice(9))):null;if(!p){var u=localStorage.getItem("sw3:tema:kaito")||localStorage.getItem("sw3:tema:ultimo");p=u?JSON.parse(u):{}}var m=p.modo||p.mode;m=(m==="claro"||m==="sistema"||m==="escuro")?m:"escuro";var r=document.documentElement;r.setAttribute("data-mode",m);var light=m==="claro"||(m==="sistema"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches);var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",light?"#F4EFE4":"#09090D");}catch(e){}})();`;
+export const SCRIPT_TEMA_PRE_PINTURA = `(function(){try{var ck=document.cookie.split("; ").find(function(x){return x.indexOf("sw3-tema=")===0});var p=ck?JSON.parse(decodeURIComponent(ck.slice(9))):null;if(!p){var u=localStorage.getItem("sw3:tema:kaito")||localStorage.getItem("sw3:tema:ultimo");p=u?JSON.parse(u):{}}var raw=p.modo||p.mode||"claro";var m=raw==="sistema"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro"):(raw==="escuro"?"escuro":"claro");document.documentElement.setAttribute("data-mode",m);var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",m==="escuro"?"#1A0C03":"#F26954");}catch(e){}})();`;

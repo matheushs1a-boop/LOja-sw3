@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { SwIcon } from "@/components/Icons";
+import { NarutoText } from "@/components/NarutoText";
 import {
   calcularPrecoExibicao,
   formatarRyo,
@@ -28,44 +29,33 @@ export function ItemCard({
   return (
     <button
       type="button"
-      className={`ofuda ofuda-${item.raridade}${esgotado ? " out" : ""}`}
-      style={
-        {
-          "--rc": `var(--${item.raridade})`,
-          "--rc-rgb": `var(--${item.raridade}-rgb)`,
-        } as CSSProperties
-      }
+      className={`ofuda r-${item.raridade}${esgotado ? " out" : ""}`}
+      style={{ "--rc": `var(--${item.raridade})` } as CSSProperties}
       onClick={() => onSelecionar(item)}
       aria-label={`${item.nome}, ${RARIDADE_LABEL[item.raridade]}, ${formatarRyo(precoFinal)} Ryō${esgotado ? ", esgotado" : ""}`}
     >
-      <span className="ofuda-aura" aria-hidden="true" />
-      <span className="ofuda-cat">{item.categoria}</span>
-
       {item.descontoEvento ? (
         <span className="off">−{item.descontoEvento}%</span>
       ) : null}
 
       <span className="glyph">
-        <span className="glyph-pedestal">
-          <SwIcon name={item.icone} className="" />
-        </span>
+        <SwIcon name={item.icone} className="" />
       </span>
 
       <span className="bd">
         <span className="rar">
           <i aria-hidden="true" />
-          {RARIDADE_LABEL[item.raridade]}
+          <NarutoText>{RARIDADE_LABEL[item.raridade]}</NarutoText>
         </span>
-        <h3>{item.nome}</h3>
+        <h3>
+          <NarutoText>{item.nome}</NarutoText>
+        </h3>
         <span className="ft">
           <span className="pr">
             {precoFinal !== item.preco ? (
               <s>{formatarRyo(item.preco)}</s>
             ) : null}
-            <span className="pr-sym" aria-hidden="true">
-              両
-            </span>{" "}
-            {formatarRyo(precoFinal)}
+            両 {formatarRyo(precoFinal)}
           </span>
           <span className={`stk${estoqueBaixo ? " low" : ""}`}>
             {ilimitado

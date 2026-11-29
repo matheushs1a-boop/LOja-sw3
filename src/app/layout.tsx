@@ -1,17 +1,20 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
-import { Shippori_Mincho, Zen_Kaku_Gothic_New } from "next/font/google";
+import { Zen_Kaku_Gothic_New } from "next/font/google";
+import localFont from "next/font/local";
 import { AppProvider } from "@/context/AppContext";
 import { AppShell } from "@/components/AppShell";
-import { carregarDadosIniciais } from "@/lib/supabase/bootstrap";
+import {
+  carregarDadosIniciais,
+  lerTemaCookieServer,
+} from "@/lib/supabase/bootstrap";
 import { SCRIPT_TEMA_PRE_PINTURA, TEMA_PADRAO } from "@/lib/tema";
 import { gerarPaleta } from "@/lib/tema/paleta";
 import "./globals.css";
 
-const shipporiMincho = Shippori_Mincho({
-  subsets: ["latin"],
-  weight: ["600", "800"],
-  variable: "--font-display",
+const ninjaNaruto = localFont({
+  src: "../../public/fontes/njnaruto.ttf",
+  variable: "--font-naruto",
   display: "swap",
 });
 
@@ -23,16 +26,16 @@ const zenKaku = Zen_Kaku_Gothic_New({
 });
 
 export const metadata: Metadata = {
-  title: "Loja SW3 — Shinobi World 3",
+  title: "Loja SW3 — Shinobi World 3: Ninja Trinity",
   description:
-    "Mercado noturno oficial do RPG Shinobi World 3. Armas, pergaminhos, jutsus e equipamentos adquiridos com Ryō.",
+    "Loja oficial do RPG Shinobi World 3: Ninja Trinity. Armas, pergaminhos, jutsus e equipamentos adquiridos com Ryō.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#09090D",
+  themeColor: "#F26954",
 };
 
 export default async function RootLayout({
@@ -41,8 +44,9 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const initialData = await carregarDadosIniciais();
-  const temaInicial = initialData?.temaInicial ?? TEMA_PADRAO;
-  const modoSsr = temaInicial.mode === "claro" ? "claro" : "escuro";
+  const temaInicial =
+    initialData?.temaInicial ?? lerTemaCookieServer() ?? TEMA_PADRAO;
+  const modoSsr = temaInicial.mode === "escuro" ? "escuro" : "claro";
   const paleta = gerarPaleta(temaInicial.cor, modoSsr);
 
   const htmlStyle = {
@@ -60,10 +64,10 @@ export default async function RootLayout({
   return (
     <html
       lang="pt-BR"
-      data-mode={temaInicial.mode}
+      data-mode={modoSsr}
       style={htmlStyle}
       suppressHydrationWarning
-      className={`${shipporiMincho.variable} ${zenKaku.variable}`}
+      className={`${ninjaNaruto.variable} ${zenKaku.variable}`}
     >
       <head>
         <script

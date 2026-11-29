@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { AdminSubnav } from "@/components/AdminSubnav";
 import { CardStat } from "@/components/CardStat";
+import { NarutoText } from "@/components/NarutoText";
 import { formatarRyo } from "@/lib/format";
 
 export default function AdminLayout({
@@ -35,7 +36,9 @@ export default function AdminLayout({
   return (
     <section>
       <div className="ph">
-        <h1>Staff</h1>
+        <h1>
+          <NarutoText>Staff</NarutoText>
+        </h1>
         <p>Jogadores, notas de entrega, itens e histórico de auditoria.</p>
       </div>
 

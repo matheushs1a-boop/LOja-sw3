@@ -14,8 +14,8 @@ const schemaTema = z
   .strict();
 
 /**
- * Persiste tema_modo e tema_cor no cookie `sw3-tema` e, quando logado no Supabase,
- * em public.profiles (conforme migration 0006_tema_livre.sql e PROMPT_TEMAS.md).
+ * Persiste tema_modo e tema_cor no cookie `sw3-tema` (padrão { modo: 'claro', cor: '#F4641E' })
+ * e, quando logado no Supabase, em public.profiles (migration 0007_tema_trinity_padrao.sql).
  */
 export async function salvarTema(
   entrada: unknown,
@@ -25,14 +25,13 @@ export async function salvarTema(
     return {
       ok: false,
       campo: "cor",
-      mensagem: "Use o formato #RRGGBB, ex.: #C62838.",
+      mensagem: "Use o formato #RRGGBB, ex.: #F4641E.",
     };
   }
 
   const modo = parsed.data.modo;
   const cor = parsed.data.cor.toUpperCase();
 
-  // Grava cookie sempre (não httpOnly, pois o script pré-pintura do <head> lê)
   cookies().set("sw3-tema", encodeURIComponent(JSON.stringify({ modo, cor })), {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { SwIcon } from "@/components/Icons";
+import { NarutoText } from "@/components/NarutoText";
 import { useApp } from "@/context/AppContext";
 import {
   calcularPrecoExibicao,
@@ -75,9 +76,11 @@ export function ModalCompra({
             済
           </div>
           <h2 id="modalCompraTitulo">
-            {confirmado === "real"
-              ? "Compra concluída"
-              : "Solicitação visual registrada"}
+            <NarutoText>
+              {confirmado === "real"
+                ? "Compra concluída"
+                : "Solicitação visual registrada"}
+            </NarutoText>
           </h2>
           <p>
             {confirmado === "real" ? (
@@ -100,10 +103,10 @@ export function ModalCompra({
               data-focus=""
               onClick={onFechar}
             >
-              Continuar na loja
+              <NarutoText>Continuar na loja</NarutoText>
             </button>
             <Link href="/perfil" className="btn" onClick={onFechar}>
-              Ver inventário
+              <NarutoText>Ver inventário</NarutoText>
             </Link>
           </div>
         </div>
@@ -117,13 +120,17 @@ export function ModalCompra({
               <SwIcon name={item.icone} className="" />
             </div>
             <div>
-              <h2 id="modalCompraTitulo">{item.nome}</h2>
+              <h2 id="modalCompraTitulo">
+                <NarutoText>{item.nome}</NarutoText>
+              </h2>
               <p
                 className="rar"
                 style={{ "--rc": `var(--${item.raridade})` } as CSSProperties}
               >
                 <i aria-hidden="true" />
-                {RARIDADE_LABEL[item.raridade]}, {item.categoria.toLowerCase()}
+                <NarutoText>
+                  {`${RARIDADE_LABEL[item.raridade]}, ${item.categoria.toLowerCase()}`}
+                </NarutoText>
               </p>
             </div>
           </div>
@@ -188,11 +195,11 @@ export function ModalCompra({
 
           <div className="acts">
             <button type="button" className="btn sec" onClick={onFechar}>
-              Voltar
+              <NarutoText>Voltar</NarutoText>
             </button>
             {modoSupabase && !autenticado ? (
               <a href="/auth/login" className="btn" data-focus="">
-                Entrar com Discord
+                <NarutoText>Entrar com Discord</NarutoText>
               </a>
             ) : (
               <button
@@ -202,13 +209,15 @@ export function ModalCompra({
                 disabled={esgotado || saldoInsuficiente || comprando}
                 onClick={handleConfirmar}
               >
-                {comprando
-                  ? "Comprando..."
-                  : esgotado
-                    ? "Esgotado"
-                    : saldoInsuficiente
-                      ? `Faltam 両 ${formatarRyo(-saldoDepois)}`
-                      : `Comprar por 両 ${formatarRyo(precoFinal)}`}
+                <NarutoText>
+                  {comprando
+                    ? "Comprando..."
+                    : esgotado
+                      ? "Esgotado"
+                      : saldoInsuficiente
+                        ? `Faltam 両 ${formatarRyo(-saldoDepois)}`
+                        : `Comprar por 両 ${formatarRyo(precoFinal)}`}
+                </NarutoText>
               </button>
             )}
           </div>

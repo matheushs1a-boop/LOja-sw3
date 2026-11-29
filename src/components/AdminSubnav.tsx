@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { NarutoText } from "@/components/NarutoText";
 
 export interface AdminSubnavProps {
   notasPendentes?: number;
@@ -29,7 +30,7 @@ export function AdminSubnav({ notasPendentes = 0 }: AdminSubnavProps) {
             href={link.href}
             aria-current={ativo ? "page" : undefined}
           >
-            {link.label}
+            <NarutoText>{link.label}</NarutoText>
             {link.href === "/admin/jogadores" && notasPendentes > 0 ? (
               <span
                 className="badge"

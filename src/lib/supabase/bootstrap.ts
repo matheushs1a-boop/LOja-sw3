@@ -61,19 +61,20 @@ function formatarDataBr(iso?: string | null): string {
 }
 
 function normalizarModo(m?: string | null): ModoTema {
-  return m === "claro" || m === "sistema" || m === "escuro" ? m : "escuro";
+  return m === "claro" || m === "sistema" || m === "escuro" ? m : "claro";
 }
 
-function lerTemaCookieServer(): PreferenciasTema | undefined {
+export function lerTemaCookieServer(): PreferenciasTema | undefined {
   try {
     const raw = cookies().get("sw3-tema")?.value;
     if (!raw) return undefined;
     const parsed = JSON.parse(decodeURIComponent(raw)) as {
       modo?: string;
+      mode?: string;
       cor?: string;
     };
     return {
-      mode: normalizarModo(parsed.modo),
+      mode: normalizarModo(parsed.modo ?? parsed.mode),
       cor: normalizarCorHex(parsed.cor),
     };
   } catch {

@@ -109,31 +109,32 @@ function ajustar(
   return hslToHex(h, s, l);
 }
 
+// Fundos de referência da paleta Ninja Trinity (claro e escuro)
 const FUNDO = {
-  escuro: { texto: "#2A2730", borda: "#17171F" },
-  claro: { texto: "#E9E1D3", borda: "#F2EDE4" },
+  escuro: { texto: "#3A2210", borda: "#2B1505" },
+  claro: { texto: "#FEE8B1", borda: "#FFF6DE" },
 } as const;
 
 const LEGACY_MAP: Record<string, string> = {
-  vermelho: "#C62838",
+  vermelho: "#D72F2A",
   verde: "#23A55A",
   azul: "#2F7BEA",
   roxo: "#8B4FE6",
-  laranja: "#E5761A",
+  laranja: "#F4641E",
   rosa: "#E0457B",
 };
 
 export function normalizarCorHex(entrada?: string | null): string {
-  if (!entrada) return "#C62838";
+  if (!entrada) return "#F4641E";
   const limpa = entrada.trim();
   const mapped = LEGACY_MAP[limpa.toLowerCase()];
   if (mapped) return mapped;
   if (/^#[0-9a-f]{6}$/i.test(limpa)) return limpa.toUpperCase();
-  return "#C62838";
+  return "#F4641E";
 }
 
 /**
- * Motor de paleta SW3 (compatível com migration 0006_tema_livre.sql e PROMPT_TEMAS.md).
+ * Motor de paleta SW3 (Ninja Trinity — padrão #F4641E).
  * Garante >= 4.5:1 para botões e textos coloridos e >= 3:1 para bordas/foco em qualquer cor #RRGGBB.
  */
 export function gerarPaleta(
@@ -147,9 +148,9 @@ export function gerarPaleta(
 
   const corBase = hslToHex(h, s, l);
   const onAcc =
-    contraste("#FFFFFF", corBase) >= contraste("#14110F", corBase)
+    contraste("#FFFFFF", corBase) >= contraste("#2B1505", corBase)
       ? "#FFFFFF"
-      : "#14110F";
+      : "#2B1505";
 
   for (let i = 0; i < 40 && contraste(onAcc, hslToHex(h, s, l)) < 4.5; i++) {
     l = clamp(l + (onAcc === "#FFFFFF" ? -1 : 1), 8, 92);

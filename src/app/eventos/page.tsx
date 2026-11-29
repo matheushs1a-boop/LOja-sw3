@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { Countdown } from "@/components/Countdown";
+import { NarutoText } from "@/components/NarutoText";
 
 export default function EventosPage() {
   const { eventos, cupomAtivo, descontoCupom, eventoFimMs, aplicarCupom } =
@@ -31,13 +32,28 @@ export default function EventosPage() {
   return (
     <section>
       <div className="ph">
-        <h1>Eventos</h1>
+        <h1>
+          <NarutoText>Eventos</NarutoText>
+        </h1>
         <p>Promoções com prazo e cupons liberados pela staff.</p>
       </div>
 
       <div className="two">
-        <div className="panel">
-          <h2>Usar cupom</h2>
+        <div className="ticket">
+          <div className="ticket-top">
+            <span className="ticket-k" aria-hidden="true">
+              券
+            </span>
+            <div>
+              <h2>
+                <NarutoText>Usar cupom</NarutoText>
+              </h2>
+              <p>
+                O desconto vale para toda a loja enquanto o cupom estiver ativo.
+              </p>
+            </div>
+          </div>
+
           <form className="form" onSubmit={handleSubmit} noValidate>
             <label htmlFor="campo-cupom">
               Código
@@ -62,7 +78,9 @@ export default function EventosPage() {
             </label>
 
             <button className="btn" type="submit" disabled={validando}>
-              {validando ? "Validando..." : "Aplicar cupom"}
+              <NarutoText>
+                {validando ? "Validando..." : "Aplicar cupom"}
+              </NarutoText>
             </button>
 
             <p id="dica-cupom" className="note-s">
@@ -73,39 +91,51 @@ export default function EventosPage() {
           </form>
         </div>
 
-        <div className="panel">
-          <h2>Agenda</h2>
+        <div>
           {eventos.map((ev) => (
-            <div className="post" key={ev.id}>
-              <div className="who">
-                <span
-                  className={`kind${ev.ativo ? " live" : ""}`}
-                  style={
-                    ev.ativo
-                      ? undefined
-                      : ({ "--kc": "var(--info)" } as CSSProperties)
-                  }
-                >
-                  {ev.ativo ? "Acontecendo agora" : "Em breve"}
-                </span>
-                <span>
-                  {ev.ativo ? (
-                    <>
-                      {ev.faixa}
-                      <Countdown
-                        alvoMs={
-                          ev.fimIso ? new Date(ev.fimIso).getTime() : eventoFimMs
-                        }
-                      />
-                    </>
-                  ) : (
-                    ev.faixa
-                  )}
+            <article className="evc" key={ev.id}>
+              <div className={`band${ev.ativo ? "" : " soon"}`}>
+                <span className="k" aria-hidden="true">
+                  {ev.ativo ? "祭" : "忍"}
                 </span>
               </div>
-              <h3>{ev.nome}</h3>
-              <p>{ev.descricao}</p>
-            </div>
+              <div className="bd">
+                <div className="who">
+                  <span
+                    className={`kind${ev.ativo ? " live" : ""}`}
+                    style={
+                      ev.ativo
+                        ? undefined
+                        : ({ "--kc": "var(--azul)" } as CSSProperties)
+                    }
+                  >
+                    <NarutoText>
+                      {ev.ativo ? "Acontecendo agora" : "Em breve"}
+                    </NarutoText>
+                  </span>
+                  <span>
+                    {ev.ativo ? (
+                      <>
+                        {ev.faixa}
+                        <Countdown
+                          alvoMs={
+                            ev.fimIso
+                              ? new Date(ev.fimIso).getTime()
+                              : eventoFimMs
+                          }
+                        />
+                      </>
+                    ) : (
+                      ev.faixa
+                    )}
+                  </span>
+                </div>
+                <h3>
+                  <NarutoText>{ev.nome}</NarutoText>
+                </h3>
+                <p>{ev.descricao}</p>
+              </div>
+            </article>
           ))}
         </div>
       </div>

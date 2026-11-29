@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { PostMural } from "@/components/PostMural";
+import { NarutoText } from "@/components/NarutoText";
 import { TIPOS_MURAL } from "@/lib/format";
 import type { TipoPostMural } from "@/types";
 
@@ -79,20 +80,24 @@ export default function MuralPage() {
   return (
     <section>
       <div className="ph">
-        <h1>Mural</h1>
+        <h1>
+          <NarutoText>Mural</NarutoText>
+        </h1>
         <p>Avisos da staff e anúncios de venda e troca entre jogadores.</p>
       </div>
 
       <div className="two">
         <div className="panel">
-          <h2>Novo anúncio</h2>
+          <h2>
+            <NarutoText>Novo anúncio</NarutoText>
+          </h2>
           {modoSupabase && !autenticado ? (
             <div style={{ display: "grid", gap: 10 }}>
               <p className="note-s">
                 Entre com sua conta do Discord para anunciar no mural.
               </p>
               <a href="/auth/login" className="btn sm">
-                Entrar com Discord
+                <NarutoText>Entrar com Discord</NarutoText>
               </a>
             </div>
           ) : (
@@ -174,7 +179,9 @@ export default function MuralPage() {
               ) : null}
 
               <button className="btn" type="submit" disabled={enviando}>
-                {enviando ? "Publicando..." : "Publicar anúncio"}
+                <NarutoText>
+                  {enviando ? "Publicando..." : "Publicar anúncio"}
+                </NarutoText>
               </button>
               <p className="note-s">
                 Limite de 5 publicações por hora. Avisos são exclusivos da staff.
@@ -183,7 +190,7 @@ export default function MuralPage() {
           )}
         </div>
 
-        <div className="panel">
+        <div className="feed">
           <div className="seg" role="group" aria-label="Filtrar anúncios">
             <button
               type="button"
@@ -191,7 +198,7 @@ export default function MuralPage() {
               aria-pressed={filtro === "todos"}
               onClick={() => setFiltro("todos")}
             >
-              Todos
+              <NarutoText>Todos</NarutoText>
             </button>
             {(
               Object.entries(TIPOS_MURAL) as [
@@ -206,19 +213,21 @@ export default function MuralPage() {
                 aria-pressed={filtro === chave}
                 onClick={() => setFiltro(chave)}
               >
-                {meta.label}
+                <NarutoText>{meta.label}</NarutoText>
               </button>
             ))}
           </div>
 
-          <div style={{ marginTop: 8 }}>
+          <div className="board">
             {postsFiltrados.length > 0 ? (
               postsFiltrados.map((post) => (
                 <PostMural key={post.id} post={post} />
               ))
             ) : (
-              <div className="empty">
-                <b>Nada por aqui</b>
+              <div className="empty" style={{ color: "#FFF1CD" }}>
+                <b style={{ color: "#FFF1CD" }}>
+                  <NarutoText>Nada por aqui</NarutoText>
+                </b>
                 Seja o primeiro a anunciar nessa categoria.
               </div>
             )}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { AjustesTema } from "@/components/AjustesTema";
+import { NarutoText } from "@/components/NarutoText";
 
 export default function AjustesPage() {
   const {
@@ -17,7 +18,9 @@ export default function AjustesPage() {
   return (
     <section>
       <div className="ph">
-        <h1>Ajustes</h1>
+        <h1>
+          <NarutoText>Ajustes</NarutoText>
+        </h1>
         <p>
           Personalize a aparência da Loja SW3. As mudanças são aplicadas na hora
           e salvas para o seu perfil.

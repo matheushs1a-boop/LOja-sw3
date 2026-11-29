@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
+import { NarutoText } from "@/components/NarutoText";
 import { TabelaAdmin } from "@/components/TabelaAdmin";
 import type { ColunaTabelaAdmin } from "@/components/TabelaAdmin";
 import { formatarRyo } from "@/lib/format";
@@ -94,19 +95,21 @@ export default function AdminOverviewPage() {
         </p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Link href="/admin/jogadores" className="btn sm">
-            Gerenciar jogadores
+            <NarutoText>Gerenciar jogadores</NarutoText>
           </Link>
           <Link href="/admin/itens" className="btn sec sm">
-            Gerenciar itens
+            <NarutoText>Gerenciar itens</NarutoText>
           </Link>
           <Link href="/admin/auditoria" className="btn sec sm">
-            Ver auditoria completa
+            <NarutoText>Ver auditoria completa</NarutoText>
           </Link>
         </div>
       </div>
 
       <div>
-        <h2 style={{ marginBottom: 8 }}>Jogadores</h2>
+        <h2 style={{ marginBottom: 8 }}>
+          <NarutoText>Jogadores</NarutoText>
+        </h2>
         <TabelaAdmin
           caption="Resumo de jogadores e notas pendentes"
           colunas={colunasJogadores}
@@ -116,7 +119,9 @@ export default function AdminOverviewPage() {
       </div>
 
       <div>
-        <h2 style={{ marginBottom: 8 }}>Últimas ações da staff</h2>
+        <h2 style={{ marginBottom: 8 }}>
+          <NarutoText>Últimas ações da staff</NarutoText>
+        </h2>
         <TabelaAdmin
           caption="Últimos registros de auditoria"
           colunas={colunasLog}

@@ -9,51 +9,58 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Paleta Crimson Sakura — Japanese Dark Fantasy
-        fire: "#C62838",
-        crimson: "#E53946",
-        blood: "#58151F",
-        sakura: "#B84C65",
-        sakuraSoft: "#D18B9D",
-        gold: "#D4AF67",
+        // Paleta fixa da marca Ninja Trinity
+        tinta: "#2B1505",
+        coral: "#F26954",
+        "rosa-nuvem": "#FDB9AB",
+        creme: "#FEE8B1",
+        "creme-2": "#FFF1CD",
+        espiral: "#FEB557",
+        laranja: "#F4641E",
+        vermelho: "#DB241C",
+        torii: "#7A2B23",
+        marrom: "#5B3218",
+        azul: "#0A64C3",
+        verde: "#4F6D63",
+        cinza: "#9AA297",
 
-        // Raridades
-        comum: "#9CA3AF",
-        raro: "#4D94DB",
-        epico: "#9B72CF",
-        lendario: "#D4AF67",
+        // Tokens legados + raridades
+        fire: "#F4641E",
+        blood: "#DB241C",
+        gold: "#F4A21E",
+        comum: "#8E7766",
+        raro: "#0A64C3",
+        epico: "#7A2B23",
+        lendario: "#F4A21E",
 
-        // Tokens dinâmicos ligados às CSS variables (data-mode e data-accent)
-        accent: {
-          DEFAULT: "var(--accent)",
-          hover: "var(--accent-2)",
-        },
-        base: {
-          DEFAULT: "var(--bg)",
-          2: "var(--bg-2)",
-          card: "var(--surface)",
-          3: "var(--bg-3)",
-          line: "var(--line)",
-        },
-        washi: {
-          DEFAULT: "var(--washi)",
-          2: "var(--washi-2)",
-        },
-        sumi: {
-          DEFAULT: "var(--sumi)",
-          2: "var(--sumi-2)",
-        },
-        txt: {
-          DEFAULT: "var(--txt)",
-          2: "var(--txt-2)",
-          3: "var(--txt-3)",
-        },
-        ok: "var(--ok)",
+        // Tokens dinâmicos por modo e motor de paleta
+        bg: "var(--bg)",
+        surface: "var(--surface)",
+        "surface-3": "var(--surface-3)",
+        line: "var(--line)",
+        text: "var(--text)",
+        "text-2": "var(--text-2)",
+        "text-3": "var(--text-3)",
+        paper: "var(--paper)",
+        "paper-2": "var(--paper-2)",
+        outline: "var(--outline)",
+        "top-bg": "var(--top-bg)",
+        "top-text": "var(--top-text)",
+        "gold-text": "var(--gold-text)",
+        neg: "var(--neg)",
+        pos: "var(--pos)",
         warn: "var(--warn)",
         info: "var(--info)",
+        acc: "var(--acc)",
+        "acc-2": "var(--acc-2)",
+        "acc-l": "var(--acc-l)",
+        "acc-t": "var(--acc-t)",
+        "acc-b": "var(--acc-b)",
+        "on-acc": "var(--on-acc)",
       },
       fontFamily: {
-        display: ["var(--font-display)", "Georgia", "serif"],
+        display: ["var(--font-naruto)", '"Bangers"', "Impact", "sans-serif"],
+        naruto: ["var(--font-naruto)", '"Bangers"', "Impact", "sans-serif"],
         sans: [
           "var(--font-ui)",
           "system-ui",

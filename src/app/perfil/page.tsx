@@ -6,6 +6,7 @@ import type { CSSProperties } from "react";
 import { useApp } from "@/context/AppContext";
 import { CardStat } from "@/components/CardStat";
 import { SwIcon } from "@/components/Icons";
+import { NarutoText } from "@/components/NarutoText";
 import { formatarRyo } from "@/lib/format";
 
 type AbaPerfil = "inv" | "hist";
@@ -19,14 +20,16 @@ export default function PerfilPage() {
     return (
       <section>
         <div className="ph">
-          <h1>Meu ninja</h1>
+          <h1>
+            <NarutoText>Meu ninja</NarutoText>
+          </h1>
           <p>
             Entre com o Discord para consultar seu saldo de Ryō, inventário e
             histórico de compras.
           </p>
         </div>
         <a href="/auth/login" className="btn">
-          Entrar com Discord
+          <NarutoText>Entrar com Discord</NarutoText>
         </a>
       </section>
     );
@@ -36,7 +39,8 @@ export default function PerfilPage() {
     id: "kaito",
     nome: "Kaito Hayabusa",
     usuario: "@kaito",
-    vila: "Vila do Vento Cinzento",
+    vila: "Vento Cinzento",
+    cla: "Hayabusa",
     rank: "Chūnin",
     cargo: "admin" as const,
     ryo: saldo,
@@ -50,21 +54,66 @@ export default function PerfilPage() {
   return (
     <section>
       <div className="ph">
-        <h1>Meu ninja</h1>
+        <h1>
+          <NarutoText>Meu ninja</NarutoText>
+        </h1>
       </div>
 
       <div className="two">
-        <div className="panel">
-          <div className="card-ninja">
-            <span className="big" aria-hidden="true">
-              {perfil.nome.charAt(0).toUpperCase()}
-            </span>
+        <div className="ficha">
+          <div className="ficha-head">
+            <svg className="emblem" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="20" />
+              <path d="M24 24a4 4 0 1 1 4 4 8 8 0 1 1-8-8 12 12 0 1 1 12 12" />
+            </svg>
             <div>
-              <h2>{perfil.nome}</h2>
-              <p>
-                {perfil.usuario}, {perfil.vila}
-              </p>
-              <p>{perfil.rank}</p>
+              <h2>
+                <NarutoText>{perfil.nome}</NarutoText>
+              </h2>
+              <p>{perfil.usuario} no Discord</p>
+            </div>
+            <span className="rank-stamp" aria-label={`Rank ${perfil.rank}`}>
+              中忍
+              <small>{perfil.rank}</small>
+            </span>
+          </div>
+
+          <dl className="ficha-dl">
+            <div>
+              <dt>Vila</dt>
+              <dd>{perfil.vila}</dd>
+            </div>
+            <div>
+              <dt>Clã</dt>
+              <dd>{perfil.cla ?? "Hayabusa"}</dd>
+            </div>
+            <div>
+              <dt>Elementos</dt>
+              <dd>
+                <span className="el el-fogo">火 Fogo</span>
+                <span className="el el-vento">風 Vento</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Missões</dt>
+              <dd>23 concluídas</dd>
+            </div>
+          </dl>
+
+          <div className="xp">
+            <div className="xp-l">
+              <span>Rumo a Jōnin</span>
+              <span>68%</span>
+            </div>
+            <div
+              className="xp-bar"
+              role="progressbar"
+              aria-valuenow={68}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Progresso para Jōnin"
+            >
+              <i style={{ width: "68%" }} />
             </div>
           </div>
 
@@ -92,10 +141,10 @@ export default function PerfilPage() {
             <form
               action="/auth/logout"
               method="post"
-              style={{ marginTop: 14 }}
+              style={{ padding: "0 16px 16px" }}
             >
               <button type="submit" className="btn sec sm full">
-                Sair da conta
+                <NarutoText>Sair da conta</NarutoText>
               </button>
             </form>
           ) : null}
@@ -109,7 +158,7 @@ export default function PerfilPage() {
               aria-selected={aba === "inv"}
               onClick={() => setAba("inv")}
             >
-              Inventário
+              <NarutoText>Inventário</NarutoText>
             </button>
             <button
               type="button"
@@ -117,7 +166,7 @@ export default function PerfilPage() {
               aria-selected={aba === "hist"}
               onClick={() => setAba("hist")}
             >
-              Extrato
+              <NarutoText>Extrato</NarutoText>
             </button>
           </div>
 
@@ -145,9 +194,11 @@ export default function PerfilPage() {
               </div>
             ) : (
               <div className="empty">
-                <b>Inventário vazio</b>
+                <b>
+                  <NarutoText>Inventário vazio</NarutoText>
+                </b>
                 <Link href="/loja" className="btn sm" style={{ marginTop: 10 }}>
-                  Ir para a loja
+                  <NarutoText>Ir para a loja</NarutoText>
                 </Link>
               </div>
             )
@@ -168,7 +219,9 @@ export default function PerfilPage() {
             </div>
           ) : (
             <div className="empty">
-              <b>Sem movimentações ainda</b>
+              <b>
+                <NarutoText>Sem movimentações ainda</NarutoText>
+              </b>
               Suas compras e recompensas de Ryō aparecerão aqui.
             </div>
           )}

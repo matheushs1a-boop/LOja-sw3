@@ -5,6 +5,7 @@ import type { CSSProperties, FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { SwIcon } from "@/components/Icons";
+import { NarutoText } from "@/components/NarutoText";
 import { TabelaAdmin } from "@/components/TabelaAdmin";
 import type { ColunaTabelaAdmin } from "@/components/TabelaAdmin";
 import {
@@ -186,7 +187,7 @@ export default function AdminItensPage() {
       >
         <p className="note-s">Toque em um item da tabela para editar.</p>
         <button type="button" className="btn sm" onClick={abrirNovo}>
-          Novo item
+          <NarutoText>Novo item</NarutoText>
         </button>
       </div>
 
@@ -206,7 +207,7 @@ export default function AdminItensPage() {
         onFechar={() => setSheetAberto(false)}
       >
         <h2 id="editorItemTitulo" style={{ marginBottom: 14 }}>
-          {editando ? "Editar item" : "Novo item"}
+          <NarutoText>{editando ? "Editar item" : "Novo item"}</NarutoText>
         </h2>
 
         <form className="form" onSubmit={handleSubmit} noValidate>
@@ -382,10 +383,12 @@ export default function AdminItensPage() {
               className="btn sec"
               onClick={() => setSheetAberto(false)}
             >
-              Cancelar
+              <NarutoText>Cancelar</NarutoText>
             </button>
             <button type="submit" className="btn">
-              {editando ? "Salvar alterações" : "Cadastrar item"}
+              <NarutoText>
+                {editando ? "Salvar alterações" : "Cadastrar item"}
+              </NarutoText>
             </button>
           </div>
         </form>

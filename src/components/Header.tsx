@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SwIcon } from "@/components/Icons";
+import { NarutoText } from "@/components/NarutoText";
 import { formatarRyo } from "@/lib/format";
 import type { IconeUiId } from "@/types";
 
@@ -55,10 +56,13 @@ export function Header({
       <header className="top">
         <div className="top-in">
           <Link href="/loja" className="brand">
-            <span className="hanko" aria-hidden="true">
-              忍
+            <span className="logo-sw3" aria-hidden="true">
+              SW3
             </span>
-            Loja SW3
+            <span className="brand-t">
+              <NarutoText>Loja</NarutoText>
+              <span className="brand-sub">Shinobi World 3 · Ninja Trinity</span>
+            </span>
           </Link>
 
           <nav className="dnav" aria-label="Seções">
@@ -68,7 +72,7 @@ export function Header({
                 href={item.href}
                 aria-current={estaAtivo(item.href) ? "page" : undefined}
               >
-                {item.label}
+                <NarutoText>{item.label}</NarutoText>
               </Link>
             ))}
           </nav>
@@ -88,6 +92,16 @@ export function Header({
               </button>
             ) : null}
 
+            <Link
+              href="/ajustes"
+              className="icon-btn"
+              aria-label="Ajustes de aparência"
+              aria-current={estaAtivo("/ajustes") ? "page" : undefined}
+              title="Ajustes"
+            >
+              <SwIcon name="i-ajustes" />
+            </Link>
+
             {autenticado ? (
               <>
                 <Link
@@ -99,16 +113,7 @@ export function Header({
                     両
                   </span>
                   <span>{formatarRyo(saldo)}</span>
-                </Link>
-
-                <Link
-                  href="/ajustes"
-                  className="icon-btn"
-                  aria-label="Ajustes de aparência"
-                  aria-current={estaAtivo("/ajustes") ? "page" : undefined}
-                  title="Ajustes"
-                >
-                  <SwIcon name="i-ajustes" />
+                  <span className="ryo-u">Ryō</span>
                 </Link>
 
                 <Link
@@ -120,20 +125,9 @@ export function Header({
                 </Link>
               </>
             ) : (
-              <>
-                <Link
-                  href="/ajustes"
-                  className="icon-btn"
-                  aria-label="Ajustes de aparência"
-                  aria-current={estaAtivo("/ajustes") ? "page" : undefined}
-                  title="Ajustes"
-                >
-                  <SwIcon name="i-ajustes" />
-                </Link>
-                <a href="/auth/login" className="btn sm">
-                  Entrar com Discord
-                </a>
-              </>
+              <a href="/auth/login" className="btn sm">
+                <NarutoText>Entrar</NarutoText>
+              </a>
             )}
           </div>
         </div>
@@ -151,7 +145,7 @@ export function Header({
             aria-current={estaAtivo(item.href) ? "page" : undefined}
           >
             <SwIcon name={item.icon} />
-            {item.label}
+            <NarutoText>{item.label}</NarutoText>
             {item.key === "admin" && notasPendentes > 0 ? (
               <span
                 className="dot"

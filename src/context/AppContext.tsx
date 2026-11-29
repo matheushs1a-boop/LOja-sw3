@@ -330,7 +330,7 @@ export function AppProvider({
     aplicarTemaNoDocumento(TEMA_PADRAO);
     salvarTemaUsuario(usuarioChave, TEMA_PADRAO);
     persistirTemaServidor(TEMA_PADRAO);
-    mostrarToast("Tema padrão (Preto + Vermelho) restaurado");
+    mostrarToast("Tema padrão (Claro + Laranja Trinity) restaurado");
   }, [mostrarToast, persistirTemaServidor, usuarioChave]);
 
   const registrarSheetAberta = useCallback(() => {
