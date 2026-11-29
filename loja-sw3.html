@@ -7207,23 +7207,32 @@ html .sh-art.tbs, html[data-mode] .sh-art.tbs {
    ========================================================================== */
 .kana-fundo { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; }
 .sw-shell { position: relative; z-index: 1; }
+/* faixa inclinada: as linhas atravessam a tela na diagonal, alternando o sentido */
+.kana-diag {
+  position: absolute; left: -50%; top: -50%; width: 200%; height: 200%;
+  display: flex; flex-direction: column; justify-content: space-around;
+  transform: rotate(-18deg);
+}
 .kana-row {
-  position: absolute; left: 0; display: flex; width: max-content; white-space: nowrap;
+  display: flex; width: max-content; white-space: nowrap;
   font-family: "Shippori Mincho", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 800;
-  color: #2B1505; opacity: 0.055; animation: kana var(--dur) linear infinite; will-change: transform;
-  user-select: none;
+  color: #2B1505; opacity: 0.055; will-change: transform; user-select: none;
 }
 html[data-mode="escuro"] .kana-row { color: #FEE8B1; opacity: 0.045; }
 .kana-row span { padding-right: 1em; }
-.kana-row.k1 { top: 14%; font-size: clamp(3rem, 7vw, 6.5rem); --dur: 140s; }
-.kana-row.k2 { top: 50%; font-size: clamp(2.2rem, 4.5vw, 4.2rem); --dur: 110s; animation-direction: reverse; color: #F26954; opacity: 0.07; }
-.kana-row.k3 { top: 80%; font-size: clamp(3.4rem, 8vw, 7.5rem); --dur: 170s; }
-@keyframes kana { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.kana-row.ida { animation: kana-ida var(--dur) linear infinite; }
+.kana-row.volta { animation: kana-volta var(--dur) linear infinite; margin-left: auto; }
+.kana-row.k1 { font-size: clamp(3rem, 7vw, 6.5rem); --dur: 140s; }
+.kana-row.k2 { font-size: clamp(2.2rem, 4.5vw, 4.2rem); --dur: 110s; color: #F26954; opacity: 0.07; }
+.kana-row.k3 { font-size: clamp(3.4rem, 8vw, 7.5rem); --dur: 170s; }
+.kana-row.k4 { font-size: clamp(2.6rem, 5.5vw, 5rem); --dur: 125s; }
+@keyframes kana-ida { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes kana-volta { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 @media (max-width: 699px) { .kana-row.k2 { display: none; } .kana-row { opacity: 0.04; } }
 html.sem-kana .kana-fundo { display: none; }
 html.kana-pausa .kana-row { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-  .kana-row { animation: none; }
+  .kana-row.ida, .kana-row.volta { animation: none; }
   /* também sem giros/deslocamentos de hover */
   .ark-item:hover, .brand:hover .brand-logo, .brand:hover .logo-sw3, .btn:hover, .chip:hover,
   .evc.clickable:hover, .ev-panel:hover .evlink, .feat:hover, .icon-btn:hover, .mode-opt:hover,
@@ -7362,6 +7371,70 @@ html.kana-pausa .kana-row { animation-play-state: paused; }
   }
 }
 
+/* ==========================================================================
+   GIRO DE KEKKEI GENKAI — janela em forma de pergaminho
+   ========================================================================== */
+.kg-ov { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; }
+.kg-back { position: absolute; inset: 0; background: rgba(43, 21, 5, 0.62); opacity: 0; transition: opacity 0.25s; }
+.kg-ov.on .kg-back { opacity: 1; }
+.kg-scroll {
+  --rc: var(--acc);
+  position: relative; width: min(420px, 100%); max-height: calc(100dvh - 32px);
+  display: grid; grid-template-rows: auto 1fr auto;
+  transform: scaleY(0.08); opacity: 0; transition: transform 0.45s cubic-bezier(.2,.9,.25,1.1), opacity 0.2s;
+}
+.kg-ov.on .kg-scroll { transform: none; opacity: 1; }
+.kg-rod { display: flex; align-items: center; height: 26px; margin: 0 -14px; position: relative; z-index: 2; }
+.kg-rod .body { flex: 1; height: 100%; border-radius: 8px; border: 3px solid #2B1505; background: linear-gradient(#2F8F4E, #1E6B43 55%, #165234); box-shadow: 0 3px 0 #2B1505; }
+.kg-rod .cap { width: 18px; height: 34px; border-radius: 6px; border: 3px solid #2B1505; background: #C98A12; }
+.kg-paper {
+  overflow: auto; margin: -6px 0; padding: 22px 20px 18px; text-align: center;
+  background: repeating-linear-gradient(0deg, transparent 0 28px, rgba(43,21,5,.04) 28px 29px), #FFF4D6;
+  border-left: 3px solid #2B1505; border-right: 3px solid #2B1505;
+  color: #2B1505; display: grid; gap: 12px;
+}
+.kg-kicker { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; color: #8A3A10; }
+.kg-paper h2 { font-size: 1.7rem; line-height: 1.05; color: #F4641E; -webkit-text-stroke: 1.2px #2B1505; paint-order: stroke fill; }
+.kg-giros { font-weight: 800; font-size: 0.9rem; }
+.kg-janela {
+  position: relative; height: calc(64px * 3); overflow: hidden; border-radius: 12px;
+  border: 3px solid #2B1505; background: #2B1505; box-shadow: inset 0 0 0 3px #FEE8B1;
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+          mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+}
+.kg-reel { list-style: none; margin: 0; padding: 0; will-change: transform; }
+.kg-cel {
+  height: 64px; display: grid; place-content: center; gap: 1px;
+  color: #FEE8B1; border-bottom: 1px dashed rgba(254, 232, 177, 0.2);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rc) 35%, transparent), transparent);
+}
+.kg-cel b { font-family: var(--display); font-size: 1.2rem; letter-spacing: 0.03em; }
+.kg-cel small { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: color-mix(in srgb, var(--rc) 55%, #FEE8B1); }
+.kg-mira { position: absolute; left: 6px; right: 6px; top: 64px; height: 64px; border: 3px solid #F4641E; border-radius: 10px; pointer-events: none; box-shadow: 0 0 0 2px #2B1505; }
+.kg-resultado:empty { display: none; }
+.kg-resultado { display: grid; gap: 4px; justify-items: center; animation: kg-pop 0.5s cubic-bezier(.2,1.4,.4,1); }
+.kg-resultado b { font-family: var(--display); font-size: 1.6rem; line-height: 1.1; }
+.kg-resultado small { color: #5A3A20; }
+.kg-rar { display: inline-block; padding: 2px 10px; border-radius: 6px; border: 2px solid #2B1505; background: var(--rc); color: #fff; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; -webkit-text-stroke: 0; }
+.kg-scroll.revelou .kg-janela { box-shadow: inset 0 0 0 3px var(--rc), 0 0 0 4px color-mix(in srgb, var(--rc) 45%, transparent); }
+@keyframes kg-pop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.kg-acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.kg-acts .btn { min-width: 130px; }
+.kg-chances { font-size: 0.85rem; text-align: left; }
+.kg-chances summary { cursor: pointer; font-weight: 800; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+.kg-chances ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.kg-chances li { display: flex; justify-content: space-between; padding: 4px 10px; border-left: 5px solid var(--rc); background: rgba(43,21,5,.05); border-radius: 4px; }
+.inv-giro { flex-wrap: wrap; }
+.inv-giro .btn { margin-left: auto; }
+.kg-atual { display: grid; gap: 2px; margin-bottom: 12px; padding: 10px 14px; border-radius: 12px; border: 2.5px solid var(--ol); border-left: 8px solid var(--rc); background: var(--paper); }
+.kg-atual small { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-2); }
+.kg-atual b { font-family: var(--display); font-size: 1.3rem; }
+.kg-atual .kg-rar { justify-self: start; }
+@media (prefers-reduced-motion: reduce) {
+  .kg-scroll, .kg-back { transition: none; }
+  .kg-resultado { animation: none; }
+}
+
 /* Blocos que abrem e fecham (menos poluição visual) */
 .two.form-fechado { grid-template-columns: minmax(0, 1fr); }
 .panel-head-x { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -7464,7 +7537,7 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
   <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2.2"/><path d="M6.5 16c.6-1.8 1.5-2.5 2.5-2.5s1.9.7 2.5 2.5M14 9h4M14 13h4"/></symbol>
 </svg>
 
-<div class="kana-fundo" aria-hidden="true"><div class="kana-row k1"><span>忍 シノビ 火 風 水 雷 土 影 術 刃 巻 月 祭 ワールド 三 忍道 里 狐 鷹 炎 嵐 忍 シノビ 火 風 水 雷 土 影 術 刃 巻 月 祭 ワールド 三 忍道 里 狐 鷹 炎 嵐 忍 シノビ 火 風 水 雷 土 影 術 刃 巻 月 祭 ワールド 三 忍道 里 狐 鷹 炎 嵐 </span><span>忍 シノビ 火 風 水 雷 土 影 術 刃 巻 月 祭 ワールド 三 忍道 里 狐 鷹 炎 嵐 忍 シノビ 火 風 水 雷 土 影 術 刃 巻 月 祭 ワールド 三 忍道 里 狐 鷹 炎 嵐 忍 シノビ 火 風 水 雷 土 影 術 刃 巻 月 祭 ワールド 三 忍道 里 狐 鷹 炎 嵐 </span></div><div class="kana-row k2"><span>シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 </span><span>シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 </span></div><div class="kana-row k3"><span>巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 </span><span>巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 </span></div></div>
+<div class="kana-fundo" aria-hidden="true"><div class="kana-diag"><div class="kana-row k1 ida"><span>忍 シノビ 火 風 水 雷 土 影 術 刃 巻 月 祭 ワールド 三 忍道 里 狐 鷹 炎 嵐 忍 シノビ 火 風 水 雷 土 影 術 刃 巻 月 祭 ワールド 三 忍道 里 狐 鷹 炎 嵐 忍 シノビ 火 風 水 雷 土 影 術 刃 巻 月 祭 ワールド 三 忍道 里 狐 鷹 炎 嵐 </span><span>忍 シノビ 火 風 水 雷 土 影 術 刃 巻 月 祭 ワールド 三 忍道 里 狐 鷹 炎 嵐 忍 シノビ 火 風 水 雷 土 影 術 刃 巻 月 祭 ワールド 三 忍道 里 狐 鷹 炎 嵐 忍 シノビ 火 風 水 雷 土 影 術 刃 巻 月 祭 ワールド 三 忍道 里 狐 鷹 炎 嵐 </span></div><div class="kana-row k2 volta"><span>シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 </span><span>シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 </span></div><div class="kana-row k3 ida"><span>巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 </span><span>巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 </span></div><div class="kana-row k4 volta"><span>血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 </span><span>血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 </span></div><div class="kana-row k1 ida"><span>シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 </span><span>シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 シノビワールド 三 任務 修行 仲間 絆 夢 風遁 雷遁 水遁 土遁 火遁 </span></div><div class="kana-row k2 volta"><span>巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 </span><span>巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 巻物 手裏剣 苦無 印 結界 幻術 体術 剣術 忍術 封印 口寄せ 影分身 </span></div><div class="kana-row k3 ida"><span>血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 </span><span>血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 血継限界 一族 宿命 覚醒 継承 紋 魂 血 瞳 力 </span></div></div></div>
 <div id="sw-app-shell" class="sw-shell">
   <header class="top">
     <div class="top-in">
@@ -7785,7 +7858,7 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
                 <button type="button" role="tab" aria-selected="true" data-pt="inv" data-nt="Inventário">Inventário</button>
                 <button type="button" role="tab" aria-selected="false" data-pt="hist" data-nt="Extrato">Extrato</button>
               </div>
-              <div id="pt-inv"><div class="inv" id="inv"></div></div>
+              <div id="pt-inv"><div id="kekkeiAtual"></div><div class="inv" id="inv"></div></div>
               <div id="pt-hist" class="hidden"><div class="rows" id="hist"></div></div>
             </div>
           </div>
@@ -8232,7 +8305,8 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
         ]},
       {id:8,nome:"Pergaminho de invocação",categoria:"Pergaminhos",raridade:"lendario",preco:9000,estoque:2,icone:"spiral",descricao:"Pacto com uma criatura à sua escolha. A staff aprova a criatura.",limite:1},
       {id:9,nome:"Colete tático",categoria:"Equipamentos",raridade:"comum",preco:600,estoque:3,icone:"vest",descricao:"Proteção básica com bolsos para ferramentas."},
-      {id:10,nome:"Pílula do soldado",categoria:"Consumíveis",raridade:"raro",preco:900,estoque:0,icone:"pill",descricao:"Restaura o vigor por três turnos."}
+      {id:10,nome:"Pílula do soldado",categoria:"Consumíveis",raridade:"raro",preco:900,estoque:0,icone:"pill",descricao:"Restaura o vigor por três turnos."},
+      {id:11,nome:"Giro de Kekkei Genkai",categoria:"Pergaminhos",raridade:"epico",preco:5000,estoque:50,icone:"spiral",giro:true,descricao:"Um pergaminho de linhagem. Gire para despertar uma Kekkei Genkai aleatória no seu ninja. Pode girar na hora ou guardar no inventário."}
     ],
     inv:[
       {id:"inv-1",nome:"Kunai de aço negro",raridade:"comum",icone:"kunai",quantidade:3},
@@ -9401,10 +9475,25 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
       S.vendas += 1;
       const existente = S.inv.find(x => x.nome === i.nome);
       if (existente) existente.quantidade += 1;
-      else S.inv.unshift({id:"inv-" + Date.now(), nome:i.nome, raridade:i.raridade, icone:i.icone, quantidade:1});
+      else S.inv.unshift({id:"inv-" + Date.now(), nome:i.nome, raridade:i.raridade, icone:i.icone, quantidade:1, giro:!!i.giro});
       S.hist.unshift({id:"tx-" + Date.now(), data:now(), descricao:i.nome, valor:-p});
-      ninja.notas.unshift({id:"n-" + Date.now(), texto:`Entregar ${i.nome} no RP`, status:"pendente", alteradoPor:"Loja", alteradoEm:now()});
+      if (!i.giro) ninja.notas.unshift({id:"n-" + Date.now(), texto:`Entregar ${i.nome} no RP`, status:"pendente", alteradoPor:"Loja", alteradoEm:now()});
       render();
+      if (i.giro) {
+        openSheet(`
+          <div class="done">
+            <div class="stamp" aria-hidden="true">済</div>
+            <h2 id="shTitle">${nt("Gostaria de girar agora?")}</h2>
+            <p>Você comprou um <strong>${esc(i.nome)}</strong>. Se não girar agora, ele fica guardado no seu inventário até você usar.</p>
+            <div class="acts">
+              <button type="button" class="btn sec" data-close>${nt("Guardar no inventário")}</button>
+              <button type="button" class="btn" id="btnGirarAgora" data-focus>${nt("Girar agora")}</button>
+            </div>
+          </div>
+        `);
+        $("#btnGirarAgora").onclick = () => { closeSheet(); abrirGiroKekkei(); };
+        return;
+      }
       openSheet(`
         <div class="done">
           <div class="stamp" aria-hidden="true">済</div>
@@ -11269,11 +11358,15 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
       <div class="stat-card"><b>${gastos.length}</b><small>Compras</small></div>
     `;
     $("#inv").innerHTML = S.inv.length ? S.inv.map(i => `
-      <div class="inv-item" style="--rc:var(--${i.raridade})">
+      <div class="inv-item${i.giro ? " inv-giro" : ""}" style="--rc:var(--${i.raridade})">
         ${ico(i.icone,"")}
-        <span>${esc(i.nome)}<small>${i.quantidade} ${i.quantidade > 1 ? "unidades" : "unidade"}</small></span>
+        <span>${esc(i.nome)}<small>${i.quantidade} ${i.quantidade > 1 ? "unidades" : "unidade"}${i.giro ? (i.quantidade > 1 ? " guardadas" : " guardada") : ""}</small></span>
+        ${i.giro ? `<button type="button" class="btn sm" data-girar-inv>${nt("Girar")}</button>` : ""}
       </div>
     `).join("") : `<div class="empty"><b>${nt("Inventário vazio")}</b><button type="button" class="btn sm" data-go="loja" style="margin-top:10px">${nt("Ir para a loja")}</button></div>`;
+    $("#kekkeiAtual").innerHTML = eu.kekkei
+      ? `<div class="kg-atual" style="--rc:var(--${eu.kekkei.raridade})"><small>Kekkei Genkai despertada</small><b>${nt(eu.kekkei.nome)}</b><span class="kg-rar">${RAR[eu.kekkei.raridade]}</span></div>`
+      : "";
     $("#hist").innerHTML = S.hist.map(h => `
       <div class="row">
         <span class="t"><b>${esc(h.descricao)}</b><small>${h.data}</small></span>
@@ -11906,6 +11999,149 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
     }
     $$("video.tec-vid").forEach(v => vidObs.observe(v));
   }
+
+  /* ========================================================================
+     GIRO DE KEKKEI GENKAI (roleta em pergaminho)
+     No site real o sorteio tem de vir do servidor (RPC), nunca do navegador.
+     Para mudar nomes ou chances, só esta tabela:
+     ======================================================================== */
+  const KEKKEI_POOL = [
+    { nome: "Pele de Pedra", raridade: "comum", peso: 14 },
+    { nome: "Fôlego de Névoa", raridade: "comum", peso: 14 },
+    { nome: "Faro Selvagem", raridade: "comum", peso: 14 },
+    { nome: "Chakra Pesado", raridade: "comum", peso: 13 },
+    { nome: "Gelo Eterno", raridade: "raro", peso: 10 },
+    { nome: "Vento Cortante", raridade: "raro", peso: 9 },
+    { nome: "Cristal Vivo", raridade: "raro", peso: 9 },
+    { nome: "Chama Lunar", raridade: "epico", peso: 5 },
+    { nome: "Ossos de Aço", raridade: "epico", peso: 4 },
+    { nome: "Tempestade Negra", raridade: "epico", peso: 4 },
+    { nome: "Olho do Falcão Rubro", raridade: "lendario", peso: 2 },
+    { nome: "Sangue do Dragão Celeste", raridade: "lendario", peso: 2 }
+  ];
+  const KG_ALTURA = 64;
+  function sortearKekkei() {
+    const total = KEKKEI_POOL.reduce((a, k) => a + k.peso, 0);
+    let r = Math.random() * total;
+    for (const k of KEKKEI_POOL) { r -= k.peso; if (r < 0) return k; }
+    return KEKKEI_POOL[0];
+  }
+  const girosGuardados = () => { const g = S.inv.find(x => x.giro); return g ? g.quantidade : 0; };
+  function gastarGiro() {
+    const g = S.inv.find(x => x.giro);
+    if (!g) return false;
+    g.quantidade -= 1;
+    if (g.quantidade <= 0) S.inv.splice(S.inv.indexOf(g), 1);
+    return true;
+  }
+  function kgCelula(k) {
+    return `<li class="kg-cel" style="--rc:var(--${k.raridade})"><b>${esc(k.nome)}</b><small>${RAR[k.raridade]}</small></li>`;
+  }
+
+  function abrirGiroKekkei() {
+    if ($(".kg-ov")) return;
+    const voltar = document.activeElement;
+    const shell = $("#sw-app-shell");
+    const ov = document.createElement("div");
+    ov.className = "kg-ov";
+    ov.innerHTML = `
+      <div class="kg-back"></div>
+      <div class="kg-scroll" role="dialog" aria-modal="true" aria-labelledby="kgTitle">
+        <div class="kg-rod" aria-hidden="true"><span class="cap"></span><span class="body"></span><span class="cap"></span></div>
+        <div class="kg-paper">
+          <p class="kg-kicker">血継限界 · Linhagem</p>
+          <h2 id="kgTitle">${nt("Giro de Kekkei Genkai")}</h2>
+          <p class="kg-giros" id="kgGiros"></p>
+          <div class="kg-janela" aria-hidden="true">
+            <ul class="kg-reel" id="kgReel">${KEKKEI_POOL.slice(0, 3).map(kgCelula).join("")}</ul>
+            <span class="kg-mira"></span>
+          </div>
+          <div class="kg-resultado" id="kgRes" aria-live="polite"></div>
+          <div class="kg-acts">
+            <button type="button" class="btn sec" data-kg-fechar>${nt("Fechar")}</button>
+            <button type="button" class="btn" id="kgGirar">${nt("Girar!")}</button>
+          </div>
+          <details class="kg-chances"><summary>Chances de cada raridade</summary>
+            <ul>${["comum","raro","epico","lendario"].map(r => {
+              const tot = KEKKEI_POOL.reduce((a, k) => a + k.peso, 0);
+              const pr = KEKKEI_POOL.filter(k => k.raridade === r).reduce((a, k) => a + k.peso, 0);
+              return `<li style="--rc:var(--${r})"><span>${RAR[r]}</span><b>${String(Math.round(pr / tot * 1000) / 10).replace(".", ",")}%</b></li>`;
+            }).join("")}</ul>
+          </details>
+        </div>
+        <div class="kg-rod" aria-hidden="true"><span class="cap"></span><span class="body"></span><span class="cap"></span></div>
+      </div>`;
+    document.body.appendChild(ov);
+    shell.inert = true;
+    let girando = false;
+    const sync = () => {
+      const n = girosGuardados();
+      $("#kgGiros").textContent = n ? `${n} ${n === 1 ? "giro guardado" : "giros guardados"}` : "Nenhum giro guardado";
+      $("#kgGirar").disabled = girando || !n;
+      $("#kgGirar").innerHTML = nt(n ? "Girar!" : "Sem giros");
+    };
+    const fechar = () => {
+      if (girando) return;
+      document.removeEventListener("keydown", tecla, true);
+      shell.inert = false;
+      ov.remove();
+      render();
+      if (voltar && document.contains(voltar)) voltar.focus({ preventScroll: true });
+    };
+    const tecla = e => {
+      if (e.key === "Escape") { e.preventDefault(); fechar(); return; }
+      if (e.key === "Tab") {
+        const f = [...ov.querySelectorAll("button:not([disabled]), summary")];
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      }
+    };
+    const girar = () => {
+      if (girando || !gastarGiro()) return;
+      girando = true;
+      sync();
+      $("#kgRes").innerHTML = "";
+      ov.querySelector(".kg-scroll").classList.remove("revelou");
+      const resultado = sortearKekkei();
+      const ALVO = 38;
+      const fita = Array.from({ length: ALVO + 2 }, (_, n) => n === ALVO ? resultado : KEKKEI_POOL[Math.floor(Math.random() * KEKKEI_POOL.length)]);
+      const reel = $("#kgReel");
+      reel.style.transition = "none";
+      reel.style.transform = "translateY(0)";
+      reel.innerHTML = fita.map(kgCelula).join("");
+      void reel.offsetHeight;
+      const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const dur = reduz ? 0 : 4200;
+      reel.style.transition = reduz ? "none" : `transform ${dur}ms cubic-bezier(.12,.75,.16,1)`;
+      reel.style.transform = `translateY(${-(ALVO - 1) * KG_ALTURA}px)`;
+      setTimeout(() => {
+        girando = false;
+        const eu = me();
+        const antes = eu.kekkei ? eu.kekkei.nome : "—";
+        eu.kekkei = { nome: resultado.nome, raridade: resultado.raridade };
+        eu.notas.unshift({ id: "n-" + Date.now(), texto: `Registrar a Kekkei Genkai “${resultado.nome}” (${RAR[resultado.raridade]}) na ficha de ${eu.nome}`, status: "pendente", alteradoPor: "Loja", alteradoEm: now() });
+        S.log.unshift({ id: "l-" + Date.now(), horario: now(), staff: eu.usuario, acao: `Girou Kekkei Genkai: ${resultado.nome} (${RAR[resultado.raridade]})`, valorAnterior: antes, valorNovo: resultado.nome });
+        ov.querySelector(".kg-scroll").classList.add("revelou");
+        ov.querySelector(".kg-scroll").style.setProperty("--rc", `var(--${resultado.raridade})`);
+        $("#kgRes").innerHTML = `<span class="kg-rar" style="--rc:var(--${resultado.raridade})">${RAR[resultado.raridade]}</span><b>${nt(resultado.nome)}</b><small>A staff recebeu uma nota para registrar na sua ficha.</small>`;
+        sync();
+        showToast(`Kekkei Genkai despertada: ${resultado.nome} (${RAR[resultado.raridade]})`);
+        $("#kgGirar").disabled ? ov.querySelector("[data-kg-fechar]").focus() : $("#kgGirar").focus();
+      }, dur + 80);
+    };
+    ov.addEventListener("click", e => {
+      if (e.target.closest("[data-kg-fechar]") || e.target.classList.contains("kg-back")) { fechar(); return; }
+      if (e.target.closest("#kgGirar")) girar();
+    });
+    document.addEventListener("keydown", tecla, true);
+    sync();
+    requestAnimationFrame(() => ov.classList.add("on"));
+    $("#kgGirar").disabled ? ov.querySelector("[data-kg-fechar]").focus() : $("#kgGirar").focus();
+  }
+  document.addEventListener("click", e => {
+    if (e.target.closest("[data-girar-inv]")) abrirGiroKekkei();
+  });
 
   function render() {
     document.body.classList.toggle("is-staff", S.isAdmin);
