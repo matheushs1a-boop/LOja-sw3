@@ -80,6 +80,7 @@ interface AppContextValue {
   tema: PreferenciasTema;
   definirModoTema: (mode: ModoTema) => void;
   definirCorTema: (corHex: CorTemaHex, persistirAgora?: boolean) => void;
+  definirKana: (ativo: boolean) => void;
   restaurarTemaPadrao: () => void;
 
   // Dados da loja / perfil / staff
@@ -92,6 +93,10 @@ interface AppContextValue {
   eventos: EventoAgenda[];
   vendasHoje: number;
   notasPendentesCount: number;
+  temMissaoAtiva: boolean;
+  setTemMissaoAtiva: (ativa: boolean) => void;
+  relatosPendentesCount: number;
+  setRelatosPendentesCount: (qtd: number) => void;
   eventoFimMs: number;
 
   // Cupom e compra
@@ -101,6 +106,7 @@ interface AppContextValue {
   executarCompra: (
     item: ItemLoja,
     quantidade?: number,
+    chave?: string,
   ) => Promise<{ ok: boolean; mensagem?: string; modoPreview?: boolean }>;
 
   // Ações de Mural / Staff (RPC no Supabase ou prévia no mock)
@@ -128,12 +134,14 @@ interface AppContextValue {
   fundoInerte: boolean;
   registrarSheetAberta: () => () => void;
 
-  // Toast global (com suporte a botão Desfazer)
+  // Toast global (com suporte a botão Desfazer e pausa no hover/foco)
   toast: EstadoToast;
   mostrarToast: (
     mensagem: string,
     opcoes?: { erro?: boolean; acao?: ToastAcao; duracaoMs?: number },
   ) => void;
+  pausarToast: () => void;
+  retomarToast: () => void;
   fecharToast: () => void;
 }
 
@@ -211,6 +219,8 @@ export function AppProvider({
   });
 
   const [sheetsAbertas, setSheetsAbertas] = useState(0);
+  const [temMissaoAtiva, setTemMissaoAtiva] = useState(false);
+  const [relatosPendentesCount, setRelatosPendentesCount] = useState(1);
   const [toast, setToast] = useState<EstadoToast>({
     mensagem: "",
     erro: false,
@@ -218,6 +228,8 @@ export function AppProvider({
   });
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastRestanteRef = useRef<number>(5000);
+  const toastInicioRef = useRef<number>(0);
   const temaSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Sincroniza quando o servidor revalida dados no modo Supabase
@@ -266,7 +278,27 @@ export function AppProvider({
 
   const fecharToast = useCallback(() => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = null;
     setToast((prev) => ({ ...prev, visivel: false }));
+  }, []);
+
+  const pausarToast = useCallback(() => {
+    if (!toastTimerRef.current) return;
+    clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = null;
+    toastRestanteRef.current = Math.max(
+      800,
+      toastRestanteRef.current - (Date.now() - toastInicioRef.current),
+    );
+  }, []);
+
+  const retomarToast = useCallback(() => {
+    if (toastTimerRef.current) return;
+    toastInicioRef.current = Date.now();
+    toastTimerRef.current = setTimeout(() => {
+      toastTimerRef.current = null;
+      setToast((prev) => ({ ...prev, visivel: false }));
+    }, toastRestanteRef.current);
   }, []);
 
   const mostrarToast = useCallback(
@@ -274,7 +306,8 @@ export function AppProvider({
       mensagem: string,
       opcoes?: { erro?: boolean; acao?: ToastAcao; duracaoMs?: number },
     ) => {
-      const duracao = opcoes?.duracaoMs ?? (opcoes?.acao ? 6500 : 3200);
+      // §2.2 #4: 5s sem ação, 8s com "Desfazer"; pausa no hover e no foco.
+      const duracao = opcoes?.duracaoMs ?? (opcoes?.acao ? 8000 : 5000);
       setToast({
         mensagem,
         erro: Boolean(opcoes?.erro),
@@ -282,7 +315,11 @@ export function AppProvider({
         acao: opcoes?.acao,
       });
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+      toastRestanteRef.current = duracao;
+      toastInicioRef.current = Date.now();
       toastTimerRef.current = setTimeout(() => {
+        toastTimerRef.current = null;
         setToast((prev) => ({ ...prev, visivel: false }));
       }, duracao);
     },
@@ -323,6 +360,18 @@ export function AppProvider({
       });
     },
     [persistirTemaServidor, usuarioChave],
+  );
+
+  const definirKana = useCallback(
+    (kana: boolean) => {
+      setTema((prev) => {
+        const proximo: PreferenciasTema = { ...prev, kana };
+        aplicarTemaNoDocumento(proximo);
+        salvarTemaUsuario(usuarioChave, proximo);
+        return proximo;
+      });
+    },
+    [usuarioChave],
   );
 
   const restaurarTemaPadrao = useCallback(() => {
@@ -392,6 +441,7 @@ export function AppProvider({
     async (
       item: ItemLoja,
       quantidade = 1,
+      chave?: string,
     ): Promise<{ ok: boolean; mensagem?: string; modoPreview?: boolean }> => {
       if (!modoSupabase) {
         return { ok: true, modoPreview: true };
@@ -401,6 +451,7 @@ export function AppProvider({
         item_id: item.id,
         quantidade,
         cupom: cupomAtivo || null,
+        ...(chave ? { chave } : {}),
       });
 
       if (!res.ok) {
@@ -781,6 +832,7 @@ export function AppProvider({
       tema,
       definirModoTema,
       definirCorTema,
+      definirKana,
       restaurarTemaPadrao,
       itens,
       inventario,
@@ -791,6 +843,10 @@ export function AppProvider({
       eventos,
       vendasHoje,
       notasPendentesCount,
+      temMissaoAtiva,
+      setTemMissaoAtiva,
+      relatosPendentesCount,
+      setRelatosPendentesCount,
       eventoFimMs,
       cupomAtivo,
       descontoCupom,
@@ -805,6 +861,8 @@ export function AppProvider({
       registrarSheetAberta,
       toast,
       mostrarToast,
+      pausarToast,
+      retomarToast,
       fecharToast,
     }),
     [
@@ -816,6 +874,7 @@ export function AppProvider({
       tema,
       definirModoTema,
       definirCorTema,
+      definirKana,
       restaurarTemaPadrao,
       itens,
       inventario,
@@ -826,6 +885,8 @@ export function AppProvider({
       eventos,
       vendasHoje,
       notasPendentesCount,
+      temMissaoAtiva,
+      relatosPendentesCount,
       eventoFimMs,
       cupomAtivo,
       descontoCupom,
@@ -840,6 +901,8 @@ export function AppProvider({
       registrarSheetAberta,
       toast,
       mostrarToast,
+      pausarToast,
+      retomarToast,
       fecharToast,
     ],
   );

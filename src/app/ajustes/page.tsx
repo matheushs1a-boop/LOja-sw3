@@ -12,6 +12,7 @@ export default function AjustesPage() {
     usuarioAtual,
     definirModoTema,
     definirCorTema,
+    definirKana,
     restaurarTemaPadrao,
   } = useApp();
 
@@ -22,18 +23,20 @@ export default function AjustesPage() {
           <NarutoText>Ajustes</NarutoText>
         </h1>
         <p>
-          Personalize a aparência da Loja SW3. As mudanças são aplicadas na hora
-          e salvas para o seu perfil.
+          Personalize a aparência e o conforto da Loja SW3. As mudanças são
+          aplicadas na hora e salvas para o seu perfil.
         </p>
       </div>
 
       <AjustesTema
         modo={tema.mode}
         cor={tema.cor}
+        kanaAtivo={tema.kana !== false}
         modoSupabase={modoSupabase}
         usuarioHandle={usuarioAtual?.usuario ?? "visitante"}
         onModoChange={definirModoTema}
         onCorChange={definirCorTema}
+        onKanaChange={definirKana}
         onRestaurar={restaurarTemaPadrao}
       />
 

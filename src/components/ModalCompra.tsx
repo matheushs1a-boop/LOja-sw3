@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { SwIcon } from "@/components/Icons";
@@ -31,16 +31,23 @@ export function ModalCompra({
   onFechar,
   onConfirmarCompra,
 }: ModalCompraProps) {
-  const { autenticado, modoSupabase, executarCompra } = useApp();
+  const { autenticado, modoSupabase, cupomAtivo, executarCompra } = useApp();
   const [confirmado, setConfirmado] = useState<"real" | "preview" | null>(null);
   const [comprando, setComprando] = useState(false);
   const [erroCompra, setErroCompra] = useState<string | null>(null);
+  const chaveIdempotenciaRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    if (!aberto) {
+    if (aberto) {
+      chaveIdempotenciaRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : undefined;
+    } else {
       setConfirmado(null);
       setComprando(false);
       setErroCompra(null);
+      chaveIdempotenciaRef.current = undefined;
     }
   }, [aberto, item?.id]);
 
@@ -53,11 +60,12 @@ export function ModalCompra({
   const saldoInsuficiente = autenticado && saldoDepois < 0;
 
   const handleConfirmar = async () => {
+    if (comprando) return;
     setErroCompra(null);
     setComprando(true);
     try {
       onConfirmarCompra?.(item);
-      const res = await executarCompra(item, 1);
+      const res = await executarCompra(item, 1, chaveIdempotenciaRef.current);
       if (!res.ok) {
         setErroCompra(res.mensagem ?? "Não foi possível concluir a compra.");
         return;
@@ -137,9 +145,9 @@ export function ModalCompra({
 
           <p className="sh-desc">{item.descricao}</p>
 
-          <dl className="ledger">
-            <div>
-              <dt>Preço</dt>
+          <dl className="ledger recibo">
+            <div className="recibo-total">
+              <dt>Total</dt>
               <dd>
                 {precoFinal !== item.preco ? (
                   <s
@@ -147,6 +155,8 @@ export function ModalCompra({
                       color: "var(--txt-3)",
                       fontWeight: 400,
                       marginRight: 6,
+                      fontFamily: "var(--ui)",
+                      fontSize: "0.9rem",
                     }}
                   >
                     {formatarRyo(item.preco)}
@@ -182,6 +192,13 @@ export function ModalCompra({
               </div>
             ) : null}
           </dl>
+
+          {descontoCupom > 0 ? (
+            <div className="recibo-canhoto">
+              <span>Cupom {cupomAtivo || "ativo"} (vale nesta compra)</span>
+              <strong>−{descontoCupom}%</strong>
+            </div>
+          ) : null}
 
           {erroCompra ? (
             <p

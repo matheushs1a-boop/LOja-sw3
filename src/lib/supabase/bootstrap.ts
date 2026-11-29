@@ -53,11 +53,13 @@ function formatarDataBr(iso?: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return (
-    d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) +
-    ", " +
-    d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
-  );
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d);
 }
 
 function normalizarModo(m?: string | null): ModoTema {
@@ -72,10 +74,12 @@ export function lerTemaCookieServer(): PreferenciasTema | undefined {
       modo?: string;
       mode?: string;
       cor?: string;
+      kana?: boolean;
     };
     return {
       mode: normalizarModo(parsed.modo ?? parsed.mode),
       cor: normalizarCorHex(parsed.cor),
+      kana: parsed.kana !== false,
     };
   } catch {
     return undefined;

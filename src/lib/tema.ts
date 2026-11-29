@@ -5,6 +5,7 @@ import { gerarPaleta, normalizarCorHex } from "@/lib/tema/paleta";
 export const TEMA_PADRAO: PreferenciasTema = {
   mode: "claro",
   cor: "#F4641E",
+  kana: true,
 };
 
 export const MODOS_TEMA: {
@@ -75,12 +76,13 @@ export function lerTemaCookieBrowser(): PreferenciasTema | null {
     if (!raw) return null;
     const parsed = JSON.parse(
       decodeURIComponent(raw.slice(COOKIE_NAME.length + 1)),
-    ) as { modo?: string; mode?: string; cor?: string; accent?: string };
+    ) as { modo?: string; mode?: string; cor?: string; accent?: string; kana?: boolean };
     const m = parsed.modo ?? parsed.mode;
     const mode: ModoTema =
       m && MODOS_VALIDOS.has(m) ? (m as ModoTema) : TEMA_PADRAO.mode;
     const cor = normalizarCorHex(parsed.cor ?? parsed.accent);
-    return { mode, cor };
+    const kana = parsed.kana !== false;
+    return { mode, cor, kana };
   } catch {
     return null;
   }
@@ -100,12 +102,14 @@ export function lerTemaSalvo(usuarioId: string): PreferenciasTema {
       mode?: string;
       cor?: string;
       accent?: string;
+      kana?: boolean;
     };
     const m = parsed.modo ?? parsed.mode;
     const mode: ModoTema =
       m && MODOS_VALIDOS.has(m) ? (m as ModoTema) : TEMA_PADRAO.mode;
     const cor = normalizarCorHex(parsed.cor ?? parsed.accent);
-    return { mode, cor };
+    const kana = parsed.kana !== false;
+    return { mode, cor, kana };
   } catch {
     return TEMA_PADRAO;
   }
@@ -116,7 +120,11 @@ export function salvarTemaUsuario(
   prefs: PreferenciasTema,
 ): void {
   if (typeof window === "undefined") return;
-  const payload = { modo: prefs.mode, cor: normalizarCorHex(prefs.cor) };
+  const payload = {
+    modo: prefs.mode,
+    cor: normalizarCorHex(prefs.cor),
+    kana: prefs.kana !== false,
+  };
   try {
     const json = JSON.stringify(payload);
     window.localStorage.setItem(chaveTemaUsuario(usuarioId), json);
@@ -133,6 +141,7 @@ export function aplicarTemaNoDocumento(prefs: PreferenciasTema) {
   const paleta = gerarPaleta(prefs.cor, modoEfetivo);
   const root = document.documentElement;
   root.setAttribute("data-mode", modoEfetivo);
+  root.classList.toggle("sem-kana", prefs.kana === false);
 
   for (const [k, v] of Object.entries(paleta)) {
     if (k.startsWith("--")) {
@@ -144,7 +153,7 @@ export function aplicarTemaNoDocumento(prefs: PreferenciasTema) {
     'meta[name="theme-color"]',
   );
   if (meta) {
-    meta.content = modoEfetivo === "escuro" ? "#1A0C03" : "#F26954";
+    meta.content = modoEfetivo === "escuro" ? "#2B1505" : "#F26954";
   }
 
   return paleta;
@@ -152,6 +161,6 @@ export function aplicarTemaNoDocumento(prefs: PreferenciasTema) {
 
 /**
  * Script inline executado no <head> ANTES da primeira pintura (sem FOUC / sem "piscar").
- * Padrão Ninja Trinity: { modo: "claro", cor: "#F4641E" }.
+ * Padrão Ninja Trinity: { modo: "claro", cor: "#F4641E", kana: true }.
  */
-export const SCRIPT_TEMA_PRE_PINTURA = `(function(){try{var ck=document.cookie.split("; ").find(function(x){return x.indexOf("sw3-tema=")===0});var p=ck?JSON.parse(decodeURIComponent(ck.slice(9))):null;if(!p){var u=localStorage.getItem("sw3:tema:kaito")||localStorage.getItem("sw3:tema:ultimo");p=u?JSON.parse(u):{}}var raw=p.modo||p.mode||"claro";var m=raw==="sistema"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro"):(raw==="escuro"?"escuro":"claro");document.documentElement.setAttribute("data-mode",m);var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",m==="escuro"?"#1A0C03":"#F26954");}catch(e){}})();`;
+export const SCRIPT_TEMA_PRE_PINTURA = `(function(){try{var ck=document.cookie.split("; ").find(function(x){return x.indexOf("sw3-tema=")===0});var p=ck?JSON.parse(decodeURIComponent(ck.slice(9))):null;if(!p){var u=localStorage.getItem("sw3:tema:kaito")||localStorage.getItem("sw3:tema:ultimo");p=u?JSON.parse(u):{}}var raw=p.modo||p.mode||"claro";var m=raw==="sistema"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro"):(raw==="escuro"?"escuro":"claro");document.documentElement.setAttribute("data-mode",m);document.documentElement.classList.toggle("sem-kana",p.kana===false);var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",m==="escuro"?"#2B1505":"#F26954");}catch(e){}})();`;

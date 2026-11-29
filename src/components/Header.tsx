@@ -13,6 +13,8 @@ export interface HeaderProps {
   autenticado?: boolean;
   modoSupabase?: boolean;
   notasPendentes: number;
+  temMissaoAtiva?: boolean;
+  avatarUrl?: string | null;
   inicialAvatar?: string;
   nomeAvatar?: string;
   onAlternarCargo?: () => void;
@@ -20,13 +22,14 @@ export interface HeaderProps {
 
 interface NavLinkItem {
   href: string;
-  key: "loja" | "eventos" | "mural" | "perfil" | "admin";
+  key: "loja" | "missoes" | "eventos" | "mural" | "perfil" | "admin";
   label: string;
   icon: IconeUiId;
 }
 
 const NAV_ITEMS: NavLinkItem[] = [
   { href: "/loja", key: "loja", label: "Loja", icon: "i-loja" },
+  { href: "/missoes", key: "missoes", label: "Missões", icon: "i-missoes" },
   { href: "/eventos", key: "eventos", label: "Eventos", icon: "i-eventos" },
   { href: "/mural", key: "mural", label: "Mural", icon: "i-mural" },
   { href: "/perfil", key: "perfil", label: "Meu ninja", icon: "i-perfil" },
@@ -39,6 +42,8 @@ export function Header({
   autenticado = true,
   modoSupabase = false,
   notasPendentes,
+  temMissaoAtiva = false,
+  avatarUrl = null,
   inicialAvatar = "K",
   nomeAvatar = "Kaito Hayabusa",
   onAlternarCargo,
@@ -65,7 +70,7 @@ export function Header({
             </span>
           </Link>
 
-          <nav className="dnav" aria-label="Seções">
+          <nav className="dnav" aria-label="Navegação superior">
             {itensVisiveis.map((item) => (
               <Link
                 key={item.key}
@@ -73,6 +78,22 @@ export function Header({
                 aria-current={estaAtivo(item.href) ? "page" : undefined}
               >
                 <NarutoText>{item.label}</NarutoText>
+                {item.key === "admin" && notasPendentes > 0 ? (
+                  <span
+                    className="nav-badge"
+                    aria-label={`${notasPendentes} pendências da staff`}
+                  >
+                    {notasPendentes}
+                  </span>
+                ) : null}
+                {item.key === "missoes" && temMissaoAtiva ? (
+                  <span
+                    className="nav-badge nav-badge-on"
+                    aria-label="Missão em andamento"
+                  >
+                    !
+                  </span>
+                ) : null}
               </Link>
             ))}
           </nav>
@@ -83,7 +104,7 @@ export function Header({
                 type="button"
                 className="proto"
                 onClick={onAlternarCargo}
-                title="Alternância de visualização do protótipo (com Supabase o cargo vem do servidor)"
+                title="Alternância de visualização local (com Supabase o cargo vem do servidor)"
               >
                 <SwIcon name="i-eye" />
                 <span>
@@ -121,7 +142,18 @@ export function Header({
                   className="av"
                   aria-label={`Perfil de ${nomeAvatar}`}
                 >
-                  {inicialAvatar}
+                  {avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={avatarUrl}
+                      alt=""
+                      className="av-img"
+                      width={44}
+                      height={44}
+                    />
+                  ) : (
+                    inicialAvatar
+                  )}
                 </Link>
               </>
             ) : (
@@ -135,7 +167,7 @@ export function Header({
 
       <nav
         className="tabbar"
-        aria-label="Navegação principal"
+        aria-label="Barra de navegação inferior"
         style={{ gridTemplateColumns: `repeat(${itensVisiveis.length}, 1fr)` }}
       >
         {itensVisiveis.map((item) => (
@@ -149,9 +181,14 @@ export function Header({
             {item.key === "admin" && notasPendentes > 0 ? (
               <span
                 className="dot"
-                aria-label={`${notasPendentes} notas pendentes`}
+                aria-label={`${notasPendentes} pendências da staff`}
               >
                 {notasPendentes}
+              </span>
+            ) : null}
+            {item.key === "missoes" && temMissaoAtiva ? (
+              <span className="dot dot-on" aria-label="Missão em andamento">
+                !
               </span>
             ) : null}
           </Link>

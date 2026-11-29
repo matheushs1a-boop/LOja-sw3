@@ -76,6 +76,12 @@ export function SwIcon({ name, className = "i" }: SwIconProps) {
           <path d="M9 8a3 3 0 0 1 6 0" />
         </>
       )}
+      {name === "i-missoes" && (
+        <>
+          <path d="M6 3h12v18l-6-4-6 4z" />
+          <path d="M9 8h6M9 11.5h4" />
+        </>
+      )}
       {name === "i-eventos" && (
         <>
           <rect x="7" y="6" width="10" height="13" rx="4" />

@@ -23,6 +23,7 @@ export type IconeItemId =
 
 export type IconeUiId =
   | "i-loja"
+  | "i-missoes"
   | "i-eventos"
   | "i-mural"
   | "i-perfil"
@@ -39,6 +40,39 @@ export type CorTemaHex = string;
 export interface PreferenciasTema {
   mode: ModoTema;
   cor: CorTemaHex;
+  /** Letras japonesas sutis no fundo (padrão true; cookie sw3-tema { modo, cor, kana }). */
+  kana?: boolean;
+}
+
+export type MissaoTipo = "diaria" | "intermediaria" | "avancada";
+export type MissaoRank = "S" | "A" | "B" | "C" | "D";
+export type MissaoEstado = "disponivel" | "em_andamento" | "aguardando" | "recarga";
+
+export interface MissaoPainel {
+  id: number;
+  titulo: string;
+  descricao: string;
+  tipo: MissaoTipo;
+  rank: MissaoRank;
+  recompensaRyo: number;
+  estado: MissaoEstado;
+  disponivelEm?: string | null;
+  iniciadaEm?: string | null;
+  registroId?: number | null;
+  motivoRejeicao?: string | null;
+}
+
+export interface RelatoMissaoFila {
+  registroId: number;
+  missaoId: number;
+  missaoTitulo: string;
+  missaoRank: MissaoRank;
+  recompensaRyo: number;
+  jogadorId: string;
+  jogadorNome: string;
+  jogadorUsuario: string;
+  relato: string;
+  entregueEm: string;
 }
 
 export type OrdenacaoLoja = "" | "asc" | "desc" | "rar";
@@ -111,6 +145,7 @@ export interface ItemLoja {
   descricao: string;
   descricaoLonga?: string | null;
   descontoEvento?: number;
+  novo?: boolean;
   ativo?: boolean;
   notas?: NotaItem[];
   tecnicas?: TecnicaItem[];

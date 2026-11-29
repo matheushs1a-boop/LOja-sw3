@@ -1,12 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { useApp } from "@/context/AppContext";
 import { BannerFestival } from "@/components/BannerFestival";
 import { FiltroCategorias } from "@/components/FiltroCategorias";
 import { ItemCard } from "@/components/ItemCard";
-import { ModalCompra } from "@/components/ModalCompra";
 import { NarutoText } from "@/components/NarutoText";
 import { SwIcon } from "@/components/Icons";
 import {
@@ -17,18 +17,16 @@ import {
 } from "@/lib/format";
 import type {
   FiltroCategoria,
-  ItemLoja,
   OrdenacaoLoja,
   Raridade,
 } from "@/types";
 
 export default function LojaPage() {
-  const { itens, saldo, descontoCupom, eventoFimMs } = useApp();
+  const { itens, descontoCupom, eventoFimMs } = useApp();
   const [busca, setBusca] = useState("");
   const [ordenacao, setOrdenacao] = useState<OrdenacaoLoja>("");
   const [categoria, setCategoria] = useState<FiltroCategoria>("Todos");
   const [raridade, setRaridade] = useState<Raridade | "">("");
-  const [itemSelecionado, setItemSelecionado] = useState<ItemLoja | null>(null);
 
   const destaques = useMemo(() => {
     const comDescontoOuLendario = itens.filter(
@@ -97,12 +95,11 @@ export default function LojaPage() {
           {destaques.map((item) => {
             const p = calcularPrecoExibicao(item, descontoCupom);
             return (
-              <button
+              <Link
                 key={item.id}
-                type="button"
+                href={`/loja/${encodeURIComponent(item.slug)}`}
                 className={`feat r-${item.raridade}`}
                 style={{ "--rc": `var(--${item.raridade})` } as CSSProperties}
-                onClick={() => setItemSelecionado(item)}
               >
                 {item.descontoEvento ? (
                   <span className="off">−{item.descontoEvento}%</span>
@@ -125,7 +122,7 @@ export default function LojaPage() {
                   </span>
                   <span className="cta">Ver item →</span>
                 </span>
-              </button>
+              </Link>
             );
           })}
         </div>
@@ -162,7 +159,6 @@ export default function LojaPage() {
               key={item.id}
               item={item}
               descontoCupom={descontoCupom}
-              onSelecionar={setItemSelecionado}
             />
           ))
         ) : (
@@ -220,14 +216,6 @@ export default function LojaPage() {
           </li>
         </ol>
       </section>
-
-      <ModalCompra
-        aberto={itemSelecionado !== null}
-        item={itemSelecionado}
-        saldo={saldo}
-        descontoCupom={descontoCupom}
-        onFechar={() => setItemSelecionado(null)}
-      />
     </section>
   );
 }

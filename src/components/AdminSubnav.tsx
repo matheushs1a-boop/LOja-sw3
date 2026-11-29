@@ -6,16 +6,21 @@ import { NarutoText } from "@/components/NarutoText";
 
 export interface AdminSubnavProps {
   notasPendentes?: number;
+  relatosPendentes?: number;
 }
 
 const LINKS_ADMIN = [
   { href: "/admin", label: "Visão geral", exato: true },
+  { href: "/admin/missoes", label: "Missões", exato: false },
   { href: "/admin/jogadores", label: "Jogadores e notas", exato: false },
   { href: "/admin/itens", label: "Itens", exato: false },
   { href: "/admin/auditoria", label: "Auditoria", exato: false },
 ];
 
-export function AdminSubnav({ notasPendentes = 0 }: AdminSubnavProps) {
+export function AdminSubnav({
+  notasPendentes = 0,
+  relatosPendentes = 0,
+}: AdminSubnavProps) {
   const pathname = usePathname();
 
   return (
@@ -35,9 +40,18 @@ export function AdminSubnav({ notasPendentes = 0 }: AdminSubnavProps) {
               <span
                 className="badge"
                 style={{ marginLeft: 8 }}
-                aria-label={`${notasPendentes} pendentes`}
+                aria-label={`${notasPendentes} notas pendentes`}
               >
                 {notasPendentes}
+              </span>
+            ) : null}
+            {link.href === "/admin/missoes" && relatosPendentes > 0 ? (
+              <span
+                className="badge"
+                style={{ marginLeft: 8 }}
+                aria-label={`${relatosPendentes} relatos aguardando avaliação`}
+              >
+                {relatosPendentes}
               </span>
             ) : null}
           </Link>

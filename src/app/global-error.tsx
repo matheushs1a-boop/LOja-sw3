@@ -1,0 +1,58 @@
+"use client";
+
+export default function GlobalError({
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  return (
+    <html lang="pt-BR" data-mode="claro">
+      <body
+        style={{
+          margin: 0,
+          minHeight: "100dvh",
+          display: "grid",
+          placeItems: "center",
+          padding: 24,
+          background: "#FEE8B1",
+          color: "#2B1505",
+          fontFamily: "system-ui, sans-serif",
+        }}
+      >
+        <main
+          style={{
+            maxWidth: 520,
+            padding: 24,
+            borderRadius: 16,
+            border: "3px solid #2B1505",
+            boxShadow: "5px 5px 0 #2B1505",
+            background: "#FFF6DE",
+          }}
+        >
+          <h1 style={{ marginTop: 0 }}>Falha inesperada na Loja SW3</h1>
+          <p>
+            Não foi possível exibir a página agora. Clique abaixo para tentar
+            recarregar.
+          </p>
+          <button
+            type="button"
+            onClick={() => reset()}
+            style={{
+              minHeight: 44,
+              padding: "0 16px",
+              borderRadius: 10,
+              border: "2.5px solid #2B1505",
+              background: "#F4641E",
+              color: "#2B1505",
+              fontWeight: 800,
+              cursor: "pointer",
+            }}
+          >
+            Recarregar página
+          </button>
+        </main>
+      </body>
+    </html>
+  );
+}

@@ -26,9 +26,12 @@ const zenKaku = Zen_Kaku_Gothic_New({
 });
 
 export const metadata: Metadata = {
-  title: "Loja SW3 — Shinobi World 3: Ninja Trinity",
+  title: {
+    default: "Loja SW3 — Shinobi World 3: Ninja Trinity",
+    template: "%s · Loja SW3",
+  },
   description:
-    "Loja oficial do RPG Shinobi World 3: Ninja Trinity. Armas, pergaminhos, jutsus e equipamentos adquiridos com Ryō.",
+    "Loja do RPG de ninjas no Discord — Shinobi World 3: Ninja Trinity. Armas, pergaminhos, jutsus, missões e equipamentos adquiridos com Ryō.",
 };
 
 export const viewport: Viewport = {
@@ -48,6 +51,7 @@ export default async function RootLayout({
     initialData?.temaInicial ?? lerTemaCookieServer() ?? TEMA_PADRAO;
   const modoSsr = temaInicial.mode === "escuro" ? "escuro" : "claro";
   const paleta = gerarPaleta(temaInicial.cor, modoSsr);
+  const semKana = temaInicial.kana === false;
 
   const htmlStyle = {
     "--acc": paleta["--acc"],
@@ -67,7 +71,7 @@ export default async function RootLayout({
       data-mode={modoSsr}
       style={htmlStyle}
       suppressHydrationWarning
-      className={`${ninjaNaruto.variable} ${zenKaku.variable}`}
+      className={`${ninjaNaruto.variable} ${zenKaku.variable}${semKana ? " sem-kana" : ""}`}
     >
       <head>
         <script

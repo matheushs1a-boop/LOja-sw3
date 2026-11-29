@@ -49,7 +49,8 @@ export default function EventosPage() {
                 <NarutoText>Usar cupom</NarutoText>
               </h2>
               <p>
-                O desconto vale para toda a loja enquanto o cupom estiver ativo.
+                O desconto vale na sua próxima compra enquanto o cupom estiver
+                ativo.
               </p>
             </div>
           </div>
@@ -85,8 +86,8 @@ export default function EventosPage() {
 
             <p id="dica-cupom" className="note-s">
               {cupomAtivo
-                ? `Cupom ${cupomAtivo} ativo: ${descontoCupom}% de desconto em toda a loja.`
-                : "Códigos de teste: LUARUBRA (10%) e NOVATO (5%)."}
+                ? `Cupom ${cupomAtivo} ativo: ${descontoCupom}% de desconto na sua próxima compra.`
+                : "Informe o código divulgado pela staff no Discord para aplicar na sua próxima compra."}
             </p>
           </form>
         </div>

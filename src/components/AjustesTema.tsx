@@ -16,10 +16,12 @@ import type { CorTemaHex, ModoTema } from "@/types";
 export interface AjustesTemaProps {
   modo: ModoTema;
   cor: CorTemaHex;
+  kanaAtivo?: boolean;
   usuarioHandle: string;
   modoSupabase?: boolean;
   onModoChange: (mode: ModoTema) => void;
   onCorChange: (cor: CorTemaHex, persistirAgora?: boolean) => void;
+  onKanaChange?: (ativo: boolean) => void;
   onRestaurar: () => void;
 }
 
@@ -29,10 +31,12 @@ const WHEEL_R = WHEEL_SIZE / 2;
 export function AjustesTema({
   modo,
   cor,
+  kanaAtivo = true,
   usuarioHandle,
   modoSupabase = false,
   onModoChange,
   onCorChange,
+  onKanaChange,
   onRestaurar,
 }: AjustesTemaProps) {
   const corNormalizada = normalizarCorHex(cor);
@@ -321,6 +325,41 @@ export function AjustesTema({
           </div>
         ) : null}
       </div>
+
+      {onKanaChange ? (
+        <div className="panel">
+          <h2>
+            <NarutoText>Conforto</NarutoText>
+          </h2>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 14,
+              flexWrap: "wrap",
+              marginTop: 8,
+            }}
+          >
+            <div style={{ flex: 1, minWidth: 220 }}>
+              <strong style={{ display: "block" }}>Letras no fundo</strong>
+              <p className="note-s">
+                Faixa discreta de kana e kanji atravessando o fundo devagar.
+                Pausa fora de foco e respeita movimento reduzido do aparelho.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={kanaAtivo}
+              className="btn sec sm"
+              onClick={() => onKanaChange(!kanaAtivo)}
+            >
+              <NarutoText>{kanaAtivo ? "Ligado" : "Desligado"}</NarutoText>
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="panel">
         <h2>

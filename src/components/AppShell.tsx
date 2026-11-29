@@ -6,6 +6,7 @@ import { useApp } from "@/context/AppContext";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Toast } from "@/components/Toast";
+import { KanaFundo } from "@/components/KanaFundo";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -19,9 +20,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     isAdmin,
     usuarioAtual,
     notasPendentesCount,
+    relatosPendentesCount,
+    temMissaoAtiva,
     alternarCargoPreview,
     fundoInerte,
     toast,
+    pausarToast,
+    retomarToast,
     fecharToast,
   } = useApp();
 
@@ -46,8 +51,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const totalPendenciasStaff = notasPendentesCount + relatosPendentesCount;
+
   return (
     <>
+      <KanaFundo />
+
       <div
         ref={shellRef}
         id="sw-app-shell"
@@ -59,7 +68,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           isAdmin={isAdmin}
           autenticado={autenticado}
           modoSupabase={modoSupabase}
-          notasPendentes={notasPendentesCount}
+          notasPendentes={totalPendenciasStaff}
+          temMissaoAtiva={temMissaoAtiva}
+          avatarUrl={usuarioAtual?.avatarUrl ?? null}
           inicialAvatar={(usuarioAtual?.nome ?? "N").charAt(0).toUpperCase()}
           nomeAvatar={usuarioAtual?.nome ?? "Visitante"}
           onAlternarCargo={modoSupabase ? undefined : handleAlternarCargo}
@@ -75,6 +86,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         mensagem={toast.mensagem}
         erro={toast.erro}
         acao={toast.acao}
+        onPausar={pausarToast}
+        onRetomar={retomarToast}
         onFechar={fecharToast}
       />
     </>

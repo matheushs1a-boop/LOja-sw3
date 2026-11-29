@@ -25,10 +25,10 @@
   --verde: #4f6d63;
   --cinza: #9aa297;
 
-  /* Raridades */
+  /* Raridades (§1.4 PROMPT_MELHORIA_GERAL — Épico roxo-tinta #6B3FA0) */
   --comum: #8e7766;
   --raro: #0a64c3;
-  --epico: #7a2b23;
+  --epico: #6b3fa0;
   --lendario: #f4a21e;
 
   /* Paleta padrão (#F4641E — sobrescrita dinamicamente pelo motor SW3Paleta) */
@@ -3271,7 +3271,389 @@ html[data-mode="escuro"] .ticket label {
   .feat:hover,
   .brand:hover .logo-sw3,
   .btn:hover,
-  .ev-panel:hover .evlink {
+  .ev-panel:hover .evlink,
+  .mis-card:hover {
     transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   §4 LETRAS JAPONESAS NO FUNDO + §3 MISSÕES + §6 POLIMENTO PROFISSIONAL
+   ========================================================================== */
+
+.sw-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.kana-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  user-select: none;
+}
+
+.kana-row {
+  position: absolute;
+  left: 0;
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  font-family: "Shippori Mincho", "Zen Kaku Gothic New", serif;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  line-height: 1;
+  will-change: transform;
+}
+
+.kana-row.k1 {
+  top: 14%;
+  font-size: clamp(2.8rem, 7vw, 5.2rem);
+  color: var(--text);
+  opacity: 0.055;
+  animation: kanaEsq 140s linear infinite;
+}
+
+.kana-row.k2 {
+  top: 47%;
+  font-size: clamp(2.4rem, 6vw, 4.4rem);
+  color: var(--coral);
+  opacity: 0.065;
+  animation: kanaDir 110s linear infinite;
+}
+
+.kana-row.k3 {
+  top: 79%;
+  font-size: clamp(2.6rem, 6.5vw, 4.8rem);
+  color: var(--text);
+  opacity: 0.045;
+  animation: kanaEsq 170s linear infinite;
+}
+
+@media (max-width: 699px) {
+  .kana-row.k2 {
+    display: none;
+  }
+}
+
+@keyframes kanaEsq {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes kanaDir {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+html.sem-kana .kana-fundo {
+  display: none;
+}
+
+html.kana-pausa .kana-row {
+  animation-play-state: paused;
+}
+
+@media print {
+  .kana-fundo {
+    display: none;
+  }
+}
+
+/* Badges no topo e avatar Discord (§6 #6 e #7) */
+.dnav .nav-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: var(--vermelho);
+  color: #ffffff;
+  border: 2px solid var(--ol);
+  font-family: var(--ui);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.dnav .nav-badge.nav-badge-on,
+.tabbar .dot.dot-on {
+  background: #177a43;
+  color: #ffffff;
+}
+
+.av-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Selos dos cards (§6 #1) */
+.ofuda .hanko-out {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 2.5px solid #a31a12;
+  background: rgba(255, 248, 230, 0.94);
+  color: #a31a12;
+  font-family: var(--display);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: rotate(-7deg);
+  box-shadow: 2px 2px 0 rgba(43, 21, 5, 0.25);
+  pointer-events: none;
+}
+
+.ofuda .tag-novo {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 2px solid var(--ol);
+  background: #177a43;
+  color: #ffffff;
+  font-family: var(--display);
+  font-size: 0.74rem;
+  letter-spacing: 0.05em;
+  box-shadow: 2px 2px 0 var(--ol);
+  pointer-events: none;
+}
+
+.ofuda .stk.low {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #fee8b1;
+  color: #7a2b23;
+  border: 1.5px solid var(--ol);
+  font-weight: 800;
+}
+
+/* Recibo de pergaminho + carimbo 済 (§6 #2) */
+.recibo {
+  background: var(--paper);
+  border: 2.5px solid var(--ol);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 3px 3px 0 var(--sombra);
+}
+
+.recibo > div {
+  border-bottom: 2px dashed var(--line);
+  padding: 8px 0;
+}
+
+.recibo > div:last-child {
+  border-bottom: 0;
+}
+
+.recibo .recibo-total dd {
+  font-family: var(--display);
+  font-size: 1.25rem;
+  letter-spacing: 0.03em;
+}
+
+.recibo-canhoto {
+  margin-top: 8px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 2px dashed var(--acc-b);
+  background: color-mix(in srgb, var(--acc) 14%, var(--paper));
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+@keyframes hankoPop {
+  0% {
+    transform: scale(1.45) rotate(-14deg);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(0.95) rotate(-6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-8deg);
+    opacity: 1;
+  }
+}
+
+.done .stamp {
+  animation: hankoPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+/* Trilha de navegação (§6 #5) */
+.it-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.it-crumb a {
+  color: var(--acc-t);
+  text-decoration: underline;
+  font-weight: 800;
+}
+
+.it-crumb [aria-current="page"] {
+  color: var(--text);
+}
+
+/* Skeleton mangá (§6 #3) */
+@keyframes mangaReticula {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 32px 32px;
+  }
+}
+
+.sk-manga {
+  border-radius: 14px;
+  border: 3px solid var(--ol);
+  box-shadow: 4px 4px 0 var(--sombra);
+  background-color: var(--surface);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--acc) 22%, transparent) 1.5px,
+    transparent 1.5px
+  );
+  background-size: 16px 16px;
+  animation: mangaReticula 6s linear infinite;
+}
+
+/* Missões com timer de recarga (§3) */
+.mis-atual {
+  padding: 18px;
+  border-radius: 16px;
+  border: 3px solid var(--ol);
+  box-shadow: 5px 5px 0 var(--sombra);
+  background: var(--surface);
+  margin-bottom: 24px;
+}
+
+.mis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.mis-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 3px solid var(--ol);
+  box-shadow: 4px 4px 0 var(--sombra);
+  background: var(--paper);
+  transition: transform 0.14s ease;
+}
+
+.mis-card.recarga {
+  background: color-mix(in srgb, var(--paper) 78%, var(--surface-3));
+}
+
+.mis-card.bloqueada {
+  opacity: 0.76;
+}
+
+.mis-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mis-rank {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 7px;
+  border: 2px solid var(--ol);
+  font-family: var(--display);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  background: var(--acc);
+  color: var(--on-acc);
+}
+
+.mis-ryo {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-text);
+}
+
+.mis-barra {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  border: 2px solid var(--ol);
+  background: var(--paper-2);
+  overflow: hidden;
+}
+
+.mis-barra > i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--acc),
+    var(--acc) 8px,
+    var(--acc-2) 8px,
+    var(--acc-2) 16px
+  );
+  transition: width 0.35s linear;
+}
+
+.mis-tempo {
+  font-size: 0.84rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+/* Fallback de alto contraste do sistema (§6 #4) */
+@media (forced-colors: active) {
+  h1,
+  h2,
+  .sec-h h2,
+  .ph h1 {
+    -webkit-text-stroke: 0 !important;
+    text-shadow: none !important;
+    color: CanvasText !important;
   }
 }

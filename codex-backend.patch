@@ -1,0 +1,657 @@
+From e569bed04d45e555f9adf1ee377a84e983082adc Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Sat, 28 Nov 2026 20:12:26 -0300
+Subject: [PATCH 1/2] =?UTF-8?q?feat(bot):=20consulta=20saldo=20e=20invent?=
+ =?UTF-8?q?=C3=A1rio=20do=20Discord?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .env.example             |  8 +++--
+ src/app/api/bot/route.ts | 73 ++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 78 insertions(+), 3 deletions(-)
+ create mode 100644 src/app/api/bot/route.ts
+
+diff --git a/.env.example b/.env.example
+index dcca2b0..73d7e0f 100644
+--- a/.env.example
++++ b/.env.example
+@@ -1,6 +1,8 @@
+-# Variáveis públicas (podem ir para o navegador)
++# Configuração pública do Supabase
+ NEXT_PUBLIC_SUPABASE_URL=
+ NEXT_PUBLIC_SUPABASE_ANON_KEY=
+ 
+-# ATENÇÃO: NUNCA exponha a service role key no frontend nem versione o .env
+-# SUPABASE_SERVICE_ROLE_KEY= (uso exclusivo no servidor / backend Codex / bot)
++# Configure somente em .env.local ou no ambiente do servidor
++SUPABASE_SERVICE_ROLE_KEY=
++BOT_API_SECRET=
++CRON_SECRET=
+diff --git a/src/app/api/bot/route.ts b/src/app/api/bot/route.ts
+new file mode 100644
+index 0000000..7a0725a
+--- /dev/null
++++ b/src/app/api/bot/route.ts
+@@ -0,0 +1,73 @@
++import { createHash, timingSafeEqual } from "node:crypto";
++
++export const runtime = "nodejs";
++export const dynamic = "force-dynamic";
++
++interface PerfilBot {
++  id: string;
++  nome_ninja: string;
++  ryo: number;
++}
++
++function digest(value: string) {
++  return createHash("sha256").update(value).digest();
++}
++
++function json(body: unknown, status = 200) {
++  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
++}
++
++export async function GET(request: Request) {
++  const secret = process.env.BOT_API_SECRET;
++  if (!secret) return json({ erro: "Integração indisponível." }, 503);
++
++  const authorization = request.headers.get("authorization") ?? "";
++  if (!timingSafeEqual(digest(authorization), digest(`Bearer ${secret}`))) {
++    return json({ erro: "Acesso negado." }, 401);
++  }
++
++  const discordId = new URL(request.url).searchParams.get("discord_id");
++  if (!discordId || !/^\d{17,20}$/.test(discordId)) {
++    return json({ erro: "Informe um ID válido do Discord." }, 400);
++  }
++
++  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
++  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
++  if (!url || !serviceKey) return json({ erro: "Integração indisponível." }, 503);
++
++  const options = {
++    cache: "no-store",
++    headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
++  } satisfies RequestInit;
++
++  try {
++    const profiles = new URL("/rest/v1/profiles", url);
++    profiles.search = new URLSearchParams({
++      select: "id,nome_ninja,ryo",
++      discord_id: `eq.${discordId}`,
++      limit: "1",
++    }).toString();
++    const profileResponse = await fetch(profiles, options);
++    if (!profileResponse.ok) return json({ erro: "Falha ao consultar o perfil." }, 502);
++    const [profile]: PerfilBot[] = await profileResponse.json();
++    if (!profile) return json({ erro: "Jogador não encontrado." }, 404);
++
++    const inventory = new URL("/rest/v1/inventory", url);
++    inventory.search = new URLSearchParams({
++      select: "item_id,quantidade,items(nome,raridade)",
++      user_id: `eq.${profile.id}`,
++      quantidade: "gt.0",
++      order: "item_id.asc",
++    }).toString();
++    const inventoryResponse = await fetch(inventory, options);
++    if (!inventoryResponse.ok) return json({ erro: "Falha ao consultar o inventário." }, 502);
++
++    return json({
++      nome_ninja: profile.nome_ninja,
++      ryo: profile.ryo,
++      inventario: await inventoryResponse.json(),
++    });
++  } catch {
++    return json({ erro: "Falha ao consultar o Supabase." }, 502);
++  }
++}
+-- 
+2.43.0
+
+
+From e7dec57bf049c2496343bfdabd11f5135a8bd994 Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Sat, 28 Nov 2026 20:16:29 -0300
+Subject: [PATCH 2/2] =?UTF-8?q?feat(backend):=20adiciona=20autentica=C3=A7?=
+ =?UTF-8?q?=C3=A3o=20Discord=20e=20a=C3=A7=C3=B5es=20iniciais?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .env.example                         |  3 +
+ package.json                         |  5 +-
+ src/app/admin/AdminLayoutContent.tsx | 62 ++++++++++++++++++++
+ src/app/admin/actions.ts             | 84 ++++++++++++++++++++++++++++
+ src/app/admin/layout.tsx             | 70 +++--------------------
+ src/app/auth/callback/route.ts       | 15 +++++
+ src/app/auth/login/route.ts          | 17 ++++++
+ src/app/auth/logout/route.ts         | 16 ++++++
+ src/app/loja/actions.ts              | 36 ++++++++++++
+ src/lib/supabase/browser.ts          | 10 ++++
+ src/lib/supabase/origin.ts           |  7 +++
+ src/lib/supabase/server.ts           | 36 ++++++++++++
+ src/lib/supabase/staff.ts            | 20 +++++++
+ src/middleware.ts                    | 29 ++++++++++
+ 14 files changed, 348 insertions(+), 62 deletions(-)
+ create mode 100644 src/app/admin/AdminLayoutContent.tsx
+ create mode 100644 src/app/admin/actions.ts
+ create mode 100644 src/app/auth/callback/route.ts
+ create mode 100644 src/app/auth/login/route.ts
+ create mode 100644 src/app/auth/logout/route.ts
+ create mode 100644 src/app/loja/actions.ts
+ create mode 100644 src/lib/supabase/browser.ts
+ create mode 100644 src/lib/supabase/origin.ts
+ create mode 100644 src/lib/supabase/server.ts
+ create mode 100644 src/lib/supabase/staff.ts
+ create mode 100644 src/middleware.ts
+
+diff --git a/.env.example b/.env.example
+index 73d7e0f..e3c90c0 100644
+--- a/.env.example
++++ b/.env.example
+@@ -6,3 +6,6 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
+ SUPABASE_SERVICE_ROLE_KEY=
+ BOT_API_SECRET=
+ CRON_SECRET=
++
++# Origem exata do aplicativo autorizada para o callback do Discord
++APP_ORIGIN=http://localhost:3000
+diff --git a/package.json b/package.json
+index e45143e..2f4c06c 100644
+--- a/package.json
++++ b/package.json
+@@ -10,9 +10,12 @@
+     "typecheck": "tsc --noEmit"
+   },
+   "dependencies": {
++    "@supabase/ssr": "0.6.1",
++    "@supabase/supabase-js": "2.49.4",
+     "next": "^14.2.35",
+     "react": "^18.3.1",
+-    "react-dom": "^18.3.1"
++    "react-dom": "^18.3.1",
++    "zod": "3.24.2"
+   },
+   "devDependencies": {
+     "@types/node": "^20.17.0",
+diff --git a/src/app/admin/AdminLayoutContent.tsx b/src/app/admin/AdminLayoutContent.tsx
+new file mode 100644
+index 0000000..9311ce4
+--- /dev/null
++++ b/src/app/admin/AdminLayoutContent.tsx
+@@ -0,0 +1,62 @@
++"use client";
++
++import Link from "next/link";
++import { useApp } from "@/context/AppContext";
++import { AdminSubnav } from "@/components/AdminSubnav";
++import { CardStat } from "@/components/CardStat";
++import { formatarRyo } from "@/lib/format";
++
++export default function AdminLayout({
++  children,
++}: {
++  children: React.ReactNode;
++}) {
++  const { isAdmin, vendasHoje, notasPendentesCount, jogadores } = useApp();
++
++  if (!isAdmin) {
++    return (
++      <section>
++        <div className="ph">
++          <h1>Área restrita à staff</h1>
++          <p>
++            Apenas cargos de admin ou dono podem acessar este painel. Em
++            produção, esta rota é validada no servidor.
++          </p>
++        </div>
++        <Link href="/loja" className="btn sm">
++          Voltar para a loja
++        </Link>
++      </section>
++    );
++  }
++
++  const totalRyoJogadores = jogadores.reduce((acc, j) => acc + j.ryo, 0);
++
++  return (
++    <section>
++      <div className="ph">
++        <h1>Staff</h1>
++        <p>Jogadores, notas de entrega, itens e histórico de auditoria.</p>
++      </div>
++
++      <div className="kpis">
++        <CardStat valor={vendasHoje} rotulo="Vendas hoje" />
++        <CardStat
++          valor={notasPendentesCount}
++          rotulo="Notas pendentes"
++          destaque="warn"
++        />
++        <CardStat
++          valor={formatarRyo(totalRyoJogadores)}
++          rotulo="Ryō com jogadores"
++        />
++        <CardStat valor={jogadores.length} rotulo="Jogadores" />
++      </div>
++
++      <div className="panel">
++        <AdminSubnav notasPendentes={notasPendentesCount} />
++        {children}
++      </div>
++    </section>
++  );
++}
+diff --git a/src/app/admin/actions.ts b/src/app/admin/actions.ts
+new file mode 100644
+index 0000000..f448e2d
+--- /dev/null
++++ b/src/app/admin/actions.ts
+@@ -0,0 +1,84 @@
++"use server";
++
++import { revalidatePath } from "next/cache";
++import { z } from "zod";
++import { getStaffContext } from "@/lib/supabase/staff";
++
++const nota = z.object({
++  jogadorId: z.string().uuid(),
++  texto: z.string().trim().min(1).max(300),
++}).strict();
++
++const avancar = z.object({
++  notaId: z.string().uuid(),
++  statusAtual: z.enum(["pendente", "feito"]),
++}).strict();
++
++const ajuste = z.object({
++  jogadorId: z.string().uuid(),
++  valor: z.number().int().safe().refine((value) => value !== 0),
++  motivo: z.string().trim().min(1).max(120),
++}).strict();
++
++const negado = { ok: false, mensagem: "Área restrita à staff." } as const;
++const invalido = { ok: false, mensagem: "Confira os dados enviados." } as const;
++
++function concluir() {
++  revalidatePath("/admin", "layout");
++  revalidatePath("/perfil");
++  return { ok: true } as const;
++}
++
++export async function criarNotaJogador(entrada: unknown) {
++  const { supabase } = await getStaffContext();
++  if (!supabase) return negado;
++  const parsed = nota.safeParse(entrada);
++  if (!parsed.success) return invalido;
++
++  const { data, error } = await supabase.from("player_notes")
++    .insert({ jogador_id: parsed.data.jogadorId, texto: parsed.data.texto })
++    .select("id")
++    .single();
++  if (error || !data) return { ok: false, mensagem: "Não foi possível criar a nota." } as const;
++  return concluir();
++}
++
++export async function avancarNotaJogador(entrada: unknown) {
++  const { supabase } = await getStaffContext();
++  if (!supabase) return negado;
++  const parsed = avancar.safeParse(entrada);
++  if (!parsed.success) return invalido;
++
++  const { notaId, statusAtual } = parsed.data;
++  const { data, error } = await supabase.from("player_notes")
++    .update({ status: statusAtual === "pendente" ? "feito" : "gerado" })
++    .eq("id", notaId)
++    .eq("status", statusAtual)
++    .select("id")
++    .maybeSingle();
++
++  if (error) return { ok: false, mensagem: "Não foi possível avançar a nota." } as const;
++  if (!data) return { ok: false, mensagem: "A nota mudou ou foi removida. Recarregue a página." } as const;
++  return concluir();
++}
++
++export async function ajustarRyo(entrada: unknown) {
++  const { supabase } = await getStaffContext();
++  if (!supabase) return negado;
++  const parsed = ajuste.safeParse(entrada);
++  if (!parsed.success) return invalido;
++
++  const { error } = await supabase.rpc("admin_ajustar_ryo", {
++    p_jogador: parsed.data.jogadorId,
++    p_valor: parsed.data.valor,
++    p_motivo: parsed.data.motivo,
++  });
++
++  if (error) {
++    return {
++      ok: false,
++      mensagem: error.code === "P0001" ? error.message : "Não foi possível ajustar o saldo.",
++    } as const;
++  }
++  return concluir();
++}
+diff --git a/src/app/admin/layout.tsx b/src/app/admin/layout.tsx
+index 9311ce4..001f8b4 100644
+--- a/src/app/admin/layout.tsx
++++ b/src/app/admin/layout.tsx
+@@ -1,62 +1,10 @@
+-"use client";
+-
+-import Link from "next/link";
+-import { useApp } from "@/context/AppContext";
+-import { AdminSubnav } from "@/components/AdminSubnav";
+-import { CardStat } from "@/components/CardStat";
+-import { formatarRyo } from "@/lib/format";
+-
+-export default function AdminLayout({
+-  children,
+-}: {
+-  children: React.ReactNode;
+-}) {
+-  const { isAdmin, vendasHoje, notasPendentesCount, jogadores } = useApp();
+-
+-  if (!isAdmin) {
+-    return (
+-      <section>
+-        <div className="ph">
+-          <h1>Área restrita à staff</h1>
+-          <p>
+-            Apenas cargos de admin ou dono podem acessar este painel. Em
+-            produção, esta rota é validada no servidor.
+-          </p>
+-        </div>
+-        <Link href="/loja" className="btn sm">
+-          Voltar para a loja
+-        </Link>
+-      </section>
+-    );
+-  }
+-
+-  const totalRyoJogadores = jogadores.reduce((acc, j) => acc + j.ryo, 0);
+-
+-  return (
+-    <section>
+-      <div className="ph">
+-        <h1>Staff</h1>
+-        <p>Jogadores, notas de entrega, itens e histórico de auditoria.</p>
+-      </div>
+-
+-      <div className="kpis">
+-        <CardStat valor={vendasHoje} rotulo="Vendas hoje" />
+-        <CardStat
+-          valor={notasPendentesCount}
+-          rotulo="Notas pendentes"
+-          destaque="warn"
+-        />
+-        <CardStat
+-          valor={formatarRyo(totalRyoJogadores)}
+-          rotulo="Ryō com jogadores"
+-        />
+-        <CardStat valor={jogadores.length} rotulo="Jogadores" />
+-      </div>
+-
+-      <div className="panel">
+-        <AdminSubnav notasPendentes={notasPendentesCount} />
+-        {children}
+-      </div>
+-    </section>
+-  );
++import { redirect } from "next/navigation";
++import { getStaffContext } from "@/lib/supabase/staff";
++import AdminLayoutContent from "./AdminLayoutContent";
++
++export default async function AdminLayout({ children }: { children: React.ReactNode }) {
++  const { authenticated, supabase } = await getStaffContext();
++  if (!authenticated) redirect("/auth/login");
++  if (!supabase) redirect("/loja");
++  return <AdminLayoutContent>{children}</AdminLayoutContent>;
+ }
+diff --git a/src/app/auth/callback/route.ts b/src/app/auth/callback/route.ts
+new file mode 100644
+index 0000000..9f6495a
+--- /dev/null
++++ b/src/app/auth/callback/route.ts
+@@ -0,0 +1,15 @@
++import { NextResponse } from "next/server";
++import { appUrl } from "@/lib/supabase/origin";
++import { createServerSupabase } from "@/lib/supabase/server";
++
++export async function GET(request: Request) {
++  const code = new URL(request.url).searchParams.get("code");
++  if (!code) return new Response("Código de login ausente.", { status: 400 });
++
++  const supabase = createServerSupabase();
++  const { error } = await supabase.auth.exchangeCodeForSession(code);
++  if (error) return new Response("Não foi possível concluir o login.", { status: 401 });
++
++  // O trigger on_auth_user_created cria o perfil e seus valores iniciais.
++  return NextResponse.redirect(appUrl("/loja"));
++}
+diff --git a/src/app/auth/login/route.ts b/src/app/auth/login/route.ts
+new file mode 100644
+index 0000000..204298e
+--- /dev/null
++++ b/src/app/auth/login/route.ts
+@@ -0,0 +1,17 @@
++import { NextResponse } from "next/server";
++import { appUrl } from "@/lib/supabase/origin";
++import { createServerSupabase } from "@/lib/supabase/server";
++
++export async function GET() {
++  const supabase = createServerSupabase();
++  const { data, error } = await supabase.auth.signInWithOAuth({
++    provider: "discord",
++    options: { redirectTo: appUrl("/auth/callback").href },
++  });
++
++  if (error || !data.url) {
++    return new Response("Não foi possível iniciar o login com Discord.", { status: 502 });
++  }
++
++  return NextResponse.redirect(data.url);
++}
+diff --git a/src/app/auth/logout/route.ts b/src/app/auth/logout/route.ts
+new file mode 100644
+index 0000000..52e52b9
+--- /dev/null
++++ b/src/app/auth/logout/route.ts
+@@ -0,0 +1,16 @@
++import { NextResponse } from "next/server";
++import { appUrl } from "@/lib/supabase/origin";
++import { createServerSupabase } from "@/lib/supabase/server";
++
++export async function POST(request: Request) {
++  const destination = appUrl("/loja");
++  if (request.headers.get("origin") !== destination.origin) {
++    return new Response("Origem não autorizada.", { status: 403 });
++  }
++
++  const supabase = createServerSupabase();
++  const { error } = await supabase.auth.signOut({ scope: "local" });
++  if (error) return new Response("Não foi possível sair da conta.", { status: 502 });
++
++  return NextResponse.redirect(destination, 303);
++}
+diff --git a/src/app/loja/actions.ts b/src/app/loja/actions.ts
+new file mode 100644
+index 0000000..b4f439e
+--- /dev/null
++++ b/src/app/loja/actions.ts
+@@ -0,0 +1,36 @@
++"use server";
++
++import { revalidatePath } from "next/cache";
++import { z } from "zod";
++import { createServerSupabase } from "@/lib/supabase/server";
++
++const pedido = z.object({
++  item_id: z.number().int().positive().safe(),
++  cupom: z.string().trim().nullable(),
++}).strict();
++
++export async function comprarItem(entrada: unknown) {
++  const parsed = pedido.safeParse(entrada);
++  if (!parsed.success) return { ok: false, mensagem: "Dados da compra inválidos." } as const;
++
++  const supabase = createServerSupabase();
++  const { data: { user } } = await supabase.auth.getUser();
++  if (!user) return { ok: false, mensagem: "Entre com o Discord para comprar." } as const;
++
++  const { error } = await supabase.rpc("comprar_item", {
++    p_item_id: parsed.data.item_id,
++    p_cupom: parsed.data.cupom || null,
++  });
++
++  if (error) {
++    return {
++      ok: false,
++      mensagem: error.code === "P0001" ? error.message : "Não foi possível concluir a compra.",
++    } as const;
++  }
++
++  revalidatePath("/loja");
++  revalidatePath(`/loja/${parsed.data.item_id}`);
++  revalidatePath("/perfil");
++  return { ok: true } as const;
++}
+diff --git a/src/lib/supabase/browser.ts b/src/lib/supabase/browser.ts
+new file mode 100644
+index 0000000..205be03
+--- /dev/null
++++ b/src/lib/supabase/browser.ts
+@@ -0,0 +1,10 @@
++"use client";
++
++import { createBrowserClient } from "@supabase/ssr";
++
++export function createBrowserSupabase() {
++  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
++  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
++  if (!url || !key) throw new Error("Configure o acesso público do Supabase.");
++  return createBrowserClient(url, key);
++}
+diff --git a/src/lib/supabase/origin.ts b/src/lib/supabase/origin.ts
+new file mode 100644
+index 0000000..82aedf3
+--- /dev/null
++++ b/src/lib/supabase/origin.ts
+@@ -0,0 +1,7 @@
++import "server-only";
++
++export function appUrl(path: string) {
++  const origin = process.env.APP_ORIGIN;
++  if (!origin) throw new Error("Configure APP_ORIGIN para usar o login.");
++  return new URL(path, origin);
++}
+diff --git a/src/lib/supabase/server.ts b/src/lib/supabase/server.ts
+new file mode 100644
+index 0000000..42aba07
+--- /dev/null
++++ b/src/lib/supabase/server.ts
+@@ -0,0 +1,36 @@
++import "server-only";
++import { createServerClient, type CookieOptions } from "@supabase/ssr";
++import { createClient } from "@supabase/supabase-js";
++import { cookies } from "next/headers";
++
++export function createServerSupabase() {
++  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
++  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
++  if (!url || !key) throw new Error("Configure o acesso público do Supabase.");
++  const store = cookies();
++
++  return createServerClient(url, key, {
++    cookies: {
++      getAll: () => store.getAll(),
++      setAll(values: { name: string; value: string; options: CookieOptions }[]) {
++        try {
++          for (const { name, value, options } of values) {
++            store.set(name, value, options);
++          }
++        } catch {
++          // O middleware renova os cookies antes dos Server Components.
++        }
++      },
++    },
++  });
++}
++
++export function createServiceSupabase() {
++  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
++  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
++  if (!url || !key) throw new Error("Configure o acesso de servidor do Supabase.");
++
++  return createClient(url, key, {
++    auth: { persistSession: false, autoRefreshToken: false },
++  });
++}
+diff --git a/src/lib/supabase/staff.ts b/src/lib/supabase/staff.ts
+new file mode 100644
+index 0000000..66220e4
+--- /dev/null
++++ b/src/lib/supabase/staff.ts
+@@ -0,0 +1,20 @@
++import "server-only";
++import { createServerSupabase } from "./server";
++
++export async function getStaffContext() {
++  const supabase = createServerSupabase();
++  const { data: { user } } = await supabase.auth.getUser();
++  if (!user) return { supabase: null, authenticated: false } as const;
++
++  const { data: profile, error } = await supabase
++    .from("profiles")
++    .select("cargo")
++    .eq("id", user.id)
++    .maybeSingle();
++
++  if (error || (profile?.cargo !== "admin" && profile?.cargo !== "dono")) {
++    return { supabase: null, authenticated: true } as const;
++  }
++
++  return { supabase, authenticated: true } as const;
++}
+diff --git a/src/middleware.ts b/src/middleware.ts
+new file mode 100644
+index 0000000..6595452
+--- /dev/null
++++ b/src/middleware.ts
+@@ -0,0 +1,29 @@
++import { createServerClient, type CookieOptions } from "@supabase/ssr";
++import { NextResponse, type NextRequest } from "next/server";
++
++export async function middleware(request: NextRequest) {
++  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
++  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
++  let response = NextResponse.next({ request });
++  if (!url || !key) return response;
++
++  const supabase = createServerClient(url, key, {
++    cookies: {
++      getAll: () => request.cookies.getAll(),
++      setAll(values: { name: string; value: string; options: CookieOptions }[]) {
++        for (const { name, value } of values) request.cookies.set(name, value);
++        response = NextResponse.next({ request });
++        for (const { name, value, options } of values) {
++          response.cookies.set(name, value, options);
++        }
++      },
++    },
++  });
++
++  await supabase.auth.getUser();
++  return response;
++}
++
++export const config = {
++  matcher: ["/((?!api/|auth/|_next/|favicon.ico|.*\\.[^/]+$).*)"],
++};
+-- 
+2.43.0
+

@@ -15,6 +15,26 @@ export const RARIDADE_LABEL: Record<Raridade, string> = {
   lendario: "Lendário",
 };
 
+export const RARIDADE_KANJI: Record<Raridade, string> = {
+  comum: "常",
+  raro: "稀",
+  epico: "極",
+  lendario: "伝",
+};
+
+export const CORES_SEMANTICAS = {
+  notaVerde: "#177A43",
+  notaAzul: "#2862C2",
+  notaDourada: "#8A6510",
+  tagAtordoa: "#9A5A00",
+  tagFinta: "#22735B",
+  tagRapido: "#00796B",
+  raridadeComum: "#8E7766",
+  raridadeRaro: "#0A64C3",
+  raridadeEpico: "#6B3FA0",
+  raridadeLendario: "#F4A21E",
+} as const;
+
 export const RARIDADE_ORDEM: Record<Raridade, number> = {
   comum: 0,
   raro: 1,
@@ -64,17 +84,33 @@ export const STATUS_NOTA_META: Record<
   gerado: { label: "Gerado", shortClass: "g", color: "var(--info)" },
 };
 
+const TZ_BRASILIA = "America/Sao_Paulo";
+
 export function formatarRyo(valor: number): string {
-  return valor.toLocaleString("pt-BR");
+  return new Intl.NumberFormat("pt-BR").format(valor);
+}
+
+export function formatarKpiCompacto(valor: number): string {
+  return new Intl.NumberFormat("pt-BR", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(valor);
+}
+
+export function formatarDataBrasilia(data: Date | string | number): string {
+  const d = data instanceof Date ? data : new Date(data);
+  if (Number.isNaN(d.getTime())) return "—";
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: TZ_BRASILIA,
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d);
 }
 
 export function formatarAgora(): string {
-  const d = new Date();
-  return (
-    d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) +
-    ", " +
-    d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
-  );
+  return formatarDataBrasilia(new Date());
 }
 
 /**

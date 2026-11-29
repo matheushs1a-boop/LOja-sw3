@@ -21,7 +21,7 @@ export function NarutoText({ children }: NarutoTextProps) {
   return (
     <>
       <span className="sr-only">{children}</span>
-      <span aria-hidden="true">
+      <span aria-hidden="true" className="select-none">
         {Array.from(children).map((ch, i) => {
           const d = ch.normalize("NFD");
           const m = d.length > 1 ? MARCAS[d[1]] : undefined;

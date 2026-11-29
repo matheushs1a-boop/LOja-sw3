@@ -65,8 +65,23 @@ function corDaTag(tag: string): string {
 }
 
 function renderInlineMarkdown(linha: string): ReactNode[] {
-  const tokens = linha.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  const tokens = linha.split(
+    /(\[[^\]]+\]\(https:\/\/[^)\s]+\)|\*\*[^*]+\*\*|\*[^*]+\*)/g,
+  );
   return tokens.map((tok, i) => {
+    const linkMatch = tok.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);
+    if (linkMatch) {
+      return (
+        <a
+          key={i}
+          href={linkMatch[2]}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+        >
+          {linkMatch[1]}
+        </a>
+      );
+    }
     if (tok.startsWith("**") && tok.endsWith("**") && tok.length > 4) {
       return <strong key={i}>{tok.slice(2, -2)}</strong>;
     }
@@ -218,6 +233,13 @@ export default function LojaItemDetalhePage({
 
   return (
     <section>
+      <nav className="it-crumb" aria-label="Trilha de navegação">
+        <Link href="/loja">Loja</Link>
+        <span aria-hidden="true">›</span>
+        <span>{item.categoria}</span>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">{item.nome}</span>
+      </nav>
       <div style={{ marginBottom: 16 }}>
         <Link href="/loja" className="btn sec sm">
           ← <NarutoText>Voltar para a loja</NarutoText>

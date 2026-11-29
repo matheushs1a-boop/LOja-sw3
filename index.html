@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loja SW3 · Shinobi World 3</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #16233f; color: #e9ecf3; font: 1rem/1.55 system-ui, sans-serif; }
+    main { width: min(70rem, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0; }
+    header { border-bottom: 1px solid #526280; padding-bottom: 1.4rem; margin-bottom: 1.5rem; }
+    h1, h2 { font-family: Georgia, serif; line-height: 1.18; margin: 0; }
+    h1 { font-size: clamp(2.5rem, 7vw, 4rem); }
+    h2 { font-size: 1.45rem; }
+    p { margin: .5rem 0; }
+    header p { color: #bdc8dd; }
+    a { color: #ffbc9b; }
+    .filters { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+    label { display: grid; gap: .3rem; }
+    input, select { width: 100%; padding: .6rem .75rem; border: 1px solid #7282a4; border-radius: .35rem; background: #223456; color: inherit; font: inherit; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+    article { display: flex; flex-direction: column; border: 1px solid #c2ad89; border-top: .25rem solid #b64032; border-radius: .55rem; padding: 1.1rem; background: #ede4d0; color: #27232b; }
+    article[hidden] { display: none; }
+    .raridade { margin-top: 0; font-size: .85rem; font-weight: 700; }
+    .raro { color: #235d8d; }
+    .epico { color: #6c408b; }
+    .lendario { color: #765506; }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; margin-top: auto; padding-top: .9rem; }
+    del { font-size: .85rem; font-weight: 400; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Loja SW3</h1>
+      <p>Shinobi World 3 · Prévia da vitrine com dados demonstrativos</p>
+      <a href="http://localhost:3000/">Abrir o aplicativo Next.js local</a>
+    </header>
+    <div class="filters">
+      <label>Buscar item <input id="busca" type="search" placeholder="Nome do item"></label>
+      <label>Categoria
+        <select id="categoria">
+          <option value="">Todas</option>
+          <option>Armas</option>
+          <option>Pergaminhos</option>
+          <option>Jutsus</option>
+          <option>Equipamentos</option>
+          <option>Consumíveis</option>
+        </select>
+      </label>
+    </div>
+    <section class="grid" aria-label="Itens da loja">
+      <article data-category="Armas">
+        <p class="raridade comum">Comum · Armas</p>
+        <h2>Kunai de aço negro</h2>
+        <p>Lâmina leve e equilibrada. A arma padrão de todo genin.</p>
+        <footer><strong>350 Ryō</strong><span>42 em estoque</span></footer>
+      </article>
+      <article data-category="Armas">
+        <p class="raridade raro">Raro · Armas</p>
+        <h2>Shuriken gêmea</h2>
+        <p>Par de shurikens que volta para quem lançou.</p>
+        <footer><strong>1.200 Ryō</strong><span>15 em estoque</span></footer>
+      </article>
+      <article data-category="Pergaminhos">
+        <p class="raridade raro">Raro · Pergaminhos</p>
+        <h2>Pergaminho de selamento</h2>
+        <p>Sela um objeto ou uma invocação por uma cena.</p>
+        <footer><strong>1.800 Ryō</strong><span>8 em estoque</span></footer>
+      </article>
+      <article data-category="Jutsus">
+        <p class="raridade epico">Épico · Jutsus</p>
+        <h2>Dragão de brasa</h2>
+        <p>Jutsu de fogo de alto custo de chakra. Exige rank Chūnin.</p>
+        <footer><strong><del>4.800 Ryō</del> 3.840 Ryō</strong><span>3 em estoque</span></footer>
+      </article>
+      <article data-category="Equipamentos">
+        <p class="raridade epico">Épico · Equipamentos</p>
+        <h2>Máscara do corvo</h2>
+        <p>Esconde sua identidade e dá +1 em furtividade.</p>
+        <footer><strong>3.600 Ryō</strong><span>5 em estoque</span></footer>
+      </article>
+      <article data-category="Consumíveis">
+        <p class="raridade comum">Comum · Consumíveis</p>
+        <h2>Elixir de chakra</h2>
+        <p>Recupera parte do chakra durante um combate.</p>
+        <footer><strong>250 Ryō</strong><span>99 em estoque</span></footer>
+      </article>
+      <article data-category="Armas">
+        <p class="raridade lendario">Lendário · Armas</p>
+        <h2>Lâmina da lua rubra</h2>
+        <p>Item único do festival. Existe apenas uma no servidor.</p>
+        <footer><strong><del>15.000 Ryō</del> 10.500 Ryō</strong><span>1 em estoque</span></footer>
+      </article>
+      <article data-category="Pergaminhos">
+        <p class="raridade lendario">Lendário · Pergaminhos</p>
+        <h2>Pergaminho de invocação</h2>
+        <p>Pacto com uma criatura à sua escolha. A staff aprova a criatura.</p>
+        <footer><strong>9.000 Ryō</strong><span>2 em estoque</span></footer>
+      </article>
+      <article data-category="Equipamentos">
+        <p class="raridade comum">Comum · Equipamentos</p>
+        <h2>Colete tático</h2>
+        <p>Proteção básica com bolsos para ferramentas.</p>
+        <footer><strong>600 Ryō</strong><span>3 em estoque</span></footer>
+      </article>
+      <article data-category="Consumíveis">
+        <p class="raridade raro">Raro · Consumíveis</p>
+        <h2>Pílula do soldado</h2>
+        <p>Restaura o vigor por três turnos.</p>
+        <footer><strong>900 Ryō</strong><span>Esgotado</span></footer>
+      </article>
+    </section>
+    <p id="sem-resultados" role="status" hidden>Nenhum item encontrado.</p>
+  </main>
+  <script>
+    const busca = document.getElementById('busca');
+    const categoria = document.getElementById('categoria');
+    const itens = [...document.querySelectorAll('article[data-category]')];
+    const semResultados = document.getElementById('sem-resultados');
+
+    function normalizar(texto) {
+      return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    }
+
+    function filtrar() {
+      const termo = normalizar(busca.value.trim());
+      for (const item of itens) {
+        const correspondeCategoria = !categoria.value || item.dataset.category === categoria.value;
+        const correspondeNome = normalizar(item.querySelector('h2').textContent).includes(termo);
+        item.hidden = !(correspondeCategoria && correspondeNome);
+      }
+      semResultados.hidden = itens.some((item) => !item.hidden);
+    }
+
+    busca.addEventListener('input', filtrar);
+    categoria.addEventListener('change', filtrar);
+  </script>
+</body>
+</html>

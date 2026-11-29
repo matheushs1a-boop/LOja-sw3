@@ -4,14 +4,45 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
+function sanitizarDestinoInterno(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) {
+    return "/loja";
+  }
+  return raw;
+}
+
 export async function GET(request: Request) {
-  const code = new URL(request.url).searchParams.get("code");
+  const url = new URL(request.url);
+  const code = url.searchParams.get("code");
+  const destino = sanitizarDestinoInterno(url.searchParams.get("next"));
   if (!code) return new Response("Código de login ausente.", { status: 400 });
 
   const supabase = createServerSupabase();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) return new Response("Não foi possível concluir o login.", { status: 401 });
 
-  // O trigger on_auth_user_created cria o perfil e seus valores iniciais.
-  return NextResponse.redirect(appUrl("/loja"));
+  // Atualiza discord_username e avatar_url a cada login (§1.8 PROMPT_MELHORIA_GERAL)
+  const user = data.user;
+  if (user) {
+    const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+    const discordUsername =
+      typeof meta.name === "string"
+        ? meta.name
+        : typeof meta.preferred_username === "string"
+          ? meta.preferred_username
+          : null;
+    const avatarUrl = typeof meta.avatar_url === "string" ? meta.avatar_url : null;
+
+    if (discordUsername || avatarUrl) {
+      await supabase
+        .from("profiles")
+        .update({
+          ...(discordUsername ? { discord_username: discordUsername } : {}),
+          ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
+        })
+        .eq("id", user.id);
+    }
+  }
+
+  return NextResponse.redirect(appUrl(destino));
 }

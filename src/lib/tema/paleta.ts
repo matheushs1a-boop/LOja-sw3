@@ -109,10 +109,10 @@ function ajustar(
   return hslToHex(h, s, l);
 }
 
-// Fundos de referência da paleta Ninja Trinity (claro e escuro)
+// Fundos de referência da paleta Ninja Trinity (§1.3 PROMPT_MELHORIA_GERAL)
 const FUNDO = {
-  escuro: { texto: "#3A2210", borda: "#2B1505" },
-  claro: { texto: "#FEE8B1", borda: "#FFF6DE" },
+  claro: { texto: "#FEE8B1", borda: "#FEE8B1" },
+  escuro: { texto: "#3A2210", borda: "#1A0C03" },
 } as const;
 
 const LEGACY_MAP: Record<string, string> = {

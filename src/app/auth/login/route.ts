@@ -4,11 +4,22 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+function sanitizarDestinoInterno(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) {
+    return "/loja";
+  }
+  return raw;
+}
+
+export async function GET(request: Request) {
+  const next = sanitizarDestinoInterno(new URL(request.url).searchParams.get("next"));
+  const callback = appUrl("/auth/callback");
+  if (next !== "/loja") callback.searchParams.set("next", next);
+
   const supabase = createServerSupabase();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "discord",
-    options: { redirectTo: appUrl("/auth/callback").href },
+    options: { redirectTo: callback.href },
   });
 
   if (error || !data.url) {

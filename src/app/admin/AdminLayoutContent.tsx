@@ -5,14 +5,20 @@ import { useApp } from "@/context/AppContext";
 import { AdminSubnav } from "@/components/AdminSubnav";
 import { CardStat } from "@/components/CardStat";
 import { NarutoText } from "@/components/NarutoText";
-import { formatarRyo } from "@/lib/format";
+import { formatarKpiCompacto } from "@/lib/format";
 
 export default function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { isAdmin, vendasHoje, notasPendentesCount, jogadores } = useApp();
+  const {
+    isAdmin,
+    vendasHoje,
+    notasPendentesCount,
+    relatosPendentesCount,
+    jogadores,
+  } = useApp();
 
   if (!isAdmin) {
     return (
@@ -50,14 +56,17 @@ export default function AdminLayout({
           destaque="warn"
         />
         <CardStat
-          valor={formatarRyo(totalRyoJogadores)}
+          valor={formatarKpiCompacto(totalRyoJogadores)}
           rotulo="Ryō com jogadores"
         />
         <CardStat valor={jogadores.length} rotulo="Jogadores" />
       </div>
 
       <div className="panel">
-        <AdminSubnav notasPendentes={notasPendentesCount} />
+        <AdminSubnav
+          notasPendentes={notasPendentesCount}
+          relatosPendentes={relatosPendentesCount}
+        />
         {children}
       </div>
     </section>

@@ -12,6 +12,7 @@ interface ErroPostgrest {
 }
 
 export function mensagemDoErro(error: ErroPostgrest, padrao: string): string {
+  if (error.code === "23503") return "Este item já foi vendido. Desative em vez de excluir.";
   if (error.code === "23514") return "Valor fora do permitido.";
   if (error.code === "42501") return "Você não tem permissão para fazer isso.";
   if (error.code === "P0001" && error.details) return error.details;

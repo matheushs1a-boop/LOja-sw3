@@ -8,6 +8,8 @@ export interface ToastProps {
   erro?: boolean;
   acao?: ToastAcao;
   onFechar?: () => void;
+  onPausar?: () => void;
+  onRetomar?: () => void;
 }
 
 export function Toast({
@@ -16,6 +18,8 @@ export function Toast({
   erro = false,
   acao,
   onFechar,
+  onPausar,
+  onRetomar,
 }: ToastProps) {
   return (
     <div
@@ -23,6 +27,10 @@ export function Toast({
       role="status"
       aria-live="polite"
       aria-atomic="true"
+      onMouseEnter={onPausar}
+      onMouseLeave={onRetomar}
+      onFocus={onPausar}
+      onBlur={onRetomar}
     >
       <span>{mensagem}</span>
       {acao ? (
