@@ -3639,8 +3639,9 @@ body:not(.is-staff) .staff-only { display: none !important; }
 .missoes-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 20px;
-  align-items: start;
+  gap: 24px;
+  align-items: stretch;
+  padding-inline: 12px;
 }
 @media (min-width: 720px) {
   .missoes-grid { grid-template-columns: repeat(2, 1fr); }
@@ -3649,39 +3650,128 @@ body:not(.is-staff) .staff-only { display: none !important; }
   .missoes-grid { grid-template-columns: repeat(3, 1fr); }
 }
 
+/* Cores por tipo de missão (usadas tanto no card quanto no pergaminho aberto) */
+.t-diaria { --c: #3E9B4F; --c-esc: #1F5E2C; --c-claro: #7BCB6E; }
+.t-tridiaria { --c: #C9962A; --c-esc: #7A5810; --c-claro: #EBC66A; }
+.t-semanal { --c: #B8322A; --c-esc: #6E1A15; --c-claro: #E06A5E; }
+
+/* Peça única do rolo (idêntica no card e no pergaminho aberto) */
+.perg-rolo {
+  position: relative;
+  height: var(--rolo-h, 58px);
+  margin: 0 calc(var(--ponta, 12px) * -1);
+  z-index: 2;
+  flex: none;
+  user-select: none;
+}
+.perg-rolo::before {
+  content: "";
+  position: absolute;
+  inset: 14% 0;
+  border: 3px solid #2B1505;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #8A4E2A, #6B3A1E 55%, #4A2712);
+}
+.perg-rolo-barra {
+  position: absolute;
+  inset: 0 var(--ponta, 12px);
+  border: 3px solid #2B1505;
+  background: linear-gradient(115deg, var(--c-claro) 0 16%, var(--c) 16% 84%, var(--c-esc) 84%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+}
+.perg-rolo-barra::before,
+.perg-rolo-barra::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 12%;
+  background: var(--c-claro);
+  border-right: 3px solid #2B1505;
+}
+.perg-rolo-barra::before { left: 0; }
+.perg-rolo-barra::after { right: 0; left: auto; border-right: 0; border-left: 3px solid #2B1505; background: var(--c); }
+.perg-placa {
+  position: relative;
+  z-index: 1;
+  background: #FEE8B1;
+  border: 3px solid #2B1505;
+  border-radius: 999px / 60%;
+  padding: 2px 16px;
+  font-family: var(--display);
+  font-size: var(--placa-fs, 20px);
+  line-height: 1.15;
+  letter-spacing: 0.03em;
+  color: var(--c);
+  -webkit-text-stroke: 1.2px var(--c-esc);
+  paint-order: stroke fill;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.perg-rolo.baixo { height: var(--rolo-baixo-h, 26px); }
+
+/* Papel com espiral suave e laterais em escamas (seigaiha) */
+.perg-papel {
+  position: relative;
+  border-inline: 3px solid #2B1505;
+  background:
+    radial-gradient(circle at 50% 46%, transparent 0 22%, rgba(244, 100, 30, .07) 22.5% 24%, transparent 24.5% 30%, rgba(244, 100, 30, .06) 30.5% 32%, transparent 32.5%) center / 100% 100% no-repeat,
+    #FFF8E6;
+  color: #2B1505;
+}
+.perg-papel::before,
+.perg-papel::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--borda-lat, 22px);
+  border-inline: 3px solid #2B1505;
+  background:
+    radial-gradient(circle at 50% 100%, var(--c-claro) 0 30%, var(--c) 31% 52%, var(--c-esc) 53% 58%, var(--c) 59% 70%, transparent 71%) 0 0 / var(--borda-lat, 22px) 14px,
+    var(--c);
+  pointer-events: none;
+}
+.perg-papel::before { left: -3px; }
+.perg-papel::after { right: -3px; }
+.perg-miolo {
+  position: relative;
+  padding: 14px calc(var(--borda-lat, 22px) + 14px);
+}
+
 .mscroll-card {
   position: relative;
   width: 100%;
-  max-width: 390px;
-  margin: 0 auto;
-  aspect-ratio: 535 / 517;
-  filter: drop-shadow(5px 5px 0 var(--sombra));
-  transition: transform 0.16s ease;
-}
-.mscroll-card:hover { transform: translateY(-3px); }
-.mscroll-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-  display: block;
-  pointer-events: none;
-  user-select: none;
-}
-/* Área interna exata sobre o pergaminho creme (medida em pixels: top 22%, lados 15%, bottom 5%) */
-.mscroll-inner {
-  position: absolute;
-  top: 22%;
-  left: 15%;
-  right: 15%;
-  bottom: 5.5%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 6px 6px 4px;
+  --rolo-h: 58px;
+  --rolo-baixo-h: 26px;
+  --ponta: 12px;
+  --borda-lat: 22px;
+  --placa-fs: 20px;
+  filter: drop-shadow(5px 6px 0 rgba(43, 21, 5, .35));
+  transition: transform 0.16s ease;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .mscroll-card:hover { transform: translateY(-3px); }
+}
+.mscroll-card .perg-papel { flex: 1; display: flex; flex-direction: column; }
+.mscroll-card .mscroll-inner {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px calc(var(--borda-lat, 22px) + 14px);
   color: #2B1505;
-  overflow: hidden;
 }
 .mscroll-meta {
   display: flex;
@@ -7040,99 +7130,175 @@ html[data-mode="escuro"] .ofuda.add-tile:hover { background: var(--surface); }
 .mscroll-foot { position: relative; z-index: 1; }
 .mscroll-card { cursor: pointer; }
 
-/* ---- Pergaminho se abrindo: dois rolos que giram e se afastam ---- */
+/* ---- Pergaminho aberto: desenrola na vertical PARA CIMA, com o mesmo rolo do card e bem maior ---- */
 .sopen {
-  position: fixed; inset: 0; z-index: 200;
-  display: grid; place-items: center;
-  padding: 64px 40px 24px;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
 }
 .sopen-back {
-  position: absolute; inset: 0;
-  background: rgba(20, 10, 4, .62);
-  opacity: 0; transition: opacity .35s ease;
+  position: absolute;
+  inset: 0;
+  background: rgba(43, 21, 5, .58);
+  opacity: 0;
+  transition: opacity .3s ease;
 }
 .sopen.is-open .sopen-back { opacity: 1; }
-.sopen-stage {
-  --dur: .95s;
-  --rw: 30px;
-  position: relative;
-  width: min(540px, calc(100vw - 80px), calc((100vh - 110px) * 535 / 517));
-  aspect-ratio: 535 / 517;
+
+.sopen-perg {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(4dvh, env(safe-area-inset-bottom) + 12px);
+  width: min(880px, calc(100vw - 32px));
+  --rolo-h: 76px;
+  --rolo-baixo-h: 34px;
+  --placa-fs: clamp(24px, 3.4vw, 34px);
+  --borda-lat: 30px;
+  --ponta: 16px;
+  display: grid;
+  grid-template-rows: auto 0fr auto;
+  filter: drop-shadow(8px 10px 0 rgba(43, 21, 5, .45));
+  transition: grid-template-rows .7s cubic-bezier(.22, .9, .24, 1);
 }
-.sopen-paper {
-  position: absolute; inset: 0;
-  clip-path: inset(0 50% 0 50%);
-  transition: clip-path var(--dur) cubic-bezier(.65, .05, .25, 1);
-  filter: drop-shadow(6px 6px 0 rgba(0,0,0,.35));
+.sopen.is-open .sopen-perg {
+  grid-template-rows: auto 1fr auto;
 }
-.sopen.is-open .sopen-paper { clip-path: inset(0 0 0 0); }
-.sopen-paper > img {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: fill; display: block; user-select: none; pointer-events: none;
+.sopen-perg .perg-papel {
+  min-height: 0;
+  overflow: hidden;
+  box-shadow:
+    inset 0 12px 10px -10px rgba(43, 21, 5, .45),
+    inset 0 -12px 10px -10px rgba(43, 21, 5, .35);
 }
-.sopen .mscroll-inner {
+.sopen-perg .perg-miolo {
+  max-height: calc(92dvh - var(--rolo-h) - var(--rolo-baixo-h) - 4dvh);
   overflow: auto;
-  opacity: 0; transition: opacity .3s ease;
-  gap: 10px; padding: 8px 10px 6px;
+  overscroll-behavior: contain;
+  padding: 26px calc(var(--borda-lat) + 22px) 30px;
+  opacity: 0;
+  transition: opacity .15s ease 0s;
 }
-.sopen.is-open .mscroll-inner { opacity: 1; transition-delay: calc(var(--dur) * .7); }
-.sopen .mscroll-title { font-size: clamp(1.15rem, 3.4vw, 1.75rem); }
-.sopen .mscroll-desc { font-size: clamp(.86rem, 2.2vw, 1.02rem); -webkit-line-clamp: unset; line-clamp: unset; display: block; overflow: visible; }
-
-/* Os rolos */
-.sopen-rod {
-  position: absolute; top: -4%; bottom: -4%;
-  width: var(--rw);
-  left: calc(50% - var(--rw));
-  transition: left var(--dur) cubic-bezier(.65, .05, .25, 1);
-  display: flex; flex-direction: column; align-items: center;
-  filter: drop-shadow(3px 3px 0 rgba(0,0,0,.4));
+.sopen.is-open .sopen-perg .perg-miolo {
+  opacity: 1;
+  transition: opacity .25s ease .45s;
 }
-.sopen-rod.r { left: 50%; }
-.sopen.is-open .sopen-rod.l { left: calc(var(--rw) * -.55); }
-.sopen.is-open .sopen-rod.r { left: calc(100% - var(--rw) * .45); }
-.sopen-rod .cap {
-  flex: none; width: 140%; height: 22px;
-  border: 3px solid #2B1505; border-radius: 7px;
-  background: linear-gradient(90deg, rgba(0,0,0,.28), rgba(255,255,255,.35) 35%, rgba(0,0,0,.1) 60%, rgba(0,0,0,.4)), var(--cap, #8B4A26);
+.sopen-perg .mscroll-meta { gap: 10px; }
+.sopen-perg .mscroll-rk,
+.sopen-perg .mscroll-ryo { font-size: 15px; padding: 3px 12px; }
+.sopen-perg .sopen-titulo {
+  font-family: var(--display);
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.15;
+  color: #2B1505;
+  margin: 12px 0 8px;
 }
-.sopen-rod .body {
-  flex: 1; width: 100%;
-  border-left: 3px solid #2B1505; border-right: 3px solid #2B1505;
-  background-color: #6B3A1E;
-  /* veios da madeira: deslizam de lado = o rolo girando */
-  background-image:
-    linear-gradient(90deg, rgba(0,0,0,.45), rgba(255,255,255,.28) 32%, rgba(255,255,255,.05) 55%, rgba(0,0,0,.5)),
-    repeating-linear-gradient(90deg, #7A4424 0 5px, #5A2F17 5px 7px, #87502C 7px 12px, #4E2812 12px 14px);
-  background-size: 100% 100%, 28px 100%;
-  background-position: 0 0, 0 0;
-  transition: background-position var(--dur) cubic-bezier(.65, .05, .25, 1);
+.sopen-perg .sopen-desc {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.52;
+  color: #3B1E0B;
+  max-width: 62ch;
 }
-.sopen.is-open .sopen-rod.l .body { background-position: 0 0, -112px 0; }
-.sopen.is-open .sopen-rod.r .body { background-position: 0 0, 112px 0; }
-
-.sopen-x {
-  position: absolute; top: -54px; right: 0; z-index: 2;
-  width: 40px; height: 40px; border-radius: 50%;
-  border: 3px solid #2B1505; background: #FEE8B1; color: #2B1505;
-  font: 700 22px/1 system-ui, sans-serif; cursor: pointer;
+.sopen-perg .sopen-subh {
+  font-family: var(--ui);
+  font-size: 18px;
+  font-weight: 800;
+  color: #2B1505;
+  margin: 18px 0 6px;
+}
+.sopen-perg .sopen-req {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: 15.5px;
+  color: #3B1E0B;
+}
+.sopen-perg .sopen-volta {
+  margin: 14px 0 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #6E4A2C;
+}
+.sopen-acoes {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+.sopen-acoes .sopen-btn {
+  flex: 1;
+  min-height: 48px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 3px solid #2B1505;
   box-shadow: 3px 3px 0 #2B1505;
-  opacity: 0; transition: opacity .25s ease;
+  background: var(--c);
+  color: #FFFFFF;
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
 }
-.sopen.is-open .sopen-x { opacity: 1; transition-delay: calc(var(--dur) * .6); }
-.sopen-x:focus-visible { outline: 3px solid var(--azul, #2F7BEA); outline-offset: 3px; }
+.sopen-acoes .sopen-btn.sec {
+  background: #FFF8E6;
+  color: #2B1505;
+}
+.sopen-acoes .sopen-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #2B1505;
+}
+.sopen-acoes .sopen-btn:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+.sopen-motivo {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #7A2B23;
+}
+.sopen-x {
+  position: absolute;
+  right: -6px;
+  top: -18px;
+  z-index: 4;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid #2B1505;
+  background: #FEE8B1;
+  color: #2B1505;
+  font: 700 22px / 1 system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #2B1505;
+  opacity: 0;
+  transition: opacity .2s ease 0s;
+}
+.sopen.is-open .sopen-x {
+  opacity: 1;
+  transition: opacity .25s ease .45s;
+}
+.sopen-x:focus-visible { outline: 3px solid var(--azul, #0A64C3); outline-offset: 3px; }
+.sopen-perg .perg-rolo.cima { touch-action: none; }
 
-@media (max-width: 480px) {
-  .sopen { padding: 56px 24px 16px; }
-  .sopen-stage { --rw: 22px; aspect-ratio: 535 / 640; width: min(calc(100vw - 52px), calc((100vh - 110px) * 535 / 640)); }
-  .sopen .mscroll-inner { gap: 6px; padding: 6px 4px 4px; }
-  .sopen .mscroll-title { font-size: 1.12rem; }
-  .sopen .mscroll-desc { font-size: .84rem; }
-  .sopen-x { width: 36px; height: 36px; top: -48px; }
+@media (max-width: 520px) {
+  .sopen-perg {
+    width: calc(100vw - 20px);
+    --rolo-h: 62px;
+    --borda-lat: 18px;
+    --ponta: 8px;
+  }
+  .sopen-perg .perg-miolo { padding: 18px calc(18px + 14px) 22px; }
+  .sopen-acoes { flex-direction: column-reverse; }
+  .sopen-x { right: 4px; top: -14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sopen-stage { --dur: .01s; }
-  .sopen-back, .sopen .mscroll-inner, .sopen-x { transition: none; }
+  .sopen-back, .sopen-perg, .sopen-perg .perg-miolo, .sopen-x { transition: none !important; }
 }
 
 /* ---- Thumb do item: moldura THUMB.png no lugar do círculo; a imagem do item é recortada no formato dela ---- */
@@ -7440,6 +7606,34 @@ html.kana-pausa .kana-row { animation-play-state: paused; }
   .kg-resultado { animation: none; }
 }
 
+/* ==========================================================================
+   DUAS MOEDAS: S Ryō e S Token
+   ========================================================================== */
+.purse-token { color: #3B1F66; }
+.purse-token .ryo-u { color: #5B3A8C; }
+.pg-saldos { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
+.pg-saldos > span {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+  border: 2px solid var(--line); background: var(--surface); font-weight: 800; font-size: 0.86rem; color: var(--text-2);
+}
+.pg-saldos > span small { font-weight: 700; font-size: 0.72rem; }
+.pg-saldos > span.on { border-color: var(--ol); background: var(--paper); color: var(--text); box-shadow: 2px 2px 0 var(--sombra); }
+.pg-moeda { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 4px; }
+.pg-moeda-l { font-weight: 800; font-size: 0.85rem; color: var(--text-2); margin-right: 2px; }
+.pg-moeda button {
+  flex: 1; min-width: 130px; min-height: 48px; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px;
+  border-radius: 12px; border: 2.5px solid var(--ol); background: var(--surface); color: var(--text); font-weight: 800; text-align: left;
+}
+.pg-moeda button small { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.pg-moeda button[aria-checked="true"] { background: var(--acc); color: var(--on-acc); box-shadow: 3px 3px 0 var(--sombra); }
+.pg-moeda button[aria-checked="true"] small { color: var(--on-acc); }
+.pg-moeda button[data-pg-moeda="token"][aria-checked="true"] { background: #6B3FA0; color: #fff; }
+.pg-moeda button[data-pg-moeda="token"][aria-checked="true"] small { color: #fff; }
+.pg-moeda .sryo-ic { width: 1.4em; height: 1.4em; }
+@media (max-width: 559px) {
+  .purse-token .ryo-u, .purse .ryo-u { display: none; }
+}
+
 /* Blocos que abrem e fecham (menos poluição visual) */
 .two.form-fechado { grid-template-columns: minmax(0, 1fr); }
 .panel-head-x { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -7563,6 +7757,11 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
           <img data-sryo alt="" aria-hidden="true" class="sryo-ic">
           <span id="saldoTop">12.500</span>
           <span class="ryo-u">S Ryō</span>
+        </a>
+        <a href="#perfil" class="purse purse-token" data-go="perfil" aria-label="Seu saldo de S Token" id="purseToken">
+          <img data-stoken alt="" aria-hidden="true" class="sryo-ic">
+          <span id="tokenTop">0</span>
+          <span class="ryo-u">S Token</span>
         </a>
         <a href="#ajustes" class="icon-btn" id="ajustesBtn" data-go="ajustes" aria-label="Ajustes de aparência" title="Ajustes">
           <svg class="i" aria-hidden="true"><use href="#i-ajustes"/></svg>
@@ -8269,6 +8468,7 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
         participantes:[]
       }
     ],
+    moeda:"ryo",
     misRegs:[
       {id:"mr-1", pid:"sakon", mid:"ms-2", status:"aguardando", ini:Date.now() - 30 * 36e5, ent:Date.now() - 2 * 36e5, ate:Date.now() - 2 * 36e5 + 3 * 864e5, relato:"Caravana entregue no posto avançado. Um bandido fugiu para o norte."}
     ],
@@ -8277,19 +8477,25 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
         id:"ms-1", tipo:"diaria", rank:"D", recompensa:450,
         titulo:"Patrulha dos Portões",
         descricao:"Faça a ronda nos portões da vila e registre o relatório no canal de RP.",
-        requisito:"Qualquer rank"
+        descricaoCompleta:"Faça a ronda nos portões da vila e registre o relatório no canal de RP. Observe quem entra e sai, anote qualquer coisa suspeita e entregue o relato com os nomes envolvidos.",
+        requisito:"Qualquer rank",
+        requisitos:["Qualquer rank","Pode ser feita sozinho","Relato com pelo menos 3 linhas no canal de RP"]
       },
       {
         id:"ms-2", tipo:"tridiaria", rank:"B", recompensa:1800,
         titulo:"Escolta na Estrada da Névoa",
         descricao:"Acompanhe a caravana de pergaminhos até o posto avançado sem perder a carga.",
-        requisito:"Rank Genin+"
+        descricaoCompleta:"Acompanhe a caravana de pergaminhos até o posto avançado sem perder a carga. A estrada passa pela névoa, onde emboscadas são comuns.",
+        requisito:"Rank Genin+",
+        requisitos:["Rank Genin ou acima","Dupla ou trio","Relato com o trajeto e os confrontos"]
       },
       {
         id:"ms-3", tipo:"semanal", rank:"S", recompensa:4500,
         titulo:"Caçada ao Renegado da Lua",
         descricao:"Investigue rastros no Vale Rubro em esquadrão e recupere o selo roubado.",
-        requisito:"Rank Chūnin+"
+        descricaoCompleta:"Investigue rastros no Vale Rubro em esquadrão e recupere o selo roubado. O renegado conhece a região e não luta sozinho.",
+        requisito:"Rank Chūnin+",
+        requisitos:["Rank Chūnin ou acima","Esquadrão de 3 a 4 ninjas","Relato com o desfecho e o selo recuperado"]
       }
     ],
     items:[
@@ -8345,7 +8551,7 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
     ],
     players:[
       {
-        id:"kaito",nome:"Kaito Hayabusa",usuario:"@kaito",ryo:12500,
+        id:"kaito",nome:"Kaito Hayabusa",usuario:"@kaito",ryo:12500,tokens:30,
         ficha:{
           vila:"Folha",kanjiVila:"葉",simbolo:"folha",renegado:false,cla:"Hayabusa",rank:"Chūnin",
           especialidades:["Kenjutsu","Ninjutsu"],elementos:["fogo","vento"],
@@ -8414,7 +8620,21 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
   const ico = (g, c="i") => `<svg class="${c}" aria-hidden="true"><use href="#${g}"/></svg>`;
   const sryoIco = (c="sryo-ic") => `<img src="${SRYO_SRC}" alt="" aria-hidden="true" class="${c}">`;
   const sryoFmt = (n, c="sryo-ic") => `<span class="sryo-val">${sryoIco(c)}<span>${fmt(n)}</span></span>`;
+  /* Segunda moeda: S Token. Taxa de conversão do preço, num lugar só (1 S Token = TOKEN_TAXA S Ryō).
+     Um item pode ter preço próprio em token com "precoToken". */
+  const STOKEN_SRC = "data:image/webp;base64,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";
+  const TOKEN_TAXA = 250;
+  const MOEDAS = { ryo: "S Ryō", token: "S Token" };
+  const stokenIco = (c="sryo-ic") => `<img src="${STOKEN_SRC}" alt="" aria-hidden="true" class="${c}">`;
+  const stokenFmt = (n, c="sryo-ic") => `<span class="sryo-val">${stokenIco(c)}<span>${fmt(n)}</span></span>`;
+  const moedaFmt = (m, n) => m === "token" ? stokenFmt(n) : sryoFmt(n);
+  const tokens = p => p.tokens || 0;
   const price = i => Math.max(1, Math.round(i.preco * (1 - (i.descontoEvento || 0) / 100) * (1 - S.desconto / 100)));
+  const priceToken = i => Math.max(1, Math.ceil(i.precoToken != null
+    ? i.precoToken * (1 - (i.descontoEvento || 0) / 100) * (1 - S.desconto / 100)
+    : price(i) / TOKEN_TAXA));
+  const precoEm = (i, m) => m === "token" ? priceToken(i) : price(i);
+  const saldoEm = (p, m) => m === "token" ? tokens(p) : p.ryo;
   const me = () => S.players.find(p => p.id === "kaito") || S.players[0];
   const pend = () => S.players.reduce((a, p) => a + p.notas.filter(n => n.status === "pendente").length, 0);
   const totalMissoes = f => (f.missoes.s|0) + (f.missoes.a|0) + (f.missoes.b|0) + (f.missoes.c|0) + (f.missoes.d|0);
@@ -8448,6 +8668,7 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
   $$("[data-nt]").forEach(el => { el.innerHTML = nt(el.dataset.nt); });
   $$("[data-logo]").forEach(el => { el.src = LOGO_SRC; });
   $$("[data-sryo]").forEach(el => { el.src = SRYO_SRC; });
+  $$("[data-stoken]").forEach(el => { el.src = STOKEN_SRC; });
   $$("[data-hero-art]").forEach(el => { el.src = HERO_ART_SRC; });
   // Thumb do item: moldura THUMB.png; dentro, a imagem enviada pela staff ou o ícone.
   function itemThumb(i) {
@@ -8785,6 +9006,8 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
     if (S.page === "ajustes") $("#ajustesBtn").setAttribute("aria-current", "page");
     else $("#ajustesBtn").removeAttribute("aria-current");
     $("#saldoTop").textContent = fmt(me().ryo);
+    $("#tokenTop").textContent = fmt(tokens(me()));
+    $("#purseToken").setAttribute("aria-label", `Seu saldo: ${fmt(tokens(me()))} S Token`);
   }
 
   /* ========================================================================
@@ -9130,24 +9353,42 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
       </div>`;
   }
 
+  function roloPergaminho(posicao, titulo) {
+    if (posicao === "baixo") {
+      return `<div class="perg-rolo baixo" aria-hidden="true"><div class="perg-rolo-barra"></div></div>`;
+    }
+    return `<div class="perg-rolo cima"><div class="perg-rolo-barra"><span class="perg-placa" aria-hidden="true">${nt(titulo || "Missão")}</span></div></div>`;
+  }
+
+  function requisitosDaMissao(m) {
+    if (Array.isArray(m.requisitos) && m.requisitos.length) return m.requisitos;
+    const grupo = m.tipo === "semanal" ? "Esquadrão de 3 a 4 ninjas" : m.tipo === "tridiaria" ? "Dupla ou trio" : "Pode ser feita sozinho";
+    const relato = m.tipo === "semanal" ? "Relato completo com o desfecho no canal de RP" : m.tipo === "tridiaria" ? "Relato com trajeto e eventos da cena" : "Relato com pelo menos 3 linhas no canal de RP";
+    return [m.requisito || "Qualquer rank", grupo, relato];
+  }
+
   function renderMissoesMural() {
     $("#missoesMural").innerHTML = S.missoesMural.map(m => {
       const tm = MISSAO_TIPO_META[m.tipo] || MISSAO_TIPO_META.diaria;
       const rc = MISSAO_RK_COR[m.rank] || MISSAO_RK_COR.D;
       const { e } = estadoMissao(m);
+      const tipoCls = "t-" + (m.tipo || "diaria");
       return `
-        <article class="mscroll-card mis-${e}" aria-label="${esc(tm.label)}: ${esc(m.titulo)}">
-          <img src="${MISSAO_BG[m.tipo] || MISSAO_BG.diaria}" alt="" aria-hidden="true" class="mscroll-bg">
-          <div class="mscroll-inner">
-            <div class="mscroll-meta">
-              <span class="mscroll-rk" style="--mrk-bg:${rc.bg};--mrk-t:${rc.fg}">Rank ${esc(m.rank)}</span>
-              <span class="mscroll-ryo">${sryoIco()} ${fmt(m.recompensa)}</span>
+        <article class="mscroll-card ${tipoCls} mis-${e}" data-card-ms="${m.id}" aria-label="${esc(tm.label)}: ${esc(m.titulo)}">
+          ${roloPergaminho("cima", tm.label)}
+          <div class="perg-papel">
+            <div class="mscroll-inner">
+              <div class="mscroll-meta">
+                <span class="mscroll-rk" style="--mrk-bg:${rc.bg};--mrk-t:${rc.fg}">Rank ${esc(m.rank)}</span>
+                <span class="mscroll-ryo">${sryoIco()} ${fmt(m.recompensa)}</span>
+              </div>
+              <h3 class="mscroll-title"><button type="button" class="mscroll-open" data-open-ms="${m.id}" aria-haspopup="dialog">${nt(m.titulo)}</button></h3>
+              <p class="mscroll-desc">${esc(m.descricao)}</p>
+              <span class="mscroll-sub">${esc(tm.label)} · ${esc(m.requisito)} · ${tm.prazo}</span>
+              ${rodapeMissao(m, tm)}
             </div>
-            <h3 class="mscroll-title"><button type="button" class="mscroll-open" data-open-ms="${m.id}" aria-haspopup="dialog">${nt(m.titulo)}</button></h3>
-            <p class="mscroll-desc">${esc(m.descricao)}</p>
-            <span class="mscroll-sub">${esc(m.requisito)} · ${tm.prazo}</span>
-            ${rodapeMissao(m, tm)}
           </div>
+          ${roloPergaminho("baixo")}
         </article>
       `;
     }).join("");
@@ -9268,6 +9509,12 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
     if (ed && S.isAdmin) {
       const m = S.missoesMural.find(x => x.id === ed.dataset.editMs);
       if (m) openMissaoEditor(m);
+      return;
+    }
+    const card = e.target.closest("[data-card-ms]");
+    if (card && !e.target.closest("button,a")) {
+      const btnOpen = card.querySelector("[data-open-ms]") || card;
+      abrirPergaminho(card.dataset.cardMs, btnOpen);
     }
   });
   $("#btnNovaMissao").onclick = () => openMissaoEditor(null);
@@ -9318,73 +9565,167 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
     };
   });
 
-  /* Pergaminho da missão se abrindo: os dois rolos giram e se afastam */
+  /* Pergaminho da missão abrindo PARA CIMA, com o mesmo rolo do card e bem maior */
   function abrirPergaminho(id, origem) {
     const m = S.missoesMural.find(x => x.id === id);
     if (!m || $(".sopen")) return;
     const tm = MISSAO_TIPO_META[m.tipo] || MISSAO_TIPO_META.diaria;
     const rc = MISSAO_RK_COR[m.rank] || MISSAO_RK_COR.D;
-    const rod = side => `<div class="sopen-rod ${side}" aria-hidden="true"><span class="cap"></span><span class="body"></span><span class="cap"></span></div>`;
+    const tipoCls = "t-" + (m.tipo || "diaria");
+    const { e: est, r: reg } = estadoMissao(m);
+    const ativa = minhaMissao();
+    const reqs = requisitosDaMissao(m);
+    const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let motivoTxt = "";
+    let acoesHtml = "";
+    if (est === "em_andamento") {
+      motivoTxt = `Em andamento há ${durMis(agoraSrv() - reg.ini)}.`;
+      acoesHtml = `
+        <button type="button" class="sopen-btn sec" data-so-desistir>${nt("Desistir")}</button>
+        <button type="button" class="sopen-btn" data-so-entregar>${nt("Entregar relato")}</button>
+      `;
+    } else if (est === "aguardando") {
+      motivoTxt = `Entregue — aguardando avaliação da staff. Volta em ${durMis(reg.ate - agoraSrv())}.`;
+      acoesHtml = `
+        <button type="button" class="sopen-btn sec" data-so-close>${nt("Voltar")}</button>
+        <button type="button" class="sopen-btn" disabled>${nt("Aguardando avaliação")}</button>
+      `;
+    } else if (est === "recarga") {
+      motivoTxt = `Volta em ${durMis(reg.ate - agoraSrv())} (${quandoMis(reg.ate)}).`;
+      acoesHtml = `
+        <button type="button" class="sopen-btn sec" data-so-close>${nt("Voltar")}</button>
+        <button type="button" class="sopen-btn" disabled>${nt("Em recarga")}</button>
+      `;
+    } else {
+      if (ativa) motivoTxt = "Você já está em uma missão. Entregue ou desista dela antes de aceitar outra.";
+      else if (reg && reg.status === "rejeitada" && reg.motivo) motivoTxt = `Última entrega rejeitada: ${reg.motivo}`;
+      acoesHtml = `
+        <button type="button" class="sopen-btn sec" data-so-close>${nt("Voltar")}</button>
+        <button type="button" class="sopen-btn" data-so-accept ${ativa ? "disabled" : ""}>${nt(ativa ? "Termine a atual" : "Aceitar missão")}</button>
+      `;
+    }
+
     const el = document.createElement("div");
     el.className = "sopen";
     el.innerHTML = `
       <div class="sopen-back" data-so-close></div>
-      <div class="sopen-stage" role="dialog" aria-modal="true" aria-labelledby="soTitle" style="--cap:${tm.btnBg}">
-        <div class="sopen-paper">
-          <img src="${MISSAO_BG[m.tipo] || MISSAO_BG.diaria}" alt="" aria-hidden="true">
-          <div class="mscroll-inner">
+      <div class="sopen-perg ${tipoCls}" role="dialog" aria-modal="true" aria-labelledby="soTitle">
+        <div class="perg-rolo cima">
+          <div class="perg-rolo-barra"><span class="perg-placa" aria-hidden="true">${nt(tm.label)}</span></div>
+          <button type="button" class="sopen-x" data-so-close aria-label="Fechar missão">×</button>
+        </div>
+        <div class="perg-papel">
+          <div class="perg-miolo">
+            <span class="sr-only">${esc(tm.label)}</span>
             <div class="mscroll-meta">
               <span class="mscroll-rk" style="--mrk-bg:${rc.bg};--mrk-t:${rc.fg}">Rank ${esc(m.rank)}</span>
-              <span class="mscroll-ryo">両 ${fmt(m.recompensa)}</span>
+              <span class="mscroll-ryo">${sryoIco()} ${fmt(m.recompensa)} S Ryō</span>
             </div>
-            <h3 class="mscroll-title" id="soTitle">${nt(m.titulo)}</h3>
-            <p class="mscroll-desc">${esc(m.descricao)}</p>
-            <span class="mscroll-sub">${esc(tm.label)} · ${esc(m.requisito)} · ${tm.prazo}</span>
-            <div class="mscroll-foot">
-              ${(() => {
-                const est = estadoMissao(m).e, ativa = minhaMissao();
-                const rot = est === "em_andamento" ? "Missão em andamento" : est === "aguardando" ? "Entregue, aguardando a staff" : est === "recarga" ? "Em recarga" : ativa ? "Termine a missão atual" : "Aceitar missão";
-                const pode = est === "disponivel" && !ativa;
-                return `<button type="button" class="mscroll-btn" style="--mbtn-bg:${tm.btnBg};--mbtn-t:${tm.btnTxt}" data-so-accept ${pode ? "" : "disabled"}>${nt(rot)}</button>`;
-              })()}
-            </div>
+            <h2 class="sopen-titulo" id="soTitle">${nt(m.titulo)}</h2>
+            <p class="sopen-desc">${esc(m.descricaoCompleta || m.descricao)}</p>
+            <h3 class="sopen-subh">Requisitos</h3>
+            <ul class="sopen-req">${reqs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+            <p class="sopen-volta">${esc(tm.prazo)}.</p>
+            ${motivoTxt ? `<p class="sopen-motivo">${esc(motivoTxt)}</p>` : ""}
+            <div class="sopen-acoes">${acoesHtml}</div>
           </div>
         </div>
-        ${rod("l")}${rod("r")}
-        <button type="button" class="sopen-x" data-so-close aria-label="Fechar pergaminho">×</button>
+        ${roloPergaminho("baixo")}
       </div>`;
+
+    // Trava rolagem da página atrás (mesma trava do iOS usada nos sheets) e marca fundo como inert
+    const scrollAntes = window.scrollY || window.pageYOffset || 0;
+    const jaTravado = document.body.classList.contains("sheet-open");
+    if (!jaTravado) {
+      document.documentElement.classList.add("sheet-open");
+      document.body.classList.add("sheet-open");
+      document.body.style.position = "fixed";
+      document.body.style.top = `-${scrollAntes}px`;
+      document.body.style.left = "0";
+      document.body.style.right = "0";
+    }
+    const shell = $("#sw-app-shell");
+    if (shell) {
+      shell.setAttribute("inert", "");
+      shell.inert = true;
+      shell.setAttribute("aria-hidden", "true");
+    }
+
     document.body.appendChild(el);
-    const fechar = () => {
+
+    const fechar = (depois) => {
       if (el.dataset.fechando) return;
       el.dataset.fechando = "1";
       el.classList.remove("is-open");
       document.removeEventListener("keydown", tecla, true);
-      const fim = () => { el.remove(); const v = [...document.querySelectorAll("[data-open-ms]")].find(b => b.dataset.openMs === id); if (v) v.focus({ preventScroll: true }); };
-      const dur = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 950;
-      setTimeout(fim, dur);
+      const fim = () => {
+        el.remove();
+        if (shell && $("#scrim").classList.contains("off")) {
+          shell.removeAttribute("inert");
+          shell.inert = false;
+          shell.removeAttribute("aria-hidden");
+        }
+        if (!jaTravado && $("#scrim").classList.contains("off")) {
+          document.documentElement.classList.remove("sheet-open");
+          document.body.classList.remove("sheet-open");
+          document.body.style.position = "";
+          document.body.style.top = "";
+          document.body.style.left = "";
+          document.body.style.right = "";
+          window.scrollTo(0, scrollAntes);
+        }
+        if (typeof depois === "function") { depois(); return; }
+        const alvoFoco = (origem && document.contains(origem)) ? origem : [...document.querySelectorAll("[data-open-ms]")].find(b => b.dataset.openMs === id);
+        if (alvoFoco && typeof alvoFoco.focus === "function") alvoFoco.focus({ preventScroll: true });
+      };
+      setTimeout(fim, reduz ? 0 : 620);
     };
+
     const tecla = e => {
       if (e.key === "Escape") { e.preventDefault(); fechar(); return; }
       if (e.key === "Tab") {
-        const f = [...el.querySelectorAll("button")];
+        const f = [...el.querySelectorAll("button:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])")];
+        if (!f.length) return;
         const i = f.indexOf(document.activeElement);
-        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
-        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+        if (e.shiftKey && (i <= 0 || i === -1)) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && (i === f.length - 1 || i === -1)) { e.preventDefault(); f[0].focus(); }
       }
     };
+
+    // Gesto de arrastar o rolo de cima para baixo (>110px) fecha no celular
+    const roloCima = el.querySelector(".perg-rolo.cima");
+    let dragY0 = null;
+    roloCima.addEventListener("touchstart", ev => { dragY0 = ev.touches[0].clientY; }, { passive: true });
+    roloCima.addEventListener("touchend", ev => {
+      if (dragY0 !== null && ev.changedTouches[0].clientY - dragY0 > 110) fechar();
+      dragY0 = null;
+    }, { passive: true });
+
     el.addEventListener("click", e => {
       if (e.target.closest("[data-so-close]")) { fechar(); return; }
-      const b = e.target.closest("[data-so-accept]");
-      if (b && !b.disabled) {
-        fechar();
-        const alvo = $(`[data-accept-ms="${id}"]`);
-        if (alvo) alvo.click();
+      const bAcc = e.target.closest("[data-so-accept]");
+      if (bAcc && !bAcc.disabled) {
+        fechar(() => { const alvo = $(`[data-accept-ms="${id}"]`); if (alvo) alvo.click(); });
+        return;
+      }
+      const bEnt = e.target.closest("[data-so-entregar]");
+      if (bEnt) {
+        fechar(() => { const alvo = $(`[data-entregar-ms="${id}"]`); if (alvo) alvo.click(); });
+        return;
+      }
+      const bDes = e.target.closest("[data-so-desistir]");
+      if (bDes) {
+        fechar(() => { const alvo = $(`[data-desistir-ms="${id}"]`); if (alvo) alvo.click(); });
       }
     });
+
     document.addEventListener("keydown", tecla, true);
-    void el.offsetWidth;               // garante o estado fechado antes de animar
-    requestAnimationFrame(() => el.classList.add("is-open"));
-    el.querySelector(".sopen-x").focus({ preventScroll: true });
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("is-open")));
+    setTimeout(() => {
+      const btnX = el.querySelector(".sopen-x");
+      if (btnX) btnX.focus({ preventScroll: true });
+    }, reduz ? 0 : 480);
   }
 
   /* LOJA */
@@ -9442,9 +9783,16 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
   function openPurchaseModal(id) {
     const i = S.items.find(x => x.id === id);
     if (!i) return;
-    const p = price(i), saldo = me().ryo, after = saldo - p, out = i.estoque === 0, falta = after < 0;
-    const buyBtnHTML = out ? nt("Esgotado") : falta ? `${nt("Faltam")} ${sryoIco()} ${nt(fmt(-after))}` : `${nt("Comprar por")} ${sryoIco()} ${nt(fmt(p))}`;
+    const m = S.moeda === "token" ? "token" : "ryo";
+    const ic = m === "token" ? stokenIco() : sryoIco();
+    const p = precoEm(i, m), saldo = saldoEm(me(), m), after = saldo - p, out = i.estoque === 0, falta = after < 0;
+    const cheio = m === "token" ? (i.precoToken != null ? i.precoToken : Math.ceil(i.preco / TOKEN_TAXA)) : i.preco;
+    const buyBtnHTML = out ? nt("Esgotado") : falta ? `${nt("Faltam")} ${ic} ${nt(fmt(-after))}` : `${nt("Comprar por")} ${ic} ${nt(fmt(p))}`;
     openSheet(`
+      <div class="pg-saldos" aria-label="Seus saldos">
+        <span class="${m === "ryo" ? "on" : ""}">${sryoFmt(me().ryo)}<small>S Ryō</small></span>
+        <span class="${m === "token" ? "on" : ""}">${stokenFmt(tokens(me()))}<small>S Token</small></span>
+      </div>
       <div class="sh-head">
         <div class="sh-art tbs" style="--rc:var(--${i.raridade})">${itemThumb(i)}</div>
         <div>
@@ -9453,10 +9801,15 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
         </div>
       </div>
       <p class="sh-desc">${esc(i.descricao)}</p>
+      <div class="pg-moeda" role="radiogroup" aria-label="Pagar com">
+        <span class="pg-moeda-l">Pagar com</span>
+        <button type="button" role="radio" aria-checked="${m === "ryo"}" data-pg-moeda="ryo">${sryoIco()}<span>S Ryō</span><small>${fmt(price(i))}</small></button>
+        <button type="button" role="radio" aria-checked="${m === "token"}" data-pg-moeda="token">${stokenIco()}<span>S Token</span><small>${fmt(priceToken(i))}</small></button>
+      </div>
       <dl class="ledger recibo">
-        <div class="recibo-total"><dt>Total</dt><dd>${p !== i.preco ? `<s style="color:var(--txt-3);font-weight:400;margin-right:6px;font-family:var(--ui);font-size:0.9rem">${fmt(i.preco)}</s>` : ""}${sryoFmt(p)}</dd></div>
-        <div><dt>Seu saldo</dt><dd>${sryoFmt(saldo)}</dd></div>
-        <div><dt>Saldo depois da compra</dt><dd class="${falta ? "neg" : "ok"}">${sryoFmt(after)}</dd></div>
+        <div class="recibo-total"><dt>Total</dt><dd>${p !== cheio ? `<s style="color:var(--txt-3);font-weight:400;margin-right:6px;font-family:var(--ui);font-size:0.9rem">${fmt(cheio)}</s>` : ""}${moedaFmt(m, p)}</dd></div>
+        <div><dt>Seu saldo em ${MOEDAS[m]}</dt><dd>${moedaFmt(m, saldo)}</dd></div>
+        <div><dt>Saldo depois da compra</dt><dd class="${falta ? "neg" : "ok"}">${moedaFmt(m, after)}</dd></div>
         <div><dt>Estoque</dt><dd>${out ? "Esgotado" : i.estoque}</dd></div>
       </dl>
       ${S.desconto > 0 ? `<div class="recibo-canhoto"><span>Cupom aplicado nesta compra</span><strong>−${S.desconto}%</strong></div>` : ""}
@@ -9464,24 +9817,40 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
         <button type="button" class="btn sec" data-close>${nt("Voltar")}</button>
         <button type="button" class="btn" id="confirmPreviewBuy" data-focus ${out || falta ? "disabled" : ""}>${buyBtnHTML}</button>
       </div>
-      <p class="hint">${out ? "Este item voltará quando a staff repor o estoque." : falta ? "Ganhe S Ryō em missões e eventos do servidor." : "A staff entrega o item no RP depois da compra."}</p>
+      <p class="hint">${out ? "Este item voltará quando a staff repor o estoque." : falta ? (m === "token" ? "Saldo de S Token insuficiente. Tente pagar com S Ryō." : "Ganhe S Ryō em missões e eventos do servidor, ou pague com S Token.") : "A staff entrega o item no RP depois da compra."}</p>
       <p class="hint" style="margin-top:8px">
         <button type="button" data-go="item" data-itemid="${i.id}" data-close style="min-height:44px;padding:0 8px;text-decoration:underline;color:var(--txt-2)">Ver página completa do item</button>
       </p>
     `);
+    $$("#sheet [data-pg-moeda]").forEach(b => {
+      b.onclick = () => {
+        if (S.moeda === b.dataset.pgMoeda) return;
+        S.moeda = b.dataset.pgMoeda;
+        const volta = lastFocus;
+        openPurchaseModal(id);
+        lastFocus = volta;
+        setTimeout(() => { const f = $(`#sheet [data-pg-moeda="${S.moeda}"]`); if (f) f.focus(); }, 40);
+      };
+      b.onkeydown = e => {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        e.preventDefault();
+        $(`#sheet [data-pg-moeda="${b.dataset.pgMoeda === "ryo" ? "token" : "ryo"}"]`).click();
+      };
+    });
     const buyBtn = $("#confirmPreviewBuy");
     if (buyBtn) buyBtn.onclick = () => {
       if (buyBtn.disabled) return;
       buyBtn.disabled = true;
       buyBtn.innerHTML = nt("Comprando…");
       const ninja = me();
-      ninja.ryo -= p;
+      if (m === "token") ninja.tokens = tokens(ninja) - p;
+      else ninja.ryo -= p;
       i.estoque = Math.max(0, i.estoque - 1);
       S.vendas += 1;
       const existente = S.inv.find(x => x.nome === i.nome);
       if (existente) existente.quantidade += 1;
       else S.inv.unshift({id:"inv-" + Date.now(), nome:i.nome, raridade:i.raridade, icone:i.icone, quantidade:1, giro:!!i.giro});
-      S.hist.unshift({id:"tx-" + Date.now(), data:now(), descricao:i.nome, valor:-p});
+      S.hist.unshift({id:"tx-" + Date.now(), data:now(), descricao:i.nome, valor:-p, moeda:m});
       if (!i.giro) ninja.notas.unshift({id:"n-" + Date.now(), texto:`Entregar ${i.nome} no RP`, status:"pendente", alteradoPor:"Loja", alteradoEm:now()});
       render();
       if (i.giro) {
@@ -11353,14 +11722,16 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
     const eu = me();
     $("#meuNinjaCard").innerHTML = renderNinjaCardHTML(eu, "perfil");
 
-    const gastos = S.hist.filter(h => h.valor < 0);
+    const gastos = S.hist.filter(h => h.valor < 0 && h.moeda !== "token");
+    const comprasTotal = S.hist.filter(h => h.valor < 0).length;
     const totalItens = S.inv.reduce((a, b) => a + b.quantidade, 0);
     const totalGasto = gastos.reduce((a, b) => a - b.valor, 0);
     $("#perfilStats").innerHTML = `
       <div class="stat-card gold"><b>${sryoFmt(eu.ryo)}</b><small>S Ryō disponíveis</small></div>
+      <div class="stat-card token"><b>${stokenFmt(tokens(eu))}</b><small>S Token disponíveis</small></div>
       <div class="stat-card"><b>${totalItens}</b><small>Itens</small></div>
       <div class="stat-card"><b>${sryoFmt(totalGasto)}</b><small>S Ryō gastos</small></div>
-      <div class="stat-card"><b>${gastos.length}</b><small>Compras</small></div>
+      <div class="stat-card"><b>${comprasTotal}</b><small>Compras</small></div>
     `;
     $("#inv").innerHTML = S.inv.length ? S.inv.map(i => `
       <div class="inv-item${i.giro ? " inv-giro" : ""}" style="--rc:var(--${i.raridade})">
@@ -11375,7 +11746,7 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
     $("#hist").innerHTML = S.hist.map(h => `
       <div class="row">
         <span class="t"><b>${esc(h.descricao)}</b><small>${h.data}</small></span>
-        <span class="v ${h.valor > 0 ? "plus" : "minus"}">${h.valor > 0 ? "+" : "−"}${sryoFmt(Math.abs(h.valor))}</span>
+        <span class="v ${h.valor > 0 ? "plus" : "minus"}">${h.valor > 0 ? "+" : "−"}${moedaFmt(h.moeda, Math.abs(h.valor))}</span>
       </div>
     `).join("");
   }
