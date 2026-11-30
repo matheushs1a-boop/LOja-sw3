@@ -1,0 +1,283 @@
+"""Variáveis permanentes. ExecStore = cache por execução (1 leitura por escopo, 1 escrita em lote no fim)."""
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+SCOPES = ("user", "channel", "server", "message")
+
+
+class MemoryStore:
+    """Backend em memória (testes / uso offline). Persiste em JSON se `path` for dado."""
+
+    def __init__(self, path=None):
+        self.path = Path(path) if path else None
+        self.data = {}
+        if self.path and self.path.exists():
+            self.data = {tuple(k.split("|", 1)): v for k, v in json.loads(self.path.read_text("utf-8")).items()}
+        self.arsenal_path = self.path.with_name(self.path.name + ".arsenal.json") if self.path else None
+        self.arsenal = json.loads(self.arsenal_path.read_text("utf-8")) if self.arsenal_path and self.arsenal_path.exists() else {}
+        self.shoplog_path = self.path.with_name(self.path.name + ".shoplog.json") if self.path else None
+        self.shoplog = json.loads(self.shoplog_path.read_text("utf-8")) if self.shoplog_path and self.shoplog_path.exists() else []
+        self.stock_path = self.path.with_name(self.path.name + ".stock.json") if self.path else None
+        self.stock = json.loads(self.stock_path.read_text("utf-8")) if self.stock_path and self.stock_path.exists() else {}
+        self.lu_path = self.path.with_name(self.path.name + ".levelup.json") if self.path else None
+        self.lu = json.loads(self.lu_path.read_text("utf-8")) if self.lu_path and self.lu_path.exists() else {"config": {}, "slots": {}}
+        self.vz_path = self.path.with_name(self.path.name + ".vazio.json") if self.path else None
+        self.vz = json.loads(self.vz_path.read_text("utf-8")) if self.vz_path and self.vz_path.exists() else {}
+        for k in ("rascunho", "embeds", "status"):
+            self.vz.setdefault(k, {})
+
+    def _dump_arsenal(self):
+        if self.arsenal_path:
+            self.arsenal_path.write_text(json.dumps(self.arsenal, ensure_ascii=False), "utf-8")
+
+    async def list_arsenal(self):
+        """Comandos importados: [{token, filename, payload, added_by}]."""
+        return [dict(v, token=k) for k, v in sorted(self.arsenal.items())]
+
+    async def save_arsenal(self, items, added_by):
+        for it in items:
+            self.arsenal[it["token"]] = {"filename": it.get("filename", ""), "payload": it, "added_by": str(added_by)}
+        self._dump_arsenal()
+
+    async def delete_arsenal(self, token):
+        found = self.arsenal.pop(token, None) is not None
+        self._dump_arsenal()
+        return found
+
+    async def add_shop_log(self, row):
+        """Histórico da loja (compras e entregas). No Supabase: tabela leth_shop_log."""
+        self.shoplog.append(dict(row, created_at=datetime.now(timezone.utc).isoformat()))
+        if self.shoplog_path:
+            self.shoplog_path.write_text(json.dumps(self.shoplog, ensure_ascii=False), "utf-8")
+
+    async def list_shop_log(self, uid=None, limit=10):
+        rows = [r for r in self.shoplog if uid is None or r.get("user_id") == str(uid)]
+        return list(reversed(rows))[:limit]
+
+    # estoque da loja (no Supabase: tabela leth_shop_stock)
+    def _dump_stock(self):
+        if self.stock_path:
+            self.stock_path.write_text(json.dumps(self.stock, ensure_ascii=False), "utf-8")
+
+    async def stock_list(self):
+        return {k: dict(v) for k, v in self.stock.items()}
+
+    async def stock_upsert(self, rows):
+        for r in rows:
+            self.stock.setdefault(r["item_id"], {}).update(r)
+        self._dump_stock()
+
+    async def stock_update(self, iid, fields):
+        if iid in self.stock:
+            self.stock[iid].update(fields)
+            self._dump_stock()
+
+    # embed de level-up (no Supabase: tabelas levelup_config e levelup_slots)
+    def _dump_lu(self):
+        if self.lu_path:
+            self.lu_path.write_text(json.dumps(self.lu, ensure_ascii=False), "utf-8")
+
+    async def levelup_get(self, gid):
+        r = self.lu["config"].get(str(gid))
+        return dict(r) if r else None
+
+    async def levelup_save(self, gid, row):
+        self.lu["config"].setdefault(str(gid), {}).update(row, guild_id=str(gid))
+        self._dump_lu()
+
+    async def levelup_slots(self, gid):
+        return {k: dict(v) for k, v in self.lu["slots"].get(str(gid), {}).items()}
+
+    async def levelup_slot_save(self, gid, nome, row):
+        self.lu["slots"].setdefault(str(gid), {})[nome] = dict(row, guild_id=str(gid), nome=nome)
+        self._dump_lu()
+
+    async def levelup_slot_del(self, gid, nome):
+        self.lu["slots"].get(str(gid), {}).pop(nome, None)
+        self._dump_lu()
+
+    # embed do Vazio (no Supabase: tabelas vazio_rascunho, vazio_embeds e vazio_status)
+    def _dump_vz(self):
+        if self.vz_path:
+            self.vz_path.write_text(json.dumps(self.vz, ensure_ascii=False), "utf-8")
+
+    async def vazio_rascunho_get(self, uid):
+        r = self.vz["rascunho"].get(str(uid))
+        return dict(r) if r else None
+
+    async def vazio_rascunho_save(self, uid, row):
+        self.vz["rascunho"].setdefault(str(uid), {}).update(row, user_id=str(uid))
+        self._dump_vz()
+
+    async def vazio_embeds(self, uid):
+        return {k: dict(v) for k, v in self.vz["embeds"].get(str(uid), {}).items()}
+
+    async def vazio_embed_save(self, uid, chave, row):
+        self.vz["embeds"].setdefault(str(uid), {}).setdefault(chave, {}).update(row, user_id=str(uid), chave=chave)
+        self._dump_vz()
+
+    async def vazio_embed_del(self, uid, chave):
+        self.vz["embeds"].get(str(uid), {}).pop(chave, None)
+        self._dump_vz()
+
+    async def vazio_status_get(self, uid):
+        r = self.vz["status"].get(str(uid))
+        return dict(r) if r else None
+
+    async def vazio_status_save(self, uid, row):
+        self.vz["status"].setdefault(str(uid), {}).update(row, user_id=str(uid))
+        self._dump_vz()
+
+    async def load_scope(self, scope, sid):
+        return dict(self.data.get((scope, sid), {}))
+
+    async def list_values(self, scope, name):
+        """[(scope_id, valor)] de todas as linhas com essa variável (usado no ranking de XP)."""
+        return [(sid, v[name]) for (sc, sid), v in self.data.items() if sc == scope and name in v]
+
+    async def upsert_many(self, rows):
+        for scope, sid, name, value in rows:
+            self.data.setdefault((scope, sid), {})[name] = value
+        if self.path:
+            self.path.write_text(json.dumps({f"{a}|{b}": v for (a, b), v in self.data.items()}, ensure_ascii=False), "utf-8")
+
+
+class SupabaseStore:
+    """Backend Supabase (tabela cc_vars, ver schema.sql). Requer `pip install supabase`."""
+
+    def __init__(self, url, key, table="cc_vars"):
+        self.url, self.key, self.table, self.client = url, key, table, None
+
+    async def connect(self):
+        from supabase import acreate_client
+        self.client = await acreate_client(self.url, self.key)
+
+    async def load_scope(self, scope, sid):
+        res = await (self.client.table(self.table).select("name,value")
+                     .eq("scope", scope).eq("scope_id", sid).range(0, 4999).execute())
+        return {r["name"]: r["value"] for r in res.data}
+
+    async def list_values(self, scope, name):
+        out, start, page = [], 0, 1000
+        while True:
+            res = await (self.client.table(self.table).select("scope_id,value").eq("scope", scope).eq("name", name)
+                         .order("scope_id").range(start, start + page - 1).execute())
+            out += [(r["scope_id"], r["value"]) for r in res.data]
+            if len(res.data) < page:
+                return out
+            start += page
+
+    async def list_arsenal(self):
+        """Comandos importados (tabela cc_arsenal): [{token, filename, payload, added_by, added_at}]."""
+        out, start, page = [], 0, 1000
+        while True:
+            res = await (self.client.table("cc_arsenal").select("token,filename,payload,added_by,added_at")
+                         .order("added_at").range(start, start + page - 1).execute())
+            out += res.data
+            if len(res.data) < page:
+                return out
+            start += page
+
+    async def save_arsenal(self, items, added_by):
+        rows = [{"token": it["token"], "filename": it.get("filename", ""), "payload": it, "added_by": str(added_by)}
+                for it in items]
+        await self.client.table("cc_arsenal").upsert(rows, on_conflict="token").execute()
+
+    async def delete_arsenal(self, token):
+        res = await self.client.table("cc_arsenal").delete().eq("token", token).execute()
+        return bool(res.data)
+
+    async def add_shop_log(self, row):
+        await self.client.table("leth_shop_log").insert(row).execute()
+
+    async def list_shop_log(self, uid=None, limit=10):
+        q = self.client.table("leth_shop_log").select("*")
+        if uid is not None:
+            q = q.eq("user_id", str(uid))
+        res = await q.order("created_at", desc=True).limit(limit).execute()
+        return res.data
+
+    async def levelup_get(self, gid):
+        res = await self.client.table("levelup_config").select("*").eq("guild_id", str(gid)).execute()
+        return res.data[0] if res.data else None
+
+    async def levelup_save(self, gid, row):
+        await self.client.table("levelup_config").upsert(dict(row, guild_id=str(gid)), on_conflict="guild_id").execute()
+
+    async def levelup_slots(self, gid):
+        res = await self.client.table("levelup_slots").select("*").eq("guild_id", str(gid)).execute()
+        return {r["nome"]: r for r in res.data}
+
+    async def levelup_slot_save(self, gid, nome, row):
+        await self.client.table("levelup_slots").upsert(dict(row, guild_id=str(gid), nome=nome), on_conflict="guild_id,nome").execute()
+
+    async def levelup_slot_del(self, gid, nome):
+        await self.client.table("levelup_slots").delete().eq("guild_id", str(gid)).eq("nome", nome).execute()
+
+    # embed do Vazio (schema_vazio.sql)
+    async def vazio_rascunho_get(self, uid):
+        res = await self.client.table("vazio_rascunho").select("*").eq("user_id", str(uid)).execute()
+        return res.data[0] if res.data else None
+
+    async def vazio_rascunho_save(self, uid, row):
+        await self.client.table("vazio_rascunho").upsert(dict(row, user_id=str(uid)), on_conflict="user_id").execute()
+
+    async def vazio_embeds(self, uid):
+        res = await self.client.table("vazio_embeds").select("*").eq("user_id", str(uid)).execute()
+        return {r["chave"]: r for r in res.data}
+
+    async def vazio_embed_save(self, uid, chave, row):
+        await self.client.table("vazio_embeds").upsert(dict(row, user_id=str(uid), chave=chave), on_conflict="user_id,chave").execute()
+
+    async def vazio_embed_del(self, uid, chave):
+        await self.client.table("vazio_embeds").delete().eq("user_id", str(uid)).eq("chave", chave).execute()
+
+    async def vazio_status_get(self, uid):
+        res = await self.client.table("vazio_status").select("*").eq("user_id", str(uid)).execute()
+        return res.data[0] if res.data else None
+
+    async def vazio_status_save(self, uid, row):
+        await self.client.table("vazio_status").upsert(dict(row, user_id=str(uid)), on_conflict="user_id").execute()
+
+    async def stock_list(self):
+        res = await self.client.table("leth_shop_stock").select("*").execute()
+        return {r["item_id"]: r for r in res.data}
+
+    async def stock_upsert(self, rows):
+        """Insere/atualiza linhas COMPLETAS (todas as colunas que você quer manter)."""
+        await self.client.table("leth_shop_stock").upsert(rows, on_conflict="item_id").execute()
+
+    async def stock_update(self, iid, fields):
+        await self.client.table("leth_shop_stock").update(fields).eq("item_id", iid).execute()
+
+    async def upsert_many(self, rows):
+        for k in range(0, len(rows), 500):
+            chunk = [{"scope": s, "scope_id": i, "name": n, "value": v} for s, i, n, v in rows[k:k + 500]]
+            await self.client.table(self.table).upsert(chunk, on_conflict="scope,scope_id,name").execute()
+
+
+class ExecStore:
+    """Uma instância por execução de comando: lê cada escopo uma vez e grava tudo no final."""
+
+    def __init__(self, base):
+        self.base, self.cache, self.dirty = base, {}, set()
+
+    async def _scope(self, scope, sid):
+        key = (scope, str(sid))
+        if key not in self.cache:
+            self.cache[key] = await self.base.load_scope(*key)
+        return self.cache[key]
+
+    async def get(self, scope, sid, name):
+        return (await self._scope(scope, sid)).get(name)
+
+    async def set(self, scope, sid, name, value):
+        (await self._scope(scope, sid))[name] = value
+        self.dirty.add((scope, str(sid), name))
+
+    async def flush(self):
+        if self.dirty:
+            rows = [(s, i, n, self.cache[(s, i)][n]) for s, i, n in sorted(self.dirty)]
+            self.dirty.clear()
+            await self.base.upsert_many(rows)

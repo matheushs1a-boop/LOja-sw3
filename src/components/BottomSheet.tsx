@@ -9,6 +9,10 @@ export interface BottomSheetProps {
   tituloId: string;
   onFechar: () => void;
   children: React.ReactNode;
+  /** "gaveta" abre como painel lateral (direita no desktop, tela cheia no celular). */
+  variante?: "sheet" | "gaveta";
+  /** Classe extra no painel (ex.: largura maior). */
+  className?: string;
 }
 
 const FOCUSABLE_SELECTOR = [
@@ -25,11 +29,18 @@ export function BottomSheet({
   tituloId,
   onFechar,
   children,
+  variante = "sheet",
+  className,
 }: BottomSheetProps) {
   const { registrarSheetAberta } = useApp();
   const [montado, setMontado] = useState(false);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const ultimoFocoRef = useRef<HTMLElement | null>(null);
+  const onFecharRef = useRef(onFechar);
+
+  useEffect(() => {
+    onFecharRef.current = onFechar;
+  }, [onFechar]);
 
   useEffect(() => {
     setMontado(true);
@@ -40,7 +51,21 @@ export function BottomSheet({
 
     const liberarInerte = registrarSheetAberta();
     ultimoFocoRef.current = document.activeElement as HTMLElement | null;
+
+    const jaTravado = document.body.style.position === "fixed";
+    const scrollAntes = window.scrollY || window.pageYOffset || 0;
+    const prevPos = document.body.style.position;
+    const prevTop = document.body.style.top;
+    const prevLeft = document.body.style.left;
+    const prevRight = document.body.style.right;
     const prevOverflow = document.body.style.overflow;
+
+    if (!jaTravado) {
+      document.body.style.position = "fixed";
+      document.body.style.top = `-${scrollAntes}px`;
+      document.body.style.left = "0";
+      document.body.style.right = "0";
+    }
     document.body.style.overflow = "hidden";
 
     const focoInicialTimer = setTimeout(() => {
@@ -58,7 +83,7 @@ export function BottomSheet({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onFechar();
+        onFecharRef.current();
         return;
       }
 
@@ -95,29 +120,36 @@ export function BottomSheet({
       clearTimeout(focoInicialTimer);
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
+      if (!jaTravado) {
+        document.body.style.position = prevPos;
+        document.body.style.top = prevTop;
+        document.body.style.left = prevLeft;
+        document.body.style.right = prevRight;
+        window.scrollTo(0, scrollAntes);
+      }
       liberarInerte();
-      ultimoFocoRef.current?.focus();
+      ultimoFocoRef.current?.focus({ preventScroll: true });
     };
-  }, [aberto, onFechar, registrarSheetAberta]);
+  }, [aberto, registrarSheetAberta]);
 
   if (!aberto || !montado) return null;
 
   return createPortal(
     <div
-      className="scrim"
+      className={variante === "gaveta" ? "scrim stf-scrim-lado" : "scrim"}
       onClick={(e) => {
         if (e.target === e.currentTarget) onFechar();
       }}
     >
       <div
         ref={sheetRef}
-        className="sheet"
+        className={[variante === "gaveta" ? "stf-gaveta" : "sheet", className].filter(Boolean).join(" ")}
         role="dialog"
         aria-modal="true"
         aria-labelledby={tituloId}
         tabIndex={-1}
       >
-        <div className="grab" aria-hidden="true" />
+        {variante === "sheet" ? <div className="grab" aria-hidden="true" /> : null}
         {children}
       </div>
     </div>,

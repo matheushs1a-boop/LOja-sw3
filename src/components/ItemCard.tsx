@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { SwIcon } from "@/components/Icons";
+import { ThumbItem } from "@/components/ThumbItem";
+import { GIROS, tipoGiroDoItem } from "@/lib/giros";
 import { NarutoText } from "@/components/NarutoText";
 import {
   calcularPrecoExibicao,
@@ -17,34 +18,33 @@ export interface ItemCardProps {
   onSelecionar?: (item: ItemLoja) => void;
 }
 
-/**
- * Card de item renderizado como `<Link href="/loja/[slug]">` (§2.2 #2 e §6 #1):
- * - Sem `<h3>` dentro de `<button>`; abre em nova aba e permite copiar link.
- * - Selo Esgotado em carimbo hanko vermelho, selo Novo, etiqueta adesiva "Restam X"
- *   e nome escrito da raridade na faixa.
- */
-export function ItemCard({
-  item,
-  descontoCupom = 0,
-}: ItemCardProps) {
+export function ItemCard({ item, descontoCupom = 0 }: ItemCardProps) {
+  const giro = tipoGiroDoItem(item.lethItemId);
   const precoFinal = calcularPrecoExibicao(item, descontoCupom);
   const ilimitado = item.estoque === null;
-  const esgotado = !ilimitado && item.estoque === 0;
+  const indisponivel = item.ativo === false || precoFinal <= 0;
+  const esgotado = !indisponivel && !ilimitado && item.estoque === 0;
   const estoqueBaixo = !ilimitado && !esgotado && (item.estoque ?? 0) <= 3;
+  const gatilhoPrincipal = item.gatilhos?.[0] ?? null;
+  const temFalhaGrave = Boolean(item.semDadosZip || !item.imagemUrl);
 
   return (
     <Link
       href={`/loja/${encodeURIComponent(item.slug)}`}
-      className={`ofuda r-${item.raridade}${esgotado ? " out" : ""}`}
-      style={{ "--rc": `var(--${item.raridade})` } as CSSProperties}
-      aria-label={`${item.nome}, ${RARIDADE_LABEL[item.raridade]}, ${formatarRyo(precoFinal)} Ryō${esgotado ? ", esgotado" : ""}`}
+      className={`ofuda r-${item.raridade}${esgotado ? " out" : ""}${item.semDadosZip ? " is-falhando" : ""}`}
+      style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
+      aria-label={`${item.nome}, ${RARIDADE_LABEL[item.raridade]}, ${precoFinal > 0 ? `${formatarRyo(precoFinal)} Ryō` : "sem preço"}${indisponivel ? ", fora de venda" : ""}${esgotado ? ", esgotado" : ""}${item.semDadosZip ? ", falhando" : ""}`}
     >
       {esgotado ? (
         <span className="hanko-out" aria-hidden="true">
           Esgotado
         </span>
       ) : null}
-      {!esgotado && item.novo ? (
+      {!esgotado && item.semDadosZip ? (
+        <span className="tag-falha" aria-hidden="true">
+          Falhando
+        </span>
+      ) : !esgotado && item.novo ? (
         <span className="tag-novo" aria-hidden="true">
           Novo
         </span>
@@ -54,32 +54,47 @@ export function ItemCard({
       ) : null}
 
       <span className="glyph">
-        <SwIcon name={item.icone} className="" />
+        <ThumbItem src={item.imagemUrl} alt={item.nome} size={76} />
       </span>
 
       <span className="bd">
         <span className="rar">
           <i aria-hidden="true" />
-          <NarutoText>{RARIDADE_LABEL[item.raridade]}</NarutoText>
+          <NarutoText>
+            {item.rank ? `Rank ${item.rank}` : RARIDADE_LABEL[item.raridade]}
+          </NarutoText>
+          {gatilhoPrincipal ? (
+            <code className="ofuda-cmd">{gatilhoPrincipal}</code>
+          ) : null}
         </span>
         <h3>
           <NarutoText>{item.nome}</NarutoText>
         </h3>
+        <span className="ofuda-desc">
+          {item.semDadosZip ? "Falhando" : item.descricao || "Falhando"}
+        </span>
+        {giro ? <small className="ofuda-giro">{GIROS[giro].titulo}</small> : null}
         <span className="ft">
           <span className="pr">
             {precoFinal !== item.preco ? (
               <s>{formatarRyo(item.preco)}</s>
             ) : null}
-            両 {formatarRyo(precoFinal)}
+            {precoFinal > 0 ? `両 ${formatarRyo(precoFinal)}` : "Sem preço"}
           </span>
-          <span className={`stk${estoqueBaixo ? " low" : ""}`}>
-            {ilimitado
-              ? "Disponível"
-              : esgotado
-                ? "Esgotado"
-                : estoqueBaixo
-                  ? `Restam ${item.estoque}`
-                  : `${item.estoque} em estoque`}
+          <span className={`stk${estoqueBaixo || temFalhaGrave ? " low" : ""}`}>
+            {indisponivel
+              ? "Fora de venda"
+              : item.semDadosZip
+              ? "Falhando"
+              : typeof item.totalGolpes === "number" && item.totalGolpes > 0
+                ? `${item.totalGolpes} ${item.totalGolpes === 1 ? "golpe" : "golpes"}`
+                : ilimitado
+                  ? "Disponível"
+                  : esgotado
+                    ? "Esgotado"
+                    : estoqueBaixo
+                      ? `Restam ${item.estoque}`
+                      : `${item.estoque} em estoque`}
           </span>
         </span>
       </span>

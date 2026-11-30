@@ -1,7 +1,11 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { normalizarCorHex } from "@/lib/tema/paleta";
+import { CATEGORIAS } from "@/lib/format";
+import { MOCK_ITENS } from "@/lib/mock";
+import complementosIro from "@/data/golpes/complementos-iro.json";
 import type {
   AbaTecnica,
   CargoUsuario,
@@ -20,6 +24,7 @@ import type {
   PreferenciasTema,
   Raridade,
   RegistroAuditoria,
+  RegistroAuditoriaDetalhe,
   StatTecnica,
   StatusNota,
   TecnicaItem,
@@ -28,13 +33,14 @@ import type {
   TransacaoRyo,
 } from "@/types";
 
-const VALID_CATS = new Set<Categoria>([
-  "Armas",
-  "Pergaminhos",
-  "Jutsus",
-  "Equipamentos",
-  "Consumíveis",
-]);
+const COMPLEMENTOS_IRO: Record<string, {
+  estiloId?: string;
+  imagemUrl?: string;
+  descricao?: string;
+}> = complementosIro;
+const ESTILOS_POR_ID = new Map(MOCK_ITENS.map((item) => [item.estiloId, item]));
+
+const VALID_CATS = new Set<Categoria>(CATEGORIAS);
 
 const VALID_ICONS = new Set<IconeItemId>([
   "kunai",
@@ -60,6 +66,24 @@ function formatarDataBr(iso?: string | null): string {
     hour: "2-digit",
     minute: "2-digit",
   }).format(d);
+}
+
+/** Descobre o jogador afetado por um registro de auditoria (para o filtro "por jogador"). */
+function jogadorDoLog(l: {
+  alvo_tabela?: string | null;
+  alvo_id?: string | null;
+  dados_antes?: unknown;
+  dados_depois?: unknown;
+}): string | null {
+  if (l.alvo_tabela === "profiles" || l.alvo_tabela === "ninja_fichas") return l.alvo_id ?? null;
+  for (const dados of [l.dados_depois, l.dados_antes]) {
+    if (dados && typeof dados === "object") {
+      const d = dados as Record<string, unknown>;
+      const v = d.jogador ?? d.jogador_id;
+      if (typeof v === "string") return v;
+    }
+  }
+  return null;
 }
 
 function normalizarModo(m?: string | null): ModoTema {
@@ -98,7 +122,7 @@ export function isSupabaseConfigured(): boolean {
  * Retorna `null` quando as variáveis públicas do Supabase ainda não estão configuradas
  * (permitindo prévia local com mocks sem quebrar o build).
  */
-export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
+export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | null> => {
   if (!isSupabaseConfigured()) return null;
 
   try {
@@ -109,12 +133,12 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
       data: { user },
     } = await supabase.auth.getUser();
 
-    const [itensRes, eventosRes, postsRes] = await Promise.all([
+    const [itensRes, eventosRes, postsRes, vitrineRes] = await Promise.all([
       supabase
         .from("itens")
         .select(
-          `id, slug, nome, descricao, descricao_longa, raridade, preco, desconto_pct,
-           estoque, limite_por_jogador, icone, imagem_url, ativo,
+          `id, slug, nome, descricao, descricao_longa, raridade, desconto_pct, leth_item_id,
+           evento_id, limite_por_jogador, icone, imagem_url, ativo,
            categorias ( nome ),
            eventos ( nome, ativo, desconto_pct, inicio, fim ),
            item_notas ( id, rotulo, valor, cor, ordem, updated_at ),
@@ -132,18 +156,46 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
         .order("fixado", { ascending: false })
         .order("created_at", { ascending: false })
         .limit(40),
+      // Preço, estoque e disponibilidade ao vivo do bot Iro (leth_shop_stock).
+      supabase.rpc("vitrine_iro"),
     ]);
 
+    const catalogoIndisponivel = Boolean(itensRes.error || vitrineRes.error);
     const nowMs = Date.now();
+    const vitrine = new Map<number, { valor: number; quantidade: number; aVenda: boolean }>();
+    for (const v of (vitrineRes.data ?? []) as {
+      item_id: number;
+      valor: number | string;
+      quantidade: number;
+      a_venda: boolean;
+    }[]) {
+      vitrine.set(Number(v.item_id), {
+        valor: Number(v.valor),
+        quantidade: Number(v.quantidade),
+        aVenda: Boolean(v.a_venda),
+      });
+    }
 
-    const itens: ItemLoja[] = (itensRes.data ?? []).map((row) => {
+    const normNome = (s: string) =>
+      s
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "");
+    const zipPorChave = new Map<string, ItemLoja>();
+    for (const z of MOCK_ITENS) {
+      zipPorChave.set(normNome(z.nome), z);
+      zipPorChave.set(normNome(z.slug), z);
+    }
+
+    const itensBrutos: ItemLoja[] = (itensRes.data ?? []).map((row) => {
       const catRel = Array.isArray(row.categorias)
         ? row.categorias[0]
         : row.categorias;
       const evRel = Array.isArray(row.eventos) ? row.eventos[0] : row.eventos;
 
-      const catNome = (catRel?.nome ?? "Armas") as Categoria;
-      const categoria: Categoria = VALID_CATS.has(catNome) ? catNome : "Armas";
+      const catNome = (catRel?.nome ?? "Upgrades") as Categoria;
+      const categoria: Categoria = VALID_CATS.has(catNome) ? catNome : "Upgrades";
       const iconeRaw = (row.icone ?? "kunai") as IconeItemId;
       const icone: IconeItemId = VALID_ICONS.has(iconeRaw) ? iconeRaw : "kunai";
 
@@ -151,7 +203,7 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
         evRel &&
         evRel.ativo &&
         new Date(evRel.inicio).getTime() <= nowMs &&
-        new Date(evRel.fim).getTime() >= nowMs;
+        new Date(evRel.fim).getTime() > nowMs;
 
       const descontoEvento = Math.max(
         Number(row.desconto_pct ?? 0),
@@ -191,27 +243,49 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
         })
         .sort((a, b) => a.ordem - b.ordem || a.id - b.id);
 
+      // Item sem linha no estoque do bot não pode ser vendido.
+      const bot = vitrine.get(Number(row.id));
+      const complemento = COMPLEMENTOS_IRO[String(row.leth_item_id)];
+      const zipMatch =
+        ESTILOS_POR_ID.get(complemento?.estiloId) ??
+        zipPorChave.get(normNome(String(row.nome))) ??
+        zipPorChave.get(normNome(String(row.slug).replace(/^\d+-/, ""))) ??
+        null;
+      const imagemUrl = row.imagem_url?.trim() || complemento?.imagemUrl || zipMatch?.imagemUrl || null;
+      const descricao = String(row.descricao ?? "").trim() ||
+        String(row.descricao_longa ?? "").trim() || complemento?.descricao || zipMatch?.descricao || "";
       return {
         id: Number(row.id),
         slug: String(row.slug),
+        lethItemId: row.leth_item_id ?? undefined,
+        estiloId: zipMatch?.estiloId ?? null,
         nome: String(row.nome),
         categoria,
         raridade: (row.raridade ?? "comum") as Raridade,
-        preco: Number(row.preco),
-        estoque: row.estoque === null ? null : Number(row.estoque),
+        preco: bot && Number.isFinite(bot.valor) ? Math.max(0, bot.valor) : 0,
+        estoque: bot ? Math.max(0, bot.quantidade) : 0,
         limitePorJogador:
           row.limite_por_jogador === null
             ? null
             : Number(row.limite_por_jogador),
         eventoNome: evRel?.nome ?? null,
         icone,
-        imagemUrl: row.imagem_url ?? null,
-        descricao: String(row.descricao ?? ""),
-        descricaoLonga: row.descricao_longa ?? null,
+        imagemUrl,
+        descricao,
+        descricaoLonga: row.descricao_longa ?? zipMatch?.descricaoLonga ?? null,
         descontoEvento: descontoEvento > 0 ? descontoEvento : undefined,
-        ativo: Boolean(row.ativo),
+        ativo: Boolean(row.ativo && bot?.aVenda && (!row.evento_id || eventoAtivoAgora)),
         notas,
         tecnicas,
+        aspecto: zipMatch?.aspecto ?? null,
+        gatilhos: zipMatch?.gatilhos,
+        rank: zipMatch?.rank ?? null,
+        requisito: zipMatch?.requisito ?? null,
+        cor: zipMatch?.cor ?? null,
+        totalGolpes: zipMatch?.totalGolpes,
+        falhando: zipMatch?.falhando,
+        falhas: zipMatch?.falhas,
+        gifsFalhando: zipMatch?.gifsFalhando,
       };
     });
 
@@ -277,10 +351,16 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
       const { data: meuPerfil } = await supabase
         .from("profiles")
         .select(
-          "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, ryo, cargo, tema_modo, tema_cor",
+          "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo, tema_modo, tema_cor",
         )
         .eq("id", user.id)
         .maybeSingle();
+      // Saldo vem do bot Iro (S Ryō e S Token). Jogador recebe o próprio; staff recebe todos.
+      const { data: saldosData } = await supabase.rpc("saldos");
+      const saldos = new Map<string, { sryo: number; stoken: number }>();
+      for (const s of (saldosData ?? []) as { jogador_id: string; sryo: number | string; s_token: number | string }[]) {
+        saldos.set(String(s.jogador_id), { sryo: Number(s.sryo), stoken: Number(s.s_token) });
+      }
 
       if (meuPerfil) {
         const cargo = (meuPerfil.cargo ?? "jogador") as CargoUsuario;
@@ -295,7 +375,8 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
           cla: meuPerfil.cla ?? null,
           rank: String(meuPerfil.rank ?? "Genin"),
           cargo,
-          ryo: Number(meuPerfil.ryo ?? 0),
+          ryo: saldos.get(String(meuPerfil.id))?.sryo ?? 0,
+          stoken: saldos.get(String(meuPerfil.id))?.stoken ?? 0,
           notas: [],
         };
 
@@ -307,7 +388,7 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
         const [invRes, txRes] = await Promise.all([
           supabase
             .from("inventario")
-            .select("item_id, quantidade, itens ( nome, raridade, icone )")
+            .select("item_id, leth_item_id, quantidade, nome, raridade, icone")
             .eq("jogador_id", user.id),
           supabase
             .from("ryo_transacoes")
@@ -318,12 +399,12 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
         ]);
 
         inventario = (invRes.data ?? []).map((row) => {
-          const it = Array.isArray(row.itens) ? row.itens[0] : row.itens;
-          const ic = (it?.icone ?? "kunai") as IconeItemId;
+          const ic = (row.icone ?? "kunai") as IconeItemId;
           return {
             id: `inv-${row.item_id}`,
-            nome: String(it?.nome ?? "Item"),
-            raridade: (it?.raridade ?? "comum") as Raridade,
+            lethItemId: row.leth_item_id ?? undefined,
+            nome: String(row.nome ?? "Item"),
+            raridade: (row.raridade ?? "comum") as Raridade,
             icone: VALID_ICONS.has(ic) ? ic : "kunai",
             quantidade: Number(row.quantidade),
           };
@@ -344,7 +425,7 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
             supabase
               .from("profiles")
               .select(
-                "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, ryo, cargo",
+                "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo",
               )
               .order("nome_ninja", { ascending: true }),
             supabase
@@ -360,7 +441,7 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
                 "id, ator_id, acao, alvo_tabela, alvo_id, dados_antes, dados_depois, created_at",
               )
               .order("created_at", { ascending: false })
-              .limit(50),
+              .limit(300),
             supabase
               .from("compras")
               .select("id", { count: "exact", head: true })
@@ -404,11 +485,12 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
             cla: pf.cla ?? null,
             rank: String(pf.rank ?? "Genin"),
             cargo: (pf.cargo ?? "jogador") as CargoUsuario,
-            ryo: Number(pf.ryo ?? 0),
+            ryo: saldos.get(String(pf.id))?.sryo ?? 0,
+            stoken: saldos.get(String(pf.id))?.stoken ?? 0,
             notas: notasPorJogador.get(String(pf.id)) ?? [],
           }));
 
-          auditoria = (logRes.data ?? []).map((l) => ({
+          auditoria = (logRes.data ?? []).map((l): RegistroAuditoriaDetalhe => ({
             id: String(l.id),
             horario: formatarDataBr(l.created_at),
             staff: l.ator_id
@@ -417,6 +499,10 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
             acao: `${l.acao}${l.alvo_tabela ? ` em ${l.alvo_tabela}` : ""}${l.alvo_id ? ` #${l.alvo_id}` : ""}`,
             valorAnterior: l.dados_antes ? JSON.stringify(l.dados_antes) : "—",
             valorNovo: l.dados_depois ? JSON.stringify(l.dados_depois) : "—",
+            tipo: String(l.acao),
+            staffId: l.ator_id ? String(l.ator_id) : null,
+            jogadorId: jogadorDoLog(l),
+            criadoEmIso: l.created_at ?? undefined,
           }));
         }
       }
@@ -426,7 +512,8 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
       modoSupabase: true,
       autenticado: Boolean(user && usuarioAtual),
       usuarioAtual,
-      itens,
+      itens: itensBrutos,
+      catalogoIndisponivel,
       inventario,
       extrato,
       posts,
@@ -437,6 +524,20 @@ export async function carregarDadosIniciais(): Promise<InitialAppData | null> {
       temaInicial,
     };
   } catch {
-    return null;
+    return {
+      modoSupabase: true,
+      autenticado: false,
+      usuarioAtual: null,
+      itens: [],
+      catalogoIndisponivel: true,
+      inventario: [],
+      extrato: [],
+      posts: [],
+      jogadores: [],
+      auditoria: [],
+      eventos: [],
+      vendasHoje: 0,
+      temaInicial: lerTemaCookieServer(),
+    };
   }
-}
+});

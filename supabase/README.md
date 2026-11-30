@@ -1,6 +1,8 @@
 # Banco de dados da Loja SW3 (Supabase)
 
-Esquema completo em PostgreSQL + RLS para o **Shinobi World 3 (Ninja Trinity)**, com 10 migrations versionadas e 6 suítes de testes em `tests/`.
+Esquema completo em PostgreSQL + RLS para o **Shinobi World 3 (Ninja Trinity)**, com 12 migrations versionadas e 8 suítes de testes em `tests/`.
+
+O site roda **no mesmo Supabase do bot Iro** (projeto `irobrain`). Desde a 0012, o bot é a fonte da verdade de saldo (`player_status.sryo` e `s_token`), preço e estoque (`leth_shop_stock`), inventário (`player_vars.vars` → `leth_shop_<id>`) e histórico da loja (`leth_shop_log`). Regras completas em `PROMPTS/Iro_contexto_site_loja_e_status.md`.
 
 ## Arquivos
 
@@ -16,13 +18,18 @@ Esquema completo em PostgreSQL + RLS para o **Shinobi World 3 (Ninja Trinity)**,
 | `migrations/20261128000008_ficha_ninja.sql` | `ninja_fichas`, view `fichas_publicas`, bucket `retratos`, `retratos_orfaos` e `bot_perfil` atualizado com vila, clã, atributos e missões |
 | `migrations/20261129000009_missoes.sql` | `missoes`, `missoes_jogador`, `missao_recarga` e RPCs `minhas_missoes`, `iniciar_missao`, `entregar_missao`, `desistir_missao`, `avaliar_missao` |
 | `migrations/20261129000010_correcoes.sql` | Correções da auditoria: `inventario_ajustar`, `compra_estornar`, idempotência (`p_chave`), `mural_apagar_meu`, `perfis_publicos` privada para `authenticated`, validação de `nome_ninja`, índices de FKs, RLS otimizada, teto diário da staff, rate limit de cupom, `anonimizar_minha_conta` |
+| `migrations/20261129000011_combate.sql` | Combate ao vivo: `hp_max`/`chakra_max`/`escudo_max` na ficha, `combates`, `combate_participantes`, `combate_eventos` (só staff lê, Realtime) e RPCs `combate_*` |
+| `migrations/20261129000012_ponte_iro.sql` | Ponte com o bot Iro: tira `profiles.ryo` e a tabela `inventario` (vira view do jsonb do bot), liga `itens.leth_item_id` ao `leth_shop_stock`, importa os 93 itens e troca as categorias pelas do bot, recria compra/estorno/ajustes/recompensas gravando nas tabelas do bot, remove os dados de exemplo e corrige o limite de tentativas de cupom |
 | `seed.sql` | Dados de exemplo idempotentes **apenas para ambiente local** (produção começa vazia) |
-| `tests/00_supabase_stub.sql` até `06_correcoes.sql` | Suíte de verificação local (60+ verificações). **Não rodar em produção.** |
+| `tests/00_supabase_stub.sql` e `tests/00b_iro_stub.sql` | Simulam o Supabase e as tabelas do bot (com o catálogo real) num banco local. **Não rodar em produção.** |
+| `tests/01_testes.sql` até `07_combate.sql` | Suíte das migrations 0001–0011 (antes da ponte com o bot) |
+| `tests/08_ponte_iro.sql` | Suíte da 0012: compra, divisão S Ryō/S Token, rollback, entrega/remoção, estorno, recompensas, cupom e formato dos números no bot |
 
 ## Como aplicar
 
 1. No Supabase, ative **Authentication → Providers → Discord**.
-2. Aplique as migrations em ordem (`supabase db push`).
+2. Faça backup do banco do bot e aplique as migrations em ordem (`supabase db push`). A 0012 recusa rodar fora do banco do bot.
+   Quando o bot ganhar itens novos em `leth_stock.py`, a staff roda `select iro_importar_catalogo();` para trazê-los ao site.
 3. Após o 1º login do dono pelo Discord, promova-o:
    ```sql
    update public.profiles set cargo = 'dono' where discord_id = 'ID_DO_DISCORD';
@@ -40,10 +47,13 @@ Esquema completo em PostgreSQL + RLS para o **Shinobi World 3 (Ninja Trinity)**,
 
 | Função | Quem pode | Retorna |
 |---|---|---|
-| `comprar_item(p_item_id, p_quantidade=1, p_cupom=null, p_chave=null)` | jogador logado | `{compra_id, preco_unit, total, saldo, idempotente?}` |
-| `validar_cupom(p_codigo)` | jogador logado (máx. 10 tentativas / 10 min) | `{codigo, desconto_pct, fim}` |
-| `ajustar_ryo(p_jogador, p_valor, p_motivo)` | staff (admin não ajusta staff; teto diário em `loja_config`) | novo saldo |
-| `inventario_ajustar(p_jogador, p_item, p_delta, p_motivo)` | staff | nova quantidade |
+| `comprar_item(p_item_id, p_quantidade=1, p_cupom=null, p_chave=null, p_pago_stoken=null)` | jogador logado (preço e estoque do bot; `p_pago_stoken` null = S Ryō primeiro, completa com S Token) | `{compra_id, preco_unit, total, pago_sryo, pago_stoken, saldo, saldo_stoken, codigo, idempotente?}` |
+| `validar_cupom(p_codigo)` | jogador logado (máx. 10 tentativas / 10 min, as erradas contam) | `{valido, codigo, desconto_pct, fim}` ou `{valido:false, erro, mensagem}` |
+| `ajustar_ryo(p_jogador, p_valor, p_motivo, p_moeda='sryo')` | staff (admin não ajusta staff; teto diário em `loja_config`); `p_moeda` = `sryo` ou `s_token` | novo saldo no bot |
+| `saldos(p_jogadores=null)` | jogador logado (o próprio) ou staff (todos) | `jogador_id, sryo, s_token` |
+| `vitrine_iro()` | todos | preço, estoque e se está à venda, ao vivo do `leth_shop_stock` |
+| `iro_importar_catalogo()` | staff | quantos itens novos do bot entraram no site |
+| `inventario_ajustar(p_jogador, p_item, p_delta, p_motivo)` | staff (+ = entrega do estoque do bot; − = remoção) | nova quantidade |
 | `compra_estornar(p_compra, p_motivo)` | staff | novo saldo |
 | `nota_criar(p_jogador, p_texto, p_tipo=null)` | staff | id |
 | `nota_mudar_status(p_nota, p_status)` | staff | — |
@@ -55,6 +65,13 @@ Esquema completo em PostgreSQL + RLS para o **Shinobi World 3 (Ninja Trinity)**,
 | `entregar_missao(p_relato=null)` | jogador logado | `disponivel_em` |
 | `desistir_missao()` | jogador logado | `disponivel_em` |
 | `avaliar_missao(p_registro, p_aprovar, p_motivo=null)` | staff (não avalia própria missão, salvo dono) | — |
+| `combate_abrir(p_missao, p_boss_nome, p_boss_imagem, p_boss_hp_max, p_recompensa)` | staff (1 aberto por missão) | id |
+| `combate_fechar_inscricoes(p_combate)` | staff | — |
+| `combate_participar(p_combate)` | jogador logado (só com inscrições abertas; idempotente) | `true` se entrou agora |
+| `combates_abertos_para_mim()` | jogador logado | `combate_id, missao_id, status, ja_inscrito` |
+| `combate_aplicar(p_combate, p_alvos, p_boss, p_recurso, p_delta)` | staff (dano no HP consome Escudo primeiro) | id do lote |
+| `combate_desfazer(p_combate)` | staff (recusa se o alvo mudou depois) | id do lote desfeito |
+| `combate_encerrar(p_combate, p_pagar)` | staff (paga uma vez; admin não paga a si mesmo) | resumo `jsonb` |
 | `item_reordenar(p_tabela, p_item_id, p_ids)` | staff | linhas reordenadas |
 | `definir_cargo(p_jogador, p_cargo)` | dono (trava donos antes de contar) | — |
 | `anonimizar_minha_conta()` | jogador logado (LGPD) | — |
@@ -68,11 +85,21 @@ Todas as RPCs disparam `raise exception '<codigo>' using detail = '<frase em pt-
 
 ## Rodar os testes localmente
 
+São duas rodadas, cada uma num banco novo:
+
 ```bash
-createdb sw3_teste
-psql -d sw3_teste -v ON_ERROR_STOP=1 -f tests/00_supabase_stub.sql
-for f in migrations/*.sql; do psql -d sw3_teste -v ON_ERROR_STOP=1 -f "$f"; done
-for t in tests/01_*.sql tests/02_*.sql tests/03_*.sql tests/04_*.sql tests/05_*.sql tests/06_*.sql; do
-  psql -d sw3_teste -v ON_ERROR_STOP=1 -f "$t"
-done
+# 1) Ponte com o bot (estado atual)
+createdb sw3_ponte
+psql -d sw3_ponte -v ON_ERROR_STOP=1 -f tests/00_supabase_stub.sql -f tests/00b_iro_stub.sql
+for f in migrations/*.sql; do psql -d sw3_ponte -v ON_ERROR_STOP=1 -f "$f"; done
+psql -d sw3_ponte -v ON_ERROR_STOP=1 -f tests/08_ponte_iro.sql
+
+# 2) Funcionalidades das migrations 0001–0011 (mural, notas, cargos, ficha, missões, combate)
+createdb sw3_legado
+psql -d sw3_legado -v ON_ERROR_STOP=1 -f tests/00_supabase_stub.sql -f tests/00b_iro_stub.sql
+for f in $(ls migrations/*.sql | grep -v 000012); do psql -d sw3_legado -v ON_ERROR_STOP=1 -f "$f"; done
+for t in tests/0[1-7]_*.sql; do psql -d sw3_legado -v ON_ERROR_STOP=1 -f "$t"; done
 ```
+
+Falhas já conhecidas na rodada 2 (vêm da 0010, não da ponte): `perfis_publicos` e `fichas_publicas` só mostram o
+próprio perfil ao jogador (01 e 04), e o limite de cupom do 06 (corrigido na 0012 e testado no 08).

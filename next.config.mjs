@@ -1,9 +1,20 @@
+import { readFileSync } from "node:fs";
+
+// GIFs da wiki de golpes: só os sites de imagem usados pelos golpes (gerado por scripts/golpes/publicar.mjs).
+let hostsGolpes = [];
+try {
+  hostsGolpes = JSON.parse(readFileSync(new URL("./src/data/golpes/hosts.json", import.meta.url), "utf8"));
+} catch {
+  hostsGolpes = [];
+}
+const imgGolpes = hostsGolpes.map((h) => `https://${h}`).join(" ");
+
 /** @type {import('next').NextConfig} */
 const cspDirectives = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.supabase.co https://cdn.discordapp.com https://media.discordapp.net",
+  `img-src 'self' data: blob: https://*.supabase.co https://cdn.discordapp.com https://media.discordapp.net ${imgGolpes}`.trim(),
   "media-src 'self' blob: https://*.supabase.co",
   "font-src 'self' data:",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co",

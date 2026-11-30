@@ -8,6 +8,12 @@ import type {
   TipoPostMural,
 } from "@/types";
 
+export function itemVisivelNaLoja(item: ItemLoja): boolean {
+  const descricao = item.descricao.trim();
+  return Boolean(item.imagemUrl?.trim()) &&
+    Boolean(descricao) && descricao.toLowerCase() !== "falhando";
+}
+
 export const RARIDADE_LABEL: Record<Raridade, string> = {
   comum: "Comum",
   raro: "Raro",
@@ -43,11 +49,14 @@ export const RARIDADE_ORDEM: Record<Raridade, number> = {
 };
 
 export const CATEGORIAS: Categoria[] = [
-  "Armas",
-  "Pergaminhos",
-  "Jutsus",
-  "Equipamentos",
-  "Consumíveis",
+  "Genética",
+  "Espada",
+  "Taijutsu",
+  "Armas Ninjas",
+  "Elementais",
+  "Arte Sábia",
+  "Bijuus",
+  "Upgrades",
 ];
 
 export const FILTROS_CATEGORIA: FiltroCategoria[] = ["Todos", ...CATEGORIAS];
@@ -121,6 +130,7 @@ export function calcularPrecoExibicao(
   item: ItemLoja,
   descontoCupom = 0,
 ): number {
+  if (item.preco <= 0) return 0;
   // Mesma fórmula de comprar_item() no banco: max(1, round(preço × (1 − desc) × (1 − cupom))).
   // É só exibição: quem cobra é o servidor.
   return Math.max(

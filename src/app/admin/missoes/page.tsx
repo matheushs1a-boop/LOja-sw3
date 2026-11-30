@@ -1,58 +1,80 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { NarutoText } from "@/components/NarutoText";
+import { TabelaStaff, type ColunaStaff } from "@/components/staff/Tabela";
+import { CampoBusca, CampoSelect, Filtros, Resultado, Selo, Vazio, contemBusca } from "@/components/staff/ui";
 import { formatarDataBrasilia, formatarRyo } from "@/lib/format";
 import { deveExibirContador, LIMITES } from "@/lib/limites";
 import { avaliarMissaoAction } from "@/app/missoes/actions";
-import type { RelatoMissaoFila } from "@/types";
+import { salvarMissao } from "@/app/admin/missoes/actions";
+import { AbrirCombate } from "@/app/admin/combate/AbrirCombate";
+import { useAdminDados } from "@/app/admin/AdminDados";
+import type { MissaoAdmin, MissaoRank, MissaoTipo, RelatoMissaoFila } from "@/types";
 
-const MOCK_FILA_RELATOS: RelatoMissaoFila[] = [
-  {
-    registroId: 101,
-    missaoId: 1,
-    missaoTitulo: "Patrulha do portão leste",
-    missaoRank: "D",
-    recompensaRyo: 300,
-    jogadorId: "sakon",
-    jogadorNome: "Sakon Kiri",
-    jogadorUsuario: "@sakon",
-    relato:
-      "Ronda concluída no canal #portao-leste com dois turnos completos e registro de chegada dos mercadores.",
-    entregueEm: new Date(Date.now() - 42 * 60 * 1000).toISOString(),
-  },
-];
+const TIPO_LABEL: Record<MissaoTipo, string> = {
+  diaria: "Diária",
+  intermediaria: "Intermediária",
+  avancada: "Avançada",
+};
+const RANKS: MissaoRank[] = ["S", "A", "B", "C", "D"];
+
+type Edicao = Omit<MissaoAdmin, "id"> & { id?: number };
+const NOVA: Edicao = { titulo: "", descricao: "", tipo: "diaria", rank: "C", recompensaRyo: 500, ativa: true };
 
 export default function AdminMissoesPage() {
-  const { modoSupabase, mostrarToast, setRelatosPendentesCount } = useApp();
-  const [fila, setFila] = useState<RelatoMissaoFila[]>(MOCK_FILA_RELATOS);
+  const { modoSupabase, mostrarToast } = useApp();
+  const { fila, setFila, missoes, setMissoes, combates, carregando } = useAdminDados();
+  const params = useSearchParams();
+  const destaque = Number(params.get("avaliar")) || null;
+  const destaqueRef = useRef<HTMLElement | null>(null);
+
   const [rejeitando, setRejeitando] = useState<RelatoMissaoFila | null>(null);
   const [motivo, setMotivo] = useState("");
   const [erroMotivo, setErroMotivo] = useState<string | null>(null);
   const [enviando, setEnviando] = useState<number | null>(null);
+  const [recompensaEdit, setRecompensaEdit] = useState<Record<number, string>>({});
+
+  const [busca, setBusca] = useState("");
+  const [tipo, setTipo] = useState<"todos" | MissaoTipo>("todos");
+  const [rank, setRank] = useState<"todos" | MissaoRank>("todos");
+  const [situacao, setSituacao] = useState<"ativas" | "inativas" | "todas">("ativas");
+
+  const [editando, setEditando] = useState<Edicao | null>(null);
+  const [erroEd, setErroEd] = useState<string | null>(null);
+  const [abrirCombateDe, setAbrirCombateDe] = useState<number | null | undefined>(undefined);
+
+  useEffect(() => {
+    destaqueRef.current?.scrollIntoView({ block: "center" });
+    destaqueRef.current?.focus();
+  }, [destaque, fila.length]);
+
+  const tirarDaFila = (id: number) => setFila((prev) => prev.filter((r) => r.registroId !== id));
 
   const aprovar = async (item: RelatoMissaoFila) => {
+    const bruto = recompensaEdit[item.registroId];
+    const valorFinal =
+      bruto !== undefined && bruto.trim() !== ""
+        ? Math.max(0, Math.min(1_000_000, parseInt(bruto, 10) || 0))
+        : item.recompensaRyo;
     setEnviando(item.registroId);
     try {
       if (modoSupabase) {
         const res = await avaliarMissaoAction({
           registroId: item.registroId,
           aprovar: true,
+          recompensaOverride: valorFinal !== item.recompensaRyo ? valorFinal : null,
         });
-        if (!res.ok) {
-          mostrarToast(res.mensagem, { erro: true });
-          return;
-        }
+        if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
       }
-      setFila((prev) => {
-        const prox = prev.filter((r) => r.registroId !== item.registroId);
-        setRelatosPendentesCount(prox.length);
-        return prox;
-      });
+      tirarDaFila(item.registroId);
       mostrarToast(
-        `Missão aprovada: +両 ${formatarRyo(item.recompensaRyo)} e +1 Rank ${item.missaoRank} para ${item.jogadorUsuario}`,
+        `Missão aprovada: +${formatarRyo(valorFinal)} S Ryō e +1 rank ${item.missaoRank} para ${item.jogadorUsuario}`,
       );
     } finally {
       setEnviando(null);
@@ -63,166 +85,345 @@ export default function AdminMissoesPage() {
     if (!rejeitando) return;
     const limpo = motivo.trim();
     if (limpo.length < LIMITES.MOTIVO_REJEICAO_MISSAO.min) {
-      setErroMotivo("Informe o motivo da rejeição (mínimo 3 caracteres).");
+      setErroMotivo("Escreva o motivo da rejeição (mínimo 3 caracteres).");
       return;
     }
     setEnviando(rejeitando.registroId);
     try {
       if (modoSupabase) {
-        const res = await avaliarMissaoAction({
-          registroId: rejeitando.registroId,
-          aprovar: false,
-          motivo: limpo,
-        });
-        if (!res.ok) {
-          setErroMotivo(res.mensagem);
-          return;
-        }
+        const res = await avaliarMissaoAction({ registroId: rejeitando.registroId, aprovar: false, motivo: limpo });
+        if (!res.ok) return setErroMotivo(res.mensagem);
       }
-      setFila((prev) => {
-        const prox = prev.filter((r) => r.registroId !== rejeitando.registroId);
-        setRelatosPendentesCount(prox.length);
-        return prox;
-      });
+      tirarDaFila(rejeitando.registroId);
+      mostrarToast(`Entrega rejeitada. A missão voltou disponível para ${rejeitando.jogadorUsuario}.`);
       setRejeitando(null);
-      setMotivo("");
-      setErroMotivo(null);
-      mostrarToast(
-        `Entrega rejeitada. A missão voltou disponível para ${rejeitando.jogadorUsuario}.`,
-      );
     } finally {
       setEnviando(null);
     }
   };
 
-  return (
-    <section aria-labelledby="h-admin-mis">
-      <div className="sec-h">
-        <h2 id="h-admin-mis">
-          <NarutoText>Fila de avaliação de missões</NarutoText>
-        </h2>
-        <span className="brush" aria-hidden="true" />
-      </div>
-      <p className="note-s" style={{ marginBottom: 14 }}>
-        Relatos mais antigos primeiro. Aprovar paga o Ryō no extrato e soma +1
-        na ficha do ninja; rejeitar exige motivo e libera a missão na hora.
-      </p>
+  const salvar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editando) return;
+    const t = editando.titulo.trim();
+    const d = editando.descricao.trim();
+    if (t.length < 3 || t.length > 60) return setErroEd("O título precisa ter de 3 a 60 caracteres.");
+    if (d.length < 3 || d.length > 600) return setErroEd("A descrição precisa ter de 3 a 600 caracteres.");
+    if (!Number.isInteger(editando.recompensaRyo) || editando.recompensaRyo < 0 || editando.recompensaRyo > 1_000_000)
+      return setErroEd("A recompensa precisa ficar entre 0 e 1.000.000 S Ryō.");
+    const dados = { ...editando, titulo: t, descricao: d };
+    let id = editando.id;
+    if (modoSupabase) {
+      const r = await salvarMissao(dados);
+      if (!r.ok) return setErroEd(r.mensagem);
+      id = r.data.id;
+    } else if (!id) {
+      id = Math.max(0, ...missoes.map((m) => m.id)) + 1;
+    }
+    const final = { ...dados, id: id! };
+    setMissoes((prev) => (prev.some((m) => m.id === final.id) ? prev.map((m) => (m.id === final.id ? final : m)) : [...prev, final]));
+    mostrarToast(editando.id ? "Missão salva" : "Missão criada");
+    setEditando(null);
+  };
 
-      {fila.length === 0 ? (
-        <div className="empty">
-          <b>
-            <NarutoText>Fila zerada</NarutoText>
-          </b>
-          Nenhum relato aguardando avaliação no momento.
-        </div>
-      ) : (
-        <div style={{ display: "grid", gap: 14 }}>
-          {fila.map((r) => (
-            <article key={r.registroId} className="panel">
-              <div className="mis-meta" style={{ marginBottom: 8 }}>
-                <div>
-                  <strong>{r.jogadorNome}</strong>{" "}
-                  <span style={{ color: "var(--text-3)" }}>
-                    ({r.jogadorUsuario})
+  const filtradas = missoes.filter(
+    (m) =>
+      contemBusca(busca, m.titulo, m.descricao) &&
+      (tipo === "todos" || m.tipo === tipo) &&
+      (rank === "todos" || m.rank === rank) &&
+      (situacao === "todas" || (situacao === "ativas" ? m.ativa : !m.ativa)),
+  );
+
+  const colunas: ColunaStaff<MissaoAdmin>[] = [
+    {
+      chave: "missao",
+      titulo: "Missão",
+      ordenar: (a, b) => a.titulo.localeCompare(b.titulo, "pt-BR"),
+      renderizar: (m) => (
+        <span className="stf-ninja">
+          <b>{m.titulo}</b>
+          <small>{TIPO_LABEL[m.tipo]}</small>
+        </span>
+      ),
+    },
+    { chave: "rank", titulo: "Rank", largura: "5rem", ordenar: (a, b) => RANKS.indexOf(b.rank) - RANKS.indexOf(a.rank), renderizar: (m) => m.rank },
+    {
+      chave: "rec",
+      titulo: "Recompensa",
+      alinhamento: "right",
+      largura: "9rem",
+      ordenar: (a, b) => a.recompensaRyo - b.recompensaRyo,
+      renderizar: (m) => formatarRyo(m.recompensaRyo),
+    },
+    {
+      chave: "sit",
+      titulo: "Situação",
+      largura: "10rem",
+      ocultarNoCelular: true,
+      renderizar: (m) => {
+        const c = combates.find((x) => x.missaoId === m.id);
+        if (c) return <Selo tom="perigo">{c.status === "inscricoes" ? "Inscrições abertas" : "Em combate"}</Selo>;
+        return m.ativa ? <Selo tom="ok">Ativa</Selo> : <Selo>Inativa</Selo>;
+      },
+    },
+    {
+      chave: "acoes",
+      titulo: "Ações",
+      alinhamento: "right",
+      largura: "15rem",
+      renderizar: (m) => {
+        const c = combates.find((x) => x.missaoId === m.id);
+        return (
+          <span className="stf-acoes fim">
+            {c ? (
+              <Link href={`/admin/combate?c=${c.id}`} className="stf-btn sm">
+                Conduzir combate
+              </Link>
+            ) : m.ativa ? (
+              <button type="button" className="stf-btn sec sm" onClick={() => setAbrirCombateDe(m.id)}>
+                Abrir combate
+              </button>
+            ) : null}
+            <button type="button" className="stf-btn sec sm" onClick={() => { setErroEd(null); setEditando(m); }}>
+              Editar
+            </button>
+          </span>
+        );
+      },
+    },
+  ];
+
+  return (
+    <div className="stf-pilha">
+      <section aria-labelledby="h-fila">
+        <h2 id="h-fila" className="stf-h2">
+          <NarutoText>Entregas para avaliar</NarutoText>
+        </h2>
+        <p className="stf-meta">Mais antigas primeiro. Aprovar paga a recompensa e soma +1 na ficha; rejeitar pede um motivo.</p>
+        {carregando && fila.length === 0 ? (
+          <p className="stf-meta">Carregando…</p>
+        ) : fila.length === 0 ? (
+          <Vazio titulo="Nenhuma entrega esperando">Quando um jogador entregar uma missão, ela aparece aqui.</Vazio>
+        ) : (
+          <ul className="stf-fila">
+            {fila.map((r) => (
+              <li
+                key={r.registroId}
+                ref={r.registroId === destaque ? (el) => { destaqueRef.current = el; } : undefined}
+                tabIndex={r.registroId === destaque ? -1 : undefined}
+                className={`stf-caixa${r.registroId === destaque ? " destaque" : ""}`}
+              >
+                <div className="stf-fila-cab">
+                  <b>{r.missaoTitulo}</b>
+                  <span className="stf-meta">
+                    {r.jogadorNome} ({r.jogadorUsuario}), rank {r.missaoRank}, entregue em {formatarDataBrasilia(r.entregueEm)}
                   </span>
                 </div>
-                <span className="mis-rank">Rank {r.missaoRank}</span>
-                <span className="mis-ryo">
-                  両 {formatarRyo(r.recompensaRyo)}
-                </span>
-              </div>
-              <h3 style={{ fontSize: "1.2rem", marginBottom: 6 }}>
-                <NarutoText>{r.missaoTitulo}</NarutoText>
-              </h3>
-              <p style={{ color: "var(--text-2)", marginBottom: 8 }}>
-                {r.relato || "Sem relato escrito."}
-              </p>
-              <p className="note-s" style={{ marginBottom: 12 }}>
-                Entregue em {formatarDataBrasilia(r.entregueEm)}
-              </p>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  className="btn sm"
-                  disabled={enviando === r.registroId}
-                  onClick={() => void aprovar(r)}
-                >
-                  <NarutoText>
-                    {`Aprovar (+${formatarRyo(r.recompensaRyo)} Ryō)`}
-                  </NarutoText>
-                </button>
-                <button
-                  type="button"
-                  className="btn sec sm"
-                  disabled={enviando === r.registroId}
-                  onClick={() => {
-                    setRejeitando(r);
-                    setMotivo("");
-                    setErroMotivo(null);
-                  }}
-                >
-                  <NarutoText>Rejeitar</NarutoText>
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+                <p className="stf-relato">{r.relato || "Sem relato escrito."}</p>
+                <div className="stf-acoes">
+                  <label className="stf-inline-rec">
+                    <span className="stf-meta">Recompensa (両):</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={1_000_000}
+                      className="stf-inline-num num"
+                      aria-label={`Recompensa para ${r.missaoTitulo}`}
+                      value={recompensaEdit[r.registroId] ?? String(r.recompensaRyo)}
+                      onChange={(e) =>
+                        setRecompensaEdit((prev) => ({ ...prev, [r.registroId]: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <button type="button" className="stf-btn sucesso sm" disabled={enviando === r.registroId} onClick={() => void aprovar(r)}>
+                    Aprovar e pagar
+                  </button>
+                  <button
+                    type="button"
+                    className="stf-btn sec sm"
+                    disabled={enviando === r.registroId}
+                    onClick={() => {
+                      setRejeitando(r);
+                      setMotivo("");
+                      setErroMotivo(null);
+                    }}
+                  >
+                    Rejeitar
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-      <BottomSheet
-        aberto={rejeitando !== null}
-        tituloId="h-rej-mis"
-        onFechar={() => setRejeitando(null)}
-      >
-        <h2 id="h-rej-mis" style={{ fontSize: "1.35rem", marginBottom: 8 }}>
-          <NarutoText>Rejeitar entrega</NarutoText>
-        </h2>
-        <p className="note-s" style={{ marginBottom: 12 }}>
-          A missão <strong>{rejeitando?.missaoTitulo}</strong> volta disponível
-          na hora para {rejeitando?.jogadorUsuario}, sem recompensa.
-        </p>
-        <label htmlFor="motivo-rej-mis">
-          Motivo (visível para o jogador)
-          <input
-            id="motivo-rej-mis"
-            minLength={LIMITES.MOTIVO_REJEICAO_MISSAO.min}
-            maxLength={LIMITES.MOTIVO_REJEICAO_MISSAO.max}
-            value={motivo}
-            onChange={(e) => {
-              setMotivo(e.target.value);
-              if (erroMotivo) setErroMotivo(null);
-            }}
-            placeholder="Ex.: Faltou o link da cena no Discord"
-            data-focus=""
+      <section aria-labelledby="h-cat">
+        <div className="stf-sec-cab">
+          <h2 id="h-cat" className="stf-h2">
+            <NarutoText>Missões</NarutoText>
+          </h2>
+          <button type="button" className="stf-btn sm" onClick={() => { setErroEd(null); setEditando({ ...NOVA }); }}>
+            Criar missão
+          </button>
+        </div>
+        <Filtros rotulo="Filtrar missões">
+          <CampoBusca id="busca-mis" rotulo="Buscar missão" placeholder="Buscar por título" valor={busca} aoMudar={setBusca} />
+          <CampoSelect
+            id="f-tipo"
+            rotulo="Tipo"
+            valor={tipo}
+            aoMudar={setTipo}
+            opcoes={[{ valor: "todos", rotulo: "Todos" }, ...(Object.keys(TIPO_LABEL) as MissaoTipo[]).map((t) => ({ valor: t, rotulo: TIPO_LABEL[t] }))]}
           />
-        </label>
-        {deveExibirContador(motivo.length, LIMITES.MOTIVO_REJEICAO_MISSAO.max) ? (
-          <p className="note-s" aria-live="polite" style={{ marginTop: 4 }}>
-            {motivo.length}/{LIMITES.MOTIVO_REJEICAO_MISSAO.max}
+          <CampoSelect
+            id="f-rank-m"
+            rotulo="Rank"
+            valor={rank}
+            aoMudar={setRank}
+            opcoes={[{ valor: "todos", rotulo: "Todos" }, ...RANKS.map((r) => ({ valor: r, rotulo: r }))]}
+          />
+          <CampoSelect
+            id="f-sit"
+            rotulo="Situação"
+            valor={situacao}
+            aoMudar={setSituacao}
+            opcoes={[
+              { valor: "ativas", rotulo: "Ativas" },
+              { valor: "inativas", rotulo: "Inativas" },
+              { valor: "todas", rotulo: "Todas" },
+            ]}
+          />
+        </Filtros>
+        <Resultado mostrando={filtradas.length} total={missoes.length} nome="missões" />
+        <TabelaStaff
+          legenda="Catálogo de missões"
+          colunas={colunas}
+          linhas={filtradas}
+          chave={(m) => m.id}
+          ordemInicial={{ chave: "rank", direcao: "asc" }}
+          vazio={
+            missoes.some((m) => m.ativa) ? (
+              <Vazio titulo="Nenhuma missão com esses filtros" acao={{ rotulo: "Limpar filtros", onClick: () => { setBusca(""); setTipo("todos"); setRank("todos"); setSituacao("todas"); } }} />
+            ) : (
+              <Vazio titulo="Nenhuma missão ativa" acao={{ rotulo: "Criar missão", onClick: () => setEditando({ ...NOVA }) }} />
+            )
+          }
+        />
+      </section>
+
+      <BottomSheet aberto={rejeitando !== null} tituloId="h-rej-mis" onFechar={() => setRejeitando(null)} className="stf-sheet">
+        <div className="stf-form">
+          <h2 id="h-rej-mis" className="stf-h2">
+            Rejeitar entrega
+          </h2>
+          <p className="stf-meta">
+            A missão <b>{rejeitando?.missaoTitulo}</b> volta disponível na hora para {rejeitando?.jogadorUsuario}, sem recompensa.
           </p>
-        ) : null}
-        {erroMotivo ? (
-          <p className="field-err" role="alert" style={{ marginTop: 6 }}>
-            {erroMotivo}
-          </p>
-        ) : null}
-        <div className="acts" style={{ marginTop: 14 }}>
-          <button
-            type="button"
-            className="btn sec"
-            onClick={() => setRejeitando(null)}
-          >
-            <NarutoText>Cancelar</NarutoText>
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => void confirmarRejeicao()}
-          >
-            <NarutoText>Confirmar rejeição</NarutoText>
-          </button>
+          <label htmlFor="motivo-rej-mis">
+            Motivo (o jogador vê)
+            <input
+              id="motivo-rej-mis"
+              data-focus=""
+              maxLength={LIMITES.MOTIVO_REJEICAO_MISSAO.max}
+              value={motivo}
+              onChange={(e) => {
+                setMotivo(e.target.value);
+                setErroMotivo(null);
+              }}
+              placeholder="Ex.: faltou o link da cena no Discord"
+            />
+          </label>
+          {deveExibirContador(motivo.length, LIMITES.MOTIVO_REJEICAO_MISSAO.max) ? (
+            <p className="stf-meta" aria-live="polite">
+              {motivo.length}/{LIMITES.MOTIVO_REJEICAO_MISSAO.max}
+            </p>
+          ) : null}
+          {erroMotivo ? (
+            <p className="field-err" role="alert">
+              {erroMotivo}
+            </p>
+          ) : null}
+          <div className="stf-acoes">
+            <button type="button" className="stf-btn sec" onClick={() => setRejeitando(null)}>
+              Cancelar
+            </button>
+            <button type="button" className="stf-btn" onClick={() => void confirmarRejeicao()}>
+              Rejeitar entrega
+            </button>
+          </div>
         </div>
       </BottomSheet>
-    </section>
+
+      <BottomSheet aberto={editando !== null} tituloId="h-ed-mis" onFechar={() => setEditando(null)} className="stf-sheet">
+        {editando ? (
+          <form className="stf-form" onSubmit={salvar} noValidate>
+            <h2 id="h-ed-mis" className="stf-h2">
+              {editando.id ? "Editar missão" : "Criar missão"}
+            </h2>
+            <label htmlFor="ed-tit">
+              Título
+              <input id="ed-tit" data-focus="" maxLength={60} value={editando.titulo} onChange={(e) => setEditando({ ...editando, titulo: e.target.value })} />
+            </label>
+            <label htmlFor="ed-desc">
+              Descrição
+              <textarea id="ed-desc" rows={4} maxLength={600} value={editando.descricao} onChange={(e) => setEditando({ ...editando, descricao: e.target.value })} />
+            </label>
+            <div className="stf-form-linha">
+              <label htmlFor="ed-tipo">
+                Tipo
+                <select id="ed-tipo" value={editando.tipo} onChange={(e) => setEditando({ ...editando, tipo: e.target.value as MissaoTipo })}>
+                  {(Object.keys(TIPO_LABEL) as MissaoTipo[]).map((t) => (
+                    <option key={t} value={t}>
+                      {TIPO_LABEL[t]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label htmlFor="ed-rank">
+                Rank
+                <select id="ed-rank" value={editando.rank} onChange={(e) => setEditando({ ...editando, rank: e.target.value as MissaoRank })}>
+                  {RANKS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label htmlFor="ed-rec">
+                Recompensa (S Ryō)
+                <input
+                  id="ed-rec"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={editando.recompensaRyo}
+                  onChange={(e) => setEditando({ ...editando, recompensaRyo: parseInt(e.target.value || "0", 10) })}
+                />
+              </label>
+            </div>
+            <label className="stf-check" htmlFor="ed-ativa">
+              <input id="ed-ativa" type="checkbox" checked={editando.ativa} onChange={(e) => setEditando({ ...editando, ativa: e.target.checked })} />
+              Ativa (aparece para os jogadores)
+            </label>
+            {erroEd ? (
+              <p className="field-err" role="alert">
+                {erroEd}
+              </p>
+            ) : null}
+            <div className="stf-acoes">
+              <button type="button" className="stf-btn sec" onClick={() => setEditando(null)}>
+                Cancelar
+              </button>
+              <button type="submit" className="stf-btn">
+                {editando.id ? "Salvar missão" : "Criar missão"}
+              </button>
+            </div>
+          </form>
+        ) : null}
+      </BottomSheet>
+
+      <AbrirCombate aberto={abrirCombateDe !== undefined} missaoIdInicial={abrirCombateDe} onFechar={() => setAbrirCombateDe(undefined)} />
+    </div>
   );
 }

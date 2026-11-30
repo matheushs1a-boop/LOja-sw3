@@ -1,9 +1,9 @@
 import { ImageResponse } from "next/og";
+import { carregarDadosIniciais } from "@/lib/supabase/bootstrap";
 import { MOCK_ITENS } from "@/lib/mock";
-import { CORES_SEMANTICAS, formatarRyo, RARIDADE_KANJI, RARIDADE_LABEL } from "@/lib/format";
+import { calcularPrecoExibicao, CORES_SEMANTICAS, formatarRyo, itemVisivelNaLoja, RARIDADE_KANJI, RARIDADE_LABEL } from "@/lib/format";
 import type { Raridade } from "@/types";
 
-export const runtime = "edge";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -14,12 +14,18 @@ const COR_RARIDADE: Record<Raridade, string> = {
   lendario: CORES_SEMANTICAS.raridadeLendario,
 };
 
-export default function OpenGraphImage({ params }: { params: { slug: string } }) {
+export default async function OpenGraphImage({ params }: { params: { slug: string } }) {
   const slug = decodeURIComponent(params.slug);
-  const item = MOCK_ITENS.find((x) => x.slug === slug || String(x.id) === slug);
+  const dados = await carregarDadosIniciais();
+  const item = (dados?.itens ?? MOCK_ITENS).find(
+    (x) => itemVisivelNaLoja(x) &&
+      (x.slug === slug || x.estiloId === slug || String(x.id) === slug),
+  );
   const nome = item?.nome ?? "Item da Loja SW3";
   const raridade: Raridade = item?.raridade ?? "comum";
-  const preco = item ? `${formatarRyo(item.preco)} Ryō` : "Shinobi World 3";
+  const preco = item && item.preco > 0
+    ? `両 ${formatarRyo(calcularPrecoExibicao(item))} Ryō`
+    : "Shinobi World 3";
   const categoria = item?.categoria ?? "Catálogo";
   const cor = COR_RARIDADE[raridade];
 
@@ -87,7 +93,7 @@ export default function OpenGraphImage({ params }: { params: { slug: string } })
         >
           <div style={{ fontSize: 26, fontWeight: 700, color: "#6E4A2C" }}>{categoria}</div>
           <div style={{ fontSize: 64, fontWeight: 900, lineHeight: 1.08 }}>{nome}</div>
-          <div style={{ fontSize: 36, fontWeight: 800, color: "#F4641E" }}>両 {preco}</div>
+          <div style={{ fontSize: 36, fontWeight: 800, color: "#F4641E" }}>{preco}</div>
         </div>
 
         <div style={{ fontSize: 22, fontWeight: 700, color: "#5B3218" }}>

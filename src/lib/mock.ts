@@ -1,3 +1,4 @@
+import itensLojaJson from "@/data/golpes/itens-loja.json";
 import type {
   EventoAgenda,
   ItemInventario,
@@ -15,236 +16,11 @@ export const MOCK_CUPONS: Record<string, number> = {
   NOVATO: 5,
 };
 
-export const MOCK_ITENS: ItemLoja[] = [
-  {
-    id: 1,
-    slug: "kunai-aco-negro",
-    nome: "Kunai de aço negro",
-    categoria: "Armas",
-    raridade: "comum",
-    preco: 350,
-    estoque: 42,
-    limitePorJogador: null,
-    eventoNome: null,
-    icone: "kunai",
-    descricao: "Lâmina leve e equilibrada. A arma padrão de todo genin.",
-    ativo: true,
-  },
-  {
-    id: 2,
-    slug: "shuriken-gemea",
-    nome: "Shuriken gêmea",
-    categoria: "Armas",
-    raridade: "raro",
-    preco: 1200,
-    estoque: 15,
-    limitePorJogador: null,
-    eventoNome: null,
-    icone: "shuriken",
-    descricao: "Par de shurikens que volta para quem lançou.",
-    ativo: true,
-  },
-  {
-    id: 3,
-    slug: "pergaminho-selamento",
-    nome: "Pergaminho de selamento",
-    categoria: "Pergaminhos",
-    raridade: "raro",
-    preco: 1800,
-    estoque: 8,
-    limitePorJogador: null,
-    eventoNome: null,
-    icone: "scroll",
-    descricao: "Sela um objeto ou uma invocação por uma cena.",
-    ativo: true,
-  },
-  {
-    id: 4,
-    slug: "dragao-de-brasa",
-    nome: "Dragão de brasa",
-    categoria: "Jutsus",
-    raridade: "epico",
-    preco: 4800,
-    estoque: 3,
-    limitePorJogador: null,
-    eventoNome: null,
-    icone: "flame",
-    descricao: "Jutsu de fogo de alto custo de chakra. Exige rank Chūnin.",
-    descontoEvento: 20,
-    ativo: true,
-  },
-  {
-    id: 5,
-    slug: "mascara-do-corvo",
-    nome: "Máscara do corvo",
-    categoria: "Equipamentos",
-    raridade: "epico",
-    preco: 3600,
-    estoque: 5,
-    limitePorJogador: null,
-    eventoNome: null,
-    icone: "mask",
-    descricao: "Esconde sua identidade e dá +1 em furtividade.",
-    ativo: true,
-  },
-  {
-    id: 6,
-    slug: "elixir-de-chakra",
-    nome: "Elixir de chakra",
-    categoria: "Consumíveis",
-    raridade: "comum",
-    preco: 250,
-    estoque: 99,
-    limitePorJogador: null,
-    eventoNome: null,
-    icone: "flask",
-    descricao: "Recupera parte do chakra durante um combate.",
-    ativo: true,
-  },
-  {
-    id: 7,
-    slug: "lamina-da-lua-rubra",
-    nome: "Lâmina da lua rubra",
-    categoria: "Armas",
-    raridade: "lendario",
-    preco: 15000,
-    estoque: 1,
-    limitePorJogador: 1,
-    eventoNome: "Festival da Lua Rubra",
-    icone: "sword",
-    descricao: "Item único do festival. Existe apenas uma no servidor.",
-    descricaoLonga: `Forjada sob a última lua vermelha, a lâmina absorve o chakra de quem a empunha.
-
-### Como funciona
-- Cada golpe acumula **1 marca lunar** no alvo (máx. 3).
-- Com 3 marcas, a próxima técnica especial causa **dano dobrado**.
-
-*Item único: só existe uma no servidor.*`,
-    descontoEvento: 30,
-    ativo: true,
-    notas: [
-      { id: 1, rotulo: "Criador", valor: "Raiden", cor: "verde", ordem: 0 },
-      { id: 2, rotulo: "Requisito", valor: "Rank Chūnin", cor: "azul", ordem: 1 },
-      {
-        id: 3,
-        rotulo: "Observação",
-        valor: "Não pode ser trocado",
-        cor: "vermelho",
-        ordem: 2,
-      },
-    ],
-    tecnicas: [
-      {
-        id: 1,
-        aba: "base",
-        nome: "Corte crescente",
-        tipo: "basico",
-        descricao:
-          "Um corte horizontal rápido. Aplica 1 marca lunar no alvo.",
-        tags: ["Rápido"],
-        stats: [
-          { rotulo: "Dano", valor: "8" },
-          { rotulo: "Chakra", valor: "0" },
-          { rotulo: "Recarga", valor: "Nenhuma" },
-        ],
-        ordem: 0,
-      },
-      {
-        id: 2,
-        aba: "base",
-        nome: "Eclipse rubro",
-        tipo: "especial",
-        descricao:
-          "Usada durante a preparação de outro golpe, cancela o ataque sem atraso e deixa a técnica pronta de novo. Serve para enganar o oponente.",
-        tags: ["Sem armadura", "Finta"],
-        stats: [
-          { rotulo: "Dano", valor: "Nenhum" },
-          { rotulo: "Chakra", valor: "10" },
-          { rotulo: "Recarga", valor: "1 turno" },
-        ],
-        ordem: 1,
-      },
-      {
-        id: 3,
-        aba: "base",
-        nome: "Eclipse rubro: arremesso",
-        tipo: "variante",
-        descricao:
-          "Se houver um objeto por perto, o golpe o arremessa contra o alvo. Diferente da versão normal, esta gasta chakra extra.",
-        tags: [
-          "Imbloqueável",
-          "Sem armadura",
-          "Ignora derrubada",
-          "Projétil",
-        ],
-        stats: [
-          { rotulo: "Dano", valor: "15 (objeto)" },
-          { rotulo: "Chakra", valor: "20" },
-          { rotulo: "Recarga", valor: "2 turnos" },
-        ],
-        ordem: 2,
-      },
-      {
-        id: 4,
-        aba: "despertar",
-        nome: "Maré de sangue",
-        tipo: "ultimate",
-        descricao:
-          "Consome todas as marcas lunares e libera uma onda em área. O dano aumenta 10 por marca consumida.",
-        tags: ["Imbloqueável", "Área", "Ignora esquiva"],
-        stats: [
-          { rotulo: "Dano", valor: "30 + 10/marca" },
-          { rotulo: "Chakra", valor: "50" },
-          { rotulo: "Recarga", valor: "1 por cena" },
-        ],
-        ordem: 0,
-      },
-    ],
-  },
-  {
-    id: 8,
-    slug: "pergaminho-de-invocacao",
-    nome: "Pergaminho de invocação",
-    categoria: "Pergaminhos",
-    raridade: "lendario",
-    preco: 9000,
-    estoque: 2,
-    limitePorJogador: 1,
-    eventoNome: null,
-    icone: "spiral",
-    descricao:
-      "Pacto com uma criatura à sua escolha. A staff aprova a criatura.",
-    ativo: true,
-  },
-  {
-    id: 9,
-    slug: "colete-tatico",
-    nome: "Colete tático",
-    categoria: "Equipamentos",
-    raridade: "comum",
-    preco: 600,
-    estoque: 3,
-    limitePorJogador: null,
-    eventoNome: null,
-    icone: "vest",
-    descricao: "Proteção básica com bolsos para ferramentas.",
-    ativo: true,
-  },
-  {
-    id: 10,
-    slug: "pilula-do-soldado",
-    nome: "Pílula do soldado",
-    categoria: "Consumíveis",
-    raridade: "raro",
-    preco: 900,
-    estoque: 0,
-    limitePorJogador: null,
-    eventoNome: null,
-    icone: "pill",
-    descricao: "Restaura o vigor por três turnos.",
-    ativo: true,
-  },
-];
+/**
+ * Todos os itens da loja são gerados automaticamente a partir do ZIP dos comandos do bot
+ * + thumbs em IMAGENS/ e PROMPTS/GOLPES/ (scripts/golpes/publicar.mjs).
+ */
+export const MOCK_ITENS: ItemLoja[] = itensLojaJson as ItemLoja[];
 
 export const MOCK_INVENTARIO: ItemInventario[] = [
   {
@@ -316,6 +92,7 @@ export const MOCK_JOGADORES: JogadorPerfil[] = [
     rank: "Chūnin",
     cargo: "admin",
     ryo: 12500,
+    stoken: 300,
     notas: [
       {
         id: "n-1",
@@ -345,6 +122,7 @@ export const MOCK_JOGADORES: JogadorPerfil[] = [
     rank: "Genin",
     cargo: "jogador",
     ryo: 4300,
+    stoken: 0,
     notas: [
       {
         id: "n-3",
@@ -365,6 +143,7 @@ export const MOCK_JOGADORES: JogadorPerfil[] = [
     rank: "Chūnin",
     cargo: "jogador",
     ryo: 8900,
+    stoken: 150,
     notas: [
       {
         id: "n-4",

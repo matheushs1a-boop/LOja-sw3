@@ -82,3 +82,183 @@ export async function ajustarRyo(entrada: unknown): Promise<Resultado<{ saldo: n
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível ajustar o saldo.") };
   return concluir({ saldo: Number(data) });
 }
+
+// ---------------- Painel lateral do jogador ----------------
+import type { DetalheJogadorStaff } from "@/types";
+
+function dataBr(iso?: string | null): string {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+export async function carregarDetalheJogador(jogadorId: unknown): Promise<Resultado<DetalheJogadorStaff>> {
+  const { supabase } = await getStaffContext();
+  if (!supabase) return negado;
+  const parsed = z.string().uuid().safeParse(jogadorId);
+  if (!parsed.success) return invalido;
+  const [invRes, txRes, fichaRes, baseRes, obsRes] = await Promise.all([
+    supabase
+      .from("inventario")
+      .select("item_id, quantidade, nome")
+      .eq("jogador_id", parsed.data)
+      .order("item_id"),
+    supabase
+      .from("ryo_transacoes")
+      .select("id, valor, motivo, created_at")
+      .eq("jogador_id", parsed.data)
+      .order("created_at", { ascending: false })
+      .limit(30),
+    // Máximos vêm do bot Iro (player_status), lidos por uma RPC que confere staff.
+    supabase.rpc("staff_status_bot", { p_jogador: parsed.data }),
+    supabase
+      .from("ninja_fichas")
+      .select("hp_max, chakra_max, escudo_max")
+      .eq("jogador_id", parsed.data)
+      .maybeSingle(),
+    supabase
+      .from("staff_anotacoes_jogador")
+      .select("texto")
+      .eq("jogador_id", parsed.data)
+      .maybeSingle(),
+  ]);
+  const erro = invRes.error ?? txRes.error ?? fichaRes.error;
+  if (erro) return { ok: false, mensagem: mensagemDoErro(erro, "Não foi possível carregar o jogador.") };
+  return {
+    ok: true,
+    data: {
+      inventario: (invRes.data ?? []).map((r) => ({
+        itemId: Number(r.item_id),
+        nome: String(r.nome ?? "Item"),
+        quantidade: Number(r.quantidade),
+      })),
+      extrato: (txRes.data ?? []).map((t) => ({
+        id: String(t.id),
+        data: dataBr(t.created_at),
+        descricao: String(t.motivo),
+        valor: Number(t.valor),
+      })),
+      maximos: (() => {
+        const m = ((fichaRes.data ?? []) as { hp_max: number | null; chakra_max: number | null; escudo_max: number | null }[])[0];
+        return m ? { hpMax: m.hp_max, chakraMax: m.chakra_max, escudoMax: m.escudo_max } : null;
+      })(),
+      fichaBase: baseRes.data
+        ? {
+            hpMax: Number((baseRes.data as { hp_max?: number }).hp_max ?? 100),
+            chakraMax: Number((baseRes.data as { chakra_max?: number }).chakra_max ?? 100),
+            escudoMax: Number((baseRes.data as { escudo_max?: number }).escudo_max ?? 0),
+          }
+        : { hpMax: 100, chakraMax: 100, escudoMax: 0 },
+      anotacaoInterna: String((obsRes.data as { texto?: string } | null)?.texto ?? ""),
+    },
+  };
+}
+
+const fichaCombateSchema = z
+  .object({
+    jogadorId: z.string().uuid(),
+    hpMax: z.number().int().min(1).max(9_999_999),
+    chakraMax: z.number().int().min(0).max(9_999_999),
+    escudoMax: z.number().int().min(0).max(9_999_999),
+  })
+  .strict();
+
+export async function salvarFichaCombateJogador(entrada: unknown): Promise<Resultado<null>> {
+  const { supabase } = await getStaffContext();
+  if (!supabase) return negado;
+  const parsed = fichaCombateSchema.safeParse(entrada);
+  if (!parsed.success) return invalido;
+  const { error } = await supabase.rpc("staff_salvar_ficha_combate", {
+    p_jogador: parsed.data.jogadorId,
+    p_hp_max: parsed.data.hpMax,
+    p_chakra_max: parsed.data.chakraMax,
+    p_escudo_max: parsed.data.escudoMax,
+  });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível salvar a ficha base.") };
+  return concluir(null);
+}
+
+const anotacaoSchema = z
+  .object({
+    jogadorId: z.string().uuid(),
+    texto: z.string().max(2000),
+  })
+  .strict();
+
+export async function salvarAnotacaoJogador(entrada: unknown): Promise<Resultado<null>> {
+  const { supabase } = await getStaffContext();
+  if (!supabase) return negado;
+  const parsed = anotacaoSchema.safeParse(entrada);
+  if (!parsed.success) return invalido;
+  const { error } = await supabase.rpc("staff_salvar_anotacao_jogador", {
+    p_jogador: parsed.data.jogadorId,
+    p_texto: parsed.data.texto,
+  });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível salvar a anotação.") };
+  return concluir(null);
+}
+
+export async function entregarTodasNotasAction(): Promise<Resultado<{ quantidade: number }>> {
+  const { supabase } = await getStaffContext();
+  if (!supabase) return negado;
+  const { data, error } = await supabase.rpc("staff_entregar_todas_notas");
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível marcar todas como entregues.") };
+  return concluir({ quantidade: Number(data ?? 0) });
+}
+
+const itemRapidoSchema = z
+  .object({
+    itemId: z.number().int().positive().safe(),
+    preco: z.number().int().min(0).max(10_000_000).optional(),
+    estoque: z.number().int().min(0).max(999_999).nullable().optional(),
+    ativo: z.boolean().optional(),
+  })
+  .strict();
+
+export async function atualizarItemRapidoAction(entrada: unknown): Promise<Resultado<null>> {
+  const { supabase } = await getStaffContext();
+  if (!supabase) return negado;
+  const parsed = itemRapidoSchema.safeParse(entrada);
+  if (!parsed.success) return invalido;
+  const d = parsed.data;
+  const { error } = await supabase.rpc("staff_atualizar_item_rapido", {
+    p_item: d.itemId,
+    p_preco: d.preco ?? null,
+    p_estoque: d.estoque === undefined ? null : d.estoque,
+    p_ativo: d.ativo ?? null,
+    p_limpar_estoque: d.estoque === null,
+  });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível atualizar o item.") };
+  revalidatePath("/loja");
+  return concluir(null);
+}
+
+const item = z
+  .object({
+    jogadorId: z.string().uuid(),
+    itemId: z.number().int().positive().safe(),
+    quantidade: z.number().int().min(-999).max(999).refine((v) => v !== 0),
+    motivo: z.string().trim().min(3).max(200),
+  })
+  .strict();
+
+/** Dá (quantidade > 0) ou retira itens do inventário pela RPC inventario_ajustar (audita). */
+export async function ajustarItemJogador(entrada: unknown): Promise<Resultado<{ quantidade: number }>> {
+  const { supabase } = await getStaffContext();
+  if (!supabase) return negado;
+  const parsed = item.safeParse(entrada);
+  if (!parsed.success) return invalido;
+  const { data, error } = await supabase.rpc("inventario_ajustar", {
+    p_jogador: parsed.data.jogadorId,
+    p_item: parsed.data.itemId,
+    p_delta: parsed.data.quantidade,
+    p_motivo: parsed.data.motivo,
+  });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível ajustar o inventário.") };
+  return concluir({ quantidade: Number(data) });
+}

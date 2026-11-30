@@ -1,11 +1,15 @@
 export type Raridade = "comum" | "raro" | "epico" | "lendario";
 
+/** Categorias da loja do bot Iro (tabela categorias, migration 0012). */
 export type Categoria =
-  | "Armas"
-  | "Pergaminhos"
-  | "Jutsus"
-  | "Equipamentos"
-  | "Consumíveis";
+  | "Genética"
+  | "Espada"
+  | "Taijutsu"
+  | "Armas Ninjas"
+  | "Elementais"
+  | "Arte Sábia"
+  | "Bijuus"
+  | "Upgrades";
 
 export type FiltroCategoria = "Todos" | Categoria;
 
@@ -131,6 +135,7 @@ export interface TecnicaItem {
 
 export interface ItemLoja {
   id: number;
+  lethItemId?: string;
   slug: string;
   nome: string;
   categoria: Categoria;
@@ -149,10 +154,23 @@ export interface ItemLoja {
   ativo?: boolean;
   notas?: NotaItem[];
   tecnicas?: TecnicaItem[];
+  /** Campos extras do catálogo gerado a partir do ZIP do bot + thumbs */
+  estiloId?: string | null;
+  aspecto?: string | null;
+  gatilhos?: string[];
+  rank?: string | null;
+  requisito?: string | null;
+  cor?: string | null;
+  totalGolpes?: number;
+  falhando?: boolean;
+  falhas?: string[];
+  gifsFalhando?: number;
+  semDadosZip?: boolean;
 }
 
 export interface ItemInventario {
   id: string;
+  lethItemId?: string;
   nome: string;
   raridade: Raridade;
   icone: IconeItemId;
@@ -195,7 +213,10 @@ export interface JogadorPerfil {
   cla?: string | null;
   rank: string;
   cargo: CargoUsuario;
+  /** S Ryō no bot Iro (player_status.sryo). */
   ryo: number;
+  /** S Token no bot Iro (player_status.s_token). */
+  stoken: number;
   notas: NotaJogador[];
 }
 
@@ -206,6 +227,11 @@ export interface RegistroAuditoria {
   acao: string;
   valorAnterior?: string;
   valorNovo?: string;
+  /** Código bruto da ação no banco (ex.: combate_alteracao, update). */
+  tipo?: string;
+  staffId?: string | null;
+  jogadorId?: string | null;
+  criadoEmIso?: string;
 }
 
 export interface EventoAgenda {
@@ -231,6 +257,7 @@ export interface EstadoToast {
 
 export interface InitialAppData {
   modoSupabase: boolean;
+  catalogoIndisponivel?: boolean;
   autenticado: boolean;
   usuarioAtual: JogadorPerfil | null;
   itens: ItemLoja[];
@@ -242,4 +269,139 @@ export interface InitialAppData {
   eventos: EventoAgenda[];
   vendasHoje: number;
   temaInicial?: PreferenciasTema;
+}
+
+/* ===================== Staff: auditoria filtrável e combate (0011) ===================== */
+
+export type RegistroAuditoriaDetalhe = RegistroAuditoria;
+
+export interface MissaoAdmin {
+  id: number;
+  titulo: string;
+  descricao: string;
+  tipo: MissaoTipo;
+  rank: MissaoRank;
+  recompensaRyo: number;
+  ativa: boolean;
+}
+
+export type CombateStatus = "inscricoes" | "em_andamento" | "encerrado";
+export type RecursoCombate = "hp" | "chakra" | "escudo";
+
+export interface EstadoRecursos {
+  hp: number;
+  hpMax: number;
+  chakra: number;
+  chakraMax: number;
+  escudo: number;
+  escudoMax: number;
+}
+
+export interface PassivaCombate {
+  id: number;
+  nome: string | null;
+  descricao: string | null;
+  oculta: boolean;
+  ordem?: number;
+}
+
+export interface ParticipanteCombate extends EstadoRecursos {
+  jogadorId: string;
+  nome: string;
+  usuario: string;
+  avatarUrl?: string | null;
+  rank: string;
+  vila: string;
+  inscritoEm: string;
+  recompensaPaga: number | null;
+  efeitos?: string[];
+}
+
+export interface EventoCombate {
+  id: number;
+  lote: string;
+  autor: string;
+  alvo: string;
+  acao: string;
+  recurso: RecursoCombate | null;
+  delta: number | null;
+  antes: Record<string, number> | null;
+  depois: Record<string, number> | null;
+  desfeito: boolean;
+  criadoEm: string;
+  publico?: boolean;
+  texto?: string | null;
+  tipoIcone?: "dano" | "turno" | "boss" | "passiva" | "cura" | null;
+}
+
+export interface CombateResumoLista {
+  id: number;
+  missaoId: number;
+  missaoTitulo: string;
+  status: CombateStatus;
+  bossNome: string;
+  participantes: number;
+}
+
+export interface CombateDetalhe extends CombateResumoLista {
+  bossTitulo?: string;
+  bossImagemUrl: string | null;
+  bossHp: number;
+  bossHpMax: number;
+  recompensaRyo: number;
+  rodada?: number;
+  vezAtual?: number;
+  posVisual?: number;
+  ordem?: string[];
+  pularCaidos?: boolean;
+  passivas?: PassivaCombate[];
+  lista: ParticipanteCombate[];
+  eventos: EventoCombate[];
+}
+
+export interface CombateVisaoJogador {
+  id: number;
+  missaoId: number;
+  missaoTitulo: string;
+  status: CombateStatus;
+  rodada: number;
+  vezAtual: number;
+  posVisual: number;
+  ordem: string[];
+  pularCaidos: boolean;
+  boss: {
+    nome: string;
+    titulo: string;
+    imagemUrl: string | null;
+    hp: number;
+    hpMax: number;
+  };
+  passivas: PassivaCombate[];
+  participantes: ParticipanteCombate[];
+  eventos: {
+    id: number;
+    acao: string;
+    texto: string | null;
+    tipoIcone: "dano" | "turno" | "boss" | "passiva" | "cura" | null;
+    recurso: RecursoCombate | null;
+    delta: number | null;
+    alvo: string;
+    criadoEm: string;
+  }[];
+}
+
+export interface CombateAbertoJogador {
+  combateId: number;
+  missaoId: number;
+  status: CombateStatus;
+  jaInscrito: boolean;
+}
+
+export interface DetalheJogadorStaff {
+  inventario: { itemId: number; nome: string; quantidade: number }[];
+  extrato: TransacaoRyo[];
+  /** Máximos do bot Iro (player_status) ou da ficha base (ninja_fichas). */
+  maximos: { hpMax: number | null; chakraMax: number | null; escudoMax: number | null } | null;
+  fichaBase?: { hpMax: number; chakraMax: number; escudoMax: number };
+  anotacaoInterna?: string;
 }

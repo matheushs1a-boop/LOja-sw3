@@ -5,6 +5,7 @@ import type { CSSProperties, FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { Countdown } from "@/components/Countdown";
 import { NarutoText } from "@/components/NarutoText";
+import { RaidEventosScroll } from "@/components/RaidEventosScroll";
 
 export default function EventosPage() {
   const { eventos, cupomAtivo, descontoCupom, eventoFimMs, aplicarCupom } =
@@ -140,6 +141,8 @@ export default function EventosPage() {
           ))}
         </div>
       </div>
+
+      <RaidEventosScroll temEventoAtivo={eventos.some((ev) => ev.ativo)} />
     </section>
   );
 }

@@ -7,6 +7,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Toast } from "@/components/Toast";
 import { KanaFundo } from "@/components/KanaFundo";
+import { LateraisDecorativas } from "@/components/LateraisDecorativas";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -56,6 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <KanaFundo />
+      <LateraisDecorativas />
 
       <div
         ref={shellRef}

@@ -1,0 +1,1896 @@
+{
+  "gerado_em": "2026-11-29T20:31:13.830Z",
+  "comandos": [
+    {
+      "arquivo": "!add dano extra-UsRkE.json",
+      "id": "adddanoextra",
+      "gatilhos": [
+        "!adddanoextra"
+      ],
+      "tipo": "word",
+      "pasta": "DANO EXTRA",
+      "ativo": true,
+      "nome_arquivo": "!add dano extra",
+      "nome": "!add dano extra",
+      "motivo": "pasta DANO EXTRA"
+    },
+    {
+      "arquivo": "!sub dano extra-g82IX.json",
+      "id": "subdanoextra",
+      "gatilhos": [
+        "!subdanoextra"
+      ],
+      "tipo": "word",
+      "pasta": "DANO EXTRA",
+      "ativo": true,
+      "nome_arquivo": "!sub dano extra",
+      "nome": "!sub dano extra",
+      "motivo": "pasta DANO EXTRA"
+    },
+    {
+      "arquivo": "APPcontador-J7RM3.json",
+      "id": "botaoaplicarcontador",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "OUROBOROS",
+      "ativo": true,
+      "nome_arquivo": "APPcontador",
+      "nome": "A Peçonha se espalha.",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Carregar C-rVAu6.json",
+      "id": "cargachakra",
+      "gatilhos": [
+        "!cargachakra",
+        "!carregarchakra"
+      ],
+      "tipo": "word",
+      "pasta": "CHAKRA",
+      "ativo": true,
+      "nome_arquivo": "Carregar C",
+      "nome": "Carregamento de Chakra",
+      "motivo": "pasta CHAKRA"
+    },
+    {
+      "arquivo": "Desativar Modos-3eKxf.json",
+      "id": "desativarmodos",
+      "gatilhos": [
+        "!desativarmodos",
+        "!dmt",
+        "!dm"
+      ],
+      "tipo": "word",
+      "pasta": "DESATIVAR MODOS",
+      "ativo": true,
+      "nome_arquivo": "Desativar Modos",
+      "nome": "Desativar Modos",
+      "motivo": "pasta DESATIVAR MODOS"
+    },
+    {
+      "arquivo": "Desativar modo 1-l1glM.json",
+      "id": "desativarmodo1",
+      "gatilhos": [
+        "!desativarmodo1",
+        "!dm1"
+      ],
+      "tipo": "word",
+      "pasta": "DESATIVAR MODOS",
+      "ativo": true,
+      "nome_arquivo": "Desativar modo 1",
+      "nome": "Desativar Modo 1",
+      "motivo": "pasta DESATIVAR MODOS"
+    },
+    {
+      "arquivo": "Dominio vizard-TN6IA.json",
+      "id": "dominiovizard",
+      "gatilhos": [
+        "!dominiovizard"
+      ],
+      "tipo": "word",
+      "pasta": "INANE ULT",
+      "ativo": true,
+      "nome_arquivo": "Dominio vizard",
+      "nome": "Dominio vizard",
+      "motivo": "sem golpe nem menu de botões no código"
+    },
+    {
+      "arquivo": "Drops de Natal!-DVsgE.json",
+      "id": "botaolootnatal",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "NATAL",
+      "ativo": true,
+      "nome_arquivo": "Drops de Natal!",
+      "nome": "[Presente Natalino!]",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Equipar Espadas (Kaito)-gsMyu.json",
+      "id": "equipar",
+      "gatilhos": [
+        "!equipar"
+      ],
+      "tipo": "word",
+      "pasta": "JC",
+      "ativo": true,
+      "nome_arquivo": "Equipar Espadas (Kaito)",
+      "nome": "Blade of Kusanagi「草薙剣",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Execução-nCog9.json",
+      "id": "executar",
+      "gatilhos": [
+        "!executar"
+      ],
+      "tipo": "word",
+      "pasta": "SISTEMA",
+      "ativo": true,
+      "nome_arquivo": "Execução",
+      "nome": "EXECUÇÃO",
+      "motivo": "pasta SISTEMA"
+    },
+    {
+      "arquivo": "Gemini AI-65Sa6.json",
+      "id": "aigemini",
+      "gatilhos": [
+        "aiGemini"
+      ],
+      "tipo": "library",
+      "pasta": "DEFAULT",
+      "ativo": true,
+      "nome_arquivo": "Gemini AI",
+      "nome": "Gemini AI",
+      "motivo": "biblioteca/sem gatilho"
+    },
+    {
+      "arquivo": "Lojinha do fornai battle pass-clzr0.json",
+      "id": "lojasryo",
+      "gatilhos": [
+        "!lojasryo"
+      ],
+      "tipo": "word",
+      "pasta": "SRYO",
+      "ativo": true,
+      "nome_arquivo": "Lojinha do fornai battle pass",
+      "nome": "LOJA DE S-RYO",
+      "motivo": "pasta SRYO"
+    },
+    {
+      "arquivo": "Minion hp-69SGe.json",
+      "id": "setminionhp",
+      "gatilhos": [
+        "!setminionhp"
+      ],
+      "tipo": "word",
+      "pasta": "MINIONS",
+      "ativo": true,
+      "nome_arquivo": "Minion hp",
+      "nome": "Minion hp",
+      "motivo": "pasta MINIONS"
+    },
+    {
+      "arquivo": "Minions status-Va9bd.json",
+      "id": "minions",
+      "gatilhos": [
+        "!minions"
+      ],
+      "tipo": "word",
+      "pasta": "MINIONS",
+      "ativo": true,
+      "nome_arquivo": "Minions status",
+      "nome": "M I N I O N S",
+      "motivo": "pasta MINIONS"
+    },
+    {
+      "arquivo": "Missão secreta-rL8hv.json",
+      "id": "missaosecreta",
+      "gatilhos": [
+        "!missaosecreta"
+      ],
+      "tipo": "word",
+      "pasta": "MISSAO",
+      "ativo": true,
+      "nome_arquivo": "Missão secreta",
+      "nome": "Missão Secreta",
+      "motivo": "pasta MISSAO"
+    },
+    {
+      "arquivo": "OHSHI-L3cGq.json",
+      "id": "narrativa",
+      "gatilhos": [
+        "!narrativa"
+      ],
+      "tipo": "word",
+      "pasta": "DEFAULT",
+      "ativo": true,
+      "nome_arquivo": "OHSHI",
+      "nome": "OHSHI",
+      "motivo": "pasta DEFAULT"
+    },
+    {
+      "arquivo": "Reset Status-KbCPn.json",
+      "id": "resetstatus",
+      "gatilhos": [
+        "!resetstatus",
+        "!rst",
+        "!rs"
+      ],
+      "tipo": "word",
+      "pasta": "STATUS",
+      "ativo": true,
+      "nome_arquivo": "Reset Status",
+      "nome": "Reset Status",
+      "motivo": "pasta STATUS"
+    },
+    {
+      "arquivo": "Reset dano extra-desfu.json",
+      "id": "resetdanoextra",
+      "gatilhos": [
+        "!resetdanoextra"
+      ],
+      "tipo": "word",
+      "pasta": "DANO",
+      "ativo": true,
+      "nome_arquivo": "Reset dano extra",
+      "nome": "Reset dano extra",
+      "motivo": "pasta DANO"
+    },
+    {
+      "arquivo": "Riser Dragon (Total)-8GsVf.json",
+      "id": "jokenpo",
+      "gatilhos": [
+        "!jokenpo"
+      ],
+      "tipo": "word",
+      "pasta": "JOKENPO",
+      "ativo": true,
+      "nome_arquivo": "Riser Dragon (Total)",
+      "nome": "Arte Ninja: Jokenpo.",
+      "motivo": "pasta JOKENPO"
+    },
+    {
+      "arquivo": "SETcontador-MEEXg.json",
+      "id": "botaosetarcontador",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "OUROBOROS",
+      "ativo": true,
+      "nome_arquivo": "SETcontador",
+      "nome": "SETcontador",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Sennin coelho 3-F8ift.json",
+      "id": "sennincoelho3",
+      "gatilhos": [
+        "!sennincoelho 3"
+      ],
+      "tipo": "word",
+      "pasta": "SULONG",
+      "ativo": true,
+      "nome_arquivo": "Sennin coelho 3",
+      "nome": "Sennin coelho 3",
+      "motivo": "sem golpe nem menu de botões no código"
+    },
+    {
+      "arquivo": "Set Dano Extra-4qY1g.json",
+      "id": "setdanoextra",
+      "gatilhos": [
+        "!setdanoextra"
+      ],
+      "tipo": "word",
+      "pasta": "DANO",
+      "ativo": true,
+      "nome_arquivo": "Set Dano Extra",
+      "nome": "Set Dano Extra",
+      "motivo": "pasta DANO"
+    },
+    {
+      "arquivo": "Set HP ocular-3HYDX.json",
+      "id": "sethpocular",
+      "gatilhos": [
+        "!sethpocular"
+      ],
+      "tipo": "word",
+      "pasta": "STATUS",
+      "ativo": true,
+      "nome_arquivo": "Set HP ocular",
+      "nome": "Set HP ocular",
+      "motivo": "pasta STATUS"
+    },
+    {
+      "arquivo": "Set Status-B2uKE.json",
+      "id": "setstatus",
+      "gatilhos": [
+        "!setstatus"
+      ],
+      "tipo": "word",
+      "pasta": "STATUS",
+      "ativo": true,
+      "nome_arquivo": "Set Status",
+      "nome": "Set Status",
+      "motivo": "pasta STATUS"
+    },
+    {
+      "arquivo": "Set chakra-uBF1Q.json",
+      "id": "setchakra",
+      "gatilhos": [
+        "!setchakra"
+      ],
+      "tipo": "word",
+      "pasta": "CHAKRA",
+      "ativo": true,
+      "nome_arquivo": "Set chakra",
+      "nome": "Set chakra",
+      "motivo": "pasta CHAKRA"
+    },
+    {
+      "arquivo": "Set de Egos-2qU5h.json",
+      "id": "setego",
+      "gatilhos": [
+        "!setego"
+      ],
+      "tipo": "word",
+      "pasta": "EGO SUPERIOR - AART",
+      "ativo": true,
+      "nome_arquivo": "Set de Egos",
+      "nome": "Set de Egos",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Set de status secundário-r8TAK.json",
+      "id": "setsec",
+      "gatilhos": [
+        "!setsec"
+      ],
+      "tipo": "word",
+      "pasta": "COISA DO BONECO",
+      "ativo": true,
+      "nome_arquivo": "Set de status secundário",
+      "nome": "Set de status secundário",
+      "motivo": "pasta COISA DO BONECO"
+    },
+    {
+      "arquivo": "Somar Chakra-gOvKm.json",
+      "id": "addchakra",
+      "gatilhos": [
+        "!addchakra"
+      ],
+      "tipo": "word",
+      "pasta": "CHAKRA",
+      "ativo": true,
+      "nome_arquivo": "Somar Chakra",
+      "nome": "Somar Chakra",
+      "motivo": "pasta CHAKRA"
+    },
+    {
+      "arquivo": "Somar HP-oVQpa.json",
+      "id": "addhp",
+      "gatilhos": [
+        "!addhp"
+      ],
+      "tipo": "word",
+      "pasta": "HP",
+      "ativo": true,
+      "nome_arquivo": "Somar HP",
+      "nome": "Cura Aplicada!",
+      "motivo": "pasta HP"
+    },
+    {
+      "arquivo": "Status Secundário-25JCo.json",
+      "id": "botaostatussecundariod",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "COISA DO BONECO",
+      "ativo": true,
+      "nome_arquivo": "Status Secundário",
+      "nome": "Status de $username[$getuservar[mençaousuariomarcado]]",
+      "motivo": "pasta COISA DO BONECO"
+    },
+    {
+      "arquivo": "Status-GCEzD.json",
+      "id": "status",
+      "gatilhos": [
+        "!status"
+      ],
+      "tipo": "word",
+      "pasta": "STATUS",
+      "ativo": true,
+      "nome_arquivo": "Status",
+      "nome": "Status",
+      "motivo": "pasta STATUS"
+    },
+    {
+      "arquivo": "Storm bar-kaqUQ.json",
+      "id": "storm",
+      "gatilhos": [
+        "!storm"
+      ],
+      "tipo": "word",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "Storm bar",
+      "nome": "Storm bar",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "SubHP-02ino.json",
+      "id": "subhp",
+      "gatilhos": [
+        "!subhp"
+      ],
+      "tipo": "word",
+      "pasta": "HP",
+      "ativo": true,
+      "nome_arquivo": "SubHP",
+      "nome": "Dano Aplicado!",
+      "motivo": "pasta HP"
+    },
+    {
+      "arquivo": "Subhp do marshmallow-4aOR4.json",
+      "id": "marshsubhp",
+      "gatilhos": [
+        "!marshsubhp"
+      ],
+      "tipo": "word",
+      "pasta": "NATAL",
+      "ativo": true,
+      "nome_arquivo": "Subhp do marshmallow",
+      "nome": "Dano Aplicado!",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Substituição-XJ46K.json",
+      "id": "resetsubs",
+      "gatilhos": [
+        "!resetsubs"
+      ],
+      "tipo": "word",
+      "pasta": "SISTEMA",
+      "ativo": true,
+      "nome_arquivo": "Substituição",
+      "nome": "Substituições Resetadas!",
+      "motivo": "pasta SISTEMA"
+    },
+    {
+      "arquivo": "Subtrair Chakra-EJbx9.json",
+      "id": "subchakra",
+      "gatilhos": [
+        "!subchakra"
+      ],
+      "tipo": "word",
+      "pasta": "CHAKRA",
+      "ativo": true,
+      "nome_arquivo": "Subtrair Chakra",
+      "nome": "Subtrair Chakra",
+      "motivo": "pasta CHAKRA"
+    },
+    {
+      "arquivo": "Toya Senpai-exZ2v.json",
+      "id": "metavision",
+      "gatilhos": [
+        "!metavision"
+      ],
+      "tipo": "word",
+      "pasta": "KURE",
+      "ativo": true,
+      "nome_arquivo": "Toya Senpai",
+      "nome": "Toya Senpai",
+      "motivo": "sem golpe nem menu de botões no código"
+    },
+    {
+      "arquivo": "Untitled-1emp6.json",
+      "id": "botaoloot5",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "LOOT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "$customemoji[lootorb] [Orb de LOOT 5] $customemoji[lootorb]",
+      "motivo": "pasta LOOT"
+    },
+    {
+      "arquivo": "Untitled-2ATIn.json",
+      "id": "hakuja",
+      "gatilhos": [
+        "!hakuja",
+        "!Hakuja"
+      ],
+      "tipo": "word",
+      "pasta": "PEAK JUTSUS",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!hakuja",
+      "motivo": "sem golpe nem menu de botões no código"
+    },
+    {
+      "arquivo": "Untitled-33jfC.json",
+      "id": "dukeishamonerisia",
+      "gatilhos": [
+        "DUKEISHAMONERISIA"
+      ],
+      "tipo": "word",
+      "pasta": "WHATEVER",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "DUKEISHAMONERISIA",
+      "motivo": "sem golpe nem menu de botões no código"
+    },
+    {
+      "arquivo": "Untitled-36nh2.json",
+      "id": "resetawakening",
+      "gatilhos": [
+        "!resetawakening"
+      ],
+      "tipo": "word",
+      "pasta": "AWAKENING",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!resetawakening",
+      "motivo": "pasta AWAKENING"
+    },
+    {
+      "arquivo": "Untitled-5E5Xk.json",
+      "id": "rolar",
+      "gatilhos": [
+        "!rolar",
+        "!Rolar",
+        "!tirarsorte",
+        "!Tirarsorte"
+      ],
+      "tipo": "word",
+      "pasta": "SISTEMA",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "Seu resultado é",
+      "motivo": "pasta SISTEMA"
+    },
+    {
+      "arquivo": "Untitled-5o4Ud.json",
+      "id": "botaoinformacaostormbar",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "informacaostormbar",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "Untitled-63iZT.json",
+      "id": "subbolha",
+      "gatilhos": [
+        "!subbolha"
+      ],
+      "tipo": "word",
+      "pasta": "WHATEVER",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!subbolha",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-6VOXR.json",
+      "id": "botaosubturno",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "NIGHT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "[] Toxina Setada",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-6iPrV.json",
+      "id": "okamimolde",
+      "gatilhos": [
+        "!okamimolde"
+      ],
+      "tipo": "word",
+      "pasta": "DEFAULT",
+      "ativo": false,
+      "nome_arquivo": "Untitled",
+      "nome": "✦ ── OKAMI : MANGEKYOU ── ✦",
+      "motivo": "pasta DEFAULT"
+    },
+    {
+      "arquivo": "Untitled-7JciY.json",
+      "id": "lootdrop",
+      "gatilhos": [
+        "!lootdrop"
+      ],
+      "tipo": "word",
+      "pasta": "LOOT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "[5 ORBES MISTERIOSOS SURGEM!]",
+      "motivo": "pasta LOOT"
+    },
+    {
+      "arquivo": "Untitled-8umGS.json",
+      "id": "botaolojadoce",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "HARO UPDATE",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "lojadoce",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-9yxpZ.json",
+      "id": "raidstatus2",
+      "gatilhos": [
+        "!raidstatus2"
+      ],
+      "tipo": "word",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "STATUS DA RAID",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "Untitled-A3Neo.json",
+      "id": "pagarsryo",
+      "gatilhos": [
+        "!pagarsryo"
+      ],
+      "tipo": "word",
+      "pasta": "SRYO",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!pagarsryo",
+      "motivo": "pasta SRYO"
+    },
+    {
+      "arquivo": "Untitled-ALY1R.json",
+      "id": "admharo",
+      "gatilhos": [
+        "!admharo",
+        "!haroadm"
+      ],
+      "tipo": "word",
+      "pasta": "HARO UPDATE",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!admharo",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-AmdNq.json",
+      "id": "subpostura",
+      "gatilhos": [
+        "!subpostura",
+        "!sp"
+      ],
+      "tipo": "word",
+      "pasta": "MODO GIGANTE",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "MODO GIGANTE",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-CCfXd.json",
+      "id": "statusbase",
+      "gatilhos": [
+        "statusbase"
+      ],
+      "tipo": "library",
+      "pasta": "STATUS",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "statusbase",
+      "motivo": "biblioteca/sem gatilho"
+    },
+    {
+      "arquivo": "Untitled-DEKXS.json",
+      "id": "align",
+      "gatilhos": [
+        "!align",
+        "!alignment",
+        "!ally"
+      ],
+      "tipo": "word",
+      "pasta": "COISA DO BONECO",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!align",
+      "motivo": "pasta COISA DO BONECO"
+    },
+    {
+      "arquivo": "Untitled-ECRv8.json",
+      "id": "lojahalloween",
+      "gatilhos": [
+        "!lojahalloween",
+        "!lojaharo",
+        "!haroloja",
+        "!lojahallo",
+        "!haroshop"
+      ],
+      "tipo": "word",
+      "pasta": "HARO UPDATE",
+      "ativo": false,
+      "nome_arquivo": "Untitled",
+      "nome": "O Comércio Obscuro se abre novamente",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-FFffd.json",
+      "id": "botaodocd",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "HARO UPDATE",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "/^doc_\\d$/",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-FoCeY.json",
+      "id": "addstoken",
+      "gatilhos": [
+        "!addstoken"
+      ],
+      "tipo": "word",
+      "pasta": "SRYO",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "$customEmoji[SToken] S-Token Adicionado!",
+      "motivo": "pasta SRYO"
+    },
+    {
+      "arquivo": "Untitled-Fq1aj.json",
+      "id": "adddoriki",
+      "gatilhos": [
+        "!add-doriki"
+      ],
+      "tipo": "word",
+      "pasta": "ROKUSHIKI",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!add-doriki",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-HyriF.json",
+      "id": "comando",
+      "gatilhos": [],
+      "tipo": "desconhecido",
+      "pasta": "JANNY",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "",
+      "motivo": "código vazio"
+    },
+    {
+      "arquivo": "Untitled-J9PHb.json",
+      "id": "botaoaddvolts",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "GOROTON",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "Volts aumentados!",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-KJ0rd.json",
+      "id": "pagardividanoserasa",
+      "gatilhos": [
+        "!pagardividanoserasa"
+      ],
+      "tipo": "word",
+      "pasta": "WHATEVER",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!pagardividanoserasa",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-KqGXB.json",
+      "id": "botaoprimeirapessoad",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "DUAL HEAT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "[] DUAL ATTACK",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-MAFei.json",
+      "id": "resetloot",
+      "gatilhos": [
+        "!resetloot"
+      ],
+      "tipo": "word",
+      "pasta": "LOOT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!resetloot",
+      "motivo": "pasta LOOT"
+    },
+    {
+      "arquivo": "Untitled-MdH2u.json",
+      "id": "sethp",
+      "gatilhos": [
+        "!sethp"
+      ],
+      "tipo": "word",
+      "pasta": "HP",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!sethp",
+      "motivo": "pasta HP"
+    },
+    {
+      "arquivo": "Untitled-MefKu.json",
+      "id": "botaolojaessencia",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "HARO UPDATE",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "lojaessencia",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-Nuehf.json",
+      "id": "guard",
+      "gatilhos": [
+        "!guard"
+      ],
+      "tipo": "word",
+      "pasta": "KATORI",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!guard",
+      "motivo": "contador (add/sub/set)"
+    },
+    {
+      "arquivo": "Untitled-OnrHv.json",
+      "id": "substoken",
+      "gatilhos": [
+        "!substoken"
+      ],
+      "tipo": "word",
+      "pasta": "SRYO",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "$customemoji[SToken] S-Token Retirado!",
+      "motivo": "pasta SRYO"
+    },
+    {
+      "arquivo": "Untitled-OrLIK.json",
+      "id": "botaoaddturno",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "NIGHT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "[] Toxina Espalhou",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-Orqxl.json",
+      "id": "teste",
+      "gatilhos": [
+        "!teste"
+      ],
+      "tipo": "word",
+      "pasta": "DEFAULT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!teste",
+      "motivo": "pasta DEFAULT"
+    },
+    {
+      "arquivo": "Untitled-QdajN.json",
+      "id": "shiro",
+      "gatilhos": [
+        "!shiro"
+      ],
+      "tipo": "word",
+      "pasta": "DANO",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!shiro",
+      "motivo": "pasta DANO"
+    },
+    {
+      "arquivo": "Untitled-RFofi.json",
+      "id": "raidrename",
+      "gatilhos": [
+        "!raidrename"
+      ],
+      "tipo": "word",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "STATUS DA RAID",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "Untitled-RY7Ea.json",
+      "id": "setawakening",
+      "gatilhos": [
+        "!setawakening"
+      ],
+      "tipo": "word",
+      "pasta": "AWAKENING",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "Awakenings que podem ser alterados.",
+      "motivo": "pasta AWAKENING"
+    },
+    {
+      "arquivo": "Untitled-SA3rm.json",
+      "id": "setminion",
+      "gatilhos": [
+        "!setminion"
+      ],
+      "tipo": "word",
+      "pasta": "MINIONS",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "M I N I O N 1 A T U A L I Z A D O",
+      "motivo": "pasta MINIONS"
+    },
+    {
+      "arquivo": "Untitled-ScmXA.json",
+      "id": "quicktime",
+      "gatilhos": [
+        "!quicktime"
+      ],
+      "tipo": "word",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!quicktime",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "Untitled-TA3ng.json",
+      "id": "deeplydisturbed",
+      "gatilhos": [
+        "DEEPLYDISTURBED"
+      ],
+      "tipo": "word",
+      "pasta": "WHATEVER",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "DEEPLYDISTURBED",
+      "motivo": "sem golpe nem menu de botões no código"
+    },
+    {
+      "arquivo": "Untitled-TEIJH.json",
+      "id": "comando-2",
+      "gatilhos": [],
+      "tipo": "desconhecido",
+      "pasta": "DEFAULT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "",
+      "motivo": "código vazio"
+    },
+    {
+      "arquivo": "Untitled-VfgpD.json",
+      "id": "block",
+      "gatilhos": [
+        "!block",
+        "!bloquear",
+        "!defesa",
+        "!defender"
+      ],
+      "tipo": "word",
+      "pasta": "SISTEMA",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "[ BLOCK DE DANO! ]",
+      "motivo": "pasta SISTEMA"
+    },
+    {
+      "arquivo": "Untitled-XBzLJ.json",
+      "id": "botaoloot2",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "LOOT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "$customemoji[lootorb] [Orb de LOOT 2] $customemoji[lootorb]",
+      "motivo": "pasta LOOT"
+    },
+    {
+      "arquivo": "Untitled-XqGKi.json",
+      "id": "subchakrasabio",
+      "gatilhos": [
+        "!subchakrasabio",
+        "!subchakraS"
+      ],
+      "tipo": "word",
+      "pasta": "CHAKRA",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!subchakrasabio",
+      "motivo": "pasta CHAKRA"
+    },
+    {
+      "arquivo": "Untitled-YKqpg.json",
+      "id": "molde",
+      "gatilhos": [
+        "Molde"
+      ],
+      "tipo": "word",
+      "pasta": "DEFAULT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "OITO PORTÕES INTERNOS",
+      "motivo": "pasta DEFAULT"
+    },
+    {
+      "arquivo": "Untitled-Zm3y3.json",
+      "id": "entitular",
+      "gatilhos": [
+        "!entitular"
+      ],
+      "tipo": "word",
+      "pasta": "COISA DO BONECO",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "Entitulado Pelo Mundo Ninja",
+      "motivo": "pasta COISA DO BONECO"
+    },
+    {
+      "arquivo": "Untitled-aS3v8.json",
+      "id": "botaosetvolts",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "GOROTON",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "setvolts",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-bK21N.json",
+      "id": "raidset",
+      "gatilhos": [
+        "!raidset"
+      ],
+      "tipo": "word",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "STATUS DA RAID",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "Untitled-d6o9H.json",
+      "id": "botaoloot3",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "LOOT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "$customemoji[lootorb] [Orb de LOOT 3] $customemoji[lootorb]",
+      "motivo": "pasta LOOT"
+    },
+    {
+      "arquivo": "Untitled-dEfvK.json",
+      "id": "setdrlevel",
+      "gatilhos": [
+        "!setdrlevel"
+      ],
+      "tipo": "word",
+      "pasta": "ROKUSHIKI",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!setdrlevel",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-eDK0t.json",
+      "id": "lbsryo",
+      "gatilhos": [
+        "!lbsryo",
+        "!leaderboardsryo"
+      ],
+      "tipo": "word",
+      "pasta": "SRYO",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "Top Ricassos do Server",
+      "motivo": "pasta SRYO"
+    },
+    {
+      "arquivo": "Untitled-f5NUC.json",
+      "id": "qte",
+      "gatilhos": [
+        "!qte"
+      ],
+      "tipo": "word",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!qte",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "Untitled-fVFxU.json",
+      "id": "teste2",
+      "gatilhos": [
+        "teste2"
+      ],
+      "tipo": "library",
+      "pasta": "DEFAULT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "teste2",
+      "motivo": "biblioteca/sem gatilho"
+    },
+    {
+      "arquivo": "Untitled-fe95j.json",
+      "id": "raidheal2",
+      "gatilhos": [
+        "!raidheal2"
+      ],
+      "tipo": "word",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "REGENERADO!",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "Untitled-g30Ns.json",
+      "id": "addmel",
+      "gatilhos": [
+        "!addmel"
+      ],
+      "tipo": "word",
+      "pasta": "TIME 14",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!addmel",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-gMZx5.json",
+      "id": "submel",
+      "gatilhos": [
+        "!submel"
+      ],
+      "tipo": "word",
+      "pasta": "TIME 14",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!submel",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-gghPG.json",
+      "id": "thefleshofmen",
+      "gatilhos": [
+        "THEFLESHOFMEN"
+      ],
+      "tipo": "word",
+      "pasta": "WHATEVER",
+      "ativo": false,
+      "nome_arquivo": "Untitled",
+      "nome": "THEFLESHOFMEN",
+      "motivo": "sem golpe nem menu de botões no código"
+    },
+    {
+      "arquivo": "Untitled-gkCqq.json",
+      "id": "raidstart2",
+      "gatilhos": [
+        "!raidstart2"
+      ],
+      "tipo": "word",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "RAID START!",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "Untitled-gylBq.json",
+      "id": "raiddmg2",
+      "gatilhos": [
+        "!raiddmg2"
+      ],
+      "tipo": "word",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "DANO DADO!",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "Untitled-hqeHt.json",
+      "id": "setdoriki",
+      "gatilhos": [
+        "!set-doriki"
+      ],
+      "tipo": "word",
+      "pasta": "ROKUSHIKI",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!set-doriki",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-j9rCG.json",
+      "id": "setstoken",
+      "gatilhos": [
+        "!setstoken"
+      ],
+      "tipo": "word",
+      "pasta": "SRYO",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "$customemoji[SToken] S-Token Setado!",
+      "motivo": "pasta SRYO"
+    },
+    {
+      "arquivo": "Untitled-liG2T.json",
+      "id": "botaoresetturno",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "NIGHT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "[] Toxina Inativou",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-mcDbG.json",
+      "id": "addchakrasabio",
+      "gatilhos": [
+        "!addchakrasabio",
+        "!addchakraS"
+      ],
+      "tipo": "word",
+      "pasta": "CHAKRA",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!addchakrasabio",
+      "motivo": "pasta CHAKRA"
+    },
+    {
+      "arquivo": "Untitled-mvuQ1.json",
+      "id": "subdoriki",
+      "gatilhos": [
+        "!sub-doriki"
+      ],
+      "tipo": "word",
+      "pasta": "ROKUSHIKI",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!sub-doriki",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-nBh3K.json",
+      "id": "resetmel",
+      "gatilhos": [
+        "!resetmel"
+      ],
+      "tipo": "word",
+      "pasta": "TIME 14",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!resetmel",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-nGTLm.json",
+      "id": "idteste",
+      "gatilhos": [
+        "!idteste"
+      ],
+      "tipo": "word",
+      "pasta": "DEFAULT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!idteste",
+      "motivo": "pasta DEFAULT"
+    },
+    {
+      "arquivo": "Untitled-nkv3G.json",
+      "id": "botaoessd",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "HARO UPDATE",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "/^ess_\\d$/",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-oRBY6.json",
+      "id": "botaosubvolts",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "GOROTON",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "Volts resetados!",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-onyd2.json",
+      "id": "botaoloot1",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "LOOT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "$customemoji[lootorb] [Orb de LOOT 1] $customemoji[lootorb]",
+      "motivo": "pasta LOOT"
+    },
+    {
+      "arquivo": "Untitled-pD9nF.json",
+      "id": "selfguard",
+      "gatilhos": [
+        "!selfguard"
+      ],
+      "tipo": "word",
+      "pasta": "KATORI",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!selfguard",
+      "motivo": "contador (add/sub/set)"
+    },
+    {
+      "arquivo": "Untitled-q39BE.json",
+      "id": "pagardoces",
+      "gatilhos": [
+        "!pagardoces",
+        "!pagardoce"
+      ],
+      "tipo": "word",
+      "pasta": "HARO UPDATE",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!pagardoces",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-quuym.json",
+      "id": "burst",
+      "gatilhos": [
+        "!burst"
+      ],
+      "tipo": "word",
+      "pasta": "SISTEMA",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "[BURST]",
+      "motivo": "pasta SISTEMA"
+    },
+    {
+      "arquivo": "Untitled-sl2Rm.json",
+      "id": "quicktime5",
+      "gatilhos": [
+        "!quicktime5"
+      ],
+      "tipo": "word",
+      "pasta": "QUICKTIMES",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!quicktime5",
+      "motivo": "pasta QUICKTIMES"
+    },
+    {
+      "arquivo": "Untitled-tBxcl.json",
+      "id": "botaoloot4",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "LOOT",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "$customemoji[lootorb] [Orb de LOOT 4] $customemoji[lootorb]",
+      "motivo": "pasta LOOT"
+    },
+    {
+      "arquivo": "Untitled-uXrqv.json",
+      "id": "limitbreak",
+      "gatilhos": [
+        "!limitbreak"
+      ],
+      "tipo": "word",
+      "pasta": "STATUS",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "Limites Restaurados",
+      "motivo": "pasta STATUS"
+    },
+    {
+      "arquivo": "Untitled-xFFE8.json",
+      "id": "desativarmodog",
+      "gatilhos": [
+        "!desativarmodog",
+        "!dmg"
+      ],
+      "tipo": "word",
+      "pasta": "DESATIVAR MODOS",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "Desativar Modo Gigante",
+      "motivo": "pasta DESATIVAR MODOS"
+    },
+    {
+      "arquivo": "Untitled-xaDtI.json",
+      "id": "addbolha",
+      "gatilhos": [
+        "!addbolha"
+      ],
+      "tipo": "word",
+      "pasta": "WHATEVER",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "!addbolha",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-zXpdT.json",
+      "id": "botaoinformacaoguard",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "KATORI",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "GUARD BAR - INFORMAÇÕES",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "Untitled-zmIli.json",
+      "id": "botaocontadorpredador",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "DOKUTON",
+      "ativo": true,
+      "nome_arquivo": "Untitled",
+      "nome": "Usos do Contador de Predador",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "ZERcontador-0rO4G.json",
+      "id": "botaozerarcontador",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "OUROBOROS",
+      "ativo": true,
+      "nome_arquivo": "ZERcontador",
+      "nome": "A Peçonha se dissipa.",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "add ryo-fCICP.json",
+      "id": "addsryo",
+      "gatilhos": [
+        "!addsryo"
+      ],
+      "tipo": "word",
+      "pasta": "SRYO",
+      "ativo": true,
+      "nome_arquivo": "add ryo",
+      "nome": "S-ryo Adicionado!",
+      "motivo": "pasta SRYO"
+    },
+    {
+      "arquivo": "beirando a loucura-8qIk4.json",
+      "id": "addminionhp",
+      "gatilhos": [
+        "!addminionhp"
+      ],
+      "tipo": "word",
+      "pasta": "MINIONS",
+      "ativo": true,
+      "nome_arquivo": "beirando a loucura",
+      "nome": "R E G E N E R A Ç Ã O — M I N I O N 1",
+      "motivo": "pasta MINIONS"
+    },
+    {
+      "arquivo": "daily mission-5f3US.json",
+      "id": "missaodiaria",
+      "gatilhos": [
+        "!missaodiaria",
+        "!missao"
+      ],
+      "tipo": "word",
+      "pasta": "MISSAO",
+      "ativo": true,
+      "nome_arquivo": "daily mission",
+      "nome": "Uma Missão Diária Lhe foi Dada!",
+      "motivo": "pasta MISSAO"
+    },
+    {
+      "arquivo": "desativar modo 2-34PQm.json",
+      "id": "desativarmodo2",
+      "gatilhos": [
+        "!desativarmodo2",
+        "!dm2"
+      ],
+      "tipo": "word",
+      "pasta": "DESATIVAR MODOS",
+      "ativo": true,
+      "nome_arquivo": "desativar modo 2",
+      "nome": "Desativar Modo 2",
+      "motivo": "pasta DESATIVAR MODOS"
+    },
+    {
+      "arquivo": "leaderboard haro essence-sVOfs.json",
+      "id": "lbessence",
+      "gatilhos": [
+        "!lbessence"
+      ],
+      "tipo": "word",
+      "pasta": "HARO UPDATE",
+      "ativo": true,
+      "nome_arquivo": "leaderboard haro essence",
+      "nome": "leaderboard haro essence",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "lootdrop natalino-dJSZg.json",
+      "id": "lootnatalino",
+      "gatilhos": [
+        "!lootnatalino"
+      ],
+      "tipo": "word",
+      "pasta": "NATAL",
+      "ativo": true,
+      "nome_arquivo": "lootdrop natalino",
+      "nome": "[1 PRESENTE MISTERIOSO CAI!]",
+      "motivo": "gatilho de sistema (add/set/sub/status…)"
+    },
+    {
+      "arquivo": "missao semanal-HT8qC.json",
+      "id": "missaosemanal",
+      "gatilhos": [
+        "!missaosemanal",
+        "!missaoavançada",
+        "!missaoavancada",
+        "!missao3"
+      ],
+      "tipo": "word",
+      "pasta": "MISSAO",
+      "ativo": true,
+      "nome_arquivo": "missao semanal",
+      "nome": "Uma Missão Avançada lhe foi dada!",
+      "motivo": "pasta MISSAO"
+    },
+    {
+      "arquivo": "missão tridiaria-JoJC2.json",
+      "id": "missaotridiaria",
+      "gatilhos": [
+        "!missaotridiaria",
+        "!missaointermediaria",
+        "!missao2"
+      ],
+      "tipo": "word",
+      "pasta": "MISSAO",
+      "ativo": true,
+      "nome_arquivo": "missão tridiaria",
+      "nome": "Uma Missão intermediaria lhe foi dada!",
+      "motivo": "pasta MISSAO"
+    },
+    {
+      "arquivo": "ninjutsu médico 3-GSdqS.json",
+      "id": "ninjutsumedico3",
+      "gatilhos": [
+        "!ninjutsumedico3"
+      ],
+      "tipo": "word",
+      "pasta": "MOLDES",
+      "ativo": false,
+      "nome_arquivo": "ninjutsu médico 3",
+      "nome": "Ninjutsu Médico 3",
+      "motivo": "pasta MOLDES"
+    },
+    {
+      "arquivo": "raid damage-N1CCp.json",
+      "id": "raiddmg",
+      "gatilhos": [
+        "!raiddmg"
+      ],
+      "tipo": "word",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "raid damage",
+      "nome": "DANO DADO!",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "raid heal-pUj7o.json",
+      "id": "raidheal",
+      "gatilhos": [
+        "!raidheal"
+      ],
+      "tipo": "word",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "raid heal",
+      "nome": "REGENERADO!",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "raid start-X6SOo.json",
+      "id": "raidstart",
+      "gatilhos": [
+        "!raidstart"
+      ],
+      "tipo": "word",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "raid start",
+      "nome": "RAID START!",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "set s-ryo-k6OST.json",
+      "id": "setsryo",
+      "gatilhos": [
+        "!setsryo"
+      ],
+      "tipo": "word",
+      "pasta": "SRYO",
+      "ativo": true,
+      "nome_arquivo": "set s-ryo",
+      "nome": "S-ryo Retirado!",
+      "motivo": "pasta SRYO"
+    },
+    {
+      "arquivo": "setdefesa-ivGVy.json",
+      "id": "setdef",
+      "gatilhos": [
+        "!setdef"
+      ],
+      "tipo": "word",
+      "pasta": "STATUS",
+      "ativo": true,
+      "nome_arquivo": "setdefesa",
+      "nome": "setdefesa",
+      "motivo": "pasta STATUS"
+    },
+    {
+      "arquivo": "status da raid-jDsuo.json",
+      "id": "raidstatus",
+      "gatilhos": [
+        "!raidstatus"
+      ],
+      "tipo": "word",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome_arquivo": "status da raid",
+      "nome": "STATUS DA RAID",
+      "motivo": "pasta RAID"
+    },
+    {
+      "arquivo": "sub minion hp-iqvrF.json",
+      "id": "subminionhp",
+      "gatilhos": [
+        "!subminionhp"
+      ],
+      "tipo": "word",
+      "pasta": "MINIONS",
+      "ativo": true,
+      "nome_arquivo": "sub minion hp",
+      "nome": "Dano ao Minion 1",
+      "motivo": "pasta MINIONS"
+    },
+    {
+      "arquivo": "subs2-g8ms0.json",
+      "id": "subs",
+      "gatilhos": [
+        "!subs",
+        "!substituicao"
+      ],
+      "tipo": "word",
+      "pasta": "SISTEMA",
+      "ativo": true,
+      "nome_arquivo": "subs2",
+      "nome": "Técnica de Substituição Ativada!",
+      "motivo": "pasta SISTEMA"
+    },
+    {
+      "arquivo": "tirar S-ryo-yT5kg.json",
+      "id": "subsryo",
+      "gatilhos": [
+        "!subsryo"
+      ],
+      "tipo": "word",
+      "pasta": "SRYO",
+      "ativo": true,
+      "nome_arquivo": "tirar S-ryo",
+      "nome": "S-ryo Retirado!",
+      "motivo": "pasta SRYO"
+    },
+    {
+      "arquivo": "Monstrificação-gsR2G.json",
+      "id": "botaomonstrificacao",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "ISRAEL SRYO",
+      "ativo": true,
+      "nome": "Monstrificação",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Reseta o RG-qIAfr.json",
+      "id": "botaoresetarrg",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "COISA DO BONECO",
+      "ativo": true,
+      "nome": "Reseta o RG",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Transcender-LCSCZ.json",
+      "id": "botaotranscender",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "SENNIN",
+      "ativo": true,
+      "nome": "Transcender",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-5XRxq.json",
+      "id": "botaomudarcorbarra",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "STATUS",
+      "ativo": true,
+      "nome": "mudarcorbarra",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-5e843.json",
+      "id": "botaoshirokakudai",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "WRIEST",
+      "ativo": true,
+      "nome": "ESTILO YANG",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-9Bnve.json",
+      "id": "botaoshirominimun",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "WRIEST",
+      "ativo": true,
+      "nome": "ESTILO YANG",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-Iuoei.json",
+      "id": "botaoamor",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "NAYUMA",
+      "ativo": true,
+      "nome": "Okami - Zona de Cura.",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-QzPxu.json",
+      "id": "botaoparry",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "SISTEMA",
+      "ativo": true,
+      "nome": "[ BLOCK DE DANO! ]",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-Su4OT.json",
+      "id": "botaoshiromono",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "WRIEST",
+      "ativo": true,
+      "nome": "ESTILO YANG",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-d69YU.json",
+      "id": "botaoshiromulti",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "WRIEST",
+      "ativo": true,
+      "nome": "ESTILO YANG",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-e69pH.json",
+      "id": "botaodor",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "NAYUMA",
+      "ativo": true,
+      "nome": "Okami - Doors.",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-kGV6s.json",
+      "id": "botaostormjutsu",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "RAID",
+      "ativo": true,
+      "nome": "Ultimate Ninja Storm!",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-pGHvb.json",
+      "id": "botaoshiromaximum",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "WRIEST",
+      "ativo": true,
+      "nome": "ESTILO YANG",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-qCk4k.json",
+      "id": "botaobolsa",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "HARO UPDATE",
+      "ativo": true,
+      "nome": "Bolsa de $username[$mentioned[1]]",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-rCaSG.json",
+      "id": "botaodemonform",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "CLAN FANMADE",
+      "ativo": true,
+      "nome": "demonform",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-sQXpc.json",
+      "id": "botaoshinobi",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "KATORI",
+      "ativo": true,
+      "nome": "QUEBRA DE POSTURA.",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "Untitled-uzdB3.json",
+      "id": "botaoteste",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "DEFAULT",
+      "ativo": true,
+      "nome": "teste",
+      "motivo": "botão de comando de sistema"
+    },
+    {
+      "arquivo": "entregar-mDsAD.json",
+      "id": "botaoentregar",
+      "gatilhos": [],
+      "tipo": "button",
+      "pasta": "RESURRECTION",
+      "ativo": true,
+      "nome": "entregar",
+      "motivo": "botão de comando de sistema"
+    }
+  ]
+}

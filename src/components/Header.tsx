@@ -22,14 +22,17 @@ export interface HeaderProps {
 
 interface NavLinkItem {
   href: string;
-  key: "loja" | "missoes" | "eventos" | "mural" | "perfil" | "admin";
+  key: "loja" | "missoes" | "golpes" | "eventos" | "mural" | "perfil" | "admin";
   label: string;
   icon: IconeUiId;
+  /** Só no menu do topo (a barra de baixo do celular já tem 6 itens). */
+  soDesktop?: boolean;
 }
 
 const NAV_ITEMS: NavLinkItem[] = [
   { href: "/loja", key: "loja", label: "Loja", icon: "i-loja" },
   { href: "/missoes", key: "missoes", label: "Missões", icon: "i-missoes" },
+  { href: "/golpes", key: "golpes", label: "Golpes", icon: "i-search", soDesktop: true },
   { href: "/eventos", key: "eventos", label: "Eventos", icon: "i-eventos" },
   { href: "/mural", key: "mural", label: "Mural", icon: "i-mural" },
   { href: "/perfil", key: "perfil", label: "Meu ninja", icon: "i-perfil" },
@@ -54,7 +57,7 @@ export function Header({
   );
 
   const estaAtivo = (href: string) =>
-    pathname === href || pathname.startsWith(`${href}/`);
+    pathname === href || pathname.startsWith(`${href}/`) || (href === "/golpes" && pathname.startsWith("/wiki/"));
 
   return (
     <>
@@ -168,9 +171,9 @@ export function Header({
       <nav
         className="tabbar"
         aria-label="Barra de navegação inferior"
-        style={{ gridTemplateColumns: `repeat(${itensVisiveis.length}, 1fr)` }}
+        style={{ gridTemplateColumns: `repeat(${itensVisiveis.filter((i) => !i.soDesktop).length}, 1fr)` }}
       >
-        {itensVisiveis.map((item) => (
+        {itensVisiveis.filter((i) => !i.soDesktop).map((item) => (
           <Link
             key={item.key}
             href={item.href}

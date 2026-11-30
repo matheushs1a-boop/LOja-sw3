@@ -1,74 +1,69 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { AdminSubnav } from "@/components/AdminSubnav";
-import { CardStat } from "@/components/CardStat";
 import { NarutoText } from "@/components/NarutoText";
-import { formatarKpiCompacto } from "@/lib/format";
+import { AdminDadosProvider, useAdminDados } from "./AdminDados";
 
-export default function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const {
-    isAdmin,
-    vendasHoje,
-    notasPendentesCount,
-    relatosPendentesCount,
-    jogadores,
-  } = useApp();
+function Conteudo({ children }: { children: React.ReactNode }) {
+  const { combates } = useAdminDados();
+  const pathname = usePathname();
+  const ehAuditoria = pathname.startsWith("/admin/auditoria");
+  const combateHref = combates[0] ? `/combate?c=${combates[0].id}` : "/combate";
+
+  return (
+    <section className="stf" aria-labelledby="stf-titulo">
+      <header className="stf-cab">
+        <div>
+          <h1 id="stf-titulo" className="stf-h1">
+            <NarutoText>Staff</NarutoText>
+          </h1>
+          <p className="stf-sub">
+            {ehAuditoria
+              ? "Tudo o que a staff fez, com autor, horário e valores."
+              : "Conduza o combate/RAID ao vivo com Boss, passivas, roda de turnos e fichas."}
+          </p>
+        </div>
+
+        <div className="stf-cab-acoes">
+          <Link href={combateHref} target="_blank" rel="noopener noreferrer" className="stf-btn sec sm">
+            Visão dos jogadores
+          </Link>
+        </div>
+      </header>
+
+      <div className="stf-quadro">
+        <AdminSubnav combatesAtivos={combates.length} />
+        <div className="stf-corpo">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const { isAdmin } = useApp();
 
   if (!isAdmin) {
     return (
-      <section>
-        <div className="ph">
-          <h1>Área restrita à staff</h1>
-          <p>
-            Apenas cargos de admin ou dono podem acessar este painel. Em
-            produção, esta rota é validada no servidor.
+      <section className="stf">
+        <header className="stf-cab">
+          <h1 className="stf-h1">Área restrita à staff</h1>
+          <p className="stf-sub">
+            Apenas cargos de admin ou dono acessam este painel. O servidor confere o cargo a cada acesso.
           </p>
-        </div>
-        <Link href="/loja" className="btn sm">
+        </header>
+        <Link href="/loja" className="stf-btn">
           Voltar para a loja
         </Link>
       </section>
     );
   }
 
-  const totalRyoJogadores = jogadores.reduce((acc, j) => acc + j.ryo, 0);
-
   return (
-    <section>
-      <div className="ph">
-        <h1>
-          <NarutoText>Staff</NarutoText>
-        </h1>
-        <p>Jogadores, notas de entrega, itens e histórico de auditoria.</p>
-      </div>
-
-      <div className="kpis">
-        <CardStat valor={vendasHoje} rotulo="Vendas hoje" />
-        <CardStat
-          valor={notasPendentesCount}
-          rotulo="Notas pendentes"
-          destaque="warn"
-        />
-        <CardStat
-          valor={formatarKpiCompacto(totalRyoJogadores)}
-          rotulo="Ryō com jogadores"
-        />
-        <CardStat valor={jogadores.length} rotulo="Jogadores" />
-      </div>
-
-      <div className="panel">
-        <AdminSubnav
-          notasPendentes={notasPendentesCount}
-          relatosPendentes={relatosPendentesCount}
-        />
-        {children}
-      </div>
-    </section>
+    <AdminDadosProvider>
+      <Conteudo>{children}</Conteudo>
+    </AdminDadosProvider>
   );
 }

@@ -1,0 +1,127 @@
+{
+  "001": {
+    "estiloId": "otsutsuki",
+    "descricao": "Células Otsutsuki, da seção Genética da loja do Iro."
+  },
+  "002": {
+    "descricao": "Item de clã. Você pode usar uma unidade no inventário para sortear um clã.",
+    "imagemUrl": "/giros/cla-aburame.webp"
+  },
+  "003": {
+    "descricao": "Experimento Jashin, da seção Genética da loja do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-jashin.webp"
+  },
+  "004": {
+    "descricao": "Item de clã fanmade. Você pode usar uma unidade no inventário para sortear um clã fanmade.",
+    "imagemUrl": "/giros/fanmade-dharma.webp"
+  },
+  "006": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-ittoryu.webp"
+  },
+  "007": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-nitoryu.webp"
+  },
+  "008": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-santoryu.webp"
+  },
+  "009": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-niten-ichi-ryu.webp"
+  },
+  "010": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-gan-ryu.webp"
+  },
+  "011": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-shinen-tsuki-ryu.webp"
+  },
+  "012": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-yagyu-shinkage-ryu.webp"
+  },
+  "015": {
+    "estiloId": "ikazuchi"
+  },
+  "017": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-shichitoryu.webp"
+  },
+  "018": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-rogami-ryu.webp"
+  },
+  "020": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-niten-gan-ryu.webp"
+  },
+  "022": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-kamisatsu-ryu.webp"
+  },
+  "023": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-sanjurokuryu.webp"
+  },
+  "025": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-suiton-ryu.webp"
+  },
+  "026": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-raiton-ryu.webp"
+  },
+  "028": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-doton-ryu.webp"
+  },
+  "031": {
+    "descricao": "Variante Raijūrō do estilo de espada Koryū Heihō no catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-koryu-heiho.webp"
+  },
+  "032": {
+    "descricao": "Variante Daichi do estilo de espada Koryū Heihō no catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-koryu-heiho.webp"
+  },
+  "033": {
+    "descricao": "Variante Shiro do estilo de espada Koryū Heihō no catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-koryu-heiho.webp"
+  },
+  "034": {
+    "descricao": "Variante Gama do estilo de espada Koryū Heihō no catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-koryu-heiho.webp"
+  },
+  "035": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-senko-flash.webp"
+  },
+  "036": {
+    "descricao": "Estilo de espada do catálogo do Iro.",
+    "imagemUrl": "/golpes/thumbs/iro-atomic-no-ken.webp"
+  },
+  "044": {
+    "estiloId": "ssamsu"
+  },
+  "046": {
+    "estiloId": "kata"
+  },
+  "050": {
+    "estiloId": "ryu"
+  },
+  "052": {
+    "estiloId": "ryusui"
+  },
+  "064": {
+    "descricao": "Black Leg reúne as técnicas Ifrit Jambe do comando !blackleg."
+  },
+  "067": {
+    "descricao": "Ferramenta valiosa do Sábio dos Seis Caminhos. O comando !bashosen reúne quatro técnicas da arma."
+  },
+  "072": {
+    "descricao": "Pergaminho de Kekkei Genkai. Use uma unidade no inventário para girar.",
+    "imagemUrl": "/giros/kekkei-haton.webp"
+  }
+}

@@ -30,7 +30,7 @@ import {
   TEMA_PADRAO,
 } from "@/lib/tema";
 import { normalizarCorHex } from "@/lib/tema/paleta";
-import { comprarItem as comprarItemAction, validarCupom as validarCupomAction } from "@/app/loja/actions";
+import { comprarItem as comprarItemAction, validarCupom as validarCupomAction, type CompraConcluida } from "@/app/loja/actions";
 import {
   ajustarRyo as ajustarRyoAction,
   criarNotaJogador as criarNotaAction,
@@ -70,6 +70,7 @@ export type SalvarItemInput = Omit<ItemLoja, "id" | "slug"> & {
 interface AppContextValue {
   // Modo de execução (Supabase real vs mock offline)
   modoSupabase: boolean;
+  catalogoIndisponivel: boolean;
   autenticado: boolean;
   isAdmin: boolean;
   alternarCargoPreview: () => void;
@@ -107,7 +108,7 @@ interface AppContextValue {
     item: ItemLoja,
     quantidade?: number,
     chave?: string,
-  ) => Promise<{ ok: boolean; mensagem?: string; modoPreview?: boolean }>;
+  ) => Promise<{ ok: boolean; mensagem?: string; modoPreview?: boolean; compra?: CompraConcluida }>;
 
   // Ações de Mural / Staff (RPC no Supabase ou prévia no mock)
   criarPostMural: (
@@ -442,7 +443,7 @@ export function AppProvider({
       item: ItemLoja,
       quantidade = 1,
       chave?: string,
-    ): Promise<{ ok: boolean; mensagem?: string; modoPreview?: boolean }> => {
+    ): Promise<{ ok: boolean; mensagem?: string; modoPreview?: boolean; compra?: CompraConcluida }> => {
       if (!modoSupabase) {
         return { ok: true, modoPreview: true };
       }
@@ -459,17 +460,17 @@ export function AppProvider({
       }
 
       setUsuarioServer((prev) =>
-        prev ? { ...prev, ryo: res.data.saldo } : prev,
+        prev ? { ...prev, ryo: res.data.saldo, stoken: res.data.saldo_stoken } : prev,
       );
       setItens((prev) =>
         prev.map((it) =>
-          it.id === item.id && it.estoque !== null
+          !res.data.idempotente && it.id === item.id && it.estoque !== null
             ? { ...it, estoque: Math.max(0, it.estoque - quantidade) }
             : it,
         ),
       );
       router.refresh();
-      return { ok: true, modoPreview: false };
+      return { ok: true, modoPreview: false, compra: res.data };
     },
     [cupomAtivo, modoSupabase, router],
   );
@@ -821,9 +822,11 @@ export function AppProvider({
     [jogadores],
   );
 
+  const catalogoIndisponivel = Boolean(initialData?.catalogoIndisponivel);
   const value = useMemo<AppContextValue>(
     () => ({
       modoSupabase,
+      catalogoIndisponivel,
       autenticado,
       isAdmin,
       alternarCargoPreview,
@@ -867,6 +870,7 @@ export function AppProvider({
     }),
     [
       modoSupabase,
+      catalogoIndisponivel,
       autenticado,
       isAdmin,
       alternarCargoPreview,

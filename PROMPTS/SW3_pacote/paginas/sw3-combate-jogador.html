@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SW3 — Combate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --creme:#fdeccb; --papel:#fff8e8; --papel-2:#fbefd5;
+  --marrom:#2b1a0e; --madeira:#7a4a24; --texto-2:#6b4a30; --linha:#e6d2ab;
+  --laranja:#e8561c; --vermelho:#c8281c; --verde:#2f8a3e; --azul:#1f6fd1;
+  --hp:#d9342a; --chakra:#1f6fd1; --escudo:#d9a21b; --boss-1:#3a1d12; --boss-2:#5a2414;
+  --r:12px; --r-s:8px; --sombra:0 3px 0 var(--marrom);
+}
+*{ box-sizing:border-box; }
+html,body{ margin:0; }
+body{ font-family:"Nunito",system-ui,sans-serif; font-size:15px; line-height:1.45; color:var(--marrom); min-height:100vh;
+  background:radial-gradient(rgba(43,26,14,.07) 1px,transparent 1px) 0 0/14px 14px,var(--creme); }
+button,select{ font:inherit; color:inherit; }
+:focus-visible{ outline:3px solid var(--azul); outline-offset:2px; border-radius:6px; }
+.num{ font-variant-numeric:tabular-nums; }
+.sub{ color:var(--texto-2); font-size:13px; }
+.pagina{ max-width:1180px; margin:0 auto; padding:24px 20px 60px; }
+
+.cabecalho{ display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px; }
+.cabecalho h1{ margin:0; font-family:"Bangers",cursive; font-weight:400; font-size:44px; letter-spacing:2px; line-height:1; color:var(--laranja); -webkit-text-stroke:1.5px var(--marrom); paint-order:stroke fill; text-shadow:2px 2px 0 var(--marrom); }
+.cabecalho p{ margin:4px 0 0; color:var(--texto-2); font-size:14px; }
+.quem-sou{ display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--texto-2); }
+.campo{ height:36px; padding:0 10px; border:2px solid var(--marrom); border-radius:var(--r-s); background:#fff; color:var(--marrom); font-weight:700; }
+.aovivo{ display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:800; color:var(--vermelho); }
+.aovivo::before{ content:""; width:8px; height:8px; border-radius:50%; background:var(--vermelho); animation:pulsar 1.6s infinite; }
+@keyframes pulsar{ 50%{ box-shadow:0 0 0 6px rgba(200,40,28,0); } 0%{ box-shadow:0 0 0 0 rgba(200,40,28,.35); } }
+
+.av{ width:34px; height:34px; border-radius:50%; border:2px solid var(--marrom); display:grid; place-items:center; font-weight:800; font-size:13px; color:#fff; flex-shrink:0; background-size:cover; background-position:center; }
+.av.boss-av{ background-color:var(--boss-1); color:#ffd27a; }
+.badge{ display:inline-flex; align-items:center; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:800; border:1.5px solid currentColor; white-space:nowrap; }
+.badge.laranja{ color:#c4430f; background:#fde3d4; } .badge.verde{ color:var(--verde); background:#e0f1e1; } .badge.vermelho{ color:var(--vermelho); background:#fbdcd8; } .badge.cinza{ color:var(--texto-2); background:var(--papel-2); }
+.tag-vez{ display:inline-block; font-family:"Nunito",sans-serif; letter-spacing:0; -webkit-text-stroke:0; text-shadow:none; background:var(--laranja); color:#fff; font-size:11px; font-weight:800; padding:2px 9px; border-radius:999px; border:2px solid var(--marrom); vertical-align:middle; }
+
+/* aviso "sua vez" */
+.sua-vez{ display:none; align-items:center; justify-content:center; gap:12px; padding:12px 16px; margin-bottom:16px; border:2px solid var(--marrom); border-radius:var(--r); background:var(--laranja); color:#fff; box-shadow:var(--sombra); font-weight:800; font-size:16px; text-align:center; }
+.sua-vez.on{ display:flex; animation:chamar .5s ease; }
+.sua-vez b{ font-family:"Bangers",cursive; font-weight:400; font-size:28px; letter-spacing:1.5px; -webkit-text-stroke:1px var(--marrom); paint-order:stroke fill; }
+@keyframes chamar{ 0%{ transform:scale(.96); opacity:0; } 100%{ transform:none; opacity:1; } }
+
+.grade{ display:grid; grid-template-columns:1fr 320px; gap:16px; align-items:start; }
+.col{ min-width:0; display:flex; flex-direction:column; gap:16px; }
+
+/* boss */
+.boss{ display:grid; grid-template-columns:120px 1fr; gap:18px; align-items:center; padding:18px; border:2px solid var(--marrom); border-radius:var(--r); background:linear-gradient(135deg,var(--boss-1),var(--boss-2)); color:var(--papel); box-shadow:var(--sombra); transition:box-shadow .25s; }
+.boss.navez{ box-shadow:0 0 0 4px var(--vermelho), var(--sombra); }
+.boss-img{ width:120px; height:120px; border-radius:var(--r); background:#1e0f08 center/cover; border:3px solid var(--papel); display:grid; place-items:center; overflow:hidden; }
+.boss-nome{ margin:0; font-family:"Bangers",cursive; font-weight:400; font-size:40px; letter-spacing:1.5px; line-height:1; color:#fff; -webkit-text-stroke:1px var(--marrom); paint-order:stroke fill; text-shadow:2px 2px 0 #000; }
+.boss .sub{ color:#f1cfa8; }
+.boss-barra{ margin-top:12px; height:30px; background:#1e0f08; border:2px solid var(--papel); border-radius:999px; overflow:hidden; position:relative; }
+.boss-fill{ position:absolute; left:0; top:0; bottom:0; background:linear-gradient(#ef4a3a,#b81f14); transition:width .5s ease; }
+.boss-perda{ position:absolute; top:0; bottom:0; background:#ffd27a; transition:width .7s ease .35s; }
+.marca{ position:absolute; top:0; bottom:0; width:2px; background:rgba(255,248,232,.35); }
+.boss-num{ position:absolute; inset:0; display:grid; place-items:center; font-weight:800; font-size:14px; color:#fff; text-shadow:0 1px 2px #000; }
+
+/* arena */
+.arena{ border:2px solid var(--marrom); border-radius:var(--r); overflow:hidden; background:#fff; }
+.arena-top{ display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:2px solid var(--marrom); background:var(--papel-2); }
+.arena-top h3{ margin:0; font-size:16px; }
+.rodada{ font-family:"Bangers",cursive; font-size:22px; letter-spacing:1px; padding:0 12px; border:2px solid var(--marrom); border-radius:var(--r-s); background:#fff; line-height:30px; margin-left:auto; }
+.palco-wrap{ padding:8px 0 0; background:radial-gradient(ellipse 60% 70% at 50% 75%, #fde3d4 0%, transparent 70%); }
+.palco{ position:relative; height:250px; margin:0 20px; }
+.palco::after{ content:""; position:absolute; left:50%; bottom:20px; width:min(560px,80%); height:60px; transform:translateX(-50%); border-radius:50%; border:2px dashed var(--linha); }
+.carta{ position:absolute; left:50%; top:96px; width:104px; height:128px; margin:-64px 0 0 -52px; border:3px solid var(--marrom); border-radius:14px; background:#fff; box-shadow:0 4px 0 var(--marrom); display:flex; flex-direction:column; overflow:hidden; will-change:transform; transition:filter .3s, box-shadow .2s; }
+.carta .retrato{ flex:1; display:grid; place-items:center; position:relative; font-family:"Bangers",cursive; font-size:40px; letter-spacing:1px; color:#fff; -webkit-text-stroke:1px var(--marrom); paint-order:stroke fill; background-size:cover; background-position:center; }
+.carta .rotulo{ font-size:12px; font-weight:800; padding:4px 4px 5px; border-top:2px solid var(--marrom); background:var(--papel); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.carta .ord{ position:absolute; top:4px; left:4px; width:22px; height:22px; border-radius:50%; background:var(--papel); border:2px solid var(--marrom); font-size:11px; font-weight:800; display:grid; place-items:center; }
+.carta.boss-c{ border-color:#1e0f08; } .carta.boss-c .rotulo{ background:var(--boss-1); color:#ffd27a; border-top-color:#1e0f08; }
+.carta.atual{ box-shadow:0 0 0 4px #fff, 0 0 0 8px var(--laranja), 0 8px 0 4px rgba(43,26,14,.25); }
+.carta.boss-c.atual{ box-shadow:0 0 0 4px #fff, 0 0 0 8px var(--vermelho), 0 8px 0 4px rgba(43,26,14,.25); }
+.carta.eu .rotulo{ background:#fde3d4; }
+.carta.caiu{ filter:grayscale(1); }
+.carta.caiu .retrato::after{ content:"Caído"; position:absolute; top:44%; left:0; right:0; font-family:"Nunito",sans-serif; font-size:12px; font-weight:800; -webkit-text-stroke:0; color:#fff; background:rgba(43,26,14,.75); padding:2px 0; text-align:center; }
+.placa{ text-align:center; padding:2px 16px 16px; }
+.placa .vez{ font-size:13px; font-weight:700; color:var(--texto-2); }
+.placa .quem{ font-family:"Bangers",cursive; font-size:38px; letter-spacing:1.5px; line-height:1.05; color:var(--laranja); -webkit-text-stroke:1.2px var(--marrom); paint-order:stroke fill; text-shadow:2px 2px 0 var(--marrom); }
+.placa .quem.boss-t{ color:#ef4a3a; }
+.placa .depois{ font-size:13px; color:var(--texto-2); margin-top:2px; }
+.sequencia{ border-top:2px solid var(--marrom); padding:12px 16px; background:var(--papel); }
+.sequencia h3{ margin:0 0 8px; font-size:15px; }
+.seq-lista{ display:flex; flex-wrap:wrap; gap:8px; list-style:none; margin:0; padding:0; align-items:center; }
+.chip{ display:flex; align-items:center; gap:6px; padding:4px 10px 4px 4px; border:2px solid var(--marrom); border-radius:999px; background:#fff; font-size:13px; font-weight:700; }
+.chip .av{ width:24px; height:24px; font-size:10px; border-width:1.5px; }
+.chip .n{ font-size:11px; font-weight:800; color:var(--texto-2); }
+.chip.atual{ background:#fde3d4; border-color:var(--laranja); }
+.chip.boss-ch{ background:var(--boss-1); color:#ffd27a; border-color:#1e0f08; } .chip.boss-ch .n{ color:#f1cfa8; }
+.chip.caiu{ opacity:.5; }
+.seta-seq{ color:var(--texto-2); font-weight:800; }
+
+/* fichas */
+.fichas{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; }
+.ficha{ background:#fff; border:2px solid var(--marrom); border-radius:var(--r); padding:12px 14px; position:relative; }
+.ficha.navez{ border-color:var(--laranja); box-shadow:0 0 0 3px rgba(232,86,28,.25); }
+.ficha.eu{ background:#fffaf1; }
+.ficha.caido{ opacity:.6; } .ficha.caido .mini i{ filter:grayscale(1); }
+.ficha .tag-vez{ position:absolute; top:-11px; left:14px; }
+.ficha-top{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.ficha-top .nome{ flex:1; min-width:0; } .ficha-top strong{ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.linha2{ display:flex; align-items:center; gap:6px; margin-top:2px; }
+.voce{ font-size:11px; font-weight:800; color:#fff; background:var(--marrom); border-radius:999px; padding:1px 8px; }
+.stat{ display:grid; grid-template-columns:54px 1fr 64px; align-items:center; gap:8px; margin-top:6px; font-size:13px; }
+.stat .rot{ font-weight:700; }
+.mini{ height:12px; border:1.5px solid var(--marrom); border-radius:999px; background:#efe1c4; overflow:hidden; }
+.mini i{ display:block; height:100%; transition:width .4s ease; }
+.stat .v{ text-align:right; font-weight:700; }
+.efeitos{ display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
+.efeito{ font-size:11px; font-weight:800; padding:1px 8px; border-radius:999px; background:#efe6fb; color:#6a3aa6; border:1.5px solid #6a3aa6; }
+h2.titulo{ margin:0 0 10px; font-family:"Bangers",cursive; font-weight:400; font-size:26px; letter-spacing:1.2px; }
+
+/* lateral */
+.caixa{ border:2px solid var(--marrom); border-radius:var(--r); background:#fff; padding:14px; }
+.caixa-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+.caixa-top h3{ margin:0; font-size:16px; }
+.passivas{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.passiva{ padding:10px 12px; border:2px solid var(--marrom); border-radius:var(--r-s); background:var(--papel); }
+.passiva b{ display:block; }
+.passiva p{ margin:4px 0 0; font-size:13px; color:var(--texto-2); }
+.passiva.oculta{ border-style:dashed; background:repeating-linear-gradient(-45deg,var(--papel-2) 0 8px,var(--papel) 8px 16px); color:var(--texto-2); }
+.passiva.nova{ animation:revelar .6s ease; border-color:var(--laranja); box-shadow:0 0 0 3px rgba(232,86,28,.25); }
+@keyframes revelar{ 0%{ transform:rotateX(90deg); } 100%{ transform:none; } }
+.feed{ list-style:none; margin:0; padding:0; max-height:420px; overflow-y:auto; }
+.feed li{ display:flex; gap:8px; padding:8px 0; border-bottom:1px solid var(--linha); font-size:13px; }
+.feed li:last-child{ border-bottom:none; }
+.feed .ic{ width:8px; height:8px; border-radius:50%; margin-top:6px; flex-shrink:0; background:var(--linha); }
+.feed .ic-dano{ background:var(--hp); } .feed .ic-turno{ background:var(--laranja); } .feed .ic-boss{ background:var(--boss-1); } .feed .ic-passiva{ background:#6a3aa6; } .feed .ic-cura{ background:var(--verde); }
+.feed .hora{ color:var(--texto-2); font-size:12px; }
+
+.espera{ text-align:center; padding:60px 20px; border:2px dashed var(--linha); border-radius:var(--r); background:var(--papel); }
+.espera h2{ font-family:"Bangers",cursive; font-weight:400; font-size:32px; letter-spacing:1.2px; margin:0 0 6px; }
+.toast{ position:fixed; bottom:20px; left:50%; transform:translate(-50%,20px); opacity:0; z-index:40; background:var(--marrom); color:var(--papel); padding:10px 16px; border-radius:var(--r-s); font-weight:700; font-size:14px; transition:all .25s; pointer-events:none; }
+.toast.on{ opacity:1; transform:translate(-50%,0); }
+
+@media (max-width:960px){ .grade{ grid-template-columns:1fr; } }
+@media (max-width:600px){
+  .pagina{ padding:16px 10px 40px; } .cabecalho h1{ font-size:36px; }
+  .boss{ grid-template-columns:76px 1fr; } .boss-img{ width:76px; height:76px; } .boss-nome{ font-size:30px; }
+  .palco{ height:210px; margin:0 6px; } .carta{ width:84px; height:104px; margin:-52px 0 0 -42px; } .carta .retrato{ font-size:30px; }
+  .placa .quem{ font-size:30px; }
+}
+@media (prefers-reduced-motion:reduce){ *{ transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="cabecalho">
+    <div>
+      <h1>Combate</h1>
+      <p id="subtitulo">Shinobi World 3</p>
+    </div>
+    <label class="quem-sou">Você é
+      <select class="campo" id="euSou" aria-label="Escolher seu ninja (simula o login)"></select>
+    </label>
+  </header>
+  <div class="sua-vez" id="suaVez" role="status"><b>Sua vez!</b> Faça seu ataque no canal de RP.</div>
+  <main id="app"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* =================================================================
+   VISÃO DOS JOGADORES (somente leitura)
+   No protótipo, lê os dados que o sw3-staff.html salva neste navegador
+   e atualiza sozinha quando a staff muda algo em outra aba.
+   No site real, os dados vêm do Supabase (Realtime), já filtrados:
+   passivas ocultas NUNCA devem ser enviadas ao navegador do jogador.
+   ================================================================= */
+const CHAVE='sw3-staff-prototipo-v2';
+const cores=['#e8561c','#1f6fd1','#2f8a3e','#8a3fb8','#c8281c','#b07a12','#127a7a'];
+let S=null, posTela=null, ultimo={vez:null,reveladas:new Set(),bossHp:null};
+const esc=t=>String(t??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fmt=n=>Number(n).toLocaleString('pt-BR');
+const iniciais=n=>n.split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase();
+
+function ler(){ try{ return JSON.parse(localStorage.getItem(CHAVE)); }catch(e){ return null; } }
+const C=()=>S&&S.combate;
+const jog=id=>S.jogadores.find(j=>j.id===id);
+const corDe=id=>cores[Math.max(0,S.jogadores.findIndex(j=>j.id===id))%cores.length];
+const avatar=j=>`<span class="av" style="background-color:${corDe(j.id)}">${iniciais(j.nome)}</span>`;
+const nomeSlot=id=>id==='boss'?C().boss.nome:jog(id).nome;
+const curto=id=>id==='boss'?'Boss':jog(id).nome.split(' ')[0];
+const partDe=id=>C().part.find(p=>p.id===id);
+const caiuSlot=id=>id==='boss'?C().boss.hp===0:(partDe(id)?.hp===0);
+const avSlot=id=>id==='boss'?`<span class="av boss-av" ${C().boss.img?`style="background-image:url(${C().boss.img})"`:''}>${C().boss.img?'':'B'}</span>`:avatar(jog(id));
+const statusDe=(p,j)=>p.hp===0?['vermelho','Inconsciente']:p.hp/j.hpMax<=.25?['vermelho','Crítico']:p.hp/j.hpMax<=.5?['laranja','Ferido']:['verde','Normal'];
+const BOSS_SVG=`<svg viewBox="0 0 64 64" width="70%"><circle cx="32" cy="26" r="16" fill="#3b1c10"/><path d="M16 22h32" stroke="#e8561c" stroke-width="5"/><circle cx="26" cy="28" r="2.6" fill="#ff3b2b"/><circle cx="38" cy="28" r="2.6" fill="#ff3b2b"/><path d="M8 64c0-14 11-22 24-22s24 8 24 22z" fill="#3b1c10"/><circle cx="48" cy="12" r="7" fill="#ffd27a"/></svg>`;
+const barra=(rot,v,m,cor)=>`<div class="stat"><span class="rot">${rot}</span><div class="mini"><i style="width:${m?v/m*100:0}%;background:${cor}"></i></div><span class="v num">${v}/${m}</span></div>`;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),3000); }
+
+/* só o que é público entra no registro dos jogadores */
+const PUBLICO=[/^Vez de /,/^Começou a rodada/,/^Revelou a passiva/,/^Boss recebeu/,/^Boss curou/,/^Boss passou/,/^O Boss foi derrotado/,/^Dano de /,/ficou inconsciente$/,/^Curou /,/^Combate iniciado/,/^Entraram na luta/,/saiu da luta$/,/^Pulou para a vez/];
+const eu=()=>document.getElementById('euSou').value;
+
+function render(){
+  S=ler(); const app=document.getElementById('app'), sel=document.getElementById('euSou');
+  if(S && !sel.options.length){ sel.innerHTML='<option value="">Espectador</option>'+S.jogadores.map(j=>`<option value="${j.id}">${esc(j.nome)}</option>`).join(''); try{ sel.value=localStorage.getItem('sw3-eu')||''; }catch(e){} }
+  const c=C();
+  if(!c){ document.getElementById('suaVez').classList.remove('on'); document.getElementById('subtitulo').textContent='Shinobi World 3';
+    app.innerHTML=`<div class="espera"><h2>Nenhuma luta em andamento</h2><p class="sub">Quando a staff abrir um combate numa missão em que você participa, ele aparece aqui.<br>Abra o painel da staff neste navegador e comece uma luta para testar.</p></div>`; return; }
+
+  const b=c.boss, n=c.ordem.length, atual=c.ordem[c.vez], bossVez=atual==='boss', meu=eu();
+  const visiveis=c.passivas.filter(p=>!p.oculta), ocultas=c.passivas.length-visiveis.length;
+  const prox=[]; for(let k=1;k<n&&prox.length<3;k++){ const id=c.ordem[(c.vez+k)%n]; if(!(c.pular&&caiuSlot(id))) prox.push(id===meu?'Você':curto(id)); }
+  const novas=visiveis.filter(p=>!ultimo.reveladas.has(p.id)&&ultimo.vez!==null);
+  const antesHp=ultimo.bossHp??b.hp, pct=b.hp/b.max*100, pctAntes=Math.max(pct,antesHp/b.max*100);
+  document.getElementById('subtitulo').innerHTML=`<span class="aovivo">Ao vivo</span> · ${esc(c.missao)}`;
+  document.getElementById('suaVez').classList.toggle('on', !!meu && atual===meu);
+
+  app.innerHTML=`
+  <div class="grade">
+    <div class="col">
+      <section class="boss ${bossVez?'navez':''}" aria-label="Boss">
+        <div class="boss-img" style="${b.img?`background-image:url(${b.img})`:''}">${b.img?'':BOSS_SVG}</div>
+        <div style="min-width:0">
+          <span class="sub">${esc(b.titulo||'Boss')}</span>
+          <h2 class="boss-nome">${esc(b.nome)} ${bossVez?'<span class="tag-vez" style="background:var(--vermelho)">Atacando</span>':''}</h2>
+          <div class="boss-barra" role="meter" aria-valuemin="0" aria-valuemax="${b.max}" aria-valuenow="${b.hp}" aria-label="HP do Boss">
+            <div class="boss-fill" style="width:${pct}%"></div>
+            <div class="boss-perda" id="perda" style="left:${pct}%;width:${pctAntes-pct}%"></div>
+            <span class="marca" style="left:25%"></span><span class="marca" style="left:50%"></span><span class="marca" style="left:75%"></span>
+            <div class="boss-num num">${b.hp===0?'Derrotado!':`${fmt(b.hp)} / ${fmt(b.max)}`}</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="arena" aria-label="Ordem de ataque">
+        <div class="arena-top"><h3>Ordem de ataque</h3><span class="rodada num">Rodada ${c.rodada}</span></div>
+        <div class="palco-wrap"><div class="palco" id="palco"></div></div>
+        <div class="placa">
+          <div class="vez">${bossVez?'Turno do Boss':atual===meu?'É a sua vez':'Vez de'}</div>
+          <div class="quem ${bossVez?'boss-t':''}">${esc(nomeSlot(atual))}</div>
+          <div class="depois">Depois: ${prox.map(esc).join(', ')||'—'}</div>
+        </div>
+        <div class="sequencia"><h3>Sequência da rodada</h3>
+          <ol class="seq-lista">${c.ordem.map((id,i)=>`${i?'<span class="seta-seq">›</span>':''}<li class="chip ${i===c.vez?'atual':''} ${id==='boss'?'boss-ch':''} ${caiuSlot(id)?'caiu':''}"><span class="n">${i+1}</span>${avSlot(id)}<span>${id===meu?'Você':esc(curto(id))}</span></li>`).join('')}</ol>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="titulo">Ninjas na luta</h2>
+        <div class="fichas">${[...c.part].sort((a,b)=>(b.id===meu)-(a.id===meu)).map(p=>{ const j=jog(p.id), [cor,txt]=statusDe(p,j), vez=atual===p.id; return `
+          <div class="ficha ${vez?'navez':''} ${p.hp===0?'caido':''} ${p.id===meu?'eu':''}">
+            ${vez?'<span class="tag-vez">Na vez</span>':''}
+            <div class="ficha-top">${avatar(j)}<div class="nome"><strong>${esc(j.nome)}</strong><div class="linha2">${p.id===meu?'<span class="voce">Você</span>':`<span class="sub">${j.rank}</span>`}<span class="badge ${cor}">${txt}</span></div></div></div>
+            ${barra('HP',p.hp,j.hpMax,'var(--hp)')}${barra('Chakra',p.ch,j.chMax,'var(--chakra)')}${barra('Escudo',p.es,j.esMax,'var(--escudo)')}
+            ${p.efeitos&&p.efeitos.length?`<div class="efeitos">${p.efeitos.map(e=>`<span class="efeito">${esc(e)}</span>`).join('')}</div>`:''}
+          </div>`; }).join('')}</div>
+      </section>
+    </div>
+
+    <aside class="col">
+      <section class="caixa" aria-label="Passivas do Boss">
+        <div class="caixa-top"><h3>Passivas do Boss</h3><span class="badge cinza">${visiveis.length} conhecida${visiveis.length!==1?'s':''}</span></div>
+        <ul class="passivas">
+          ${visiveis.map(p=>`<li class="passiva ${novas.includes(p)?'nova':''}"><b>${esc(p.nome)}</b><p>${esc(p.desc)}</p></li>`).join('')}
+          ${Array.from({length:ocultas},()=>`<li class="passiva oculta"><b>Passiva oculta</b><p>Ainda não revelada…</p></li>`).join('')}
+          ${!c.passivas.length?'<li class="sub">Este Boss não tem passivas.</li>':''}
+        </ul>
+      </section>
+      <section class="caixa" aria-label="Acontecimentos">
+        <div class="caixa-top"><h3>Acontecimentos</h3></div>
+        <ul class="feed">${c.log.filter(l=>PUBLICO.some(r=>r.test(l.txt))).slice(0,30).map(l=>`<li><span class="ic ${l.tipo||''}"></span><div>${esc(l.txt)}<div class="hora">${l.hora}</div></div></li>`).join('')||'<li class="sub">Nada ainda.</li>'}</ul>
+      </section>
+    </aside>
+  </div>`;
+
+  montarPalco();
+  if(antesHp!==b.hp) requestAnimationFrame(()=>requestAnimationFrame(()=>{ const p=document.getElementById('perda'); if(p) p.style.width='0%'; }));
+  novas.forEach(p=>toast(`Passiva revelada: ${p.nome}`));
+  if(ultimo.vez!==null && ultimo.vez!==c.vez+'|'+c.rodada && meu && atual===meu) toast('Sua vez de atacar!');
+  ultimo={vez:c.vez+'|'+c.rodada, reveladas:new Set(visiveis.map(p=>p.id)), bossHp:b.hp};
+}
+
+/* ---------- carrossel (mesmo do painel da staff, sem clique) ---------- */
+function montarPalco(){
+  const c=C(), palco=document.getElementById('palco'), meu=eu(); if(!palco) return;
+  palco.innerHTML=c.ordem.map((id,i)=>{ const boss=id==='boss', img=boss&&c.boss.img;
+    return `<div class="carta ${boss?'boss-c':''} ${caiuSlot(id)?'caiu':''} ${id===meu?'eu':''}" data-i="${i}">
+      <span class="retrato" style="${boss?(img?`background-image:url(${img})`:'background:linear-gradient(160deg,#5a2414,#1e0f08)'):`background:${corDe(id)}`}">${img?'':boss?'Boss':iniciais(jog(id).nome)}</span>
+      <span class="rotulo">${id===meu?'Você':esc(curto(id))}</span><span class="ord">${i+1}</span></div>`; }).join('');
+  const de=posTela??c.pos, para=c.pos; posTela=para;
+  if(de===para||matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(para-de)>c.ordem.length*2){ posicionar(palco,para); return; }
+  const t0=performance.now(), dur=420+Math.min(4,Math.abs(para-de))*120, ease=t=>1-Math.pow(1-t,3);
+  const frame=now=>{ const t=Math.min(1,(now-t0)/dur); posicionar(palco,de+(para-de)*ease(t)); if(t<1) requestAnimationFrame(frame); };
+  posicionar(palco,de); requestAnimationFrame(frame);
+}
+function posicionar(palco,pos){
+  const c=C(), n=c.ordem.length, W=palco.clientWidth, Rx=Math.min(W*0.42,330), Ry=58;
+  palco.querySelectorAll('.carta').forEach(el=>{
+    const i=+el.dataset.i, base=c.vez-(c.pos-pos), th=(i-base)*2*Math.PI/n, prof=(Math.cos(th)+1)/2;
+    const x=Math.sin(th)*Rx, y=-Math.cos(th)*Ry+Ry*0.2, s=n===1?1.15:.55+.6*prof;
+    el.style.transform=`translate(${x}px,${-y}px) scale(${s})`; el.style.zIndex=Math.round(prof*100); el.style.opacity=(.35+.65*prof).toFixed(2);
+    el.classList.toggle('atual',i===c.vez);
+  });
+}
+
+document.getElementById('euSou').addEventListener('change',e=>{ try{ localStorage.setItem('sw3-eu',e.target.value); }catch(_){} posTela=null; render(); });
+window.addEventListener('storage',e=>{ if(e.key===CHAVE) render(); });   // atualiza ao vivo quando a staff muda algo
+window.addEventListener('resize',()=>{ const p=document.getElementById('palco'); if(p&&C()) posicionar(p,C().pos); });
+setInterval(()=>{ const s=localStorage.getItem(CHAVE); if(s!==render._u){ render._u=s; render(); } },1500); // reserva, caso o evento falhe
+render._u=localStorage.getItem(CHAVE); render();
+</script>
+</body>
+</html>

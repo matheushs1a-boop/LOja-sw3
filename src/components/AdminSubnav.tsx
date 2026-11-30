@@ -2,56 +2,36 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NarutoText } from "@/components/NarutoText";
 
 export interface AdminSubnavProps {
-  notasPendentes?: number;
-  relatosPendentes?: number;
+  combatesAtivos?: number;
 }
 
 const LINKS_ADMIN = [
-  { href: "/admin", label: "Visão geral", exato: true },
-  { href: "/admin/missoes", label: "Missões", exato: false },
-  { href: "/admin/jogadores", label: "Jogadores e notas", exato: false },
-  { href: "/admin/itens", label: "Itens", exato: false },
-  { href: "/admin/auditoria", label: "Auditoria", exato: false },
-];
+  { href: "/admin/combate", label: "Combate" },
+  { href: "/admin/auditoria", label: "Auditoria" },
+] as const;
 
-export function AdminSubnav({
-  notasPendentes = 0,
-  relatosPendentes = 0,
-}: AdminSubnavProps) {
+export function AdminSubnav({ combatesAtivos = 0 }: AdminSubnavProps) {
   const pathname = usePathname();
 
   return (
-    <nav className="tabs" aria-label="Seções do painel Staff">
+    <nav className="stf-abas" aria-label="Seções da área da staff">
       {LINKS_ADMIN.map((link) => {
-        const ativo = link.exato
-          ? pathname === link.href
-          : pathname === link.href || pathname.startsWith(`${link.href}/`);
+        const ativo =
+          pathname === link.href ||
+          pathname.startsWith(`${link.href}/`) ||
+          (link.href === "/admin/combate" && pathname === "/admin");
+        const combateAoVivo = link.href === "/admin/combate" && combatesAtivos > 0;
         return (
-          <Link
-            key={link.href}
-            href={link.href}
-            aria-current={ativo ? "page" : undefined}
-          >
-            <NarutoText>{link.label}</NarutoText>
-            {link.href === "/admin/jogadores" && notasPendentes > 0 ? (
-              <span
-                className="badge"
-                style={{ marginLeft: 8 }}
-                aria-label={`${notasPendentes} notas pendentes`}
-              >
-                {notasPendentes}
-              </span>
+          <Link key={link.href} href={link.href} aria-current={ativo ? "page" : undefined}>
+            {combateAoVivo ? (
+              <span className="stf-aovivo" aria-hidden="true" title="Combate em andamento" />
             ) : null}
-            {link.href === "/admin/missoes" && relatosPendentes > 0 ? (
-              <span
-                className="badge"
-                style={{ marginLeft: 8 }}
-                aria-label={`${relatosPendentes} relatos aguardando avaliação`}
-              >
-                {relatosPendentes}
+            {link.label}
+            {link.href === "/admin/combate" && combatesAtivos > 0 ? (
+              <span className="stf-contador neutro" aria-label={`${combatesAtivos} combates ativos`}>
+                {combatesAtivos}
               </span>
             ) : null}
           </Link>

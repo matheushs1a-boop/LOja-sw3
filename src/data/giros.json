@@ -1,0 +1,433 @@
+{
+  "kekkei": {
+    "item": "072",
+    "titulo": "Giro de Kekkei Genkai",
+    "opcoes": [
+      {
+        "id": "haton",
+        "nome": "Haton",
+        "raridade": "comum",
+        "peso": 11,
+        "imagem": "/giros/kekkei-haton.webp"
+      },
+      {
+        "id": "kemuriton",
+        "nome": "Kemuriton",
+        "raridade": "comum",
+        "peso": 11,
+        "imagem": "/giros/kekkei-kemuriton.webp"
+      },
+      {
+        "id": "salmoura",
+        "nome": "Salmoura",
+        "raridade": "comum",
+        "peso": 11,
+        "imagem": "/giros/kekkei-salmoura.webp"
+      },
+      {
+        "id": "nogyo",
+        "nome": "Nogyo",
+        "raridade": "comum",
+        "peso": 11,
+        "imagem": "/giros/kekkei-nogyo.webp"
+      },
+      {
+        "id": "gekiton",
+        "nome": "Gekiton",
+        "raridade": "comum",
+        "peso": 11,
+        "imagem": "/giros/kekkei-gekiton.webp"
+      },
+      {
+        "id": "hyoton",
+        "nome": "Hyoton",
+        "raridade": "raro",
+        "peso": 4,
+        "imagem": "/giros/kekkei-hyoton.webp"
+      },
+      {
+        "id": "yoton",
+        "nome": "Yoton",
+        "raridade": "raro",
+        "peso": 4,
+        "imagem": "/giros/kekkei-yoton.webp"
+      },
+      {
+        "id": "futton",
+        "nome": "Futton",
+        "raridade": "raro",
+        "peso": 4,
+        "imagem": "/giros/kekkei-futton.webp"
+      },
+      {
+        "id": "shouton",
+        "nome": "Shouton",
+        "raridade": "raro",
+        "peso": 4,
+        "imagem": "/giros/kekkei-shouton.webp"
+      },
+      {
+        "id": "koton",
+        "nome": "Kōton",
+        "raridade": "raro",
+        "peso": 4,
+        "imagem": "/giros/kekkei-koton.webp"
+      },
+      {
+        "id": "kinzokuton",
+        "nome": "Kinzokuton",
+        "raridade": "raro",
+        "peso": 4,
+        "imagem": "/giros/kekkei-kinzokuton.webp"
+      },
+      {
+        "id": "taiton",
+        "nome": "Taiton",
+        "raridade": "raro",
+        "peso": 4,
+        "imagem": "/giros/kekkei-taiton.webp"
+      },
+      {
+        "id": "ranton",
+        "nome": "Ranton",
+        "raridade": "epico",
+        "peso": 2,
+        "imagem": "/giros/kekkei-ranton.webp"
+      },
+      {
+        "id": "shakuton",
+        "nome": "Shakuton",
+        "raridade": "epico",
+        "peso": 2,
+        "imagem": "/giros/kekkei-shakuton.webp"
+      },
+      {
+        "id": "bakuton",
+        "nome": "Bakuton",
+        "raridade": "epico",
+        "peso": 2,
+        "imagem": "/giros/kekkei-bakuton.webp"
+      },
+      {
+        "id": "jiton",
+        "nome": "Jiton",
+        "raridade": "epico",
+        "peso": 2,
+        "imagem": "/giros/kekkei-jiton.webp"
+      },
+      {
+        "id": "kamiton",
+        "nome": "Kamiton",
+        "raridade": "epico",
+        "peso": 2,
+        "imagem": "/giros/kekkei-kamiton.webp"
+      },
+      {
+        "id": "yoroiton",
+        "nome": "Yoroiton",
+        "raridade": "epico",
+        "peso": 2,
+        "imagem": "/giros/kekkei-yoroiton.webp"
+      },
+      {
+        "id": "guraton",
+        "nome": "Guraton",
+        "raridade": "epico",
+        "peso": 2,
+        "imagem": "/giros/kekkei-guraton.webp"
+      },
+      {
+        "id": "jinton",
+        "nome": "Jinton",
+        "raridade": "lendario",
+        "peso": 1,
+        "imagem": "/giros/kekkei-jinton.webp"
+      },
+      {
+        "id": "mokuton",
+        "nome": "Mokuton",
+        "raridade": "lendario",
+        "peso": 1,
+        "imagem": "/giros/kekkei-mokuton.webp"
+      },
+      {
+        "id": "shikotsumyaku",
+        "nome": "Shikotsumyaku",
+        "raridade": "lendario",
+        "peso": 1,
+        "imagem": "/giros/kekkei-shikotsumyaku.webp"
+      },
+      {
+        "id": "zushiton",
+        "nome": "Zushiton",
+        "raridade": "lendario",
+        "peso": 1,
+        "imagem": "/giros/kekkei-zushiton.webp"
+      }
+    ]
+  },
+  "cla": {
+    "item": "002",
+    "titulo": "Giro de Clã",
+    "opcoes": [
+      {
+        "id": "aburame",
+        "nome": "Aburame",
+        "peso": 1,
+        "imagem": "/giros/cla-aburame.webp"
+      },
+      {
+        "id": "akasuna",
+        "nome": "Akasuna",
+        "peso": 1,
+        "imagem": "/giros/cla-akasuna.webp"
+      },
+      {
+        "id": "akimichi",
+        "nome": "Akimichi",
+        "peso": 1,
+        "imagem": "/giros/cla-akimichi.webp"
+      },
+      {
+        "id": "bakurei",
+        "nome": "Bakurei",
+        "peso": 1,
+        "imagem": "/giros/cla-bakurei.webp"
+      },
+      {
+        "id": "funato",
+        "nome": "Funato",
+        "peso": 1,
+        "imagem": "/giros/cla-funato.webp"
+      },
+      {
+        "id": "haruno",
+        "nome": "Haruno",
+        "peso": 1,
+        "imagem": "/giros/cla-haruno.webp"
+      },
+      {
+        "id": "hatake",
+        "nome": "Hatake",
+        "peso": 1,
+        "imagem": "/giros/cla-hatake.webp"
+      },
+      {
+        "id": "hebi",
+        "nome": "Hebi",
+        "peso": 1,
+        "imagem": "/giros/cla-hebi.webp"
+      },
+      {
+        "id": "hoshigaki",
+        "nome": "Hoshigaki",
+        "peso": 1,
+        "imagem": "/giros/cla-hoshigaki.webp"
+      },
+      {
+        "id": "hozuki",
+        "nome": "Hozuki",
+        "peso": 1,
+        "imagem": "/giros/cla-hozuki.webp"
+      },
+      {
+        "id": "hyuuga",
+        "nome": "Hyuuga",
+        "peso": 1,
+        "imagem": "/giros/cla-hyuuga.webp"
+      },
+      {
+        "id": "iburi",
+        "nome": "Iburi",
+        "peso": 1,
+        "imagem": "/giros/cla-iburi.webp"
+      },
+      {
+        "id": "inuzuka",
+        "nome": "Inuzuka",
+        "peso": 1,
+        "imagem": "/giros/cla-inuzuka.webp"
+      },
+      {
+        "id": "izuno",
+        "nome": "Izuno",
+        "peso": 1,
+        "imagem": "/giros/cla-izuno.webp"
+      },
+      {
+        "id": "juugo",
+        "nome": "Juugo",
+        "peso": 1,
+        "imagem": "/giros/cla-juugo.webp"
+      },
+      {
+        "id": "kagetsu",
+        "nome": "Kagetsu",
+        "peso": 1,
+        "imagem": "/giros/cla-kagetsu.webp"
+      },
+      {
+        "id": "kaguya",
+        "nome": "Kaguya",
+        "peso": 1,
+        "imagem": "/giros/cla-kaguya.webp"
+      },
+      {
+        "id": "kamizuru",
+        "nome": "Kamizuru",
+        "peso": 1,
+        "imagem": "/giros/cla-kamizuru.webp"
+      },
+      {
+        "id": "konihata",
+        "nome": "Konihata",
+        "peso": 1,
+        "imagem": "/giros/cla-konihata.webp"
+      },
+      {
+        "id": "kurama",
+        "nome": "Kurama",
+        "peso": 1,
+        "imagem": "/giros/cla-kurama.webp"
+      },
+      {
+        "id": "lee",
+        "nome": "Lee",
+        "peso": 1,
+        "imagem": "/giros/cla-lee.webp"
+      },
+      {
+        "id": "momochi",
+        "nome": "Momochi",
+        "peso": 1,
+        "imagem": "/giros/cla-momochi.webp"
+      },
+      {
+        "id": "nara",
+        "nome": "Nara",
+        "peso": 1,
+        "imagem": "/giros/cla-nara.webp"
+      },
+      {
+        "id": "sarutobi",
+        "nome": "Sarutobi",
+        "peso": 1,
+        "imagem": "/giros/cla-sarutobi.webp"
+      },
+      {
+        "id": "senju",
+        "nome": "Senju",
+        "peso": 1,
+        "imagem": "/giros/cla-senju.webp"
+      },
+      {
+        "id": "shiin",
+        "nome": "Shiin",
+        "peso": 1,
+        "imagem": "/giros/cla-shiin.webp"
+      },
+      {
+        "id": "terumi",
+        "nome": "Terumi",
+        "peso": 1,
+        "imagem": "/giros/cla-terumi.webp"
+      },
+      {
+        "id": "tsuchigumo",
+        "nome": "Tsuchigumo",
+        "peso": 1,
+        "imagem": "/giros/cla-tsuchigumo.webp"
+      },
+      {
+        "id": "uchiha",
+        "nome": "Uchiha",
+        "peso": 1,
+        "imagem": "/giros/cla-uchiha.webp"
+      },
+      {
+        "id": "uzumaki",
+        "nome": "Uzumaki",
+        "peso": 1,
+        "imagem": "/giros/cla-uzumaki.webp"
+      },
+      {
+        "id": "yamanaka",
+        "nome": "Yamanaka",
+        "peso": 1,
+        "imagem": "/giros/cla-yamanaka.webp"
+      },
+      {
+        "id": "yuki",
+        "nome": "Yuki",
+        "peso": 1,
+        "imagem": "/giros/cla-yuki.webp"
+      }
+    ]
+  },
+  "fanmade": {
+    "item": "004",
+    "titulo": "Giro de Clã Fanmade",
+    "opcoes": [
+      {
+        "id": "dharma",
+        "nome": "Dharma",
+        "peso": 1,
+        "imagem": "/giros/fanmade-dharma.webp"
+      },
+      {
+        "id": "getsuga",
+        "nome": "Getsuga",
+        "peso": 1,
+        "imagem": "/giros/fanmade-getsuga.webp"
+      },
+      {
+        "id": "ikuchi",
+        "nome": "Ikuchi",
+        "peso": 1,
+        "imagem": "/giros/fanmade-ikuchi.webp"
+      },
+      {
+        "id": "kakura",
+        "nome": "Kakura",
+        "peso": 1,
+        "imagem": "/giros/fanmade-kakura.webp"
+      },
+      {
+        "id": "kure",
+        "nome": "Kure",
+        "peso": 1,
+        "imagem": "/giros/fanmade-kure.webp"
+      },
+      {
+        "id": "mikazushi",
+        "nome": "Mikazushi",
+        "peso": 1,
+        "imagem": "/giros/fanmade-mikazushi.webp"
+      },
+      {
+        "id": "nogyo",
+        "nome": "Nogyo",
+        "peso": 1,
+        "imagem": "/giros/fanmade-nogyo.webp"
+      },
+      {
+        "id": "raiju",
+        "nome": "Raiju",
+        "peso": 1,
+        "imagem": "/giros/fanmade-raiju.webp"
+      },
+      {
+        "id": "tabiki",
+        "nome": "Tabiki",
+        "peso": 1,
+        "imagem": "/giros/fanmade-tabiki.webp"
+      },
+      {
+        "id": "yamazaki",
+        "nome": "Yamazaki",
+        "peso": 1,
+        "imagem": "/giros/fanmade-yamazaki.webp"
+      }
+    ]
+  }
+}

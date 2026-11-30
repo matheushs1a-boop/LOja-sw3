@@ -1,17 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { useApp } from "@/context/AppContext";
 import { BannerFestival } from "@/components/BannerFestival";
 import { FiltroCategorias } from "@/components/FiltroCategorias";
 import { ItemCard } from "@/components/ItemCard";
 import { NarutoText } from "@/components/NarutoText";
-import { SwIcon } from "@/components/Icons";
+import { ThumbItem } from "@/components/ThumbItem";
 import {
   calcularPrecoExibicao,
   formatarRyo,
+  itemVisivelNaLoja,
   RARIDADE_LABEL,
   RARIDADE_ORDEM,
 } from "@/lib/format";
@@ -21,35 +22,50 @@ import type {
   Raridade,
 } from "@/types";
 
+const ITENS_INICIAIS = 9; // 3 fileiras de 3 colunas
+const ITENS_PASSO = 6; // +2 fileiras de 3 colunas por clique
+
 export default function LojaPage() {
-  const { itens, descontoCupom, eventoFimMs } = useApp();
+  const { itens, descontoCupom, eventoFimMs, catalogoIndisponivel } = useApp();
   const [busca, setBusca] = useState("");
   const [ordenacao, setOrdenacao] = useState<OrdenacaoLoja>("");
   const [categoria, setCategoria] = useState<FiltroCategoria>("Todos");
   const [raridade, setRaridade] = useState<Raridade | "">("");
+  const [limite, setLimite] = useState(ITENS_INICIAIS);
 
+  useEffect(() => {
+    setLimite(ITENS_INICIAIS);
+  }, [busca, ordenacao, categoria, raridade]);
+
+  const itensVisiveis = useMemo(() => itens.filter(itemVisivelNaLoja), [itens]);
   const destaques = useMemo(() => {
-    const comDescontoOuLendario = itens.filter(
-      (i) => i.descontoEvento || i.raridade === "lendario",
+    const lendarios = itensVisiveis.filter(
+      (item) => item.descontoEvento || item.raridade === "lendario",
     );
-    return (comDescontoOuLendario.length ? comDescontoOuLendario : itens).slice(
-      0,
-      3,
-    );
-  }, [itens]);
+    return (lendarios.length ? lendarios : itensVisiveis).slice(0, 3);
+  }, [itensVisiveis]);
 
   const itensFiltrados = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    const lista = itens.filter(
-      (item) =>
-        (categoria === "Todos" || item.categoria === categoria) &&
-        (!raridade || item.raridade === raridade) &&
-        item.nome.toLowerCase().includes(q),
-    );
+    const lista = itensVisiveis.filter((item) => {
+      if (categoria !== "Todos" && item.categoria !== categoria) return false;
+      if (raridade && item.raridade !== raridade) return false;
+      if (!q) return true;
+      const texto = [
+        item.nome,
+        item.descricao,
+        item.categoria,
+        ...(item.gatilhos ?? []),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return texto.includes(q);
+    });
 
     if (ordenacao === "asc") {
       return [...lista].sort(
         (a, b) =>
+          Number(a.preco <= 0) - Number(b.preco <= 0) ||
           calcularPrecoExibicao(a, descontoCupom) -
           calcularPrecoExibicao(b, descontoCupom),
       );
@@ -57,6 +73,7 @@ export default function LojaPage() {
     if (ordenacao === "desc") {
       return [...lista].sort(
         (a, b) =>
+          Number(a.preco <= 0) - Number(b.preco <= 0) ||
           calcularPrecoExibicao(b, descontoCupom) -
           calcularPrecoExibicao(a, descontoCupom),
       );
@@ -67,7 +84,7 @@ export default function LojaPage() {
       );
     }
     return lista;
-  }, [busca, categoria, descontoCupom, itens, ordenacao, raridade]);
+  }, [busca, categoria, descontoCupom, itensVisiveis, ordenacao, raridade]);
 
   const limparFiltros = () => {
     setCategoria("Todos");
@@ -83,6 +100,9 @@ export default function LojaPage() {
       </h1>
 
       <BannerFestival eventoFimMs={eventoFimMs} />
+      {catalogoIndisponivel ? (
+        <p role="status">O catálogo do Supabase está temporariamente indisponível.</p>
+      ) : null}
 
       <section className="feat-wrap" aria-labelledby="h-feat">
         <div className="sec-h">
@@ -105,7 +125,7 @@ export default function LojaPage() {
                   <span className="off">−{item.descontoEvento}%</span>
                 ) : null}
                 <span className="fart">
-                  <SwIcon name={item.icone} className="" />
+                  <ThumbItem src={item.imagemUrl} alt={item.nome} size={78} />
                 </span>
                 <span className="fi">
                   <span className="rar">
@@ -118,7 +138,7 @@ export default function LojaPage() {
                   <span className="fd">{item.descricao}</span>
                   <span className="fp">
                     {p !== item.preco ? <s>{formatarRyo(item.preco)}</s> : null}
-                    両 {formatarRyo(p)}
+                    {p > 0 ? `両 ${formatarRyo(p)}` : "Sem preço"}
                   </span>
                   <span className="cta">Ver item →</span>
                 </span>
@@ -147,6 +167,7 @@ export default function LojaPage() {
       />
 
       <p className="result" aria-live="polite">
+        Mostrando {Math.min(limite, itensFiltrados.length)} de{" "}
         {itensFiltrados.length}{" "}
         {itensFiltrados.length === 1 ? "item" : "itens"}
         {descontoCupom ? `, cupom de ${descontoCupom}% aplicado` : ""}
@@ -154,7 +175,7 @@ export default function LojaPage() {
 
       <div className="sw-grid">
         {itensFiltrados.length > 0 ? (
-          itensFiltrados.map((item) => (
+          itensFiltrados.slice(0, limite).map((item) => (
             <ItemCard
               key={item.id}
               item={item}
@@ -179,6 +200,39 @@ export default function LojaPage() {
           </div>
         )}
       </div>
+
+      {itensFiltrados.length > limite ? (
+        <div className="loja-mais-wrap">
+          <div className="loja-mais-prog" aria-hidden="true">
+            <i
+              style={{
+                width: `${Math.min(100, Math.round((limite / itensFiltrados.length) * 100))}%`,
+              }}
+            />
+          </div>
+          <button
+            type="button"
+            className="btn-naruto-mais"
+            onClick={() => setLimite((n) => n + ITENS_PASSO)}
+          >
+            <span className="nmais-hanko" aria-hidden="true">
+              巻
+            </span>
+            <span className="nmais-txt">
+              <NarutoText>
+                {`Mostrar mais (+${Math.min(ITENS_PASSO, itensFiltrados.length - limite)})`}
+              </NarutoText>
+            </span>
+            <span className="nmais-seta" aria-hidden="true">
+              ↓
+            </span>
+          </button>
+          <span className="loja-mais-info">
+            Mostrando <b>{limite}</b> de <b>{itensFiltrados.length}</b> · use os
+            filtros acima para achar seu estilo mais rápido
+          </span>
+        </div>
+      ) : null}
 
       <section className="how" aria-labelledby="h-how">
         <h2 id="h-how">

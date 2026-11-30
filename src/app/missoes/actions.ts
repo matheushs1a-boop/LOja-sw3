@@ -146,6 +146,7 @@ const avaliacaoSchema = z
     registroId: z.number().int().positive().safe(),
     aprovar: z.boolean(),
     motivo: z.string().trim().max(LIMITES.MOTIVO_REJEICAO_MISSAO.max).nullable().optional(),
+    recompensaOverride: z.number().int().min(0).max(1_000_000).nullable().optional(),
   })
   .strict();
 
@@ -173,6 +174,10 @@ export async function avaliarMissaoAction(
     p_registro: parsed.data.registroId,
     p_aprovar: parsed.data.aprovar,
     p_motivo: parsed.data.motivo || null,
+    p_recompensa_override:
+      parsed.data.aprovar && parsed.data.recompensaOverride !== undefined
+        ? parsed.data.recompensaOverride
+        : null,
   });
   if (error) {
     return {
@@ -185,4 +190,34 @@ export async function avaliarMissaoAction(
   revalidatePath("/missoes");
   revalidatePath("/perfil");
   return { ok: true, data: null };
+}
+
+// ---------------- Combate: lado do jogador (0011) ----------------
+import type { CombateAbertoJogador, CombateStatus } from "@/types";
+
+/** Só diz se a missão tem combate aberto e se o jogador já está inscrito. */
+export async function combatesAbertosAction(): Promise<Resultado<CombateAbertoJogador[]>> {
+  if (!isSupabaseConfigured()) return { ok: false, mensagem: "modo_local" };
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase.rpc("combates_abertos_para_mim");
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível ver os combates.") };
+  return {
+    ok: true,
+    data: ((data ?? []) as { combate_id: number; missao_id: number; status: string; ja_inscrito: boolean }[]).map((r) => ({
+      combateId: Number(r.combate_id),
+      missaoId: Number(r.missao_id),
+      status: r.status as CombateStatus,
+      jaInscrito: Boolean(r.ja_inscrito),
+    })),
+  };
+}
+
+export async function participarCombateAction(combateId: unknown): Promise<Resultado<{ entrou: boolean }>> {
+  const parsed = z.number().int().positive().safe().safeParse(combateId);
+  if (!parsed.success) return { ok: false, mensagem: "Combate inválido." };
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase.rpc("combate_participar", { p_combate: parsed.data });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível participar.") };
+  revalidatePath("/missoes");
+  return { ok: true, data: { entrou: Boolean(data) } };
 }

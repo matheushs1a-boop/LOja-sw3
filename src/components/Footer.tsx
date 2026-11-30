@@ -36,6 +36,9 @@ export function Footer() {
               <Link href="/missoes">Missões</Link>
             </li>
             <li>
+              <Link href="/golpes">Golpes</Link>
+            </li>
+            <li>
               <Link href="/eventos">Eventos</Link>
             </li>
             <li>

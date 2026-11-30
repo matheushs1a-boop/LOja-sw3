@@ -25,6 +25,7 @@
     .raro { color: #235d8d; }
     .epico { color: #6c408b; }
     .lendario { color: #765506; }
+    article img { width: 5rem; height: 5rem; object-fit: contain; margin-bottom: .5rem; }
     footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; margin-top: auto; padding-top: .9rem; }
     del { font-size: .85rem; font-weight: 400; }
   </style>
@@ -33,90 +34,66 @@
   <main>
     <header>
       <h1>Loja SW3</h1>
-      <p>Shinobi World 3 · Prévia da vitrine com dados demonstrativos</p>
-      <a href="http://localhost:3000/">Abrir o aplicativo Next.js local</a>
+      <p>Shinobi World 3 · Catálogo da loja do Iro</p>
+      <a href="http://localhost:3000/loja">Abrir o aplicativo Next.js local</a>
     </header>
     <div class="filters">
       <label>Buscar item <input id="busca" type="search" placeholder="Nome do item"></label>
       <label>Categoria
         <select id="categoria">
           <option value="">Todas</option>
-          <option>Armas</option>
-          <option>Pergaminhos</option>
-          <option>Jutsus</option>
-          <option>Equipamentos</option>
-          <option>Consumíveis</option>
         </select>
       </label>
     </div>
-    <section class="grid" aria-label="Itens da loja">
-      <article data-category="Armas">
-        <p class="raridade comum">Comum · Armas</p>
-        <h2>Kunai de aço negro</h2>
-        <p>Lâmina leve e equilibrada. A arma padrão de todo genin.</p>
-        <footer><strong>350 Ryō</strong><span>42 em estoque</span></footer>
-      </article>
-      <article data-category="Armas">
-        <p class="raridade raro">Raro · Armas</p>
-        <h2>Shuriken gêmea</h2>
-        <p>Par de shurikens que volta para quem lançou.</p>
-        <footer><strong>1.200 Ryō</strong><span>15 em estoque</span></footer>
-      </article>
-      <article data-category="Pergaminhos">
-        <p class="raridade raro">Raro · Pergaminhos</p>
-        <h2>Pergaminho de selamento</h2>
-        <p>Sela um objeto ou uma invocação por uma cena.</p>
-        <footer><strong>1.800 Ryō</strong><span>8 em estoque</span></footer>
-      </article>
-      <article data-category="Jutsus">
-        <p class="raridade epico">Épico · Jutsus</p>
-        <h2>Dragão de brasa</h2>
-        <p>Jutsu de fogo de alto custo de chakra. Exige rank Chūnin.</p>
-        <footer><strong><del>4.800 Ryō</del> 3.840 Ryō</strong><span>3 em estoque</span></footer>
-      </article>
-      <article data-category="Equipamentos">
-        <p class="raridade epico">Épico · Equipamentos</p>
-        <h2>Máscara do corvo</h2>
-        <p>Esconde sua identidade e dá +1 em furtividade.</p>
-        <footer><strong>3.600 Ryō</strong><span>5 em estoque</span></footer>
-      </article>
-      <article data-category="Consumíveis">
-        <p class="raridade comum">Comum · Consumíveis</p>
-        <h2>Elixir de chakra</h2>
-        <p>Recupera parte do chakra durante um combate.</p>
-        <footer><strong>250 Ryō</strong><span>99 em estoque</span></footer>
-      </article>
-      <article data-category="Armas">
-        <p class="raridade lendario">Lendário · Armas</p>
-        <h2>Lâmina da lua rubra</h2>
-        <p>Item único do festival. Existe apenas uma no servidor.</p>
-        <footer><strong><del>15.000 Ryō</del> 10.500 Ryō</strong><span>1 em estoque</span></footer>
-      </article>
-      <article data-category="Pergaminhos">
-        <p class="raridade lendario">Lendário · Pergaminhos</p>
-        <h2>Pergaminho de invocação</h2>
-        <p>Pacto com uma criatura à sua escolha. A staff aprova a criatura.</p>
-        <footer><strong>9.000 Ryō</strong><span>2 em estoque</span></footer>
-      </article>
-      <article data-category="Equipamentos">
-        <p class="raridade comum">Comum · Equipamentos</p>
-        <h2>Colete tático</h2>
-        <p>Proteção básica com bolsos para ferramentas.</p>
-        <footer><strong>600 Ryō</strong><span>3 em estoque</span></footer>
-      </article>
-      <article data-category="Consumíveis">
-        <p class="raridade raro">Raro · Consumíveis</p>
-        <h2>Pílula do soldado</h2>
-        <p>Restaura o vigor por três turnos.</p>
-        <footer><strong>900 Ryō</strong><span>Esgotado</span></footer>
-      </article>
-    </section>
+    <p id="catalogo-data" role="status"></p>
+    <section class="grid" aria-label="Itens da loja"></section>
     <p id="sem-resultados" role="status" hidden>Nenhum item encontrado.</p>
   </main>
+  <script src="public/catalogo-iro.js"></script>
   <script>
     const busca = document.getElementById('busca');
     const categoria = document.getElementById('categoria');
-    const itens = [...document.querySelectorAll('article[data-category]')];
+    const catalogo = window.SW3_CATALOGO_IRO;
+    const grade = document.querySelector('.grid');
+    const data = document.getElementById('catalogo-data');
+    data.textContent = catalogo
+      ? 'Preços do Supabase em ' + new Date(catalogo.atualizadoEm).toLocaleString('pt-BR') + '.'
+      : 'Catálogo indisponível. Abra a loja para consultar os preços atuais.';
+    const registros = (catalogo?.itens ?? []).filter(item => item.imagemUrl?.trim() && item.descricao?.trim() && item.descricao.trim().toLowerCase() !== 'falhando');
+    const agora = Date.now();
+    for (const nome of [...new Set(registros.map(item => item.categoria))].sort()) {
+      categoria.add(new Option(nome));
+    }
+    const itens = registros.map(item => {
+      const artigo = document.createElement('article');
+      artigo.dataset.category = item.categoria;
+      const rotulo = document.createElement('p');
+      rotulo.className = 'raridade ' + item.raridade;
+      rotulo.textContent = item.categoria;
+      const miniatura = document.createElement('img');
+      miniatura.src = item.imagemUrl.startsWith('/') ? 'public' + item.imagemUrl : item.imagemUrl;
+      miniatura.alt = '';
+      miniatura.loading = 'lazy';
+      const titulo = document.createElement('h2');
+      titulo.textContent = item.nome;
+      const descricao = document.createElement('p');
+      descricao.textContent = item.descricao ?? '';
+      const rodape = document.createElement('footer');
+      const preco = document.createElement('strong');
+      const evento = item.evento;
+      const eventoAtivo = evento?.ativo && Date.parse(evento.inicio) <= agora && Date.parse(evento.fim) > agora;
+      const desconto = Math.max(item.descontoPct, eventoAtivo ? evento.desconto_pct : 0);
+      const valor = Math.max(1, Math.round(item.preco * (1 - desconto / 100)));
+      preco.textContent = item.preco > 0 ? valor.toLocaleString('pt-BR') + ' S Ryō' : 'Sem preço';
+      const estoque = document.createElement('span');
+      estoque.textContent = !item.ativo || (item.eventoId && !eventoAtivo)
+        ? 'Fora de venda'
+        : item.estoque > 0 ? item.estoque + ' em estoque' : 'Esgotado';
+      rodape.append(preco, estoque);
+      artigo.append(miniatura, rotulo, titulo, descricao, rodape);
+      grade.append(artigo);
+      return artigo;
+    });
     const semResultados = document.getElementById('sem-resultados');
 
     function normalizar(texto) {

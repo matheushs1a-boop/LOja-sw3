@@ -12,6 +12,7 @@ export const LIMITES = {
   RELATO_MISSAO: { min: 0, max: 600 },
   MOTIVO_REJEICAO_MISSAO: { min: 3, max: 200 },
   DESCRICAO_LONGA_ITEM: { min: 0, max: 8000 },
+  QUANTIDADE_COMPRA: { min: 1, max: 99 },
   CUPOM_CODIGO: { min: 3, max: 24 },
   LIMIAR_CONTADOR: 0.8,
 } as const;

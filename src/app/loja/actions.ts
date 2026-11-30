@@ -12,7 +12,7 @@ import { formatarRyo } from "@/lib/format";
 // Preço, desconto e saldo são calculados dentro de comprar_item().
 const pedido = z.object({
   item_id: z.number().int().positive().safe(),
-  quantidade: z.number().int().min(1).max(99).default(1),
+  quantidade: z.number().int().min(LIMITES.QUANTIDADE_COMPRA.min).max(LIMITES.QUANTIDADE_COMPRA.max).default(1),
   cupom: z.string().trim().max(LIMITES.CUPOM_CODIGO.max).nullable(),
   chave: z.string().uuid().optional(),
 }).strict();
@@ -21,7 +21,14 @@ export interface CompraConcluida {
   compra_id: number;
   preco_unit: number;
   total: number;
+  pago_sryo: number;
+  pago_stoken: number;
+  /** S Ryō depois da compra (player_status.sryo do bot). */
   saldo: number;
+  /** S Token depois da compra (player_status.s_token do bot). */
+  saldo_stoken: number;
+  /** Código da linha em leth_shop_log (o mesmo que a staff vê no bot). */
+  codigo: string | null;
   idempotente?: boolean;
 }
 
@@ -56,9 +63,14 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
     notificarDiscordStaff({
       tipo: "compra",
       titulo: "Nova compra para entrega no RP",
-      descricao: `Pedido #${resultado.compra_id}: **${item?.nome ?? `Item #${parsed.data.item_id}`}** (${parsed.data.quantidade}x)`,
+      descricao: `Pedido #${resultado.compra_id} · código **${resultado.codigo ?? "—"}**: **${item?.nome ?? `Item #${parsed.data.item_id}`}** (${parsed.data.quantidade}x)`,
       campos: [
-        { name: "Total", value: `${formatarRyo(resultado.total)} Ryō`, inline: true },
+        { name: "Total", value: `${formatarRyo(resultado.total)}`, inline: true },
+        {
+          name: "Pago",
+          value: `${formatarRyo(resultado.pago_sryo)} S Ryō + ${formatarRyo(resultado.pago_stoken)} S Token`,
+          inline: true,
+        },
         { name: "Cupom", value: parsed.data.cupom || "Nenhum", inline: true },
       ],
     });
@@ -83,5 +95,8 @@ export async function validarCupom(codigo: unknown): Promise<Resultado<{ codigo:
   const supabase = createServerSupabase();
   const { data, error } = await supabase.rpc("validar_cupom", { p_codigo: parsed.data });
   if (error) return { ok: false, campo: "cupom", mensagem: mensagemDoErro(error, "Este cupom não existe ou já expirou.") };
-  return { ok: true, data };
+  // validar_cupom responde {valido:false, mensagem} sem erro, para a tentativa contar no limite.
+  const r = data as { valido?: boolean; mensagem?: string; codigo: string; desconto_pct: number; fim: string | null };
+  if (!r?.valido) return { ok: false, campo: "cupom", mensagem: r?.mensagem ?? "Este cupom não existe ou já expirou." };
+  return { ok: true, data: { codigo: r.codigo, desconto_pct: r.desconto_pct, fim: r.fim } };
 }

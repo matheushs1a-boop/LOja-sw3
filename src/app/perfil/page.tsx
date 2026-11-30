@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import { useApp } from "@/context/AppContext";
+import { ModalGiro } from "@/components/ModalGiro";
+import { GIROS, tipoGiroDoItem, type TipoGiro } from "@/lib/giros";
 import { CardStat } from "@/components/CardStat";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
@@ -15,6 +17,7 @@ export default function PerfilPage() {
   const { usuarioAtual, saldo, inventario, extrato, autenticado, modoSupabase } =
     useApp();
   const [aba, setAba] = useState<AbaPerfil>("inv");
+  const [giro, setGiro] = useState<TipoGiro | null>(null);
 
   if (modoSupabase && (!autenticado || !usuarioAtual)) {
     return (
@@ -173,9 +176,11 @@ export default function PerfilPage() {
           {aba === "inv" ? (
             inventario.length > 0 ? (
               <div className="inv">
-                {inventario.map((item) => (
+                {inventario.map((item) => {
+                  const tipo = tipoGiroDoItem(item.lethItemId);
+                  return (
                   <div
-                    className="inv-item"
+                    className={tipo ? "inv-item inv-item-giro" : "inv-item"}
                     key={item.id}
                     style={
                       { "--rc": `var(--${item.raridade})` } as CSSProperties
@@ -189,8 +194,14 @@ export default function PerfilPage() {
                         {item.quantidade > 1 ? "unidades" : "unidade"}
                       </small>
                     </span>
+                    {tipo ? (
+                      <button type="button" className="btn sm" onClick={() => setGiro(tipo)}>
+                        {GIROS[tipo].titulo}
+                      </button>
+                    ) : null}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="empty">
@@ -227,6 +238,14 @@ export default function PerfilPage() {
           )}
         </div>
       </div>
+      {giro ? (
+        <ModalGiro
+          key={giro}
+          tipo={giro}
+          quantidade={inventario.find((item) => item.lethItemId === GIROS[giro].item)?.quantidade ?? 0}
+          onFechar={() => setGiro(null)}
+        />
+      ) : null}
     </section>
   );
 }

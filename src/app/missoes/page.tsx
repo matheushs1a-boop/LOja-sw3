@@ -4,6 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { NarutoText } from "@/components/NarutoText";
+import { PergaminhoMissaoModal } from "@/components/PergaminhoMissaoModal";
+import { ParticiparCombate, useCombatesAbertos } from "@/components/ParticiparCombate";
+import {
+  classeTipoPergaminho,
+  COR_RANK_MISSAO,
+  RoloPergaminho,
+  tituloTipoPergaminho,
+} from "@/components/RoloPergaminho";
 import { formatarDataBrasilia, formatarRyo } from "@/lib/format";
 import { deveExibirContador, LIMITES } from "@/lib/limites";
 import {
@@ -120,6 +128,8 @@ export default function MissoesPage() {
 
   const [modalEntregaAberto, setModalEntregaAberto] = useState(false);
   const [modalDesistirAberto, setModalDesistirAberto] = useState(false);
+  const [missaoAbertaId, setMissaoAbertaId] = useState<number | null>(null);
+  const combatesAbertos = useCombatesAbertos();
   const [relato, setRelato] = useState("");
 
   const sincronizarServidor = useCallback(async () => {
@@ -394,7 +404,7 @@ export default function MissoesPage() {
               <p className="note-s" style={{ marginBottom: 12 }}>
                 {grupo.prazo}
               </p>
-              <div className="mis-grid">
+              <div className="mis-grid mis-grid-perg">
                 {lista.map((m) => {
                   const emRecarga =
                     m.estado === "recarga" || m.estado === "aguardando";
@@ -408,71 +418,95 @@ export default function MissoesPage() {
                   const pct = emRecarga
                     ? Math.min(100, Math.max(0, Math.round((1 - faltaMs / totalMs) * 100)))
                     : 0;
+                  const tipoCls = classeTipoPergaminho(m.tipo);
 
                   return (
                     <article
                       key={m.id}
-                      className={`mis-card${emRecarga ? " recarga" : ""}${bloqueada ? " bloqueada" : ""}`}
+                      className={`perg-card ${tipoCls}${emRecarga ? " recarga" : ""}${bloqueada ? " bloqueada" : ""}`}
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest("button,a")) return;
+                        setMissaoAbertaId(m.id);
+                      }}
                     >
-                      <div className="mis-meta">
-                        <span className="mis-rank">Rank {m.rank}</span>
-                        <span className="mis-ryo">
-                          両 {formatarRyo(m.recompensaRyo)}
-                        </span>
-                      </div>
-                      <h3 style={{ fontSize: "1.3rem" }}>
-                        <NarutoText>{m.titulo}</NarutoText>
-                      </h3>
-                      <p style={{ color: "var(--text-2)", fontSize: "0.92rem" }}>
-                        {m.descricao}
-                      </p>
-
-                      {m.motivoRejeicao ? (
-                        <p className="field-err" role="status">
-                          Última entrega rejeitada: {m.motivoRejeicao}
-                        </p>
-                      ) : null}
-
-                      <div style={{ marginTop: "auto", paddingTop: 6 }}>
-                        {emRecarga ? (
-                          <div style={{ display: "grid", gap: 6 }}>
-                            {m.estado === "aguardando" ? (
-                              <span className="kind">Aguardando avaliação</span>
-                            ) : null}
-                            <span className="mis-tempo">
-                              Volta em {formatarContagem(faltaMs)}
-                            </span>
-                            <div
-                              className="mis-barra"
-                              role="progressbar"
-                              aria-label="Progresso da recarga"
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                              aria-valuenow={pct}
+                      <RoloPergaminho
+                        tipo={m.tipo}
+                        posicao="cima"
+                        titulo={tituloTipoPergaminho(m.tipo)}
+                        tamanho="card"
+                      />
+                      <div className="perg-papel">
+                        <div className="perg-miolo perg-card-miolo">
+                          <div className="mis-meta">
+                            <span
+                              className="perg-rank"
+                              style={{ background: COR_RANK_MISSAO[m.rank] }}
                             >
-                              <i style={{ width: `${pct}%` }} />
-                            </div>
+                              <NarutoText>{`Rank ${m.rank}`}</NarutoText>
+                            </span>
+                            <span className="perg-ryo">
+                              両 {formatarRyo(m.recompensaRyo)}
+                            </span>
                           </div>
-                        ) : (
-                          <>
+                          <h3 style={{ fontSize: "1.3rem", margin: "4px 0 0" }}>
                             <button
                               type="button"
-                              className="btn sm full"
-                              disabled={bloqueada || ocupadoId === m.id}
-                              onClick={() => void aceitarMissao(m)}
+                              className="perg-card-open"
+                              aria-haspopup="dialog"
+                              onClick={() => setMissaoAbertaId(m.id)}
                             >
-                              <NarutoText>
-                                {ocupadoId === m.id ? "Aceitando…" : "Aceitar"}
-                              </NarutoText>
+                              <NarutoText>{m.titulo}</NarutoText>
                             </button>
-                            {bloqueada ? (
-                              <p className="note-s" style={{ marginTop: 6 }}>
-                                Conclua ou desista da missão atual primeiro.
-                              </p>
-                            ) : null}
-                          </>
-                        )}
+                          </h3>
+                          <p className="perg-card-desc">{m.descricao}</p>
+                          <p className="perg-card-meta">
+                            {tituloTipoPergaminho(m.tipo)} · Volta{" "}
+                            {prazoTexto(m.tipo)} após a entrega
+                          </p>
+
+                          {m.motivoRejeicao ? (
+                            <p className="field-err" role="status">
+                              Última entrega rejeitada: {m.motivoRejeicao}
+                            </p>
+                          ) : null}
+
+                          <div style={{ marginTop: "auto", paddingTop: 6, position: "relative", zIndex: 1 }}>
+                            <ParticiparCombate
+                              missaoId={m.id}
+                              combates={combatesAbertos.lista}
+                              ocupado={combatesAbertos.ocupado}
+                              aoParticipar={(id) => void combatesAbertos.participar(id)}
+                            />
+                            {emRecarga ? (
+                              <div style={{ display: "grid", gap: 6 }}>
+                                {m.estado === "aguardando" ? (
+                                  <span className="kind">Aguardando avaliação</span>
+                                ) : null}
+                                <span className="mis-tempo">
+                                  Volta em {formatarContagem(faltaMs)}
+                                </span>
+                                <div
+                                  className="mis-barra"
+                                  role="progressbar"
+                                  aria-label="Progresso da recarga"
+                                  aria-valuemin={0}
+                                  aria-valuemax={100}
+                                  aria-valuenow={pct}
+                                >
+                                  <i style={{ width: `${pct}%` }} />
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="sopen-btn sm-card" aria-hidden="true">
+                                <NarutoText>
+                                  {bloqueada ? "Ver missão (ocupado)" : "Ver missão"}
+                                </NarutoText>
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </div>
+                      <RoloPergaminho tipo={m.tipo} posicao="baixo" tamanho="card" />
                     </article>
                   );
                 })}
@@ -563,6 +597,38 @@ export default function MissoesPage() {
           </button>
         </div>
       </BottomSheet>
+      <PergaminhoMissaoModal
+        missao={
+          missaoAbertaId !== null
+            ? (missoesResolvidas.find((x) => x.id === missaoAbertaId) ?? null)
+            : null
+        }
+        temMissaoAtiva={Boolean(missaoAtual)}
+        ocupado={ocupadoId !== null}
+        contagemRecarga={(() => {
+          const m =
+            missaoAbertaId !== null
+              ? missoesResolvidas.find((x) => x.id === missaoAbertaId)
+              : null;
+          if (!m?.disponivelEm) return null;
+          const falta = Math.max(0, new Date(m.disponivelEm).getTime() - agoraMs);
+          return formatarContagem(falta);
+        })()}
+        onFechar={() => setMissaoAbertaId(null)}
+        onAceitar={(m) => void aceitarMissao(m)}
+        onAbrirEntrega={() => setModalEntregaAberto(true)}
+        onAbrirDesistir={() => setModalDesistirAberto(true)}
+        extra={
+          missaoAbertaId !== null ? (
+            <ParticiparCombate
+              missaoId={missaoAbertaId}
+              combates={combatesAbertos.lista}
+              ocupado={combatesAbertos.ocupado}
+              aoParticipar={(id) => void combatesAbertos.participar(id)}
+            />
+          ) : null
+        }
+      />
     </section>
   );
 }

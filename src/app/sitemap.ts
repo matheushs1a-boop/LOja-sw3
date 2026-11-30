@@ -1,7 +1,11 @@
 import type { MetadataRoute } from "next";
+import { carregarDadosIniciais } from "@/lib/supabase/bootstrap";
+import { itemVisivelNaLoja } from "@/lib/format";
 import { MOCK_ITENS } from "@/lib/mock";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://sw3.vercel.app";
   const agora = new Date();
 
@@ -13,7 +17,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/termos`, lastModified: agora, changeFrequency: "monthly", priority: 0.3 },
   ];
 
-  const rotasItens: MetadataRoute.Sitemap = MOCK_ITENS.map((item) => ({
+  const dados = await carregarDadosIniciais();
+  const itens = (dados?.itens ?? MOCK_ITENS).filter(itemVisivelNaLoja);
+  const rotasItens: MetadataRoute.Sitemap = itens.map((item) => ({
     url: `${baseUrl}/loja/${item.slug}`,
     lastModified: agora,
     changeFrequency: "weekly",
