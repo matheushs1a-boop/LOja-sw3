@@ -6,7 +6,7 @@ import { MOCK_ITENS } from "@/lib/mock";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://sw3.vercel.app";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://l-joga.vercel.app";
   const agora = new Date();
 
   const rotasFixas: MetadataRoute.Sitemap = [
