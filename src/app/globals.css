@@ -333,11 +333,11 @@ html[data-mode="escuro"] .top {
 }
 
 .top-in {
-  max-width: 1180px;
+  max-width: 1280px;
   margin: auto;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 8px 16px;
   padding-top: calc(8px + env(safe-area-inset-top));
 }
@@ -349,6 +349,7 @@ html[data-mode="escuro"] .top {
   min-height: 44px;
   color: var(--top-text);
   white-space: nowrap;
+  flex: none;
 }
 
 .logo-sw3 {
@@ -397,18 +398,22 @@ html[data-mode="escuro"] .top {
 
 .dnav {
   display: none;
-  gap: 4px;
-  margin-left: 14px;
+  gap: 2px;
+  margin-left: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .dnav a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 11px;
   border-radius: 10px;
   color: var(--top-text);
-  font-size: 1.05rem;
+  font-size: 0.98rem;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background-color 0.15s;
 }
 
@@ -429,11 +434,22 @@ html[data-mode="escuro"] .top {
   }
 }
 
+@media (max-width: 1080px) {
+  .brand-sub {
+    display: none;
+  }
+  .dnav a {
+    padding: 0 8px;
+    font-size: 0.92rem;
+  }
+}
+
 .top-r {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .icon-btn,
@@ -475,6 +491,8 @@ html[data-mode="escuro"] .top {
   border-radius: 999px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .purse .ryo-g {
@@ -515,9 +533,11 @@ html[data-mode="escuro"] .top {
   min-width: 44px;
   padding: 0 10px;
   border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1240px) {
   .proto span {
     display: none;
   }
@@ -592,7 +612,7 @@ html[data-mode="escuro"] .top {
 main.sw-main {
   flex: 1;
   width: 100%;
-  max-width: 1180px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 24px 16px 32px;
 }
@@ -1247,19 +1267,20 @@ html[data-mode="escuro"] .ofuda .glyph {
   inset: 0;
   background: linear-gradient(180deg, transparent 40%, var(--paper));
   pointer-events: none;
+  z-index: 0;
 }
 
 .ofuda .glyph::before {
   content: "";
   position: absolute;
-  width: 86px;
-  height: 86px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--rc) 30%, var(--creme));
+  background: color-mix(in srgb, var(--rc) 28%, var(--creme));
   border: 3px solid var(--ol);
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -46%);
+  transform: translate(-50%, -48%);
   z-index: 1;
 }
 
@@ -3148,7 +3169,7 @@ html[data-mode="escuro"] .ticket label {
 }
 
 .rodape-in {
-  max-width: 1180px;
+  max-width: 1280px;
   margin: auto;
   display: grid;
   gap: 20px;
@@ -6849,9 +6870,9 @@ div.sw3-carta {
 /* Laterais decorativas (sw3-laterais.html) */
 .sw3-lado {
   position: fixed;
-  top: 0;
+  top: 66px;
   width: 146px;
-  height: 100vh;
+  height: calc(100vh - 66px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -6860,16 +6881,16 @@ div.sw3-carta {
   opacity: 0.88;
 }
 .sw3-lado.esq {
-  left: calc((100vw - 1180px) / 4);
+  left: calc((100vw - 1280px) / 4);
   transform: translateX(-50%);
 }
 .sw3-lado.dir {
-  right: calc((100vw - 1180px) / 4);
+  right: calc((100vw - 1280px) / 4);
   transform: translateX(50%);
 }
 .sw3-corda {
   width: 2px;
-  height: 44px;
+  height: 22px;
   background: var(--ol);
   flex-shrink: 0;
 }
@@ -6970,7 +6991,7 @@ div.sw3-carta {
   opacity: 0.5;
 }
 
-@media (max-width: 1480px) {
+@media (max-width: 1580px) {
   .sw3-lado {
     display: none;
   }
@@ -8151,13 +8172,28 @@ div.sw3-carta {
 }
 
 .ofuda .glyph .ofuda-thumb-img {
-  width: 68px;
-  height: 68px;
-  padding: 4px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  border: 2px solid var(--ol);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--ol) 80%, transparent);
+  position: relative;
+  z-index: 2;
+  width: 78px;
+  height: 78px;
+  padding: 5px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border: 2.5px solid var(--ol);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--ol) 85%, transparent);
+}
+
+.ofuda .glyph .thumb-falha {
+  position: relative;
+  z-index: 2;
+  width: 78px;
+  height: 78px;
+}
+
+.feat .fart .ofuda-thumb-img {
+  position: relative;
+  z-index: 2;
+  padding: 6px;
 }
 
 .thumb-falha {

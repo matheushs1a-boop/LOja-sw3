@@ -7,6 +7,7 @@ import { GIROS, tipoGiroDoItem } from "@/lib/giros";
 import { NarutoText } from "@/components/NarutoText";
 import {
   calcularPrecoExibicao,
+  formatarResumoItem,
   formatarRyo,
   RARIDADE_LABEL,
 } from "@/lib/format";
@@ -71,7 +72,7 @@ export function ItemCard({ item, descontoCupom = 0 }: ItemCardProps) {
           <NarutoText>{item.nome}</NarutoText>
         </h3>
         <span className="ofuda-desc">
-          {item.semDadosZip ? "Falhando" : item.descricao || "Falhando"}
+          {formatarResumoItem(item)}
         </span>
         {giro ? <small className="ofuda-giro">{GIROS[giro].titulo}</small> : null}
         <span className="ft">

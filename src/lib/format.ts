@@ -14,6 +14,33 @@ export function itemVisivelNaLoja(item: ItemLoja): boolean {
     Boolean(descricao) && descricao.toLowerCase() !== "falhando";
 }
 
+/** Limpa marcas de embed do Discord (#, bordas ╭──╮, :emoji:, ) na prévia dos cards. */
+export function formatarResumoItem(item: ItemLoja): string {
+  if (item.semDadosZip) return "Falhando";
+  const bruto = (item.descricao ?? "").trim();
+  if (!bruto) return "Falhando";
+
+  let limpo = bruto
+    .replace(/[╭╮╰╯─━═✦◆◇]+/g, " ")
+    .replace(/:[a-z0-9_+-]+:/gi, "")
+    .replace(/\uFFFD/g, "")
+    .replace(/^\s*(?:#+\s*|→\s*|🔹\s*)+/, "")
+    .replace(/\s*🔹\s*$/, "")
+    .replace(/^_(.+)_$/, "$1")
+    .replace(/\[\s*\]\s*/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!/[A-Za-zÀ-ÿ0-9]/.test(limpo)) {
+    limpo =
+      typeof item.totalGolpes === "number" && item.totalGolpes > 0
+        ? `Estilo de ${item.categoria} com ${item.totalGolpes} ${item.totalGolpes === 1 ? "técnica" : "técnicas"}.`
+        : `Estilo de ${item.categoria} disponível na loja.`;
+  }
+
+  return limpo;
+}
+
 export const RARIDADE_LABEL: Record<Raridade, string> = {
   comum: "Comum",
   raro: "Raro",

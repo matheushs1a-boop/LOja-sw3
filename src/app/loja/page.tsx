@@ -11,6 +11,7 @@ import { NarutoText } from "@/components/NarutoText";
 import { ThumbItem } from "@/components/ThumbItem";
 import {
   calcularPrecoExibicao,
+  formatarResumoItem,
   formatarRyo,
   itemVisivelNaLoja,
   RARIDADE_LABEL,
@@ -135,7 +136,7 @@ export default function LojaPage() {
                   <h3>
                     <NarutoText>{item.nome}</NarutoText>
                   </h3>
-                  <span className="fd">{item.descricao}</span>
+                  <span className="fd">{formatarResumoItem(item)}</span>
                   <span className="fp">
                     {p !== item.preco ? <s>{formatarRyo(item.preco)}</s> : null}
                     {p > 0 ? `両 ${formatarRyo(p)}` : "Sem preço"}

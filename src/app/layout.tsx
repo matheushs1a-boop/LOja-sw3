@@ -25,6 +25,8 @@ const zenKaku = Zen_Kaku_Gothic_New({
   display: "swap",
 });
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: {
     default: "Loja SW3 — Shinobi World 3: Ninja Trinity",
