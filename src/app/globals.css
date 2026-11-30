@@ -2088,6 +2088,10 @@ html[data-mode="escuro"] .ticket label {
   }
 }
 
+.board .empty {
+  column-span: all;
+}
+
 .note-p {
   break-inside: avoid;
   position: relative;
@@ -3323,46 +3327,86 @@ html[data-mode="escuro"] .ticket label {
   user-select: none;
 }
 
-.kana-row {
+/* Faixa inclinada: as linhas atravessam a tela na diagonal, alternando o sentido */
+.kana-diag {
   position: absolute;
-  left: 0;
+  left: -50%;
+  top: -50%;
+  width: 200%;
+  height: 200%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  transform: rotate(-18deg);
+}
+
+.kana-row {
   display: flex;
   width: max-content;
   white-space: nowrap;
-  font-family: "Shippori Mincho", "Zen Kaku Gothic New", serif;
+  font-family: "Shippori Mincho", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
   font-weight: 800;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.2em;
   line-height: 1;
+  color: #2b1505;
+  opacity: 0.055;
   will-change: transform;
+  user-select: none;
+}
+
+html[data-mode="escuro"] .kana-row {
+  color: #fee8b1;
+  opacity: 0.045;
+}
+
+.kana-row span {
+  padding-right: 1em;
+}
+
+.kana-row.ida {
+  animation: kanaEsq var(--dur, 140s) linear infinite;
+}
+
+.kana-row.volta {
+  animation: kanaDir var(--dur, 120s) linear infinite;
+  margin-left: auto;
 }
 
 .kana-row.k1 {
-  top: 14%;
-  font-size: clamp(2.8rem, 7vw, 5.2rem);
-  color: var(--text);
-  opacity: 0.055;
-  animation: kanaEsq 140s linear infinite;
+  font-size: clamp(3rem, 7vw, 6.5rem);
+  --dur: 140s;
 }
 
 .kana-row.k2 {
-  top: 47%;
-  font-size: clamp(2.4rem, 6vw, 4.4rem);
-  color: var(--coral);
-  opacity: 0.065;
-  animation: kanaDir 110s linear infinite;
+  font-size: clamp(2.2rem, 4.5vw, 4.2rem);
+  --dur: 110s;
+  color: #f26954;
+  opacity: 0.07;
 }
 
 .kana-row.k3 {
-  top: 79%;
-  font-size: clamp(2.6rem, 6.5vw, 4.8rem);
-  color: var(--text);
-  opacity: 0.045;
-  animation: kanaEsq 170s linear infinite;
+  font-size: clamp(3.4rem, 8vw, 7.5rem);
+  --dur: 170s;
+}
+
+.kana-row.k4 {
+  font-size: clamp(2.6rem, 5.5vw, 5rem);
+  --dur: 125s;
 }
 
 @media (max-width: 699px) {
   .kana-row.k2 {
     display: none;
+  }
+  .kana-row {
+    opacity: 0.04;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kana-row.ida,
+  .kana-row.volta {
+    animation: none;
   }
 }
 
@@ -8754,4 +8798,401 @@ html[data-mode="escuro"] .ofuda .glyph .ofuda-thumb-img {
   border-radius: 8px;
   background: var(--surface);
   color: var(--txt);
+}
+
+
+/* ==========================================================================
+   DUAS MOEDAS: S Ryō e S Token (portado do loja-sw3.html)
+   ========================================================================== */
+.sryo-ic {
+  width: 1.25em;
+  height: 1.25em;
+  object-fit: contain;
+  flex: none;
+  display: inline-block;
+  vertical-align: -0.2em;
+}
+
+.purse-token {
+  color: #3b1f66;
+}
+
+.purse-token .ryo-u {
+  color: #5b3a8c;
+}
+
+.pg-saldos {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 10px;
+}
+
+.pg-saldos > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.pg-saldos > span small {
+  font-weight: 700;
+  font-size: 0.72rem;
+}
+
+.pg-saldos > span.on {
+  border-color: var(--ol);
+  background: var(--paper);
+  color: var(--text);
+  box-shadow: 2px 2px 0 var(--sombra);
+}
+
+@media (max-width: 1120px) {
+  .purse .ryo-u,
+  .purse-token .ryo-u {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   GIRO DE KEKKEI GENKAI — janela em forma de pergaminho (portado do loja-sw3.html)
+   ========================================================================== */
+.kg-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.kg-back {
+  position: absolute;
+  inset: 0;
+  background: rgba(43, 21, 5, 0.62);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.kg-ov.on .kg-back {
+  opacity: 1;
+}
+
+.kg-scroll {
+  --rc: var(--acc);
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  transform: scaleY(0.08);
+  opacity: 0;
+  transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.1), opacity 0.2s;
+}
+
+.kg-ov.on .kg-scroll {
+  transform: none;
+  opacity: 1;
+}
+
+.kg-rod {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  margin: 0 -14px;
+  position: relative;
+  z-index: 2;
+}
+
+.kg-rod .body {
+  flex: 1;
+  height: 100%;
+  border-radius: 8px;
+  border: 3px solid #2b1505;
+  background: linear-gradient(#2f8f4e, #1e6b43 55%, #165234);
+  box-shadow: 0 3px 0 #2b1505;
+}
+
+.kg-rod .cap {
+  width: 18px;
+  height: 34px;
+  border-radius: 6px;
+  border: 3px solid #2b1505;
+  background: #c98a12;
+}
+
+.kg-paper {
+  overflow: auto;
+  margin: -6px 0;
+  padding: 22px 20px 18px;
+  text-align: center;
+  background: repeating-linear-gradient(
+      0deg,
+      transparent 0 28px,
+      rgba(43, 21, 5, 0.04) 28px 29px
+    ),
+    #fff4d6;
+  border-left: 3px solid #2b1505;
+  border-right: 3px solid #2b1505;
+  color: #2b1505;
+  display: grid;
+  gap: 12px;
+}
+
+.kg-kicker {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #8a3a10;
+}
+
+.kg-paper h2 {
+  font-size: 1.7rem;
+  line-height: 1.05;
+  color: #f4641e;
+  -webkit-text-stroke: 1.2px #2b1505;
+  paint-order: stroke fill;
+}
+
+.kg-giros {
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.kg-janela {
+  position: relative;
+  height: calc(76px * 3);
+  overflow: hidden;
+  border-radius: 12px;
+  border: 3px solid #2b1505;
+  background: #2b1505;
+  box-shadow: inset 0 0 0 3px #fee8b1;
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+}
+
+.kg-reel {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  will-change: transform;
+}
+
+.kg-cel {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 16px;
+  color: #fee8b1;
+  border-bottom: 1px dashed rgba(254, 232, 177, 0.2);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--rc) 35%, transparent),
+    transparent
+  );
+}
+
+.kg-cel img {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.5));
+}
+
+.kg-cel span {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  min-width: 9.5em;
+}
+
+.kg-cel b {
+  font-family: var(--display);
+  font-size: 1.2rem;
+  letter-spacing: 0.03em;
+}
+
+.kg-cel small {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: color-mix(in srgb, var(--rc) 55%, #fee8b1);
+}
+
+.kg-mira {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 76px;
+  height: 76px;
+  border: 3px solid #f4641e;
+  border-radius: 10px;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px #2b1505;
+}
+
+.kg-resultado:empty {
+  display: none;
+}
+
+.kg-resultado {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  animation: kg-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.kg-res-img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  filter: drop-shadow(3px 3px 0 #2b1505);
+}
+
+.kg-resultado b {
+  font-family: var(--display);
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.kg-resultado small {
+  color: #5a3a20;
+}
+
+.kg-rar {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 6px;
+  border: 2px solid #2b1505;
+  background: var(--rc);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  -webkit-text-stroke: 0;
+}
+
+.kg-scroll.revelou .kg-janela {
+  box-shadow:
+    inset 0 0 0 3px var(--rc),
+    0 0 0 4px color-mix(in srgb, var(--rc) 45%, transparent);
+}
+
+@keyframes kg-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.kg-acts {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.kg-acts .btn {
+  min-width: 130px;
+}
+
+.kg-chances {
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.kg-chances summary {
+  cursor: pointer;
+  font-weight: 800;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kg-chances ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.kg-chances li {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 10px;
+  border-left: 5px solid var(--rc);
+  background: rgba(43, 21, 5, 0.05);
+  border-radius: 4px;
+}
+
+.kg-atual {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ol);
+  border-left: 8px solid var(--rc);
+  background: var(--paper);
+}
+
+.kg-atual img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  flex: none;
+}
+
+.kg-atual > span {
+  display: grid;
+  gap: 2px;
+}
+
+.kg-atual small {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-2);
+}
+
+.kg-atual b {
+  font-family: var(--display);
+  font-size: 1.3rem;
+}
+
+.kg-atual .kg-rar {
+  justify-self: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kg-scroll,
+  .kg-back {
+    transition: none;
+  }
+  .kg-resultado {
+    animation: none;
+  }
 }

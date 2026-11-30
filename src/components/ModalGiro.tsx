@@ -1,37 +1,91 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { girarAction } from "@/app/perfil/giros-actions";
+import { useApp } from "@/context/AppContext";
 import { formatarRyo, RARIDADE_LABEL } from "@/lib/format";
 import { criarChaveIdempotencia } from "@/lib/idempotencia";
 import { GIROS, type OpcaoGiro, type TipoGiro } from "@/lib/giros";
-import { BottomSheet } from "./BottomSheet";
 import { NarutoText } from "./NarutoText";
 import { ThumbItem } from "./ThumbItem";
 
-const PASSOS = 18;
-const DURACAO = 1800;
+const PASSOS = 24;
+const ALTURA_CELULA = 76;
+const DURACAO_ANIMACAO = 3400;
 
-export function ModalGiro({ tipo, quantidade, onFechar }: {
+const KICKER_TIPO: Record<TipoGiro, string> = {
+  kekkei: "血継限界 · Linhagem",
+  cla: "一族 · Clã Ninja",
+  fanmade: "秘伝 · Clã Exclusivo",
+};
+
+function sortearPreview(opcoes: readonly OpcaoGiro[]): OpcaoGiro {
+  const total = opcoes.reduce((soma, op) => soma + op.peso, 0);
+  let r = Math.random() * total;
+  for (const op of opcoes) {
+    r -= op.peso;
+    if (r < 0) return op;
+  }
+  return opcoes[0];
+}
+
+export interface ModalGiroProps {
   tipo: TipoGiro;
   quantidade: number;
   onFechar: () => void;
-}) {
+  onResultado?: (opcao: OpcaoGiro) => void;
+}
+
+export function ModalGiro({
+  tipo,
+  quantidade,
+  onFechar,
+  onResultado,
+}: ModalGiroProps) {
+  const { modoSupabase, registrarSheetAberta, mostrarToast } = useApp();
   const { titulo, opcoes } = GIROS[tipo];
   const router = useRouter();
+
+  const [abertoVisual, setAbertoVisual] = useState(false);
   const [fase, setFase] = useState<"pronto" | "enviando" | "animando" | "resultado">("pronto");
   const [premio, setPremio] = useState<OpcaoGiro | null>(null);
+  const [fitaAnimacao, setFitaAnimacao] = useState<OpcaoGiro[]>(() => opcoes.slice(0, 3));
+  const [offsetY, setOffsetY] = useState(0);
+  const [transicaoAtiva, setTransicaoAtiva] = useState(false);
   const [erro, setErro] = useState("");
   const [quantidadeLocal, setQuantidadeLocal] = useState(quantidade);
+
   const aguardando = fase === "enviando" || fase === "animando";
   const chave = useRef<string | null>(null);
   const trava = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const fechar = useRef<HTMLButtonElement>(null);
+  const fecharRef = useRef<HTMLButtonElement>(null);
   const total = opcoes.reduce((soma, opcao) => soma + opcao.peso, 0);
 
+  // Marca fundo inerte e anima a abertura do pergaminho
+  useEffect(() => {
+    const liberar = registrarSheetAberta();
+    const raf = requestAnimationFrame(() => setAbertoVisual(true));
+    return () => {
+      cancelAnimationFrame(raf);
+      liberar();
+    };
+  }, [registrarSheetAberta]);
+
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !trava.current) {
+        e.preventDefault();
+        onFechar();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onFechar]);
 
   async function girar() {
     if (trava.current || quantidadeLocal <= 0) return;
@@ -39,45 +93,73 @@ export function ModalGiro({ tipo, quantidade, onFechar }: {
     setFase("enviando");
     setErro("");
     setPremio(null);
+    setTransicaoAtiva(false);
+    setOffsetY(0);
+
     try {
-      const chavePendente = `sw3-giro-pendente-${tipo}`;
-      if (!chave.current) {
-        try {
-          chave.current = sessionStorage.getItem(chavePendente) || criarChaveIdempotencia();
-          sessionStorage.setItem(chavePendente, chave.current);
-        } catch {
-          chave.current ??= criarChaveIdempotencia();
+      let resultado: OpcaoGiro | undefined;
+
+      if (modoSupabase) {
+        const chavePendente = `sw3-giro-pendente-${tipo}`;
+        if (!chave.current) {
+          try {
+            chave.current = sessionStorage.getItem(chavePendente) || criarChaveIdempotencia();
+            sessionStorage.setItem(chavePendente, chave.current);
+          } catch {
+            chave.current ??= criarChaveIdempotencia();
+          }
         }
+        const resposta = await girarAction(tipo, chave.current);
+        resultado = opcoes.find((opcao) => opcao.id === resposta.codigo);
+        if (!resultado) {
+          setErro(resposta.erro ?? "O resultado ainda não está disponível nesta versão da loja.");
+          setFase("pronto");
+          trava.current = false;
+          return;
+        }
+        chave.current = null;
+        try {
+          sessionStorage.removeItem(chavePendente);
+        } catch {
+          // Armazenamento da sessão pode estar bloqueado.
+        }
+      } else {
+        resultado = sortearPreview(opcoes);
       }
-      const resposta = await girarAction(tipo, chave.current);
-      const resultado = opcoes.find((opcao) => opcao.id === resposta.codigo);
-      if (!resultado) {
-        setErro(resposta.erro ?? "O resultado ainda não está disponível nesta versão da loja.");
-        setFase("pronto");
-        trava.current = false;
-        return;
-      }
-      chave.current = null;
-      try {
-        sessionStorage.removeItem(chavePendente);
-      } catch {
-        // A sessão pode bloquear armazenamento.
-      }
+
       setQuantidadeLocal((anterior) => Math.max(0, anterior - 1));
       setPremio(resultado);
+
+      // Monta fita com item sorteado centralizado na mira (linha 2 da janela de 3 linhas)
+      const idxResultado = opcoes.indexOf(resultado);
+      const novaFita = Array.from({ length: PASSOS + 2 }, (_, indice) => {
+        if (indice === PASSOS) return resultado;
+        return opcoes[(indice * 7 + Math.max(0, idxResultado) + 3) % opcoes.length];
+      });
+      setFitaAnimacao(novaFita);
 
       const revelar = () => {
         setFase("resultado");
         trava.current = false;
-        router.refresh();
-        requestAnimationFrame(() => fechar.current?.focus());
+        onResultado?.(resultado);
+        const rarTxt = resultado.raridade ? ` (${RARIDADE_LABEL[resultado.raridade]})` : "";
+        mostrarToast(`${titulo}: ${resultado.nome}${rarTxt}`);
+        if (modoSupabase) router.refresh();
+        requestAnimationFrame(() => fecharRef.current?.focus());
       };
 
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setOffsetY((PASSOS - 1) * ALTURA_CELULA);
         revelar();
       } else {
         setFase("animando");
-        timer.current = setTimeout(revelar, DURACAO);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            setTransicaoAtiva(true);
+            setOffsetY((PASSOS - 1) * ALTURA_CELULA);
+          });
+        });
+        timer.current = setTimeout(revelar, DURACAO_ANIMACAO);
       }
     } catch {
       setErro("A conexão caiu. Tente novamente para confirmar o mesmo giro.");
@@ -86,57 +168,170 @@ export function ModalGiro({ tipo, quantidade, onFechar }: {
     }
   }
 
-  const fita = fase === "animando" && premio
-    ? Array.from({ length: PASSOS + 1 }, (_, indice) => indice === PASSOS
-        ? premio
-        : opcoes[(indice * 7 + opcoes.indexOf(premio)) % opcoes.length])
-    : fase === "enviando"
-      ? [...opcoes.slice(0, 5), opcoes[0]]
-      : [premio ?? opcoes[0]];
+  const raridadeVencedora = premio?.raridade ?? "epico";
 
   return (
-    <BottomSheet aberto tituloId="giro-titulo" onFechar={() => { if (!trava.current) onFechar(); }} className="sw-giro">
-      <div className="sw-giro-papel">
-        <h2 id="giro-titulo"><NarutoText>{titulo}</NarutoText></h2>
-        <p>{formatarRyo(quantidadeLocal)} {quantidadeLocal === 1 ? "giro disponível" : "giros disponíveis"}</p>
-        <div className="sw-giro-janela" aria-hidden="true">
-          <ul className="sw-giro-fita" data-fase={fase}>
-            {fita.map((opcao, indice) => (
-              <li key={`${indice}-${opcao.id}`}>
-                <ThumbItem src={opcao.imagem} size={56} />
-                <span>
-                  <b>{opcao.nome}</b>
-                  {opcao.raridade ? <small>{RARIDADE_LABEL[opcao.raridade]}</small> : null}
-                </span>
-              </li>
-            ))}
-          </ul>
+    <div className={`kg-ov${abertoVisual ? " on" : ""}`}>
+      <div
+        className="kg-back"
+        aria-hidden="true"
+        onClick={() => {
+          if (!trava.current) onFechar();
+        }}
+      />
+      <div
+        className={`kg-scroll${fase === "resultado" ? " revelou" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="kgTitle"
+        style={{ "--rc": `var(--${raridadeVencedora})` } as CSSProperties}
+      >
+        <div className="kg-rod" aria-hidden="true">
+          <span className="cap" />
+          <span className="body" />
+          <span className="cap" />
         </div>
-        <div className="sw-giro-resultado" aria-live="polite">
-          {fase === "resultado" && premio ? (
-            <>
-              <b>{premio.nome}</b>
-              <p>A staff recebeu uma nota para registrar o resultado na sua ficha.</p>
-            </>
-          ) : fase === "enviando" ? "Confirmando giro no servidor…" : aguardando ? "Girando…" : null}
+
+        <div className="kg-paper">
+          <p className="kg-kicker">{KICKER_TIPO[tipo]}</p>
+          <h2 id="kgTitle">
+            <NarutoText>{titulo}</NarutoText>
+          </h2>
+          <p className="kg-giros">
+            {quantidadeLocal > 0
+              ? `${formatarRyo(quantidadeLocal)} ${quantidadeLocal === 1 ? "giro guardado" : "giros guardados"}`
+              : "Nenhum giro guardado"}
+          </p>
+
+          <div className="kg-janela" aria-hidden="true">
+            <ul
+              className="kg-reel"
+              style={{
+                transform: `translate3d(0, -${offsetY}px, 0)`,
+                transition: transicaoAtiva
+                  ? `transform ${DURACAO_ANIMACAO}ms cubic-bezier(.12, .82, .18, 1)`
+                  : "none",
+              }}
+            >
+              {fitaAnimacao.map((opcao, indice) => (
+                <li
+                  key={`${indice}-${opcao.id}`}
+                  className="kg-cel"
+                  style={
+                    {
+                      "--rc": `var(--${opcao.raridade ?? "raro"})`,
+                    } as CSSProperties
+                  }
+                >
+                  <ThumbItem src={opcao.imagem} alt="" size={56} />
+                  <span>
+                    <b>{opcao.nome}</b>
+                    {opcao.raridade ? (
+                      <small>{RARIDADE_LABEL[opcao.raridade]}</small>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <span className="kg-mira" />
+          </div>
+
+          <div className="kg-resultado" aria-live="polite">
+            {fase === "resultado" && premio ? (
+              <>
+                {premio.imagem ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    className="kg-res-img"
+                    src={premio.imagem}
+                    alt={premio.nome}
+                    width={96}
+                    height={96}
+                  />
+                ) : null}
+                {premio.raridade ? (
+                  <span
+                    className="kg-rar"
+                    style={{ "--rc": `var(--${premio.raridade})` } as CSSProperties}
+                  >
+                    {RARIDADE_LABEL[premio.raridade]}
+                  </span>
+                ) : null}
+                <b>
+                  <NarutoText>{premio.nome}</NarutoText>
+                </b>
+                <small>
+                  {modoSupabase
+                    ? "A staff recebeu uma nota para registrar o resultado na sua ficha."
+                    : "Prévia local do giro em pergaminho."}
+                </small>
+              </>
+            ) : fase === "enviando" ? (
+              <small>Confirmando giro no servidor…</small>
+            ) : fase === "animando" ? (
+              <small>Desenrolando o destino…</small>
+            ) : null}
+          </div>
+
+          {erro ? (
+            <p className="field-err" role="alert">
+              {erro}
+            </p>
+          ) : null}
+
+          <div className="kg-acts">
+            <button
+              ref={fecharRef}
+              type="button"
+              className="btn sec"
+              disabled={aguardando}
+              onClick={onFechar}
+            >
+              <NarutoText>Fechar</NarutoText>
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={aguardando || quantidadeLocal <= 0}
+              onClick={() => void girar()}
+            >
+              <NarutoText>
+                {quantidadeLocal > 0 ? "Girar!" : "Sem giros"}
+              </NarutoText>
+            </button>
+          </div>
+
+          <details className="kg-chances">
+            <summary>Chances de cada resultado</summary>
+            <ul>
+              {opcoes.map((opcao) => (
+                <li
+                  key={opcao.id}
+                  style={
+                    {
+                      "--rc": `var(--${opcao.raridade ?? "raro"})`,
+                    } as CSSProperties
+                  }
+                >
+                  <span>{opcao.nome}</span>
+                  <b>
+                    {(opcao.peso / total).toLocaleString("pt-BR", {
+                      style: "percent",
+                      maximumFractionDigits: 2,
+                    })}
+                  </b>
+                </li>
+              ))}
+            </ul>
+          </details>
         </div>
-        {erro ? <p role="alert">{erro}</p> : null}
-        <div className="acts">
-          <button ref={fechar} type="button" className="btn sec" data-focus disabled={aguardando} onClick={onFechar}>Fechar</button>
-          <button type="button" className="btn" disabled={aguardando || quantidadeLocal <= 0} onClick={() => void girar()}>
-            Girar
-          </button>
+
+        <div className="kg-rod" aria-hidden="true">
+          <span className="cap" />
+          <span className="body" />
+          <span className="cap" />
         </div>
-        <details className="sw-giro-chances">
-          <summary>Resultados e chances</summary>
-          <ul>{opcoes.map((opcao) => (
-            <li key={opcao.id}>
-              {opcao.nome}
-              <span>{(opcao.peso / total).toLocaleString("pt-BR", { style: "percent", maximumFractionDigits: 2 })}</span>
-            </li>
-          ))}</ul>
-        </details>
       </div>
-    </BottomSheet>
+    </div>
   );
 }

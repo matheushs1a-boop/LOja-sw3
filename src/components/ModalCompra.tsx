@@ -9,6 +9,7 @@ import { NarutoText } from "@/components/NarutoText";
 import { useApp } from "@/context/AppContext";
 import {
   calcularPrecoExibicao,
+  formatarResumoItem,
   formatarRyo,
   RARIDADE_LABEL,
 } from "@/lib/format";
@@ -169,7 +170,24 @@ export function ModalCompra({
             </div>
           </div>
 
-          <p className="sh-desc">{item.descricao}</p>
+          <p className="sh-desc">{formatarResumoItem(item)}</p>
+
+          {autenticado ? (
+            <div className="pg-saldos" aria-label="Seus saldos disponíveis">
+              <span className={pagoSryo > 0 ? "on" : undefined}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/arte/s-ryo.webp" alt="" aria-hidden="true" className="sryo-ic" width={18} height={18} />
+                <span>{formatarRyo(saldo)}</span>
+                <small>S Ryō</small>
+              </span>
+              <span className={pagoStoken > 0 ? "on" : undefined}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/arte/s-token.webp" alt="" aria-hidden="true" className="sryo-ic" width={18} height={18} />
+                <span>{formatarRyo(saldoStoken)}</span>
+                <small>S Token</small>
+              </span>
+            </div>
+          ) : null}
 
           <div className="compra-quantidade">
             <label htmlFor="compraQuantidade">Quantidade</label>

@@ -9,15 +9,20 @@ import { GIROS, tipoGiroDoItem, type TipoGiro } from "@/lib/giros";
 import { CardStat } from "@/components/CardStat";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
-import { formatarRyo } from "@/lib/format";
+import { formatarRyo, RARIDADE_LABEL } from "@/lib/format";
 
 type AbaPerfil = "inv" | "hist";
 
 export default function PerfilPage() {
-  const { usuarioAtual, saldo, inventario, extrato, autenticado, modoSupabase } =
+  const { usuarioAtual, saldo, saldoStoken, inventario, extrato, autenticado, modoSupabase } =
     useApp();
   const [aba, setAba] = useState<AbaPerfil>("inv");
   const [giro, setGiro] = useState<TipoGiro | null>(null);
+  const [kekkeiDespertada, setKekkeiDespertada] = useState<{
+    nome: string;
+    raridade: "comum" | "raro" | "epico" | "lendario";
+    imagem?: string;
+  } | null>(null);
 
   if (modoSupabase && (!autenticado || !usuarioAtual)) {
     return (
@@ -52,7 +57,6 @@ export default function PerfilPage() {
 
   const compras = extrato.filter((h) => h.valor < 0);
   const totalItens = inventario.reduce((acc, item) => acc + item.quantidade, 0);
-  const totalGasto = compras.reduce((acc, item) => acc - item.valor, 0);
 
   return (
     <section>
@@ -123,16 +127,16 @@ export default function PerfilPage() {
           <div className="stats">
             <CardStat
               valor={formatarRyo(saldo)}
-              rotulo="Ryō disponíveis"
+              rotulo="S Ryō"
               destaque="gold"
               variante="grid"
             />
-            <CardStat valor={totalItens} rotulo="Itens" variante="grid" />
             <CardStat
-              valor={formatarRyo(totalGasto)}
-              rotulo="Ryō gastos"
+              valor={formatarRyo(saldoStoken)}
+              rotulo="S Token"
               variante="grid"
             />
+            <CardStat valor={totalItens} rotulo="Itens" variante="grid" />
             <CardStat
               valor={compras.length}
               rotulo="Compras"
@@ -174,7 +178,35 @@ export default function PerfilPage() {
           </div>
 
           {aba === "inv" ? (
-            inventario.length > 0 ? (
+            <>
+              {kekkeiDespertada ? (
+                <div
+                  className="kg-atual"
+                  style={
+                    { "--rc": `var(--${kekkeiDespertada.raridade})` } as CSSProperties
+                  }
+                >
+                  {kekkeiDespertada.imagem ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={kekkeiDespertada.imagem}
+                      alt={kekkeiDespertada.nome}
+                      width={64}
+                      height={64}
+                    />
+                  ) : null}
+                  <span>
+                    <small>Kekkei Genkai despertada</small>
+                    <b>
+                      <NarutoText>{kekkeiDespertada.nome}</NarutoText>
+                    </b>
+                    <span className="kg-rar">
+                      {RARIDADE_LABEL[kekkeiDespertada.raridade]}
+                    </span>
+                  </span>
+                </div>
+              ) : null}
+              {inventario.length > 0 ? (
               <div className="inv">
                 {inventario.map((item) => {
                   const tipo = tipoGiroDoItem(item.lethItemId);
@@ -212,7 +244,8 @@ export default function PerfilPage() {
                   <NarutoText>Ir para a loja</NarutoText>
                 </Link>
               </div>
-            )
+            )}
+            </>
           ) : extrato.length > 0 ? (
             <div className="rows">
               {extrato.map((row) => (
@@ -244,6 +277,15 @@ export default function PerfilPage() {
           tipo={giro}
           quantidade={inventario.find((item) => item.lethItemId === GIROS[giro].item)?.quantidade ?? 0}
           onFechar={() => setGiro(null)}
+          onResultado={(opcao) => {
+            if (giro === "kekkei") {
+              setKekkeiDespertada({
+                nome: opcao.nome,
+                raridade: opcao.raridade ?? "raro",
+                imagem: opcao.imagem,
+              });
+            }
+          }}
         />
       ) : null}
     </section>

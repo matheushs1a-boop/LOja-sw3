@@ -76,6 +76,7 @@ interface AppContextValue {
   alternarCargoPreview: () => void;
   usuarioAtual: JogadorPerfil | null;
   saldo: number;
+  saldoStoken: number;
 
   // Sistema de temas (#RRGGBB livre conforme 0006_tema_livre.sql)
   tema: PreferenciasTema;
@@ -832,6 +833,7 @@ export function AppProvider({
       alternarCargoPreview,
       usuarioAtual,
       saldo: usuarioAtual?.ryo ?? 0,
+      saldoStoken: usuarioAtual?.stoken ?? 0,
       tema,
       definirModoTema,
       definirCorTema,

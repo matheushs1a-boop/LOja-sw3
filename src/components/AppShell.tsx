@@ -18,6 +18,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     modoSupabase,
     autenticado,
     saldo,
+    saldoStoken,
     isAdmin,
     usuarioAtual,
     notasPendentesCount,
@@ -67,6 +68,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <Header
           saldo={saldo}
+          saldoStoken={saldoStoken}
           isAdmin={isAdmin}
           autenticado={autenticado}
           modoSupabase={modoSupabase}

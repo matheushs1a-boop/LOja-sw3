@@ -24,6 +24,14 @@ export const MOCK_ITENS: ItemLoja[] = itensLojaJson as ItemLoja[];
 
 export const MOCK_INVENTARIO: ItemInventario[] = [
   {
+    id: "inv-giro-kkg",
+    nome: "Giro de Kekkei Genkai",
+    raridade: "epico",
+    icone: "spiral",
+    quantidade: 3,
+    lethItemId: "072",
+  },
+  {
     id: "inv-1",
     nome: "Kunai de aço negro",
     raridade: "comum",

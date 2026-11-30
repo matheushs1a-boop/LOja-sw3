@@ -9,6 +9,7 @@ import type { IconeUiId } from "@/types";
 
 export interface HeaderProps {
   saldo: number;
+  saldoStoken?: number;
   isAdmin: boolean;
   autenticado?: boolean;
   modoSupabase?: boolean;
@@ -41,6 +42,7 @@ const NAV_ITEMS: NavLinkItem[] = [
 
 export function Header({
   saldo,
+  saldoStoken = 0,
   isAdmin,
   autenticado = true,
   modoSupabase = false,
@@ -131,13 +133,37 @@ export function Header({
                 <Link
                   href="/perfil"
                   className="purse"
-                  aria-label="Seu saldo de Ryō"
+                  aria-label={`Seu saldo: ${formatarRyo(saldo)} S Ryō`}
                 >
-                  <span className="ryo-g" aria-hidden="true">
-                    両
-                  </span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/arte/s-ryo.webp"
+                    alt=""
+                    aria-hidden="true"
+                    className="sryo-ic"
+                    width={20}
+                    height={20}
+                  />
                   <span>{formatarRyo(saldo)}</span>
-                  <span className="ryo-u">Ryō</span>
+                  <span className="ryo-u">S Ryō</span>
+                </Link>
+
+                <Link
+                  href="/perfil"
+                  className="purse purse-token"
+                  aria-label={`Seu saldo: ${formatarRyo(saldoStoken)} S Token`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/arte/s-token.webp"
+                    alt=""
+                    aria-hidden="true"
+                    className="sryo-ic"
+                    width={20}
+                    height={20}
+                  />
+                  <span>{formatarRyo(saldoStoken)}</span>
+                  <span className="ryo-u">S Token</span>
                 </Link>
 
                 <Link
