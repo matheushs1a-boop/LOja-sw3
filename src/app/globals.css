@@ -281,14 +281,18 @@ h3,
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  top: -0.42em;
-  font-size: 0.82em;
+  top: -0.26em;
+  font-size: 0.74em;
   line-height: 1;
   pointer-events: none;
 }
 
 .dk.up::after {
-  top: -0.64em;
+  top: -0.34em;
+}
+
+.dk[data-m="~"]::after {
+  top: -0.32em;
 }
 
 .dk[data-m="´"]::after {
@@ -752,8 +756,8 @@ html[data-mode="escuro"] .sec-h .brush {
   max-width: 440px;
   padding: 20px 18px 16px;
   border-radius: 16px;
-  background: var(--creme-2);
-  color: var(--tinta);
+  background: var(--paper);
+  color: var(--text);
   border: 3px solid var(--ol);
   box-shadow: 4px 4px 0 var(--sombra);
   transform: rotate(-1deg);
@@ -934,7 +938,8 @@ html[data-mode="escuro"] .ev-panel h2 {
 }
 
 html[data-mode="escuro"] .clouds {
-  filter: brightness(0.55) sepia(0.4);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='46'%3E%3Cpath d='M-2 46V30C6 18 24 16 32 24 38 8 62 6 70 20 78 8 100 8 106 22 114 10 138 12 142 26 150 18 162 20 162 30V46Z' fill='%232B1505' stroke='%230B0401' stroke-width='3'/%3E%3Cg fill='none' stroke='%238A5322' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M44 34a7 7 0 1 1 9 6'/%3E%3Cpath d='M86 30a6 6 0 1 1 8 5'/%3E%3Cpath d='M122 36a6 6 0 1 1 8 4'/%3E%3Cpath d='M14 38a5 5 0 1 1 7 3'/%3E%3C/g%3E%3C/svg%3E")
+    repeat-x bottom / 160px 46px;
 }
 
 @media (min-width: 900px) {
@@ -3020,7 +3025,7 @@ html[data-mode="escuro"] .ticket label {
 
 .accent-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
   gap: 10px;
 }
 
@@ -3036,6 +3041,7 @@ html[data-mode="escuro"] .ticket label {
   gap: 9px;
   font-weight: 700;
   font-size: 0.88rem;
+  white-space: nowrap;
 }
 
 .swatch-btn[aria-pressed="true"] {
@@ -3234,8 +3240,8 @@ html[data-mode="escuro"] .ticket label {
   z-index: 60;
   max-width: 460px;
   margin: auto;
-  background: var(--creme-2);
-  color: var(--tinta);
+  background: var(--paper);
+  color: var(--text);
   border: 3px solid var(--ol);
   border-left: 8px solid var(--pos);
   box-shadow: 4px 4px 0 var(--sombra);
@@ -8181,6 +8187,10 @@ div.sw3-carta {
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   border: 2.5px solid var(--ol);
   box-shadow: 0 3px 0 color-mix(in srgb, var(--ol) 85%, transparent);
+}
+
+html[data-mode="escuro"] .ofuda .glyph .ofuda-thumb-img {
+  background: radial-gradient(circle at center, #fff1cd 0%, #d8b982 100%);
 }
 
 .ofuda .glyph .thumb-falha {
