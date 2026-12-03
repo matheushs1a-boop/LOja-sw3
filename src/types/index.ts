@@ -258,6 +258,8 @@ export interface EstadoToast {
 export interface InitialAppData {
   modoSupabase: boolean;
   catalogoIndisponivel?: boolean;
+  /** Alguma leitura do banco falhou: a sincronização descarta esta resposta. */
+  leituraFalhou?: boolean;
   autenticado: boolean;
   usuarioAtual: JogadorPerfil | null;
   itens: ItemLoja[];

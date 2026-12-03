@@ -161,6 +161,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
     ]);
 
     const catalogoIndisponivel = Boolean(itensRes.error || vitrineRes.error);
+    let leituraFalhou = Boolean(catalogoIndisponivel || eventosRes.error || postsRes.error);
     const nowMs = Date.now();
     const vitrine = new Map<number, { valor: number; quantidade: number; aVenda: boolean }>();
     for (const v of (vitrineRes.data ?? []) as {
@@ -348,7 +349,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
     let temaInicial: PreferenciasTema | undefined = temaCookie;
 
     if (user) {
-      const { data: meuPerfil } = await supabase
+      const { data: meuPerfil, error: perfilErro } = await supabase
         .from("profiles")
         .select(
           "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo, tema_modo, tema_cor",
@@ -356,7 +357,8 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         .eq("id", user.id)
         .maybeSingle();
       // Saldo vem do bot Iro (S Ryō e S Token). Jogador recebe o próprio; staff recebe todos.
-      const { data: saldosData } = await supabase.rpc("saldos");
+      const { data: saldosData, error: saldosErro } = await supabase.rpc("saldos");
+      if (perfilErro || saldosErro) leituraFalhou = true;
       const saldos = new Map<string, { sryo: number; stoken: number }>();
       for (const s of (saldosData ?? []) as { jogador_id: string; sryo: number | string; s_token: number | string }[]) {
         saldos.set(String(s.jogador_id), { sryo: Number(s.sryo), stoken: Number(s.s_token) });
@@ -397,6 +399,8 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
             .order("created_at", { ascending: false })
             .limit(40),
         ]);
+
+        if (invRes.error || txRes.error) leituraFalhou = true;
 
         inventario = (invRes.data ?? []).map((row) => {
           const ic = (row.icone ?? "kunai") as IconeItemId;
@@ -448,6 +452,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               .gte("created_at", inicioHoje.toISOString()),
           ]);
 
+          if (perfisRes.error || notasRes.error || logRes.error || vendasRes.error) leituraFalhou = true;
           vendasHoje = vendasRes.count ?? 0;
 
           const nomesStaff = new Map<string, string>();
@@ -514,6 +519,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       usuarioAtual,
       itens: itensBrutos,
       catalogoIndisponivel,
+      leituraFalhou,
       inventario,
       extrato,
       posts,
@@ -530,6 +536,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       usuarioAtual: null,
       itens: [],
       catalogoIndisponivel: true,
+      leituraFalhou: true,
       inventario: [],
       extrato: [],
       posts: [],

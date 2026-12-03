@@ -10,6 +10,7 @@ import React, {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import { createBrowserSupabase } from "@/lib/supabase/browser";
 import {
   MOCK_AUDITORIA,
   MOCK_CUPONS,
@@ -22,6 +23,7 @@ import {
   MOCK_USUARIO_ATUAL_ID,
   MOCK_VENDAS_HOJE,
 } from "@/lib/mock";
+import { INTERVALO_SYNC_MS, mesclarDados, PAUSA_MINIMA_SYNC_MS } from "@/lib/sincronizacao";
 import { formatarAgora, formatarRyo, STATUS_NOTA_META } from "@/lib/format";
 import {
   aplicarTemaNoDocumento,
@@ -163,13 +165,103 @@ function slugify(nome: string): string {
 }
 
 export function AppProvider({
-  initialData,
+  initialData: dadosServidor,
   children,
 }: {
   initialData?: InitialAppData | null;
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const [initialData, setInitialData] = useState(dadosServidor);
+
+  // Navegação/revalidação do Next traz dados novos do servidor
+  const versaoServidorRef = useRef(0);
+  useEffect(() => {
+    versaoServidorRef.current += 1;
+    setInitialData(dadosServidor);
+  }, [dadosServidor]);
+
+  // Sincronização automática com o banco (edições no Supabase e do bot Iro):
+  // aviso do Realtime (migration 0016) na hora + releitura periódica como garantia.
+  const sincronizar = Boolean(dadosServidor?.modoSupabase);
+  useEffect(() => {
+    if (!sincronizar) return;
+    let ativo = true;
+    let ocupado = false;
+    let pendente = false;
+    let ultima = Date.now();
+    let agendado: ReturnType<typeof setTimeout> | null = null;
+
+    const buscar = async () => {
+      if (!ativo || ocupado || document.visibilityState !== "visible") return;
+      ocupado = true;
+      pendente = false;
+      ultima = Date.now();
+      const versao = versaoServidorRef.current;
+      try {
+        const r = await fetch("/api/sincronizar", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(INTERVALO_SYNC_MS),
+        });
+        if (!r.ok) return;
+        const novo = (await r.json()) as InitialAppData;
+        if (!ativo) return;
+        // Chegou dado do servidor enquanto esta leitura estava no caminho: descarta e relê.
+        if (versao !== versaoServidorRef.current) {
+          pendente = true;
+          return;
+        }
+        setInitialData((atual) => (atual ? mesclarDados(atual, novo) : atual));
+      } catch {
+        // Sem rede: mantém o que está na tela e tenta no próximo ciclo.
+      } finally {
+        ocupado = false;
+        if (pendente) pedir();
+      }
+    };
+    // Junta avisos seguidos e espalha as leituras de quem está com o site aberto.
+    const pedir = () => {
+      pendente = true;
+      if (!ativo || ocupado || agendado || document.visibilityState !== "visible") return;
+      const espera =
+        Math.max(0, PAUSA_MINIMA_SYNC_MS - (Date.now() - ultima)) + Math.random() * 300;
+      agendado = setTimeout(() => {
+        agendado = null;
+        void buscar();
+      }, espera);
+    };
+    const aoVoltar = () => {
+      if (pendente || Date.now() - ultima > 2000) void buscar();
+    };
+    const timer = setInterval(() => void buscar(), INTERVALO_SYNC_MS);
+    document.addEventListener("visibilitychange", aoVoltar);
+    window.addEventListener("focus", aoVoltar);
+
+    let desligarCanal = () => {};
+    try {
+      const supabase = createBrowserSupabase();
+      const canal = supabase
+        .channel("loja-sw3")
+        .on("broadcast", { event: "mudou" }, pedir)
+        // Ao (re)conectar, relê: avisos podem ter sido perdidos.
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") pedir();
+        });
+      desligarCanal = () => void supabase.removeChannel(canal);
+    } catch {
+      // Realtime opcional: a releitura periódica continua.
+    }
+
+    return () => {
+      ativo = false;
+      clearInterval(timer);
+      if (agendado) clearTimeout(agendado);
+      document.removeEventListener("visibilitychange", aoVoltar);
+      window.removeEventListener("focus", aoVoltar);
+      desligarCanal();
+    };
+  }, [sincronizar]);
+
   const modoSupabase = Boolean(initialData?.modoSupabase);
   const autenticado = modoSupabase
     ? Boolean(initialData?.autenticado)
@@ -200,25 +292,14 @@ export function AppProvider({
   const [auditoria, setAuditoria] = useState<RegistroAuditoria[]>(
     initialData ? initialData.auditoria : MOCK_AUDITORIA,
   );
-  const [eventos] = useState<EventoAgenda[]>(
-    initialData ? initialData.eventos : MOCK_EVENTOS,
-  );
-  const [vendasHoje] = useState<number>(
-    initialData ? initialData.vendasHoje : MOCK_VENDAS_HOJE,
-  );
+  const eventos: EventoAgenda[] = initialData ? initialData.eventos : MOCK_EVENTOS;
+  const vendasHoje = initialData ? initialData.vendasHoje : MOCK_VENDAS_HOJE;
   const [cupomAtivo, setCupomAtivo] = useState("");
   const [descontoCupom, setDescontoCupom] = useState(0);
 
-  const [eventoFimMs] = useState<number>(() => {
-    const ativo = (initialData ? initialData.eventos : MOCK_EVENTOS).find(
-      (e) => e.ativo && e.fimIso,
-    );
-    if (ativo?.fimIso) {
-      const ms = new Date(ativo.fimIso).getTime();
-      if (!Number.isNaN(ms)) return ms;
-    }
-    return Date.now() + DURACAO_EVENTO_MS;
-  });
+  const [eventoFimPadrao] = useState(() => Date.now() + DURACAO_EVENTO_MS);
+  const fimEvento = new Date(eventos.find((e) => e.ativo && e.fimIso)?.fimIso ?? "").getTime();
+  const eventoFimMs = Number.isNaN(fimEvento) ? eventoFimPadrao : fimEvento;
 
   const [sheetsAbertas, setSheetsAbertas] = useState(0);
   const [temMissaoAtiva, setTemMissaoAtiva] = useState(false);
