@@ -11,6 +11,7 @@ import {
 import { SCRIPT_TEMA_PRE_PINTURA, TEMA_PADRAO } from "@/lib/tema";
 import { gerarPaleta } from "@/lib/tema/paleta";
 import "./globals.css";
+import "../../public/garganta-entradas.css";
 
 const ninjaNaruto = localFont({
   src: "../../public/fontes/njnaruto.ttf",
@@ -50,7 +51,7 @@ export default async function RootLayout({
 }>) {
   const initialData = await carregarDadosIniciais();
   const temaInicial =
-    initialData?.temaInicial ?? lerTemaCookieServer() ?? TEMA_PADRAO;
+    initialData?.temaInicial ?? (await lerTemaCookieServer()) ?? TEMA_PADRAO;
   const modoSsr = temaInicial.mode === "escuro" ? "escuro" : "claro";
   const paleta = gerarPaleta(temaInicial.cor, modoSsr);
   const semKana = temaInicial.kana === false;

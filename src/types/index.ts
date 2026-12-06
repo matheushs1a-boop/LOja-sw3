@@ -256,7 +256,6 @@ export interface EstadoToast {
 }
 
 export interface InitialAppData {
-  modoSupabase: boolean;
   catalogoIndisponivel?: boolean;
   /** Alguma leitura do banco falhou: a sincronização descarta esta resposta. */
   leituraFalhou?: boolean;
@@ -271,6 +270,7 @@ export interface InitialAppData {
   eventos: EventoAgenda[];
   vendasHoje: number;
   temaInicial?: PreferenciasTema;
+  garganta?: GargantaEstadoInicial;
 }
 
 /* ===================== Staff: auditoria filtrável e combate (0011) ===================== */
@@ -406,4 +406,60 @@ export interface DetalheJogadorStaff {
   maximos: { hpMax: number | null; chakraMax: number | null; escudoMax: number | null } | null;
   fichaBase?: { hpMax: number; chakraMax: number; escudoMax: number };
   anotacaoInterna?: string;
+}
+
+/* ===================== Garganta — Mercado Negro (0015) ===================== */
+
+export type GargantaAbaAlvo =
+  | "/loja"
+  | "/missoes"
+  | "/golpes"
+  | "/eventos"
+  | "/mural"
+  | "/perfil"
+  | "/ajustes";
+
+export type GargantaDiscrecao = "sutil" | "media" | "visivel";
+
+export type GargantaIntensidade = "perturbador" | "pesadelo" | "abismo";
+
+export type GargantaEfeitoTexto = "normal" | "borrado" | "frenetico";
+
+export type GargantaMoeda = "sryo" | "stoken";
+
+export interface GargantaConfig {
+  ativa: boolean;
+  abaAlvo: GargantaAbaAlvo;
+  /** Coordenada horizontal (4–94%) onde a rachadura se esconde. */
+  posX: number;
+  /** Coordenada vertical (14–88%) onde a rachadura se esconde. */
+  posY: number;
+  discrecao: GargantaDiscrecao;
+  intensidade: GargantaIntensidade;
+  titulo: string;
+  subtitulo: string;
+  expiraEm: string | null;
+  spawnId: string;
+  updatedAt?: string | null;
+}
+
+export interface GargantaItem {
+  id: number;
+  nome: string;
+  descricao: string;
+  moeda: GargantaMoeda;
+  preco: number;
+  /** null = estoque ilimitado */
+  estoque: number | null;
+  raridade: Raridade;
+  efeitoTexto: GargantaEfeitoTexto;
+  imagemUrl: string | null;
+  ativo: boolean;
+  ordem: number;
+}
+
+export interface GargantaEstadoInicial {
+  config: GargantaConfig;
+  itens: GargantaItem[];
+  tabelaAusente?: boolean;
 }

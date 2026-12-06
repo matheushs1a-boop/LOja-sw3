@@ -12,7 +12,7 @@ import { AmbientLighting } from "@/components/ambient/AmbientLighting";
 import { ContentOverlay } from "@/components/ambient/ContentOverlay";
 
 export interface JapaneseAmbientBackgroundProps {
-  /** Desativa parallax e partículas quando necessário (ex.: em testes visuais). */
+  /** Desativa parallax e partículas quando necessário (ex.: em capturas de tela). */
   desativarAnimacoes?: boolean;
 }
 

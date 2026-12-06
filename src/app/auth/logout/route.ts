@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     return new Response("Origem não autorizada.", { status: 403 });
   }
 
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { error } = await supabase.auth.signOut({ scope: "local" });
   if (error) return new Response("Não foi possível sair da conta.", { status: 502 });
 

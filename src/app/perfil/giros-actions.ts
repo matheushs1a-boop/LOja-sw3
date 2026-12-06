@@ -11,7 +11,7 @@ export async function girarAction(tipo: TipoGiro, chave: string) {
   }
   if (!supabaseConfigurado()) return { erro: "Giros disponíveis com o Supabase conectado." };
 
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data, error } = await supabase.rpc("executar_giro", { p_tipo: tipo, p_chave: chave });
   if (error) {
     if (error.code === "PGRST202") {

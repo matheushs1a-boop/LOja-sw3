@@ -37,7 +37,7 @@ export async function carregarCombateJogador(
     return { ok: false, mensagem: "Combate inválido." };
   }
 
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const {
     data: { user },
   } = await supabase.auth.getUser();

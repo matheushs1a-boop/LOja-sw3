@@ -7,6 +7,7 @@ import { useApp } from "@/context/AppContext";
 import { BannerFestival } from "@/components/BannerFestival";
 import { FiltroCategorias } from "@/components/FiltroCategorias";
 import { ItemCard } from "@/components/ItemCard";
+import { LojaNegraView } from "@/components/garganta/LojaNegraView";
 import { NarutoText } from "@/components/NarutoText";
 import { ThumbItem } from "@/components/ThumbItem";
 import {
@@ -27,7 +28,8 @@ const ITENS_INICIAIS = 9; // 3 fileiras de 3 colunas
 const ITENS_PASSO = 6; // +2 fileiras de 3 colunas por clique
 
 export default function LojaPage() {
-  const { itens, descontoCupom, eventoFimMs, catalogoIndisponivel } = useApp();
+  const { itens, eventos, descontoCupom, catalogoIndisponivel, dentroDaGarganta } = useApp();
+  const eventoAtivo = eventos.find((e) => e.ativo) ?? null;
   const [busca, setBusca] = useState("");
   const [ordenacao, setOrdenacao] = useState<OrdenacaoLoja>("");
   const [categoria, setCategoria] = useState<FiltroCategoria>("Todos");
@@ -94,21 +96,38 @@ export default function LojaPage() {
     setOrdenacao("");
   };
 
+  if (dentroDaGarganta) {
+    return <LojaNegraView />;
+  }
+
   return (
     <section aria-labelledby="h-loja">
       <h1 id="h-loja" className="sr">
         Loja SW3
       </h1>
 
-      <BannerFestival eventoFimMs={eventoFimMs} />
+      <BannerFestival evento={eventoAtivo} />
       {catalogoIndisponivel ? (
-        <p role="status">O catálogo do Supabase está temporariamente indisponível.</p>
+        <div className="empty" role="alert">
+          <b>
+            <NarutoText>A loja não respondeu</NarutoText>
+          </b>
+          Não conseguimos ler o catálogo agora. Atualize a página em alguns instantes; se continuar, avise a staff.
+        </div>
+      ) : !catalogoIndisponivel && itensVisiveis.length === 0 ? (
+        <div className="empty" role="status">
+          <b>
+            <NarutoText>Nenhum item na loja ainda</NarutoText>
+          </b>
+          Assim que a staff liberar itens no bot Iro, eles aparecem aqui.
+        </div>
       ) : null}
 
+      {destaques.length > 0 ? (
       <section className="feat-wrap" aria-labelledby="h-feat">
         <div className="sec-h">
           <h2 id="h-feat">
-            <NarutoText>Destaques do festival</NarutoText>
+            <NarutoText>{eventoAtivo ? "Destaques do festival" : "Destaques"}</NarutoText>
           </h2>
           <span className="brush" aria-hidden="true" />
         </div>
@@ -148,6 +167,7 @@ export default function LojaPage() {
           })}
         </div>
       </section>
+      ) : null}
 
       <div className="sec-h" style={{ marginTop: 8 }}>
         <h2>

@@ -4,7 +4,8 @@ import { cookies } from "next/headers";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { normalizarCorHex } from "@/lib/tema/paleta";
 import { CATEGORIAS } from "@/lib/format";
-import { MOCK_ITENS } from "@/lib/mock";
+import { CATALOGO_ESTILOS } from "@/lib/catalogo-estilos";
+import { GARGANTA_CONFIG_PADRAO, normalizarAbaGarganta } from "@/lib/garganta";
 import complementosIro from "@/data/golpes/complementos-iro.json";
 import type {
   AbaTecnica,
@@ -12,6 +13,12 @@ import type {
   Categoria,
   CorNotaItem,
   EventoAgenda,
+  GargantaDiscrecao,
+  GargantaEfeitoTexto,
+  GargantaEstadoInicial,
+  GargantaIntensidade,
+  GargantaItem,
+  GargantaMoeda,
   IconeItemId,
   InitialAppData,
   ItemInventario,
@@ -38,7 +45,7 @@ const COMPLEMENTOS_IRO: Record<string, {
   imagemUrl?: string;
   descricao?: string;
 }> = complementosIro;
-const ESTILOS_POR_ID = new Map(MOCK_ITENS.map((item) => [item.estiloId, item]));
+const ESTILOS_POR_ID = new Map(CATALOGO_ESTILOS.map((item) => [item.estiloId, item]));
 
 const VALID_CATS = new Set<Categoria>(CATEGORIAS);
 
@@ -90,9 +97,9 @@ function normalizarModo(m?: string | null): ModoTema {
   return m === "claro" || m === "sistema" || m === "escuro" ? m : "claro";
 }
 
-export function lerTemaCookieServer(): PreferenciasTema | undefined {
+export async function lerTemaCookieServer(): Promise<PreferenciasTema | undefined> {
   try {
-    const raw = cookies().get("sw3-tema")?.value;
+    const raw = (await cookies()).get("sw3-tema")?.value;
     if (!raw) return undefined;
     const parsed = JSON.parse(decodeURIComponent(raw)) as {
       modo?: string;
@@ -119,21 +126,21 @@ export function isSupabaseConfigured(): boolean {
 
 /**
  * Carrega dados reais do Supabase respeitando integralmente a RLS.
- * Retorna `null` quando as variáveis públicas do Supabase ainda não estão configuradas
- * (permitindo prévia local com mocks sem quebrar o build).
+ * Retorna `null` quando as variáveis públicas do Supabase ainda não estão configuradas:
+ * o site então mostra o aviso de configuração, nunca dados inventados.
  */
 export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | null> => {
   if (!isSupabaseConfigured()) return null;
 
   try {
-    const supabase = createServerSupabase();
-    const temaCookie = lerTemaCookieServer();
+    const supabase = await createServerSupabase();
+    const temaCookie = await lerTemaCookieServer();
 
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
-    const [itensRes, eventosRes, postsRes, vitrineRes] = await Promise.all([
+    const [itensRes, eventosRes, postsRes, vitrineRes, gargantaCfgRes, gargantaItensRes] = await Promise.all([
       supabase
         .from("itens")
         .select(
@@ -158,7 +165,52 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         .limit(40),
       // Preço, estoque e disponibilidade ao vivo do bot Iro (leth_shop_stock).
       supabase.rpc("vitrine_iro"),
+      supabase.from("garganta_config").select("*").eq("id", true).maybeSingle(),
+      supabase
+        .from("garganta_itens")
+        .select("*")
+        .order("ordem", { ascending: true })
+        .order("id", { ascending: true }),
     ]);
+
+    const gargantaTabelaAusente = Boolean(gargantaCfgRes.error || gargantaItensRes.error);
+    const garganta: GargantaEstadoInicial = gargantaTabelaAusente
+      ? {
+          config: GARGANTA_CONFIG_PADRAO,
+          itens: [],
+          tabelaAusente: true,
+        }
+      : {
+          config: gargantaCfgRes.data
+            ? {
+                ativa: Boolean(gargantaCfgRes.data.ativa),
+                abaAlvo: normalizarAbaGarganta(String(gargantaCfgRes.data.aba_alvo ?? "/mural")),
+                posX: Number(gargantaCfgRes.data.pos_x ?? 90),
+                posY: Number(gargantaCfgRes.data.pos_y ?? 74),
+                discrecao: (gargantaCfgRes.data.discrecao as GargantaDiscrecao) ?? "media",
+                intensidade: (gargantaCfgRes.data.intensidade as GargantaIntensidade) ?? "pesadelo",
+                titulo: String(gargantaCfgRes.data.titulo ?? "A GARGANTA"),
+                subtitulo: String(gargantaCfgRes.data.subtitulo ?? ""),
+                expiraEm: gargantaCfgRes.data.expira_em ? String(gargantaCfgRes.data.expira_em) : null,
+                spawnId: String(gargantaCfgRes.data.spawn_id ?? GARGANTA_CONFIG_PADRAO.spawnId),
+                updatedAt: gargantaCfgRes.data.updated_at ? String(gargantaCfgRes.data.updated_at) : null,
+              }
+            : GARGANTA_CONFIG_PADRAO,
+          itens: (gargantaItensRes.data ?? []).map((row): GargantaItem => ({
+            id: Number(row.id),
+            nome: String(row.nome ?? ""),
+            descricao: String(row.descricao ?? ""),
+            moeda: (row.moeda as GargantaMoeda) === "stoken" ? "stoken" : "sryo",
+            preco: Number(row.preco ?? 0),
+            estoque: row.estoque === null || row.estoque === undefined ? null : Number(row.estoque),
+            raridade: (row.raridade as Raridade) ?? "epico",
+            efeitoTexto: (row.efeito_texto as GargantaEfeitoTexto) ?? "normal",
+            imagemUrl: row.imagem_url ? String(row.imagem_url) : null,
+            ativo: Boolean(row.ativo ?? true),
+            ordem: Number(row.ordem ?? 0),
+          })),
+          tabelaAusente: false,
+        };
 
     const catalogoIndisponivel = Boolean(itensRes.error || vitrineRes.error);
     let leituraFalhou = Boolean(catalogoIndisponivel || eventosRes.error || postsRes.error);
@@ -184,7 +236,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "");
     const zipPorChave = new Map<string, ItemLoja>();
-    for (const z of MOCK_ITENS) {
+    for (const z of CATALOGO_ESTILOS) {
       zipPorChave.set(normNome(z.nome), z);
       zipPorChave.set(normNome(z.slug), z);
     }
@@ -373,7 +425,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
             ? `@${meuPerfil.discord_username}`
             : "@ninja",
           avatarUrl: meuPerfil.avatar_url ?? null,
-          vila: String(meuPerfil.vila ?? "Aldeia da Folha Oculta"),
+          vila: String(meuPerfil.vila ?? "—"),
           cla: meuPerfil.cla ?? null,
           rank: String(meuPerfil.rank ?? "Genin"),
           cargo,
@@ -514,7 +566,6 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
     }
 
     return {
-      modoSupabase: true,
       autenticado: Boolean(user && usuarioAtual),
       usuarioAtual,
       itens: itensBrutos,
@@ -528,10 +579,10 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       eventos,
       vendasHoje,
       temaInicial,
+      garganta,
     };
   } catch {
     return {
-      modoSupabase: true,
       autenticado: false,
       usuarioAtual: null,
       itens: [],
@@ -544,7 +595,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       auditoria: [],
       eventos: [],
       vendasHoje: 0,
-      temaInicial: lerTemaCookieServer(),
+      temaInicial: await lerTemaCookieServer(),
     };
   }
 });

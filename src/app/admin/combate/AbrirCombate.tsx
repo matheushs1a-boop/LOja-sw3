@@ -18,8 +18,8 @@ export function AbrirCombate({
   missaoIdInicial?: number | null;
   onFechar: () => void;
 }) {
-  const { modoSupabase, mostrarToast } = useApp();
-  const { missoes, combates, recarregar, setCombatesMock } = useAdminDados();
+  const { mostrarToast } = useApp();
+  const { missoes, combates, recarregar } = useAdminDados();
   const router = useRouter();
   const livres = missoes.filter((m) => m.ativa && !combates.some((c) => c.missaoId === m.id));
 
@@ -54,39 +54,16 @@ export function AbrirCombate({
     if (!Number.isFinite(recN) || recN < 0 || recN > 1_000_000) return setErro("A recompensa precisa ficar entre 0 e 1.000.000 S Ryō.");
     setEnviando(true);
     try {
-      let novoId: number;
-      if (modoSupabase) {
-        const r = await abrirCombate({
-          missaoId: Number(missaoId),
-          bossNome: boss.trim(),
-          bossImagemUrl: imgL || null,
-          bossHpMax: hpN,
-          recompensaRyo: recN,
-        });
-        if (!r.ok) return setErro(r.mensagem);
-        novoId = r.data.id;
-        await recarregar();
-      } else {
-        novoId = Date.now();
-        const m = missoes.find((x) => x.id === Number(missaoId));
-        setCombatesMock((lista) => [
-          ...lista,
-          {
-            id: novoId,
-            missaoId: Number(missaoId),
-            missaoTitulo: m?.titulo ?? "Missão",
-            status: "inscricoes",
-            bossNome: boss.trim(),
-            bossImagemUrl: imgL || null,
-            bossHp: hpN,
-            bossHpMax: hpN,
-            recompensaRyo: recN,
-            participantes: 0,
-            lista: [],
-            eventos: [],
-          },
-        ]);
-      }
+      const r = await abrirCombate({
+        missaoId: Number(missaoId),
+        bossNome: boss.trim(),
+        bossImagemUrl: imgL || null,
+        bossHpMax: hpN,
+        recompensaRyo: recN,
+      });
+      if (!r.ok) return setErro(r.mensagem);
+      const novoId = r.data.id;
+      await recarregar();
       mostrarToast("Combate aberto. O botão Participar já aparece na missão.");
       onFechar();
       router.push(`/admin/combate?c=${novoId}`);

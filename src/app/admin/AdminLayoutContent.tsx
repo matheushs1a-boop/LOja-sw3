@@ -6,11 +6,15 @@ import { useApp } from "@/context/AppContext";
 import { AdminSubnav } from "@/components/AdminSubnav";
 import { NarutoText } from "@/components/NarutoText";
 import { AdminDadosProvider, useAdminDados } from "./AdminDados";
+import { estaGargantaAtiva } from "@/lib/garganta";
 
 function Conteudo({ children }: { children: React.ReactNode }) {
   const { combates } = useAdminDados();
+  const { gargantaConfig, entrarNaGarganta } = useApp();
   const pathname = usePathname();
   const ehAuditoria = pathname.startsWith("/admin/auditoria");
+  const ehGarganta = pathname.startsWith("/admin/garganta");
+  const gargantaAberta = estaGargantaAtiva(gargantaConfig);
   const combateHref = combates[0] ? `/combate?c=${combates[0].id}` : "/combate";
 
   return (
@@ -23,19 +27,31 @@ function Conteudo({ children }: { children: React.ReactNode }) {
           <p className="stf-sub">
             {ehAuditoria
               ? "Tudo o que a staff fez, com autor, horário e valores."
-              : "Conduza o combate/RAID ao vivo com Boss, passivas, roda de turnos e fichas."}
+              : ehGarganta
+                ? "Configure o Mercado Negro clandestino e spawne rachaduras da Garganta escondidas nas abas."
+                : "Conduza o combate/RAID ao vivo com Boss, passivas, roda de turnos e fichas."}
           </p>
         </div>
 
         <div className="stf-cab-acoes">
-          <Link href={combateHref} target="_blank" rel="noopener noreferrer" className="stf-btn sec sm">
-            Visão dos jogadores
-          </Link>
+          {ehGarganta ? (
+            <button
+              type="button"
+              className="stf-btn sec sm"
+              onClick={() => entrarNaGarganta({ previewStaff: true })}
+            >
+              Pré-visualizar Garganta
+            </button>
+          ) : (
+            <Link href={combateHref} target="_blank" rel="noopener noreferrer" className="stf-btn sec sm">
+              Visão dos jogadores
+            </Link>
+          )}
         </div>
       </header>
 
       <div className="stf-quadro">
-        <AdminSubnav combatesAtivos={combates.length} />
+        <AdminSubnav combatesAtivos={combates.length} gargantaAtiva={gargantaAberta} />
         <div className="stf-corpo">{children}</div>
       </div>
     </section>

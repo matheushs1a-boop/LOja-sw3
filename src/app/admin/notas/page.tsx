@@ -9,7 +9,7 @@ import { Vazio } from "@/components/staff/ui";
 import { entregarTodasNotasAction } from "@/app/admin/actions";
 
 export default function AdminNotasPage() {
-  const { modoSupabase, jogadores, alterarStatusNota, adicionarNotaJogador, mostrarToast } = useApp();
+  const { jogadores, alterarStatusNota, adicionarNotaJogador, mostrarToast } = useApp();
   const [ocupado, setOcupado] = useState(false);
   const [novaAberta, setNovaAberta] = useState(false);
   const [jogadorId, setJogadorId] = useState(() => jogadores[0]?.id ?? "");
@@ -26,22 +26,15 @@ export default function AdminNotasPage() {
     if (pendentes.length === 0) return;
     setOcupado(true);
     try {
-      if (modoSupabase) {
-        const r = await entregarTodasNotasAction();
-        if (!r.ok) {
-          mostrarToast(r.mensagem, { erro: true });
-          return;
-        }
-        for (const { jogador, nota } of pendentes) {
-          await alterarStatusNota(jogador.id, nota.id, "feito");
-        }
-        mostrarToast(`${r.data.quantidade} entregas marcadas como concluídas.`);
-      } else {
-        for (const { jogador, nota } of pendentes) {
-          await alterarStatusNota(jogador.id, nota.id, "feito");
-        }
-        mostrarToast(`${pendentes.length} entregas marcadas como concluídas.`);
+      const r = await entregarTodasNotasAction();
+      if (!r.ok) {
+        mostrarToast(r.mensagem, { erro: true });
+        return;
       }
+      for (const { jogador, nota } of pendentes) {
+        await alterarStatusNota(jogador.id, nota.id, "feito");
+      }
+      mostrarToast(`${r.data.quantidade} entregas marcadas como concluídas.`);
     } finally {
       setOcupado(false);
     }

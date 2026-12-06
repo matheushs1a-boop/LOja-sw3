@@ -28,42 +28,18 @@ import {
 import { AbrirCombate } from "@/app/admin/combate/AbrirCombate";
 import { useAdminDados } from "@/app/admin/AdminDados";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { aplicarRecurso, CHAVE_COMBATE_LOCAL, descreverAcao, descreverMudanca, pct } from "@/lib/combate";
+import { descreverAcao, descreverMudanca, pct } from "@/lib/combate";
 import { formatarRyo } from "@/lib/format";
-import { participanteMock } from "@/lib/mock-staff";
 import type {
   CombateDetalhe,
-  EventoCombate,
   ParticipanteCombate,
   PassivaCombate,
   RecursoCombate,
 } from "@/types";
 
-interface SnapshotMock {
-  bossNome: string;
-  bossTitulo: string;
-  bossImagemUrl: string | null;
-  bossHp: number;
-  bossHpMax: number;
-  rodada: number;
-  vezAtual: number;
-  posVisual: number;
-  ordem: string[];
-  pularCaidos: boolean;
-  passivas: PassivaCombate[];
-  lista: ParticipanteCombate[];
-}
-
-function horaAgora(): string {
-  return new Date().toLocaleTimeString("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 export default function AdminCombatePage() {
-  const { modoSupabase, usuarioAtual, jogadores, mostrarToast, ajustarRyoComDesfazer } = useApp();
-  const { combates, combatesMock, setCombatesMock, recarregar } = useAdminDados();
+  const { jogadores, mostrarToast } = useApp();
+  const { combates, recarregar } = useAdminDados();
   const params = useSearchParams();
   const router = useRouter();
 
@@ -121,24 +97,10 @@ export default function AdminCombatePage() {
   const prevBossHpRef = useRef<number | null>(null);
   const perdaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Pilha local de Desfazer (prévia sem Supabase)
-  const [histMock, setHistMock] = useState<Record<number, SnapshotMock[]>>({});
-
   const combate: CombateDetalhe | null = useMemo(() => {
     if (selecionadoId === null) return null;
-    if (modoSupabase) return combateReal && combateReal.id === selecionadoId ? combateReal : null;
-    return combatesMock.find((c) => c.id === selecionadoId) ?? null;
-  }, [combateReal, combatesMock, modoSupabase, selecionadoId]);
-
-  // Sincroniza modo local no localStorage para a tela /combate atualizar ao vivo em outra aba
-  useEffect(() => {
-    if (modoSupabase) return;
-    try {
-      localStorage.setItem(CHAVE_COMBATE_LOCAL, JSON.stringify(combate));
-    } catch {
-      // ignora
-    }
-  }, [combate, modoSupabase]);
+    return combateReal && combateReal.id === selecionadoId ? combateReal : null;
+  }, [combateReal, selecionadoId]);
 
   const buscarReal = useCallback(
     async (id: number) => {
@@ -158,13 +120,13 @@ export default function AdminCombatePage() {
     setSelecionados(new Set());
     prevBossHpRef.current = null;
     setBossPerdaPct(0);
-    if (!modoSupabase || selecionadoId === null) return;
+    if (selecionadoId === null) return;
     void buscarReal(selecionadoId);
-  }, [buscarReal, modoSupabase, selecionadoId]);
+  }, [buscarReal, selecionadoId]);
 
   // Realtime do Supabase entre membros da staff
   useEffect(() => {
-    if (!modoSupabase || selecionadoId === null) return;
+    if (selecionadoId === null) return;
     let canal: ReturnType<ReturnType<typeof createBrowserSupabase>["channel"]> | null = null;
     let supa: ReturnType<typeof createBrowserSupabase> | null = null;
     try {
@@ -187,7 +149,7 @@ export default function AdminCombatePage() {
     return () => {
       if (supa && canal) void supa.removeChannel(canal);
     };
-  }, [modoSupabase, selecionadoId]);
+  }, [selecionadoId]);
 
   useEffect(() => {
     if (!combate) return;
@@ -204,56 +166,6 @@ export default function AdminCombatePage() {
     };
   }, [combate?.bossHp, combate?.bossHpMax]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const autorNome = usuarioAtual?.nome ?? "Staff";
-
-  const salvarSnapshotMock = useCallback(
-    (c: CombateDetalhe) => {
-      setHistMock((prev) => ({
-        ...prev,
-        [c.id]: [
-          ...(prev[c.id] ?? []).slice(-39),
-          {
-            bossNome: c.bossNome,
-            bossTitulo: c.bossTitulo ?? "",
-            bossImagemUrl: c.bossImagemUrl,
-            bossHp: c.bossHp,
-            bossHpMax: c.bossHpMax,
-            rodada: c.rodada ?? 1,
-            vezAtual: c.vezAtual ?? 0,
-            posVisual: c.posVisual ?? 0,
-            ordem: [...(c.ordem ?? [...c.lista.map((p) => p.jogadorId), BOSS_SLOT])],
-            pularCaidos: c.pularCaidos !== false,
-            passivas: (c.passivas ?? []).map((pv) => ({ ...pv })),
-            lista: c.lista.map((p) => ({ ...p, efeitos: [...(p.efeitos ?? [])] })),
-          },
-        ],
-      }));
-    },
-    [],
-  );
-
-  const novoEvMock = (
-    texto: string,
-    tipoIcone: EventoCombate["tipoIcone"],
-    publico: boolean,
-    acao = "turno",
-    alvo = combate?.bossNome ?? "Boss",
-  ): EventoCombate => ({
-    id: Date.now() + Math.floor(Math.random() * 999),
-    lote: `l-${Date.now()}`,
-    autor: autorNome,
-    alvo,
-    acao,
-    recurso: null,
-    delta: null,
-    antes: null,
-    depois: null,
-    desfeito: false,
-    criadoEm: horaAgora(),
-    publico,
-    texto,
-    tipoIcone,
-  });
 
   // ---------- Turnos e ordem ----------
   const handleMudarTurnos = async (
@@ -263,56 +175,36 @@ export default function AdminCombatePage() {
     publico: boolean,
   ) => {
     if (!combate) return;
-    if (modoSupabase) {
-      setCombateReal((prev) =>
-        prev
-          ? {
-              ...prev,
-              ordem: proximo.ordem,
-              vezAtual: proximo.vez,
-              rodada: proximo.rodada,
-              posVisual: proximo.posVisual,
-              pularCaidos: proximo.pularCaidos,
-            }
-          : prev,
-      );
-      const r = await atualizarTurnosCombate({
-        combateId: combate.id,
-        ordem: proximo.ordem,
-        vez: proximo.vez,
-        rodada: proximo.rodada,
-        posVisual: proximo.posVisual,
-        pularCaidos: proximo.pularCaidos,
-        logTexto,
-        logTipo,
-        publico,
-      });
-      if (!r.ok) {
-        mostrarToast(r.mensagem, { erro: true });
-        await buscarReal(combate.id);
-      } else {
-        void carregarCombate(combate.id).then((res) => {
-          if (res.ok) setCombateReal(res.data);
-        });
-      }
+    setCombateReal((prev) =>
+      prev
+        ? {
+            ...prev,
+            ordem: proximo.ordem,
+            vezAtual: proximo.vez,
+            rodada: proximo.rodada,
+            posVisual: proximo.posVisual,
+            pularCaidos: proximo.pularCaidos,
+          }
+        : prev,
+    );
+    const r = await atualizarTurnosCombate({
+      combateId: combate.id,
+      ordem: proximo.ordem,
+      vez: proximo.vez,
+      rodada: proximo.rodada,
+      posVisual: proximo.posVisual,
+      pularCaidos: proximo.pularCaidos,
+      logTexto,
+      logTipo,
+      publico,
+    });
+    if (!r.ok) {
+      mostrarToast(r.mensagem, { erro: true });
+      await buscarReal(combate.id);
     } else {
-      salvarSnapshotMock(combate);
-      const evs = logTexto ? [novoEvMock(logTexto, logTipo === "boss" ? "boss" : "turno", publico, logTipo)] : [];
-      setCombatesMock((lista) =>
-        lista.map((c) =>
-          c.id === combate.id
-            ? {
-                ...c,
-                ordem: proximo.ordem,
-                vezAtual: proximo.vez,
-                rodada: proximo.rodada,
-                posVisual: proximo.posVisual,
-                pularCaidos: proximo.pularCaidos,
-                eventos: [...evs, ...c.eventos],
-              }
-            : c,
-        ),
-      );
+      void carregarCombate(combate.id).then((res) => {
+        if (res.ok) setCombateReal(res.data);
+      });
     }
   };
 
@@ -321,81 +213,18 @@ export default function AdminCombatePage() {
     if (!combate || delta === 0 || (!incluirBoss && alvos.length === 0)) return;
     setOcupado(true);
     try {
-      if (modoSupabase) {
-        const r = await aplicarNoCombate({
-          combateId: combate.id,
-          alvos,
-          boss: incluirBoss,
-          recurso,
-          delta,
-        });
-        if (!r.ok) {
-          mostrarToast(r.mensagem, { erro: true });
-          return;
-        }
-        await buscarReal(combate.id);
-      } else {
-        salvarSnapshotMock(combate);
-        const novosEventos: EventoCombate[] = [];
-        let proximoBossHp = combate.bossHp;
-
-        if (incluirBoss && recurso === "hp") {
-          const antes = combate.bossHp;
-          proximoBossHp = Math.max(0, Math.min(combate.bossHpMax, antes + delta));
-          novosEventos.push(
-            novoEvMock(
-              `${delta < 0 ? "Boss recebeu" : "Boss curou"} ${Math.abs(delta)} (${formatarRyo(antes)} → ${formatarRyo(proximoBossHp)})`,
-              "boss",
-              true,
-              delta < 0 ? "dano" : "cura",
-            ),
-          );
-          for (const marco of [75, 50, 25]) {
-            const lim = (combate.bossHpMax * marco) / 100;
-            if (antes > lim && proximoBossHp <= lim) {
-              novosEventos.unshift(novoEvMock(`Boss passou de ${marco}% de HP`, "boss", true, "boss_marco"));
-            }
-          }
-          if (antes > 0 && proximoBossHp === 0) {
-            novosEventos.unshift(novoEvMock("O Boss foi derrotado", "boss", true, "boss_marco"));
-          }
-        }
-
-        const alvoSet = new Set(alvos);
-        const nomesAlvos: string[] = [];
-        const quedas: string[] = [];
-        const novaLista = combate.lista.map((p) => {
-          if (!alvoSet.has(p.jogadorId)) return p;
-          nomesAlvos.push(p.nome.split(" ")[0]);
-          const depoisP = aplicarRecurso(p, recurso, delta);
-          if (p.hp > 0 && depoisP.hp === 0) quedas.push(p.nome);
-          return depoisP;
-        });
-
-        if (nomesAlvos.length > 0) {
-          const v = Math.abs(delta);
-          const txt =
-            recurso === "hp" && delta < 0
-              ? `Dano de ${v} em ${nomesAlvos.join(", ")}`
-              : recurso === "hp"
-                ? `Curou ${v} de HP de ${nomesAlvos.join(", ")}`
-                : recurso === "chakra" && delta < 0
-                  ? `Gastou ${v} de chakra de ${nomesAlvos.join(", ")}`
-                  : recurso === "chakra"
-                    ? `Recuperou ${v} de chakra de ${nomesAlvos.join(", ")}`
-                    : `Deu ${v} de escudo para ${nomesAlvos.join(", ")}`;
-          novosEventos.push(novoEvMock(txt, delta < 0 ? "dano" : "cura", true, recurso === "hp" ? (delta < 0 ? "dano" : "cura") : recurso));
-          quedas.forEach((nm) => novosEventos.unshift(novoEvMock(`${nm} ficou inconsciente`, "dano", true, "dano", nm)));
-        }
-
-        setCombatesMock((lista) =>
-          lista.map((c) =>
-            c.id === combate.id
-              ? { ...c, bossHp: proximoBossHp, lista: novaLista, eventos: [...novosEventos, ...c.eventos] }
-              : c,
-          ),
-        );
+      const r = await aplicarNoCombate({
+        combateId: combate.id,
+        alvos,
+        boss: incluirBoss,
+        recurso,
+        delta,
+      });
+      if (!r.ok) {
+        mostrarToast(r.mensagem, { erro: true });
+        return;
       }
+      await buscarReal(combate.id);
     } finally {
       setOcupado(false);
     }
@@ -415,25 +244,19 @@ export default function AdminCombatePage() {
   const handleUploadBossImg = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (modoSupabase) {
-      setSubindoImg(true);
-      try {
-        const fd = new FormData();
-        fd.append("file", file);
-        const r = await uploadImagemBoss(fd);
-        if (!r.ok) {
-          mostrarToast(r.mensagem, { erro: true });
-          return;
-        }
-        setEbImg(r.data.url);
-        mostrarToast("Imagem enviada.");
-      } finally {
-        setSubindoImg(false);
+    setSubindoImg(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const r = await uploadImagemBoss(fd);
+      if (!r.ok) {
+        mostrarToast(r.mensagem, { erro: true });
+        return;
       }
-    } else {
-      const reader = new FileReader();
-      reader.onload = () => setEbImg(String(reader.result));
-      reader.readAsDataURL(file);
+      setEbImg(r.data.url);
+      mostrarToast("Imagem enviada.");
+    } finally {
+      setSubindoImg(false);
     }
   };
 
@@ -446,36 +269,16 @@ export default function AdminCombatePage() {
 
     setOcupado(true);
     try {
-      if (modoSupabase) {
-        const r = await editarBossCombate({
-          combateId: combate.id,
-          nome,
-          titulo: ebTitulo.trim(),
-          imagemUrl: ebImg && /^https:\/\//.test(ebImg) ? ebImg : null,
-          hp: hpN,
-          hpMax: maxN,
-        });
-        if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
-        await buscarReal(combate.id);
-      } else {
-        salvarSnapshotMock(combate);
-        const ev = novoEvMock(`Editou o Boss ${nome} (HP ${combate.bossHp}/${combate.bossHpMax} → ${hpN}/${maxN})`, "boss", false, "boss_editado");
-        setCombatesMock((lista) =>
-          lista.map((c) =>
-            c.id === combate.id
-              ? {
-                  ...c,
-                  bossNome: nome,
-                  bossTitulo: ebTitulo.trim(),
-                  bossImagemUrl: ebImg,
-                  bossHp: hpN,
-                  bossHpMax: maxN,
-                  eventos: [ev, ...c.eventos],
-                }
-              : c,
-          ),
-        );
-      }
+      const r = await editarBossCombate({
+        combateId: combate.id,
+        nome,
+        titulo: ebTitulo.trim(),
+        imagemUrl: ebImg && /^https:\/\//.test(ebImg) ? ebImg : null,
+        hp: hpN,
+        hpMax: maxN,
+      });
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      await buscarReal(combate.id);
       setModalBossAberto(false);
       mostrarToast("Boss atualizado.");
     } finally {
@@ -499,32 +302,15 @@ export default function AdminCombatePage() {
     if (!nome) return setPvErro("Dê um nome à passiva.");
     setOcupado(true);
     try {
-      if (modoSupabase) {
-        const r = await salvarPassivaCombate({
-          combateId: combate.id,
-          passivaId: pvEditId,
-          nome,
-          descricao: pvDesc.trim(),
-          oculta: pvOculta,
-        });
-        if (!r.ok) return setPvErro(r.mensagem);
-        await buscarReal(combate.id);
-      } else {
-        salvarSnapshotMock(combate);
-        const atual = combate.passivas ?? [];
-        const novaLista = pvEditId
-          ? atual.map((x) => (x.id === pvEditId ? { ...x, nome, descricao: pvDesc.trim(), oculta: pvOculta } : x))
-          : [...atual, { id: Date.now(), nome, descricao: pvDesc.trim(), oculta: pvOculta, ordem: atual.length }];
-        const ev = novoEvMock(
-          pvEditId ? `Editou a passiva ${nome}` : pvOculta ? `Adicionou a passiva ${nome} (oculta)` : `Revelou a passiva ${nome}`,
-          "passiva",
-          !pvEditId && !pvOculta,
-          "passiva",
-        );
-        setCombatesMock((lista) =>
-          lista.map((c) => (c.id === combate.id ? { ...c, passivas: novaLista, eventos: [ev, ...c.eventos] } : c)),
-        );
-      }
+      const r = await salvarPassivaCombate({
+        combateId: combate.id,
+        passivaId: pvEditId,
+        nome,
+        descricao: pvDesc.trim(),
+        oculta: pvOculta,
+      });
+      if (!r.ok) return setPvErro(r.mensagem);
+      await buscarReal(combate.id);
       setModalPassivaAberto(false);
     } finally {
       setOcupado(false);
@@ -535,39 +321,13 @@ export default function AdminCombatePage() {
     if (!combate) return;
     setOcupado(true);
     try {
-      if (modoSupabase) {
-        const r = await alternarPassivaCombate(combate.id, p.id);
-        if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
-        if (!r.data.oculta) {
-          setUltimaReveladaId(p.id);
-          mostrarToast(`Passiva revelada: ${p.nome ?? "Passiva"}`);
-        }
-        await buscarReal(combate.id);
-      } else {
-        salvarSnapshotMock(combate);
-        const novaOculta = !p.oculta;
-        if (!novaOculta) {
-          setUltimaReveladaId(p.id);
-          mostrarToast(`Passiva revelada: ${p.nome ?? "Passiva"}`);
-        }
-        const ev = novoEvMock(
-          novaOculta ? `Ocultou a passiva ${p.nome}` : `Revelou a passiva ${p.nome}`,
-          "passiva",
-          !novaOculta,
-          "passiva",
-        );
-        setCombatesMock((lista) =>
-          lista.map((c) =>
-            c.id === combate.id
-              ? {
-                  ...c,
-                  passivas: (c.passivas ?? []).map((x) => (x.id === p.id ? { ...x, oculta: novaOculta } : x)),
-                  eventos: [ev, ...c.eventos],
-                }
-              : c,
-          ),
-        );
+      const r = await alternarPassivaCombate(combate.id, p.id);
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      if (!r.data.oculta) {
+        setUltimaReveladaId(p.id);
+        mostrarToast(`Passiva revelada: ${p.nome ?? "Passiva"}`);
       }
+      await buscarReal(combate.id);
     } finally {
       setOcupado(false);
     }
@@ -577,22 +337,9 @@ export default function AdminCombatePage() {
     if (!combate || !pvEditId) return;
     setOcupado(true);
     try {
-      if (modoSupabase) {
-        const r = await excluirPassivaCombate(combate.id, pvEditId);
-        if (!r.ok) return setPvErro(r.mensagem);
-        await buscarReal(combate.id);
-      } else {
-        salvarSnapshotMock(combate);
-        const alvo = (combate.passivas ?? []).find((x) => x.id === pvEditId);
-        const ev = novoEvMock(`Excluiu a passiva ${alvo?.nome ?? ""}`, "passiva", false, "passiva");
-        setCombatesMock((lista) =>
-          lista.map((c) =>
-            c.id === combate.id
-              ? { ...c, passivas: (c.passivas ?? []).filter((x) => x.id !== pvEditId), eventos: [ev, ...c.eventos] }
-              : c,
-          ),
-        );
-      }
+      const r = await excluirPassivaCombate(combate.id, pvEditId);
+      if (!r.ok) return setPvErro(r.mensagem);
+      await buscarReal(combate.id);
       setModalPassivaAberto(false);
     } finally {
       setOcupado(false);
@@ -620,45 +367,16 @@ export default function AdminCombatePage() {
       .slice(0, 12);
     setOcupado(true);
     try {
-      if (modoSupabase) {
-        const r = await editarParticipanteCombate({
-          combateId: combate.id,
-          jogadorId: editPart.jogadorId,
-          hp: hpN,
-          chakra: chN,
-          escudo: esN,
-          efeitos,
-        });
-        if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
-        await buscarReal(combate.id);
-      } else {
-        salvarSnapshotMock(combate);
-        const evs = [
-          novoEvMock(
-            `Editou ${editPart.nome.split(" ")[0]}: HP/Chakra/Escudo ${editPart.hp}/${editPart.chakra}/${editPart.escudo} → ${hpN}/${chN}/${esN}`,
-            "cura",
-            false,
-            "participante_editado",
-            editPart.nome,
-          ),
-        ];
-        if (editPart.hp > 0 && hpN === 0) {
-          evs.unshift(novoEvMock(`${editPart.nome} ficou inconsciente`, "dano", true, "dano", editPart.nome));
-        }
-        setCombatesMock((lista) =>
-          lista.map((c) =>
-            c.id === combate.id
-              ? {
-                  ...c,
-                  lista: c.lista.map((p) =>
-                    p.jogadorId === editPart.jogadorId ? { ...p, hp: hpN, chakra: chN, escudo: esN, efeitos } : p,
-                  ),
-                  eventos: [...evs, ...c.eventos],
-                }
-              : c,
-          ),
-        );
-      }
+      const r = await editarParticipanteCombate({
+        combateId: combate.id,
+        jogadorId: editPart.jogadorId,
+        hp: hpN,
+        chakra: chN,
+        escudo: esN,
+        efeitos,
+      });
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      await buscarReal(combate.id);
       setEditPart(null);
     } finally {
       setOcupado(false);
@@ -672,30 +390,9 @@ export default function AdminCombatePage() {
     }
     setOcupado(true);
     try {
-      if (modoSupabase) {
-        const r = await removerParticipanteCombate(combate.id, editPart.jogadorId);
-        if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
-        await buscarReal(combate.id);
-      } else {
-        salvarSnapshotMock(combate);
-        const ordemAtual = combate.ordem ?? [...combate.lista.map((p) => p.jogadorId), BOSS_SLOT];
-        const proxOrdem = ordemAtual.filter((x) => x !== editPart.jogadorId);
-        const ordSeg = proxOrdem.length ? proxOrdem : [BOSS_SLOT];
-        const ev = novoEvMock(`${editPart.nome} saiu da luta`, "turno", true, "saida", editPart.nome);
-        setCombatesMock((lista) =>
-          lista.map((c) =>
-            c.id === combate.id
-              ? {
-                  ...c,
-                  lista: c.lista.filter((p) => p.jogadorId !== editPart.jogadorId),
-                  ordem: ordSeg,
-                  vezAtual: Math.min(c.vezAtual ?? 0, ordSeg.length - 1),
-                  eventos: [ev, ...c.eventos],
-                }
-              : c,
-          ),
-        );
-      }
+      const r = await removerParticipanteCombate(combate.id, editPart.jogadorId);
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      await buscarReal(combate.id);
       setSelecionados((prev) => {
         const prox = new Set(prev);
         prox.delete(editPart.jogadorId);
@@ -718,31 +415,9 @@ export default function AdminCombatePage() {
     const ids = Array.from(addMarcados);
     setOcupado(true);
     try {
-      if (modoSupabase) {
-        const r = await adicionarParticipantesCombate({ combateId: combate.id, jogadores: ids });
-        if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
-        await buscarReal(combate.id);
-      } else {
-        salvarSnapshotMock(combate);
-        const agora = horaAgora();
-        const novos = ids
-          .map((id) => jogadores.find((j) => j.id === id))
-          .filter((j): j is NonNullable<typeof j> => Boolean(j))
-          .map((j) => participanteMock(j, agora));
-        const ev = novoEvMock(`Entraram na luta: ${novos.map((n) => n.nome.split(" ")[0]).join(", ")}`, "turno", true, "entrada");
-        setCombatesMock((lista) =>
-          lista.map((c) =>
-            c.id === combate.id
-              ? {
-                  ...c,
-                  lista: [...c.lista, ...novos],
-                  ordem: [...(c.ordem ?? [...c.lista.map((p) => p.jogadorId), BOSS_SLOT]), ...novos.map((n) => n.jogadorId)],
-                  eventos: [ev, ...c.eventos],
-                }
-              : c,
-          ),
-        );
-      }
+      const r = await adicionarParticipantesCombate({ combateId: combate.id, jogadores: ids });
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      await buscarReal(combate.id);
       setModalAddAberto(false);
       setAddMarcados(new Set());
     } finally {
@@ -755,16 +430,9 @@ export default function AdminCombatePage() {
     if (!combate) return;
     setOcupado(true);
     try {
-      if (modoSupabase) {
-        const r = await fecharInscricoes(combate.id);
-        if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
-        await Promise.all([buscarReal(combate.id), recarregar()]);
-      } else {
-        const ev = novoEvMock("Inscrições fechadas · Luta iniciada", "turno", true, "inscricoes_fechadas");
-        setCombatesMock((lista) =>
-          lista.map((c) => (c.id === combate.id ? { ...c, status: "em_andamento", eventos: [ev, ...c.eventos] } : c)),
-        );
-      }
+      const r = await fecharInscricoes(combate.id);
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      await Promise.all([buscarReal(combate.id), recarregar()]);
       mostrarToast("Inscrições fechadas. Combate em andamento.");
     } finally {
       setOcupado(false);
@@ -775,60 +443,14 @@ export default function AdminCombatePage() {
     if (!combate) return;
     setOcupado(true);
     try {
-      if (modoSupabase) {
-        const r = await desfazerNoCombate(combate.id);
-        if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
-        await buscarReal(combate.id);
-        mostrarToast("Última ação desfeita.");
-      } else {
-        const pilha = histMock[combate.id] ?? [];
-        if (pilha.length === 0) return;
-        const ultimo = pilha[pilha.length - 1];
-        setHistMock((prev) => ({ ...prev, [combate.id]: pilha.slice(0, -1) }));
-        const ev: EventoCombate = {
-          id: Date.now(),
-          lote: `l-${Date.now()}`,
-          autor: autorNome,
-          alvo: combate.bossNome,
-          acao: "desfazer",
-          recurso: null,
-          delta: null,
-          antes: null,
-          depois: null,
-          desfeito: false,
-          criadoEm: horaAgora(),
-          publico: false,
-          texto: "Desfez a última ação",
-          tipoIcone: "turno",
-        };
-        setCombatesMock((lista) =>
-          lista.map((c) =>
-            c.id === combate.id
-              ? {
-                  ...c,
-                  bossNome: ultimo.bossNome,
-                  bossTitulo: ultimo.bossTitulo,
-                  bossImagemUrl: ultimo.bossImagemUrl,
-                  bossHp: ultimo.bossHp,
-                  bossHpMax: ultimo.bossHpMax,
-                  rodada: ultimo.rodada,
-                  vezAtual: ultimo.vezAtual,
-                  posVisual: ultimo.posVisual,
-                  ordem: ultimo.ordem,
-                  pularCaidos: ultimo.pularCaidos,
-                  passivas: ultimo.passivas,
-                  lista: ultimo.lista,
-                  eventos: [ev, ...c.eventos],
-                }
-              : c,
-          ),
-        );
-        mostrarToast("Última ação desfeita.");
-      }
+      const r = await desfazerNoCombate(combate.id);
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      await buscarReal(combate.id);
+      mostrarToast("Última ação desfeita.");
     } finally {
       setOcupado(false);
     }
-  }, [autorNome, buscarReal, combate, histMock, modoSupabase, mostrarToast, setCombatesMock]);
+  }, [buscarReal, combate, mostrarToast]);
 
   const abrirModalEncerrar = () => {
     if (!combate) return;
@@ -843,29 +465,18 @@ export default function AdminCombatePage() {
     const listaPagar = Array.from(pagarIds);
     const recN = Math.max(0, Math.min(1_000_000, parseInt(recompensaFinal, 10) || 0));
     try {
-      if (modoSupabase) {
-        const r = await encerrarCombate({
-          combateId: combate.id,
-          pagar: listaPagar,
-          recompensaOverride: recN,
-        });
-        if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
-        mostrarToast(
-          `Combate encerrado. ${r.data.pagos} ${r.data.pagos === 1 ? "participante pago" : "participantes pagos"} (${formatarRyo(r.data.totalPago)} S Ryō).`,
-        );
-        setEncerrarAberto(false);
-        await recarregar();
-        router.replace("/admin/combate", { scroll: false });
-      } else {
-        if (recN > 0) {
-          for (const id of listaPagar) {
-            await ajustarRyoComDesfazer(id, recN, 1, `Recompensa do combate "${combate.missaoTitulo}"`);
-          }
-        }
-        setCombatesMock((lista) => lista.map((c) => (c.id === combate.id ? { ...c, status: "encerrado" } : c)));
-        setEncerrarAberto(false);
-        mostrarToast(`Combate encerrado (${listaPagar.length} ${listaPagar.length === 1 ? "pago" : "pagos"}).`);
-      }
+      const r = await encerrarCombate({
+        combateId: combate.id,
+        pagar: listaPagar,
+        recompensaOverride: recN,
+      });
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      mostrarToast(
+        `Combate encerrado. ${r.data.pagos} ${r.data.pagos === 1 ? "participante pago" : "participantes pagos"} (${formatarRyo(r.data.totalPago)} S Ryō).`,
+      );
+      setEncerrarAberto(false);
+      await recarregar();
+      router.replace("/admin/combate", { scroll: false });
     } finally {
       setOcupado(false);
     }
@@ -911,7 +522,7 @@ export default function AdminCombatePage() {
   const bossPct = combate ? pct(combate.bossHp, combate.bossHpMax) : 0;
   const passivas = combate?.passivas ?? [];
   const reveladasCount = passivas.filter((p) => !p.oculta).length;
-  const podeDesfazer = modoSupabase ? Boolean(combate) : Boolean(combate && (histMock[combate.id]?.length ?? 0) > 0);
+  const podeDesfazer = Boolean(combate);
 
   return (
     <div className="stf-pilha">

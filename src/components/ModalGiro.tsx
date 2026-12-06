@@ -44,7 +44,7 @@ export function ModalGiro({
   onFechar,
   onResultado,
 }: ModalGiroProps) {
-  const { modoSupabase, registrarSheetAberta, mostrarToast } = useApp();
+  const { registrarSheetAberta, mostrarToast } = useApp();
   const { titulo, opcoes } = GIROS[tipo];
   const router = useRouter();
 
@@ -99,32 +99,28 @@ export function ModalGiro({
     try {
       let resultado: OpcaoGiro | undefined;
 
-      if (modoSupabase) {
-        const chavePendente = `sw3-giro-pendente-${tipo}`;
-        if (!chave.current) {
-          try {
-            chave.current = sessionStorage.getItem(chavePendente) || criarChaveIdempotencia();
-            sessionStorage.setItem(chavePendente, chave.current);
-          } catch {
-            chave.current ??= criarChaveIdempotencia();
-          }
-        }
-        const resposta = await girarAction(tipo, chave.current);
-        resultado = opcoes.find((opcao) => opcao.id === resposta.codigo);
-        if (!resultado) {
-          setErro(resposta.erro ?? "O resultado ainda não está disponível nesta versão da loja.");
-          setFase("pronto");
-          trava.current = false;
-          return;
-        }
-        chave.current = null;
+      const chavePendente = `sw3-giro-pendente-${tipo}`;
+      if (!chave.current) {
         try {
-          sessionStorage.removeItem(chavePendente);
+          chave.current = sessionStorage.getItem(chavePendente) || criarChaveIdempotencia();
+          sessionStorage.setItem(chavePendente, chave.current);
         } catch {
-          // Armazenamento da sessão pode estar bloqueado.
+          chave.current ??= criarChaveIdempotencia();
         }
-      } else {
-        resultado = sortearPreview(opcoes);
+      }
+      const resposta = await girarAction(tipo, chave.current);
+      resultado = opcoes.find((opcao) => opcao.id === resposta.codigo);
+      if (!resultado) {
+        setErro(resposta.erro ?? "O resultado ainda não está disponível nesta versão da loja.");
+        setFase("pronto");
+        trava.current = false;
+        return;
+      }
+      chave.current = null;
+      try {
+        sessionStorage.removeItem(chavePendente);
+      } catch {
+        // Armazenamento da sessão pode estar bloqueado.
       }
 
       setQuantidadeLocal((anterior) => Math.max(0, anterior - 1));
@@ -144,7 +140,7 @@ export function ModalGiro({
         onResultado?.(resultado);
         const rarTxt = resultado.raridade ? ` (${RARIDADE_LABEL[resultado.raridade]})` : "";
         mostrarToast(`${titulo}: ${resultado.nome}${rarTxt}`);
-        if (modoSupabase) router.refresh();
+        router.refresh();
         requestAnimationFrame(() => fecharRef.current?.focus());
       };
 
@@ -261,9 +257,7 @@ export function ModalGiro({
                   <NarutoText>{premio.nome}</NarutoText>
                 </b>
                 <small>
-                  {modoSupabase
-                    ? "A staff recebeu uma nota para registrar o resultado na sua ficha."
-                    : "Prévia local do giro em pergaminho."}
+                  A staff recebeu uma nota para registrar o resultado na sua ficha.
                 </small>
               </>
             ) : fase === "enviando" ? (

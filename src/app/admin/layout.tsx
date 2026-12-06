@@ -11,12 +11,8 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  if (!isSupabaseConfigured()) {
-    // Só em desenvolvimento: prévia com dados de teste (mock).
-    // Em produção, faltar a configuração é erro, nunca acesso liberado.
-    if (process.env.NODE_ENV === "production") redirect("/loja");
-    return <AdminLayoutContent>{children}</AdminLayoutContent>;
-  }
+  // Sem banco configurado não existe painel: nunca libera acesso.
+  if (!isSupabaseConfigured()) redirect("/loja");
 
   // Valida sessão e cargo exclusivamente no servidor.
   const { authenticated, supabase } = await getStaffContext();

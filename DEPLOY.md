@@ -1,0 +1,175 @@
+# Como colocar a Loja SW3 no ar (Cloudflare + Supabase)
+
+Guia passo a passo para quem nunca publicou um site. Siga na ordem.
+
+**Como o site funciona:**
+- O site é um app **Next.js 16**. Ele roda na **Cloudflare Workers** (com o adaptador OpenNext) porque precisa de servidor para o login com Discord, as compras e a rota `/api/bot`.
+- Os dados ficam no **Supabase `irobrain`**, o mesmo banco do bot Iro. O bot é quem manda no saldo, no inventário, no preço e no estoque.
+- Cada `git push` na branch **`main`** publica o site sozinho. Você não precisa rodar nada no seu PC para publicar.
+
+> O endereço gratuito da Cloudflare Workers termina em **`.workers.dev`** (ex.: `https://sw3-loja.SEU-USUARIO.workers.dev`). Nos passos abaixo ele aparece como **`SEU-LINK`**. O `.pages.dev` é só do Cloudflare Pages, que não roda este tipo de site.
+
+---
+
+## 1. Enviar o código para o GitHub
+
+O projeto já está ligado ao repositório `LOja-sw3` no GitHub (`git remote -v` mostra o endereço).
+
+1. Confira se nada secreto vai junto. O `.gitignore` já bloqueia `.env`, `.env.local`, `.dev.vars`, `node_modules`, `.next`, `.open-next` e `.wrangler`.
+2. Salve as mudanças e leve para a `main`:
+   ```bash
+   git add -A
+   git commit -m "Prepara a loja para a Cloudflare"
+   git push origin feat/tema-trinity
+   ```
+3. No GitHub, abra um **Pull Request** de `feat/tema-trinity` para `main` e clique em **Merge**. É o push na `main` que publica o site.
+
+**Se um dia precisar criar o repositório do zero:** no GitHub clique em **New repository**, dê um nome (ex.: `sw3-loja`), deixe **Private** e crie sem README. Depois, na pasta do projeto, rode:
+```bash
+git init
+git add -A
+git commit -m "Primeira versão"
+git branch -M main
+git remote add origin https://github.com/SEU-USUARIO/sw3-loja.git
+git push -u origin main
+```
+
+---
+
+## 2. Preparar o banco (Supabase → SQL Editor)
+
+O banco `irobrain` já tem as migrations **0001 a 0012**. Faltam as **0013 a 0017**.
+
+1. **Faça um backup antes:** Supabase → **Database → Backups**, ou peça para eu rodar um `pg_dump`.
+2. Abra **SQL Editor → New query**.
+3. Para cada arquivo abaixo, **nesta ordem**: abra o arquivo no seu computador, copie **todo** o conteúdo, cole no editor e clique em **Run**. Só passe para o próximo se aparecer `Success`.
+
+   | Ordem | Arquivo em `supabase/migrations/` | O que faz |
+   |---|---|---|
+   | 1 | `20261129000013_combate_pacote.sql` | Combate completo: passivas visíveis/ocultas, ordem de turnos, Boss, desfazer, ficha 100 HP / 100 Chakra / 0 Escudo |
+   | 2 | `20261129000014_giros.sql` | Giros de Kekkei Genkai e afins |
+   | 3 | `20261202000015_garganta.sql` | Mercado Negro (Garganta), sem itens de exemplo |
+   | 4 | `20261202000016_loja_tempo_real.sql` | Avisos em tempo real quando a loja muda |
+   | 5 | `20261202000017_importar_item_novo.sql` | Itens novos do bot entram no site sozinhos |
+
+4. (Opcional) Rode o `supabase/seed.sql`. Ele só garante que as 8 categorias reais do bot existam e não cria jogador, item, compra, evento nem anúncio.
+
+> **Banco novo, sem o bot:** as migrations precisam rodar de `0001` até `0017`. A `0012` só roda num banco que já tenha as tabelas do bot Iro (ela se recusa de propósito).
+
+As migrations já cobrem tudo o que o site usa:
+- perfis e fichas (HP, Chakra, Escudo)
+- categorias, raridades e itens
+- inventário, compras e o extrato de Ryō (`ryo_transacoes` + `leth_shop_log` do bot)
+- eventos com desconto e cupons
+- mural e notas da staff (pendente/feito)
+- missões e relatos
+- combates, participantes, passivas e eventos de turno
+- RLS em todas as tabelas, a função `is_staff()` e as RPCs `security definer` para comprar, pagar recompensa e ajustar Ryō
+
+O navegador nunca altera saldo direto.
+
+---
+
+## 3. Login com Discord (Supabase → Authentication)
+
+1. **Authentication → Providers → Discord**: ative e cole o **Client ID** e o **Client Secret** do seu app em <https://discord.com/developers/applications> (aba **OAuth2**).
+2. No portal do Discord, em **OAuth2 → Redirects**, adicione o endereço que o Supabase mostra na tela do provedor. Ele tem este formato: `https://chpdmevgnkjihwbaajkl.supabase.co/auth/v1/callback`.
+3. **Authentication → URL Configuration**:
+   - **Site URL:** `SEU-LINK` (ex.: `https://sw3-loja.seu-usuario.workers.dev`)
+   - **Redirect URLs** (adicione as duas):
+     - `SEU-LINK/auth/callback`
+     - `http://localhost:3000/auth/callback` (para testar no seu PC)
+
+Você só vai saber o `SEU-LINK` depois do primeiro deploy (passo 4). Volte aqui e preencha quando tiver o endereço.
+
+---
+
+## 4. Publicar na Cloudflare (Workers & Pages)
+
+1. Crie uma conta em <https://dash.cloudflare.com> e abra **Workers & Pages → Create → Import a repository**.
+2. Conecte o GitHub e escolha o repositório da loja.
+3. Preencha a configuração do build:
+
+   | Campo | Valor |
+   |---|---|
+   | Project name | `sw3-loja` (precisa ser igual ao `name` do `wrangler.jsonc`) |
+   | Production branch | `main` |
+   | Build command | `npx opennextjs-cloudflare build` |
+   | Deploy command | `npx wrangler deploy` |
+   | Non-production branch deploy command | `npx wrangler versions upload` |
+   | Root directory | `/` (deixe vazio) |
+
+4. Abra **Settings → Build → Variables** (usadas na hora de montar o site) e cadastre:
+
+   | Nome | Valor |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → API → Project URL |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → API → chave `anon` / publishable |
+   | `NEXT_PUBLIC_APP_URL` | `SEU-LINK` |
+   | `NODE_VERSION` | `22` |
+
+5. Abra **Settings → Variables and Secrets** (usadas com o site já no ar) e cadastre:
+
+   | Nome | Tipo | Valor |
+   |---|---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | Text | o mesmo do passo 4 |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Text | o mesmo do passo 4 |
+   | `APP_ORIGIN` | Text | `SEU-LINK`, sem barra no fim |
+   | `NEXT_PUBLIC_APP_URL` | Text | `SEU-LINK` |
+   | `SUPABASE_SERVICE_ROLE_KEY` | **Secret** | Supabase → API → `service_role` |
+   | `BOT_API_SECRET` | **Secret** | o mesmo segredo configurado no bot Iro |
+   | `DISCORD_STAFF_WEBHOOK_URL` | **Secret** (opcional) | webhook do canal da staff |
+
+   A `service_role` só fica aqui, como segredo. Ela nunca aparece no código do site.
+
+6. Clique em **Save and Deploy**. O endereço `SEU-LINK` aparece na tela do projeto quando o deploy terminar.
+7. Volte ao passo 3 (URL Configuration) e confira se `APP_ORIGIN` e `NEXT_PUBLIC_APP_URL` estão com o link certo. Se mudar alguma variável, use **Deployments → Retry deployment** para publicar de novo.
+
+**Limite de tamanho:** o site gera um Worker de cerca de 3,2 MiB compactado. O plano **Free** aceita até 3 MiB, e o **Workers Paid** (US$ 5/mês) aceita até 10 MiB. Se o deploy no Free falhar com `exceeds the size limit`, assine o Paid ou peça para enxugar o pacote (dá para tirar o `estilos.json` do Worker).
+
+**Domínio próprio (opcional):** em **Settings → Domains & Routes → Add → Custom domain**. Depois troque `SEU-LINK` pelo domínio novo nas variáveis e no Supabase.
+
+---
+
+## 5. Virar o primeiro admin
+
+1. Abra `SEU-LINK`, clique em **Entrar com Discord** e faça o login. A sua conta e o seu perfil são criados sozinhos.
+2. Descubra o seu ID do Discord: no Discord, vá em **Configurações → Avançado → Modo desenvolvedor**, depois clique com o botão direito no seu nome → **Copiar ID do usuário**.
+3. No Supabase → **SQL Editor**, rode trocando o número pelo seu ID:
+   ```sql
+   update public.profiles set cargo = 'dono' where discord_id = '123456789012345678';
+   ```
+   Os cargos são `jogador` (padrão), `admin` (staff) e `dono` (pode promover outros).
+4. Atualize o site. A aba **Staff** aparece no menu. Para promover outra pessoa da staff, rode o mesmo `update` com `cargo = 'admin'` e o ID do Discord dela (o site ainda não tem botão para isso).
+
+---
+
+## 6. Testar antes de avisar os jogadores
+
+- [ ] **Criar conta:** numa janela anônima, entre com outra conta do Discord. O perfil deve aparecer em **Meu ninja**, com saldo vindo do bot e ficha 100 HP / 100 Chakra / 0 Escudo.
+- [ ] **Loja vazia ou cheia:** `/loja` lista os itens importados do bot. Sem itens, aparece "Nenhum item na loja ainda".
+- [ ] **Comprar item:** com a staff, dê S Ryō ao jogador de teste em **Staff → Jogadores → Dar S Ryō**. Depois compre um item com ele. Confira que o saldo caiu, que o item entrou no inventário, que a compra aparece no extrato e que a staff recebeu a nota de entrega. No Discord, `!rs` deve mostrar o mesmo saldo.
+- [ ] **Área da staff:** a aba Staff abre para você e não abre para o jogador. Tente acessar `/admin` deslogado: o site deve mandar para o login.
+- [ ] **Combate:** em **Staff → Missões**, crie uma missão. Em **Staff → Combate → Abrir combate**, defina Boss, HP e recompensa. Inscreva o jogador pela página da missão, aplique dano, revele uma passiva e gire o turno. Por fim, encerre o combate desmarcando alguém e confira que só quem ficou marcado recebeu a recompensa.
+- [ ] **Celular:** abra o site no celular. Confira o tema claro/escuro e o seletor de cor em **Ajustes**.
+
+---
+
+## Testar no seu PC (opcional)
+
+Precisa do **Node 22** ou mais novo.
+```bash
+cp .env.example .env.local      # preencha as chaves
+npm install
+npm run dev                     # http://localhost:3000
+npm run preview                 # simula a Cloudflare no seu PC (precisa de um .dev.vars com as mesmas chaves)
+```
+
+## Problemas comuns
+
+| Sintoma | Causa provável |
+|---|---|
+| Faixa "A loja está sem conexão com o banco" | Variáveis `NEXT_PUBLIC_SUPABASE_*` faltando ou erradas, ou o Supabase está pausado |
+| Login volta com erro | `APP_ORIGIN` diferente do link real, ou o link não está em **Redirect URLs** |
+| Aviso "A Garganta ainda não existe no banco" na staff | Falta rodar a migration `0015` |
+| Missões ou combate dão erro de função inexistente | Falta rodar a `0013` |

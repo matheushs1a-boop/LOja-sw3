@@ -7,40 +7,9 @@ import { NarutoText } from "@/components/NarutoText";
 import { BOSS_SLOT, RodaTurnos } from "@/components/RodaTurnos";
 import { carregarCombateJogador } from "@/app/combate/actions";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { CHAVE_COMBATE_LOCAL, pct, STATUS_VIDA_META, statusVida } from "@/lib/combate";
+import { pct, STATUS_VIDA_META, statusVida } from "@/lib/combate";
 import { formatarRyo } from "@/lib/format";
-import { combateMockInicial } from "@/lib/mock-staff";
-import type { CombateDetalhe, CombateVisaoJogador } from "@/types";
-
-function detalheParaRaid(c: CombateDetalhe): CombateVisaoJogador {
-  return {
-    id: c.id,
-    missaoId: c.missaoId,
-    missaoTitulo: c.missaoTitulo,
-    status: c.status,
-    rodada: c.rodada ?? 1,
-    vezAtual: c.vezAtual ?? 0,
-    posVisual: c.posVisual ?? 0,
-    ordem: c.ordem && c.ordem.length > 0 ? c.ordem : [...c.lista.map((p) => p.jogadorId), BOSS_SLOT],
-    pularCaidos: c.pularCaidos !== false,
-    boss: {
-      nome: c.bossNome,
-      titulo: c.bossTitulo ?? "Boss da Raid",
-      imagemUrl: c.bossImagemUrl,
-      hp: c.bossHp,
-      hpMax: c.bossHpMax,
-    },
-    passivas: (c.passivas ?? []).map((pv) => ({
-      id: pv.id,
-      nome: pv.oculta ? null : pv.nome,
-      descricao: pv.oculta ? null : pv.descricao,
-      oculta: pv.oculta,
-      ordem: pv.ordem,
-    })),
-    participantes: c.lista,
-    eventos: [],
-  };
-}
+import type { CombateVisaoJogador } from "@/types";
 
 /**
  * Barra expansível "RAID" com visual Naruto na aba de Eventos.
@@ -49,31 +18,13 @@ function detalheParaRaid(c: CombateDetalhe): CombateVisaoJogador {
  * as passivas visíveis e a vida dos players.
  */
 export function RaidEventosScroll({ temEventoAtivo }: { temEventoAtivo: boolean }) {
-  const { modoSupabase, autenticado, usuarioAtual, jogadores } = useApp();
+  const { autenticado, usuarioAtual } = useApp();
   const [raid, setRaid] = useState<CombateVisaoJogador | null>(null);
   const [aberto, setAberto] = useState(false);
-
-  const lerLocal = useCallback((): CombateVisaoJogador | null => {
-    try {
-      const bruto = localStorage.getItem(CHAVE_COMBATE_LOCAL);
-      if (bruto) {
-        const parsed = JSON.parse(bruto) as CombateDetalhe | null;
-        if (!parsed || parsed.status === "encerrado") return null;
-        return detalheParaRaid(parsed);
-      }
-    } catch {
-      // ignora
-    }
-    return detalheParaRaid(combateMockInicial(jogadores));
-  }, [jogadores]);
 
   const carregar = useCallback(async () => {
     if (!temEventoAtivo) {
       setRaid(null);
-      return;
-    }
-    if (!modoSupabase) {
-      setRaid(lerLocal());
       return;
     }
     if (!autenticado) {
@@ -86,7 +37,7 @@ export function RaidEventosScroll({ temEventoAtivo }: { temEventoAtivo: boolean 
     } else {
       setRaid(null);
     }
-  }, [autenticado, lerLocal, modoSupabase, temEventoAtivo]);
+  }, [autenticado, temEventoAtivo]);
 
   useEffect(() => {
     void carregar();
@@ -94,13 +45,6 @@ export function RaidEventosScroll({ temEventoAtivo }: { temEventoAtivo: boolean 
 
   useEffect(() => {
     if (!temEventoAtivo) return;
-    if (!modoSupabase) {
-      const onStorage = (e: StorageEvent) => {
-        if (e.key === CHAVE_COMBATE_LOCAL) setRaid(lerLocal());
-      };
-      window.addEventListener("storage", onStorage);
-      return () => window.removeEventListener("storage", onStorage);
-    }
     if (!raid?.id) return;
     let canal: ReturnType<ReturnType<typeof createBrowserSupabase>["channel"]> | null = null;
     let supa: ReturnType<typeof createBrowserSupabase> | null = null;
@@ -122,7 +66,7 @@ export function RaidEventosScroll({ temEventoAtivo }: { temEventoAtivo: boolean 
     return () => {
       if (supa && canal) void supa.removeChannel(canal);
     };
-  }, [carregar, lerLocal, modoSupabase, raid?.id, temEventoAtivo]);
+  }, [carregar, raid?.id, temEventoAtivo]);
 
   const meuId = usuarioAtual?.id ?? null;
   const ordenados = useMemo(() => {

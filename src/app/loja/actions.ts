@@ -36,7 +36,7 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
   const parsed = pedido.safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Dados da compra inválidos." };
 
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, mensagem: "Entre com o Discord para comprar." };
 
@@ -92,7 +92,7 @@ export async function validarCupom(codigo: unknown): Promise<Resultado<{ codigo:
     .safeParse(codigo);
   if (!parsed.success) return { ok: false, campo: "cupom", mensagem: "Digite o código do cupom." };
 
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data, error } = await supabase.rpc("validar_cupom", { p_codigo: parsed.data });
   if (error) return { ok: false, campo: "cupom", mensagem: mensagemDoErro(error, "Este cupom não existe ou já expirou.") };
   // validar_cupom responde {valido:false, mensagem} sem erro, para a tentativa contar no limite.

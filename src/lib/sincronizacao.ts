@@ -25,5 +25,15 @@ export function mesclarDados(atual: InitialAppData, novo: InitialAppData): Initi
     if (iguais) saida[chave] = antes[chave];
     else mudou = true;
   }
+  // `garganta` agrupa duas partes independentes.
+  const g = novo.garganta;
+  const gAntes = atual.garganta;
+  if (g && gAntes && saida.garganta !== gAntes) {
+    saida.garganta = {
+      ...g,
+      config: JSON.stringify(g.config) === JSON.stringify(gAntes.config) ? gAntes.config : g.config,
+      itens: JSON.stringify(g.itens) === JSON.stringify(gAntes.itens) ? gAntes.itens : g.itens,
+    };
+  }
   return mudou ? (saida as unknown as InitialAppData) : atual;
 }

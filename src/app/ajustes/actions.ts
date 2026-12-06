@@ -32,7 +32,7 @@ export async function salvarTema(
   const modo = parsed.data.modo;
   const cor = parsed.data.cor.toUpperCase();
 
-  cookies().set("sw3-tema", encodeURIComponent(JSON.stringify({ modo, cor })), {
+  (await cookies()).set("sw3-tema", encodeURIComponent(JSON.stringify({ modo, cor })), {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
@@ -41,7 +41,7 @@ export async function salvarTema(
 
   if (isSupabaseConfigured()) {
     try {
-      const supabase = createServerSupabase();
+      const supabase = await createServerSupabase();
       const {
         data: { user },
       } = await supabase.auth.getUser();

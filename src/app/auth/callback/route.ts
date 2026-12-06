@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   const destino = sanitizarDestinoInterno(url.searchParams.get("next"));
   if (!code) return new Response("Código de login ausente.", { status: 400 });
 
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) return new Response("Não foi possível concluir o login.", { status: 401 });
 

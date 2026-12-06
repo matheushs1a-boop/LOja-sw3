@@ -15,7 +15,7 @@ export async function carregarMinhasMissoes(): Promise<
   if (!isSupabaseConfigured()) {
     return { ok: false, mensagem: "modo_local" };
   }
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -70,7 +70,7 @@ export async function iniciarMissaoAction(
   const parsed = z.number().int().positive().safe().safeParse(missaoId);
   if (!parsed.success) return { ok: false, mensagem: "Missão inválida." };
 
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data, error } = await supabase.rpc("iniciar_missao", {
     p_missao: parsed.data,
   });
@@ -101,7 +101,7 @@ export async function entregarMissaoAction(
     };
   }
 
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data, error } = await supabase.rpc("entregar_missao", {
     p_relato: parsed.data || null,
   });
@@ -128,7 +128,7 @@ export async function entregarMissaoAction(
 export async function desistirMissaoAction(): Promise<
   Resultado<{ disponivelEm: string }>
 > {
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data, error } = await supabase.rpc("desistir_missao");
   if (error) {
     return {
@@ -169,7 +169,7 @@ export async function avaliarMissaoAction(
     };
   }
 
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { error } = await supabase.rpc("avaliar_missao", {
     p_registro: parsed.data.registroId,
     p_aprovar: parsed.data.aprovar,
@@ -198,7 +198,7 @@ import type { CombateAbertoJogador, CombateStatus } from "@/types";
 /** Só diz se a missão tem combate aberto e se o jogador já está inscrito. */
 export async function combatesAbertosAction(): Promise<Resultado<CombateAbertoJogador[]>> {
   if (!isSupabaseConfigured()) return { ok: false, mensagem: "modo_local" };
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data, error } = await supabase.rpc("combates_abertos_para_mim");
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível ver os combates.") };
   return {
@@ -215,7 +215,7 @@ export async function combatesAbertosAction(): Promise<Resultado<CombateAbertoJo
 export async function participarCombateAction(combateId: unknown): Promise<Resultado<{ entrou: boolean }>> {
   const parsed = z.number().int().positive().safe().safeParse(combateId);
   if (!parsed.success) return { ok: false, mensagem: "Combate inválido." };
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data, error } = await supabase.rpc("combate_participar", { p_combate: parsed.data });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível participar.") };
   revalidatePath("/missoes");

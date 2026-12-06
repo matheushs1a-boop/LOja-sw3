@@ -18,7 +18,6 @@ export interface AjustesTemaProps {
   cor: CorTemaHex;
   kanaAtivo?: boolean;
   usuarioHandle: string;
-  modoSupabase?: boolean;
   onModoChange: (mode: ModoTema) => void;
   onCorChange: (cor: CorTemaHex, persistirAgora?: boolean) => void;
   onKanaChange?: (ativo: boolean) => void;
@@ -33,7 +32,6 @@ export function AjustesTema({
   cor,
   kanaAtivo = true,
   usuarioHandle,
-  modoSupabase = false,
   onModoChange,
   onCorChange,
   onKanaChange,
@@ -391,9 +389,7 @@ export function AjustesTema({
           }}
         >
           <p className="note-s">
-            {modoSupabase
-              ? `Salvo no cookie sw3-tema e sincronizado com o perfil de ${usuarioHandle}.`
-              : `Salvo no navegador (cookie sw3-tema + localStorage) para ${usuarioHandle}.`}
+            {`Salvo no cookie sw3-tema e sincronizado com o perfil de ${usuarioHandle}.`}
           </p>
           <button type="button" className="btn sec sm" onClick={onRestaurar}>
             <NarutoText>Restaurar padrão</NarutoText>

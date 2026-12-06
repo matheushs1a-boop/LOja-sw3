@@ -11,7 +11,7 @@ import type { TipoPostMural } from "@/types";
 type FiltroMural = "todos" | TipoPostMural;
 
 export default function MuralPage() {
-  const { posts, isAdmin, autenticado, modoSupabase, criarPostMural } =
+  const { posts, isAdmin, autenticado, criarPostMural } =
     useApp();
   const [tipo, setTipo] = useState<TipoPostMural>(isAdmin ? "aviso" : "venda");
   const [titulo, setTitulo] = useState("");
@@ -91,7 +91,7 @@ export default function MuralPage() {
           <h2>
             <NarutoText>Novo anúncio</NarutoText>
           </h2>
-          {modoSupabase && !autenticado ? (
+          {!autenticado ? (
             <div style={{ display: "grid", gap: 10 }}>
               <p className="note-s">
                 Entre com sua conta do Discord para anunciar no mural.

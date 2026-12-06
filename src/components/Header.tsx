@@ -12,13 +12,13 @@ export interface HeaderProps {
   saldoStoken?: number;
   isAdmin: boolean;
   autenticado?: boolean;
-  modoSupabase?: boolean;
   notasPendentes: number;
   temMissaoAtiva?: boolean;
   avatarUrl?: string | null;
   inicialAvatar?: string;
   nomeAvatar?: string;
-  onAlternarCargo?: () => void;
+  dentroDaGarganta?: boolean;
+  onAbaBloqueada?: (rotulo: string) => void;
 }
 
 interface NavLinkItem {
@@ -45,13 +45,13 @@ export function Header({
   saldoStoken = 0,
   isAdmin,
   autenticado = true,
-  modoSupabase = false,
   notasPendentes,
   temMissaoAtiva = false,
   avatarUrl = null,
   inicialAvatar = "K",
-  nomeAvatar = "Kaito Hayabusa",
-  onAlternarCargo,
+  nomeAvatar = "Visitante",
+  dentroDaGarganta = false,
+  onAbaBloqueada,
 }: HeaderProps) {
   const pathname = usePathname();
   const itensVisiveis = NAV_ITEMS.filter(
@@ -60,6 +60,14 @@ export function Header({
 
   const estaAtivo = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`) || (href === "/golpes" && pathname.startsWith("/wiki/"));
+
+  const bloqueadoNaGarganta = (key: string) =>
+    dentroDaGarganta && key !== "loja" && !(key === "admin" && isAdmin);
+
+  const tentarIrBloqueado = (e: React.MouseEvent, rotulo: string) => {
+    e.preventDefault();
+    onAbaBloqueada?.(rotulo);
+  };
 
   return (
     <>
@@ -76,54 +84,60 @@ export function Header({
           </Link>
 
           <nav className="dnav" aria-label="Navegação superior">
-            {itensVisiveis.map((item) => (
-              <Link
-                key={item.key}
-                href={item.href}
-                aria-current={estaAtivo(item.href) ? "page" : undefined}
-              >
-                <NarutoText>{item.label}</NarutoText>
-                {item.key === "admin" && notasPendentes > 0 ? (
-                  <span
-                    className="nav-badge"
-                    aria-label={`${notasPendentes} pendências da staff`}
+            {itensVisiveis.map((item) => {
+              const bloq = bloqueadoNaGarganta(item.key);
+              if (bloq) {
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className="gg-nav-bloq"
+                    aria-disabled="true"
+                    title={`${item.label} bloqueado pela Garganta`}
+                    onClick={(e) => tentarIrBloqueado(e, item.label)}
                   >
-                    {notasPendentes}
-                  </span>
-                ) : null}
-                {item.key === "missoes" && temMissaoAtiva ? (
-                  <span
-                    className="nav-badge nav-badge-on"
-                    aria-label="Missão em andamento"
-                  >
-                    !
-                  </span>
-                ) : null}
-              </Link>
-            ))}
+                    <span className="gg-lock-ic" aria-hidden="true">✕</span>
+                    <span>{item.label}</span>
+                  </button>
+                );
+              }
+              return (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  aria-current={estaAtivo(item.href) ? "page" : undefined}
+                >
+                  <NarutoText>{item.label}</NarutoText>
+                  {item.key === "admin" && notasPendentes > 0 ? (
+                    <span
+                      className="nav-badge"
+                      aria-label={`${notasPendentes} pendências da staff`}
+                    >
+                      {notasPendentes}
+                    </span>
+                  ) : null}
+                  {item.key === "missoes" && temMissaoAtiva ? (
+                    <span
+                      className="nav-badge nav-badge-on"
+                      aria-label="Missão em andamento"
+                    >
+                      !
+                    </span>
+                  ) : null}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="top-r">
-            {!modoSupabase && onAlternarCargo ? (
-              <button
-                type="button"
-                className="proto"
-                onClick={onAlternarCargo}
-                title="Alternância de visualização local (com Supabase o cargo vem do servidor)"
-              >
-                <SwIcon name="i-eye" />
-                <span>
-                  {isAdmin ? "Vendo como staff" : "Vendo como jogador"}
-                </span>
-              </button>
-            ) : null}
-
             <Link
               href="/ajustes"
-              className="icon-btn"
+              className={`icon-btn${dentroDaGarganta ? " gg-nav-bloq" : ""}`}
               aria-label="Ajustes de aparência"
+              aria-disabled={dentroDaGarganta || undefined}
               aria-current={estaAtivo("/ajustes") ? "page" : undefined}
-              title="Ajustes"
+              title={dentroDaGarganta ? "Bloqueado pela Garganta" : "Ajustes"}
+              onClick={dentroDaGarganta ? (e) => tentarIrBloqueado(e, "Ajustes") : undefined}
             >
               <SwIcon name="i-ajustes" />
             </Link>
@@ -134,6 +148,7 @@ export function Header({
                   href="/perfil"
                   className="purse"
                   aria-label={`Seu saldo: ${formatarRyo(saldo)} S Ryō`}
+                  onClick={dentroDaGarganta ? (e) => tentarIrBloqueado(e, "Meu ninja") : undefined}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -152,6 +167,7 @@ export function Header({
                   href="/perfil"
                   className="purse purse-token"
                   aria-label={`Seu saldo: ${formatarRyo(saldoStoken)} S Token`}
+                  onClick={dentroDaGarganta ? (e) => tentarIrBloqueado(e, "Meu ninja") : undefined}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -168,8 +184,9 @@ export function Header({
 
                 <Link
                   href="/perfil"
-                  className="av"
+                  className={`av${dentroDaGarganta ? " gg-nav-bloq" : ""}`}
                   aria-label={`Perfil de ${nomeAvatar}`}
+                  onClick={dentroDaGarganta ? (e) => tentarIrBloqueado(e, "Meu ninja") : undefined}
                 >
                   {avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -199,29 +216,46 @@ export function Header({
         aria-label="Barra de navegação inferior"
         style={{ gridTemplateColumns: `repeat(${itensVisiveis.filter((i) => !i.soDesktop).length}, 1fr)` }}
       >
-        {itensVisiveis.filter((i) => !i.soDesktop).map((item) => (
-          <Link
-            key={item.key}
-            href={item.href}
-            aria-current={estaAtivo(item.href) ? "page" : undefined}
-          >
-            <SwIcon name={item.icon} />
-            <NarutoText>{item.label}</NarutoText>
-            {item.key === "admin" && notasPendentes > 0 ? (
-              <span
-                className="dot"
-                aria-label={`${notasPendentes} pendências da staff`}
+        {itensVisiveis.filter((i) => !i.soDesktop).map((item) => {
+          const bloq = bloqueadoNaGarganta(item.key);
+          if (bloq) {
+            return (
+              <button
+                key={item.key}
+                type="button"
+                className="gg-tab-bloq"
+                aria-disabled="true"
+                onClick={(e) => tentarIrBloqueado(e, item.label)}
               >
-                {notasPendentes}
-              </span>
-            ) : null}
-            {item.key === "missoes" && temMissaoAtiva ? (
-              <span className="dot dot-on" aria-label="Missão em andamento">
-                !
-              </span>
-            ) : null}
-          </Link>
-        ))}
+                <span className="gg-lock-ic" aria-hidden="true">✕</span>
+                <span>{item.label}</span>
+              </button>
+            );
+          }
+          return (
+            <Link
+              key={item.key}
+              href={item.href}
+              aria-current={estaAtivo(item.href) ? "page" : undefined}
+            >
+              <SwIcon name={item.icon} />
+              <NarutoText>{item.label}</NarutoText>
+              {item.key === "admin" && notasPendentes > 0 ? (
+                <span
+                  className="dot"
+                  aria-label={`${notasPendentes} pendências da staff`}
+                >
+                  {notasPendentes}
+                </span>
+              ) : null}
+              {item.key === "missoes" && temMissaoAtiva ? (
+                <span className="dot dot-on" aria-label="Missão em andamento">
+                  !
+                </span>
+              ) : null}
+            </Link>
+          );
+        })}
       </nav>
     </>
   );

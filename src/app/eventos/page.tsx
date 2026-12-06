@@ -8,7 +8,7 @@ import { NarutoText } from "@/components/NarutoText";
 import { RaidEventosScroll } from "@/components/RaidEventosScroll";
 
 export default function EventosPage() {
-  const { eventos, cupomAtivo, descontoCupom, eventoFimMs, aplicarCupom } =
+  const { eventos, cupomAtivo, descontoCupom, aplicarCupom } =
     useApp();
   const [codigo, setCodigo] = useState("");
   const [erroCupom, setErroCupom] = useState<string | null>(null);
@@ -94,6 +94,14 @@ export default function EventosPage() {
         </div>
 
         <div>
+          {eventos.length === 0 ? (
+            <div className="empty">
+              <b>
+                <NarutoText>Nenhum evento marcado</NarutoText>
+              </b>
+              Quando a staff anunciar um festival ou promoção, ele aparece aqui com a contagem regressiva.
+            </div>
+          ) : null}
           {eventos.map((ev) => (
             <article className="evc" key={ev.id}>
               <div className={`band${ev.ativo ? "" : " soon"}`}>
@@ -120,11 +128,7 @@ export default function EventosPage() {
                       <>
                         {ev.faixa}
                         <Countdown
-                          alvoMs={
-                            ev.fimIso
-                              ? new Date(ev.fimIso).getTime()
-                              : eventoFimMs
-                          }
+                          alvoMs={ev.fimIso ? new Date(ev.fimIso).getTime() : Date.now()}
                         />
                       </>
                     ) : (

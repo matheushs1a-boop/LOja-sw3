@@ -7,11 +7,11 @@ export function supabaseConfigurado() {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
-export function createServerSupabase() {
+export async function createServerSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) throw new Error("Configure o acesso público do Supabase.");
-  const store = cookies();
+  const store = await cookies();
 
   return createServerClient(url, key, {
     cookies: {
@@ -22,7 +22,7 @@ export function createServerSupabase() {
             store.set(name, value, options);
           }
         } catch {
-          // O middleware renova os cookies antes dos Server Components.
+          // O proxy renova os cookies antes dos Server Components.
         }
       },
     },

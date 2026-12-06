@@ -14,7 +14,7 @@ import { formatarRyo, RARIDADE_LABEL } from "@/lib/format";
 type AbaPerfil = "inv" | "hist";
 
 export default function PerfilPage() {
-  const { usuarioAtual, saldo, saldoStoken, inventario, extrato, autenticado, modoSupabase } =
+  const { usuarioAtual, saldo, saldoStoken, inventario, extrato, autenticado } =
     useApp();
   const [aba, setAba] = useState<AbaPerfil>("inv");
   const [giro, setGiro] = useState<TipoGiro | null>(null);
@@ -24,7 +24,7 @@ export default function PerfilPage() {
     imagem?: string;
   } | null>(null);
 
-  if (modoSupabase && (!autenticado || !usuarioAtual)) {
+  if (!autenticado || !usuarioAtual) {
     return (
       <section>
         <div className="ph">
@@ -43,17 +43,7 @@ export default function PerfilPage() {
     );
   }
 
-  const perfil = usuarioAtual ?? {
-    id: "kaito",
-    nome: "Kaito Hayabusa",
-    usuario: "@kaito",
-    vila: "Vento Cinzento",
-    cla: "Hayabusa",
-    rank: "Chūnin",
-    cargo: "admin" as const,
-    ryo: saldo,
-    notas: [],
-  };
+  const perfil = usuarioAtual;
 
   const compras = extrato.filter((h) => h.valor < 0);
   const totalItens = inventario.reduce((acc, item) => acc + item.quantidade, 0);
@@ -92,7 +82,7 @@ export default function PerfilPage() {
             </div>
             <div>
               <dt>Clã</dt>
-              <dd>{perfil.cla ?? "Hayabusa"}</dd>
+              <dd>{perfil.cla ?? "—"}</dd>
             </div>
             <div>
               <dt>Elementos</dt>
@@ -144,17 +134,15 @@ export default function PerfilPage() {
             />
           </div>
 
-          {modoSupabase ? (
-            <form
-              action="/auth/logout"
-              method="post"
-              style={{ padding: "0 16px 16px" }}
-            >
-              <button type="submit" className="btn sec sm full">
-                <NarutoText>Sair da conta</NarutoText>
-              </button>
-            </form>
-          ) : null}
+          <form
+            action="/auth/logout"
+            method="post"
+            style={{ padding: "0 16px 16px" }}
+          >
+            <button type="submit" className="btn sec sm full">
+              <NarutoText>Sair da conta</NarutoText>
+            </button>
+          </form>
         </div>
 
         <div className="panel">

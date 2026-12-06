@@ -28,7 +28,7 @@ type Edicao = Omit<MissaoAdmin, "id"> & { id?: number };
 const NOVA: Edicao = { titulo: "", descricao: "", tipo: "diaria", rank: "C", recompensaRyo: 500, ativa: true };
 
 export default function AdminMissoesPage() {
-  const { modoSupabase, mostrarToast } = useApp();
+  const { mostrarToast } = useApp();
   const { fila, setFila, missoes, setMissoes, combates, carregando } = useAdminDados();
   const params = useSearchParams();
   const destaque = Number(params.get("avaliar")) || null;
@@ -64,14 +64,12 @@ export default function AdminMissoesPage() {
         : item.recompensaRyo;
     setEnviando(item.registroId);
     try {
-      if (modoSupabase) {
-        const res = await avaliarMissaoAction({
-          registroId: item.registroId,
-          aprovar: true,
-          recompensaOverride: valorFinal !== item.recompensaRyo ? valorFinal : null,
-        });
-        if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
-      }
+      const res = await avaliarMissaoAction({
+        registroId: item.registroId,
+        aprovar: true,
+        recompensaOverride: valorFinal !== item.recompensaRyo ? valorFinal : null,
+      });
+      if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
       tirarDaFila(item.registroId);
       mostrarToast(
         `Missão aprovada: +${formatarRyo(valorFinal)} S Ryō e +1 rank ${item.missaoRank} para ${item.jogadorUsuario}`,
@@ -90,10 +88,8 @@ export default function AdminMissoesPage() {
     }
     setEnviando(rejeitando.registroId);
     try {
-      if (modoSupabase) {
-        const res = await avaliarMissaoAction({ registroId: rejeitando.registroId, aprovar: false, motivo: limpo });
-        if (!res.ok) return setErroMotivo(res.mensagem);
-      }
+      const res = await avaliarMissaoAction({ registroId: rejeitando.registroId, aprovar: false, motivo: limpo });
+      if (!res.ok) return setErroMotivo(res.mensagem);
       tirarDaFila(rejeitando.registroId);
       mostrarToast(`Entrega rejeitada. A missão voltou disponível para ${rejeitando.jogadorUsuario}.`);
       setRejeitando(null);
@@ -112,15 +108,9 @@ export default function AdminMissoesPage() {
     if (!Number.isInteger(editando.recompensaRyo) || editando.recompensaRyo < 0 || editando.recompensaRyo > 1_000_000)
       return setErroEd("A recompensa precisa ficar entre 0 e 1.000.000 S Ryō.");
     const dados = { ...editando, titulo: t, descricao: d };
-    let id = editando.id;
-    if (modoSupabase) {
-      const r = await salvarMissao(dados);
-      if (!r.ok) return setErroEd(r.mensagem);
-      id = r.data.id;
-    } else if (!id) {
-      id = Math.max(0, ...missoes.map((m) => m.id)) + 1;
-    }
-    const final = { ...dados, id: id! };
+    const r = await salvarMissao(dados);
+    if (!r.ok) return setErroEd(r.mensagem);
+    const final = { ...dados, id: r.data.id };
     setMissoes((prev) => (prev.some((m) => m.id === final.id) ? prev.map((m) => (m.id === final.id ? final : m)) : [...prev, final]));
     mostrarToast(editando.id ? "Missão salva" : "Missão criada");
     setEditando(null);

@@ -3,7 +3,6 @@
 import type { EstadoRecursos, RecursoCombate } from "@/types";
 
 export const DELTA_MAX = 9_999_999;
-export const CHAVE_COMBATE_LOCAL = "sw3_combate_live_preview_v1";
 
 /** Aplica um delta a um recurso. Dano em HP (delta < 0) consome o Escudo primeiro. */
 export function aplicarRecurso<T extends EstadoRecursos>(

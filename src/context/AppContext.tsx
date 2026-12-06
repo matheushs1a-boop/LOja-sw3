@@ -9,22 +9,26 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import {
-  MOCK_AUDITORIA,
-  MOCK_CUPONS,
-  MOCK_EVENTOS,
-  MOCK_EXTRATO,
-  MOCK_INVENTARIO,
-  MOCK_ITENS,
-  MOCK_JOGADORES,
-  MOCK_POSTS_MURAL,
-  MOCK_USUARIO_ATUAL_ID,
-  MOCK_VENDAS_HOJE,
-} from "@/lib/mock";
+  CHAVE_GARGANTA_DENTRO,
+  estaGargantaAtiva,
+  GARGANTA_CONFIG_PADRAO,
+  rotuloAbaGarganta,
+  sortearLocalGarganta,
+} from "@/lib/garganta";
+import { gargantaAudio } from "@/lib/garganta-audio";
+import { avisarEntidadeGarganta } from "@/components/garganta/SombraEntidade";
+import {
+  carregarGargantaAction,
+  comprarItemGargantaAction,
+  excluirItemGargantaAction,
+  salvarConfigGargantaAction,
+  salvarItemGargantaAction,
+} from "@/app/admin/garganta/actions";
 import { INTERVALO_SYNC_MS, mesclarDados, PAUSA_MINIMA_SYNC_MS } from "@/lib/sincronizacao";
-import { formatarAgora, formatarRyo, STATUS_NOTA_META } from "@/lib/format";
+import { formatarRyo, STATUS_NOTA_META } from "@/lib/format";
 import {
   aplicarTemaNoDocumento,
   lerTemaSalvo,
@@ -44,6 +48,9 @@ import type {
   CorTemaHex,
   EstadoToast,
   EventoAgenda,
+  GargantaAbaAlvo,
+  GargantaConfig,
+  GargantaItem,
   InitialAppData,
   ItemInventario,
   ItemLoja,
@@ -69,13 +76,18 @@ export type SalvarItemInput = Omit<ItemLoja, "id" | "slug"> & {
   slug?: string;
 };
 
+export type SalvarGargantaItemInput = Omit<GargantaItem, "id"> & {
+  id?: number | null;
+};
+
+export type TransicaoGargantaEstado = "idle" | "abrindo" | "fechando";
+
 interface AppContextValue {
-  // Modo de execução (Supabase real vs mock offline)
-  modoSupabase: boolean;
   catalogoIndisponivel: boolean;
+  /** Supabase não configurado ou fora do ar: as telas mostram o aviso em vez de dados. */
+  bancoIndisponivel: boolean;
   autenticado: boolean;
   isAdmin: boolean;
-  alternarCargoPreview: () => void;
   usuarioAtual: JogadorPerfil | null;
   saldo: number;
   saldoStoken: number;
@@ -111,9 +123,9 @@ interface AppContextValue {
     item: ItemLoja,
     quantidade?: number,
     chave?: string,
-  ) => Promise<{ ok: boolean; mensagem?: string; modoPreview?: boolean; compra?: CompraConcluida }>;
+  ) => Promise<{ ok: boolean; mensagem?: string; compra?: CompraConcluida }>;
 
-  // Ações de Mural / Staff (RPC no Supabase ou prévia no mock)
+  // Ações de Mural / Staff (sempre por RPC no Supabase)
   criarPostMural: (
     input: NovoPostInput,
   ) => Promise<{ ok: boolean; erro?: string }>;
@@ -132,7 +144,36 @@ interface AppContextValue {
     notaId: string,
     status: StatusNota,
   ) => Promise<void>;
-  salvarItemMock: (input: SalvarItemInput) => void;
+
+  // Garganta — Mercado Negro
+  gargantaConfig: GargantaConfig;
+  gargantaItens: GargantaItem[];
+  gargantaTabelaAusente: boolean;
+  dentroDaGarganta: boolean;
+  gargantaPreviewStaff: boolean;
+  transicaoGarganta: TransicaoGargantaEstado;
+  gargantaSomMutado: boolean;
+  alternarSomGarganta: () => void;
+  notificarBloqueioGarganta: (destino?: string) => void;
+  entrarNaGarganta: (opcoes?: { previewStaff?: boolean }) => void;
+  sairDaGarganta: () => void;
+  salvarConfigGarganta: (
+    proxima: GargantaConfig,
+    opcoes?: { novoSpawn?: boolean; mensagem?: string },
+  ) => Promise<{ ok: boolean; erro?: string }>;
+  spawnarGargantaAleatoria: (opcoes?: {
+    abaForcada?: GargantaAbaAlvo | null;
+    duracaoMinutos?: number | null;
+  }) => Promise<{ ok: boolean; config?: GargantaConfig; erro?: string }>;
+  selarGarganta: () => Promise<{ ok: boolean; erro?: string }>;
+  salvarItemGarganta: (
+    input: SalvarGargantaItemInput,
+  ) => Promise<{ ok: boolean; erro?: string }>;
+  excluirItemGarganta: (id: number) => Promise<{ ok: boolean; erro?: string }>;
+  comprarItemGarganta: (
+    item: GargantaItem,
+    quantidade?: number,
+  ) => Promise<{ ok: boolean; mensagem?: string }>;
 
   // Controle de fundo inerte para BottomSheet / ModalCompra
   fundoInerte: boolean;
@@ -151,18 +192,8 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const DURACAO_EVENTO_MS = ((2 * 24 + 14) * 3600 + 22 * 60) * 1000;
-
-function slugify(nome: string): string {
-  return (
-    nome
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || `item-${Date.now()}`
-  );
-}
+const ERRO_GARGANTA_AUSENTE =
+  "A Garganta ainda não foi instalada no banco. Peça à staff para rodar a migration da Garganta.";
 
 export function AppProvider({
   initialData: dadosServidor,
@@ -172,6 +203,7 @@ export function AppProvider({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [initialData, setInitialData] = useState(dadosServidor);
 
   // Navegação/revalidação do Next traz dados novos do servidor
@@ -183,7 +215,7 @@ export function AppProvider({
 
   // Sincronização automática com o banco (edições no Supabase e do bot Iro):
   // aviso do Realtime (migration 0016) na hora + releitura periódica como garantia.
-  const sincronizar = Boolean(dadosServidor?.modoSupabase);
+  const sincronizar = Boolean(dadosServidor);
   useEffect(() => {
     if (!sincronizar) return;
     let ativo = true;
@@ -262,48 +294,60 @@ export function AppProvider({
     };
   }, [sincronizar]);
 
-  const modoSupabase = Boolean(initialData?.modoSupabase);
-  const autenticado = modoSupabase
-    ? Boolean(initialData?.autenticado)
-    : true;
-
-  const [previewAdmin, setPreviewAdmin] = useState(true);
+  const autenticado = Boolean(initialData?.autenticado);
   const [tema, setTema] = useState<PreferenciasTema>(
     initialData?.temaInicial ?? TEMA_PADRAO,
   );
   const [itens, setItens] = useState<ItemLoja[]>(
-    initialData ? initialData.itens : MOCK_ITENS,
+    initialData?.itens ?? [],
   );
   const [inventario, setInventario] = useState<ItemInventario[]>(
-    initialData ? initialData.inventario : MOCK_INVENTARIO,
+    initialData?.inventario ?? [],
   );
   const [extrato, setExtrato] = useState<TransacaoRyo[]>(
-    initialData ? initialData.extrato : MOCK_EXTRATO,
+    initialData?.extrato ?? [],
   );
   const [posts, setPosts] = useState<PostMuralItem[]>(
-    initialData ? initialData.posts : MOCK_POSTS_MURAL,
+    initialData?.posts ?? [],
   );
   const [jogadores, setJogadores] = useState<JogadorPerfil[]>(
-    initialData ? initialData.jogadores : MOCK_JOGADORES,
+    initialData?.jogadores ?? [],
   );
   const [usuarioServer, setUsuarioServer] = useState<JogadorPerfil | null>(
     initialData?.usuarioAtual ?? null,
   );
   const [auditoria, setAuditoria] = useState<RegistroAuditoria[]>(
-    initialData ? initialData.auditoria : MOCK_AUDITORIA,
+    initialData?.auditoria ?? [],
   );
-  const eventos: EventoAgenda[] = initialData ? initialData.eventos : MOCK_EVENTOS;
-  const vendasHoje = initialData ? initialData.vendasHoje : MOCK_VENDAS_HOJE;
+  const eventos: EventoAgenda[] = useMemo(() => initialData?.eventos ?? [], [initialData?.eventos]);
+  const vendasHoje = initialData?.vendasHoje ?? 0;
   const [cupomAtivo, setCupomAtivo] = useState("");
   const [descontoCupom, setDescontoCupom] = useState(0);
 
-  const [eventoFimPadrao] = useState(() => Date.now() + DURACAO_EVENTO_MS);
   const fimEvento = new Date(eventos.find((e) => e.ativo && e.fimIso)?.fimIso ?? "").getTime();
-  const eventoFimMs = Number.isNaN(fimEvento) ? eventoFimPadrao : fimEvento;
+  const eventoFimMs = Number.isNaN(fimEvento) ? 0 : fimEvento;
 
   const [sheetsAbertas, setSheetsAbertas] = useState(0);
   const [temMissaoAtiva, setTemMissaoAtiva] = useState(false);
-  const [relatosPendentesCount, setRelatosPendentesCount] = useState(1);
+  const [relatosPendentesCount, setRelatosPendentesCount] = useState(0);
+
+  // Estado da Garganta (Mercado Negro)
+  const [gargantaConfig, setGargantaConfig] = useState<GargantaConfig>(
+    initialData?.garganta?.config ?? GARGANTA_CONFIG_PADRAO,
+  );
+  const [gargantaItens, setGargantaItens] = useState<GargantaItem[]>(
+    initialData?.garganta?.itens ?? [],
+  );
+  const [gargantaTabelaAusente, setGargantaTabelaAusente] = useState<boolean>(
+    Boolean(initialData?.garganta?.tabelaAusente),
+  );
+  const [dentroDaGarganta, setDentroDaGarganta] = useState<boolean>(false);
+  const [gargantaPreviewStaff, setGargantaPreviewStaff] = useState<boolean>(false);
+  const [gargantaSomMutado, setGargantaSomMutado] = useState<boolean>(false);
+  const [transicaoGarganta, setTransicaoGarganta] =
+    useState<TransicaoGargantaEstado>("idle");
+  const transicaoTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
   const [toast, setToast] = useState<EstadoToast>({
     mensagem: "",
     erro: false,
@@ -325,23 +369,107 @@ export function AppProvider({
     setJogadores(initialData.jogadores);
     setUsuarioServer(initialData.usuarioAtual);
     setAuditoria(initialData.auditoria);
+    if (initialData.garganta && !initialData.garganta.tabelaAusente) {
+      setGargantaConfig(initialData.garganta.config);
+      setGargantaItens(initialData.garganta.itens);
+      setGargantaTabelaAusente(false);
+    } else if (initialData.garganta?.tabelaAusente) {
+      setGargantaTabelaAusente(true);
+    }
   }, [initialData]);
 
+  // Reabre a Garganta se o jogador recarregou a página lá dentro (só estado da aba)
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(CHAVE_GARGANTA_DENTRO) === "1") {
+        setDentroDaGarganta(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Sincronização em tempo real via Supabase Realtime quando tabelas existem
+  useEffect(() => {
+    if (gargantaTabelaAusente) return;
+    let ativo = true;
+    const supabase = createBrowserSupabase();
+    const recarregar = () => {
+      void carregarGargantaAction().then((res) => {
+        if (!ativo || !res.ok) return;
+        if (res.data.tabelaAusente) {
+          setGargantaTabelaAusente(true);
+          return;
+        }
+        setGargantaConfig(res.data.config);
+        setGargantaItens(res.data.itens);
+      });
+    };
+
+    const channel = supabase
+      .channel("sw3-garganta-sync")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "garganta_config" },
+        recarregar,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "garganta_itens" },
+        recarregar,
+      )
+      .subscribe();
+
+    const onFocus = () => recarregar();
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      ativo = false;
+      window.removeEventListener("focus", onFocus);
+      void supabase.removeChannel(channel);
+    };
+  }, [gargantaTabelaAusente]);
+
+  // Aplica ou pausa a estética P&B assustadora no <html> (pausa automaticamente em /admin)
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const emAdmin = pathname?.startsWith("/admin");
+    const exibirTerror = dentroDaGarganta && !emAdmin;
+    const root = document.documentElement;
+    if (exibirTerror) {
+      root.setAttribute("data-garganta", "ativo");
+      root.setAttribute("data-garganta-intensidade", gargantaConfig.intensidade);
+      gargantaAudio.iniciarAmbiente(gargantaConfig.intensidade);
+    } else {
+      root.removeAttribute("data-garganta");
+      root.removeAttribute("data-garganta-intensidade");
+      gargantaAudio.pararAmbiente();
+    }
+    return () => {
+      root.removeAttribute("data-garganta");
+      root.removeAttribute("data-garganta-intensidade");
+      gargantaAudio.pararAmbiente();
+    };
+  }, [dentroDaGarganta, gargantaConfig.intensidade, pathname]);
+
+  // Limpa timers de transição ao desmontar
+  useEffect(() => {
+    return () => {
+      for (const t of transicaoTimersRef.current) clearTimeout(t);
+    };
+  }, []);
+
   const usuarioAtual = useMemo<JogadorPerfil | null>(() => {
-    if (modoSupabase) return usuarioServer;
-    return jogadores.find((j) => j.id === MOCK_USUARIO_ATUAL_ID) ?? jogadores[0] ?? null;
-  }, [jogadores, modoSupabase, usuarioServer]);
+    return usuarioServer;
+  }, [usuarioServer]);
 
   const isAdmin = useMemo(() => {
-    if (modoSupabase) {
-      return (
-        usuarioAtual?.cargo === "admin" || usuarioAtual?.cargo === "dono"
-      );
-    }
-    return previewAdmin;
-  }, [modoSupabase, previewAdmin, usuarioAtual?.cargo]);
+    return (
+      usuarioAtual?.cargo === "admin" || usuarioAtual?.cargo === "dono"
+    );
+  }, [usuarioAtual?.cargo]);
 
-  const usuarioChave = usuarioAtual?.id ?? MOCK_USUARIO_ATUAL_ID;
+  const usuarioChave = usuarioAtual?.id ?? "visitante";
 
   // Aplica e sincroniza paleta CSS ao montar
   useEffect(() => {
@@ -409,6 +537,25 @@ export function AppProvider({
     [],
   );
 
+  // Se a Garganta for selada ou expirar enquanto um jogador estiver lá dentro, expulsa
+  useEffect(() => {
+    if (!dentroDaGarganta || gargantaPreviewStaff) return;
+    const checar = () => {
+      if (!estaGargantaAtiva(gargantaConfig)) {
+        setDentroDaGarganta(false);
+        try {
+          window.sessionStorage.removeItem(CHAVE_GARGANTA_DENTRO);
+        } catch {
+          // ignore
+        }
+        mostrarToast("A Garganta se selou atrás de você...");
+      }
+    };
+    checar();
+    const id = setInterval(checar, 4000);
+    return () => clearInterval(id);
+  }, [dentroDaGarganta, gargantaConfig, gargantaPreviewStaff, mostrarToast]);
+
   const persistirTemaServidor = useCallback((proximo: PreferenciasTema) => {
     if (temaSaveTimerRef.current) clearTimeout(temaSaveTimerRef.current);
     temaSaveTimerRef.current = setTimeout(() => {
@@ -472,19 +619,6 @@ export function AppProvider({
     };
   }, []);
 
-  const alternarCargoPreview = useCallback(() => {
-    if (modoSupabase) return;
-    setPreviewAdmin((prev) => {
-      const next = !prev;
-      mostrarToast(
-        next
-          ? "Agora você vê o site como staff"
-          : "Agora você vê o site como jogador",
-      );
-      return next;
-    });
-  }, [modoSupabase, mostrarToast]);
-
   const aplicarCupom = useCallback(
     async (codigoBruto: string): Promise<{ ok: boolean; erro?: string }> => {
       const codigo = codigoBruto.trim().toUpperCase();
@@ -492,32 +626,18 @@ export function AppProvider({
         return { ok: false, erro: "Digite um código de cupom." };
       }
 
-      if (modoSupabase) {
-        const res = await validarCupomAction(codigo);
-        if (!res.ok) {
-          return { ok: false, erro: res.mensagem };
-        }
-        setCupomAtivo(res.data.codigo);
-        setDescontoCupom(res.data.desconto_pct);
-        mostrarToast(
-          `Cupom ${res.data.codigo} aplicado: ${res.data.desconto_pct}% de desconto`,
-        );
-        return { ok: true };
+      const res = await validarCupomAction(codigo);
+      if (!res.ok) {
+        return { ok: false, erro: res.mensagem };
       }
-
-      const percentual = MOCK_CUPONS[codigo];
-      if (!percentual) {
-        return {
-          ok: false,
-          erro: `O cupom "${codigo}" não existe ou já expirou.`,
-        };
-      }
-      setCupomAtivo(codigo);
-      setDescontoCupom(percentual);
-      mostrarToast(`Cupom ${codigo} aplicado: ${percentual}% de desconto`);
+      setCupomAtivo(res.data.codigo);
+      setDescontoCupom(res.data.desconto_pct);
+      mostrarToast(
+        `Cupom ${res.data.codigo} aplicado: ${res.data.desconto_pct}% de desconto`,
+      );
       return { ok: true };
     },
-    [modoSupabase, mostrarToast],
+    [mostrarToast],
   );
 
   const executarCompra = useCallback(
@@ -526,9 +646,6 @@ export function AppProvider({
       quantidade = 1,
       chave?: string,
     ): Promise<{ ok: boolean; mensagem?: string; modoPreview?: boolean; compra?: CompraConcluida }> => {
-      if (!modoSupabase) {
-        return { ok: true, modoPreview: true };
-      }
 
       const res = await comprarItemAction({
         item_id: item.id,
@@ -554,7 +671,7 @@ export function AppProvider({
       router.refresh();
       return { ok: true, modoPreview: false, compra: res.data };
     },
-    [cupomAtivo, modoSupabase, router],
+    [cupomAtivo, router],
   );
 
   const criarPostMural = useCallback(
@@ -563,36 +680,13 @@ export function AppProvider({
       titulo,
       texto,
     }: NovoPostInput): Promise<{ ok: boolean; erro?: string }> => {
-      if (modoSupabase) {
-        const res = await publicarMuralAction({ tipo, titulo, texto });
-        if (!res.ok) return { ok: false, erro: res.mensagem };
-        mostrarToast("Anúncio publicado no mural");
-        router.refresh();
-        return { ok: true };
-      }
-
-      const novoPost: PostMuralItem = {
-        id: `post-${Date.now()}`,
-        tipo,
-        titulo: titulo.trim(),
-        texto: texto.trim(),
-        autor: tipo === "aviso" ? "Você (staff)" : "@kaito",
-        horario: "Agora",
-      };
-      setPosts((prev) => {
-        const idxNaoFixado = prev.findIndex((p) => !p.fixado);
-        const copia = [...prev];
-        copia.splice(
-          idxNaoFixado < 0 ? copia.length : idxNaoFixado,
-          0,
-          novoPost,
-        );
-        return copia;
-      });
+      const res = await publicarMuralAction({ tipo, titulo, texto });
+      if (!res.ok) return { ok: false, erro: res.mensagem };
       mostrarToast("Anúncio publicado no mural");
+      router.refresh();
       return { ok: true };
     },
-    [modoSupabase, mostrarToast, router],
+    [mostrarToast, router],
   );
 
   const ajustarRyoComDesfazer = useCallback(
@@ -607,117 +701,49 @@ export function AppProvider({
 
       const motivoLimpo = motivo.trim();
 
-      if (modoSupabase) {
-        const delta = sinal * quantidade;
-        const res = await ajustarRyoAction({
-          jogadorId,
-          valor: delta,
-          motivo: motivoLimpo,
-        });
-        if (!res.ok) return { ok: false, erro: res.mensagem };
+      const delta = sinal * quantidade;
+      const res = await ajustarRyoAction({
+        jogadorId,
+        valor: delta,
+        motivo: motivoLimpo,
+      });
+      if (!res.ok) return { ok: false, erro: res.mensagem };
 
-        const novoSaldo = res.data.saldo;
-        setJogadores((prev) =>
-          prev.map((j) => (j.id === jogadorId ? { ...j, ryo: novoSaldo } : j)),
-        );
-        if (usuarioServer?.id === jogadorId) {
-          setUsuarioServer((prev) => (prev ? { ...prev, ryo: novoSaldo } : prev));
-        }
-        router.refresh();
-
-        mostrarToast(
-          `${sinal > 0 ? "Você deu" : "Você tirou"} 両 ${formatarRyo(quantidade)} ${sinal > 0 ? "para" : "de"} ${alvo.usuario}`,
-          {
-            duracaoMs: 7000,
-            acao: {
-              label: "Desfazer",
-              onClick: () => {
-                void ajustarRyoAction({
-                  jogadorId,
-                  valor: -delta,
-                  motivo: `Desfeito: ${motivoLimpo}`.slice(0, 200),
-                }).then((undoRes) => {
-                  if (undoRes.ok) {
-                    mostrarToast(`Ajuste em ${alvo.usuario} desfeito`);
-                    router.refresh();
-                  } else {
-                    mostrarToast(undoRes.mensagem, { erro: true });
-                  }
-                });
-              },
-            },
-          },
-        );
-        return { ok: true };
-      }
-
-      const saldoAnterior = alvo.ryo;
-      const saldoNovo = saldoAnterior + sinal * quantidade;
-      const agora = formatarAgora();
-      const txId = `tx-${Date.now()}`;
-      const logId = `log-${Date.now()}`;
-
+      const novoSaldo = res.data.saldo;
       setJogadores((prev) =>
-        prev.map((j) => (j.id === jogadorId ? { ...j, ryo: saldoNovo } : j)),
+        prev.map((j) => (j.id === jogadorId ? { ...j, ryo: novoSaldo } : j)),
       );
-
-      if (jogadorId === MOCK_USUARIO_ATUAL_ID) {
-        setExtrato((prev) => [
-          {
-            id: txId,
-            data: agora,
-            descricao: motivoLimpo,
-            valor: sinal * quantidade,
-          },
-          ...prev,
-        ]);
+      if (usuarioServer?.id === jogadorId) {
+        setUsuarioServer((prev) => (prev ? { ...prev, ryo: novoSaldo } : prev));
       }
-
-      setAuditoria((prev) => [
-        {
-          id: logId,
-          horario: agora,
-          staff: "Você",
-          acao: `${sinal > 0 ? "Deu" : "Tirou"} ${formatarRyo(quantidade)} Ryō ${sinal > 0 ? "para" : "de"} ${alvo.usuario} (${motivoLimpo})`,
-          valorAnterior: `両 ${formatarRyo(saldoAnterior)}`,
-          valorNovo: `両 ${formatarRyo(saldoNovo)}`,
-        },
-        ...prev,
-      ]);
-
-      const desfazer = () => {
-        setJogadores((prev) =>
-          prev.map((j) =>
-            j.id === jogadorId ? { ...j, ryo: saldoAnterior } : j,
-          ),
-        );
-        if (jogadorId === MOCK_USUARIO_ATUAL_ID) {
-          setExtrato((prev) => prev.filter((t) => t.id !== txId));
-        }
-        setAuditoria((prev) => [
-          {
-            id: `log-undo-${Date.now()}`,
-            horario: formatarAgora(),
-            staff: "Você",
-            acao: `Desfez ajuste de ${formatarRyo(quantidade)} Ryō em ${alvo.usuario}`,
-            valorAnterior: `両 ${formatarRyo(saldoNovo)}`,
-            valorNovo: `両 ${formatarRyo(saldoAnterior)}`,
-          },
-          ...prev,
-        ]);
-        mostrarToast(`Ajuste em ${alvo.usuario} desfeito`);
-      };
+      router.refresh();
 
       mostrarToast(
         `${sinal > 0 ? "Você deu" : "Você tirou"} 両 ${formatarRyo(quantidade)} ${sinal > 0 ? "para" : "de"} ${alvo.usuario}`,
         {
-          acao: { label: "Desfazer", onClick: desfazer },
           duracaoMs: 7000,
+          acao: {
+            label: "Desfazer",
+            onClick: () => {
+              void ajustarRyoAction({
+                jogadorId,
+                valor: -delta,
+                motivo: `Desfeito: ${motivoLimpo}`.slice(0, 200),
+              }).then((undoRes) => {
+                if (undoRes.ok) {
+                  mostrarToast(`Ajuste em ${alvo.usuario} desfeito`);
+                  router.refresh();
+                } else {
+                  mostrarToast(undoRes.mensagem, { erro: true });
+                }
+              });
+            },
+          },
         },
       );
       return { ok: true };
     },
-    [jogadores, modoSupabase, mostrarToast, router, usuarioServer?.id],
+    [jogadores, mostrarToast, router, usuarioServer?.id],
   );
 
   const adicionarNotaJogador = useCallback(
@@ -728,53 +754,17 @@ export function AppProvider({
       const alvo = jogadores.find((j) => j.id === jogadorId);
       if (!alvo) return { ok: false, erro: "Jogador não encontrado." };
 
-      if (modoSupabase) {
-        const res = await criarNotaAction({
-          jogadorId,
-          texto: texto.trim(),
-          tipo: null,
-        });
-        if (!res.ok) return { ok: false, erro: res.mensagem };
-        mostrarToast("Nota criada como pendente");
-        router.refresh();
-        return { ok: true };
-      }
-
-      const agora = formatarAgora();
-      setJogadores((prev) =>
-        prev.map((j) =>
-          j.id === jogadorId
-            ? {
-                ...j,
-                notas: [
-                  {
-                    id: `nota-${Date.now()}`,
-                    texto: texto.trim(),
-                    status: "pendente",
-                    alteradoPor: "Você",
-                    alteradoEm: agora,
-                  },
-                  ...j.notas,
-                ],
-              }
-            : j,
-        ),
-      );
-      setAuditoria((prev) => [
-        {
-          id: `log-${Date.now()}`,
-          horario: agora,
-          staff: "Você",
-          acao: `Criou uma nota para ${alvo.usuario}`,
-          valorAnterior: "—",
-          valorNovo: "pendente",
-        },
-        ...prev,
-      ]);
+      const res = await criarNotaAction({
+        jogadorId,
+        texto: texto.trim(),
+        tipo: null,
+      });
+      if (!res.ok) return { ok: false, erro: res.mensagem };
       mostrarToast("Nota criada como pendente");
+      router.refresh();
       return { ok: true };
     },
-    [jogadores, modoSupabase, mostrarToast, router],
+    [jogadores, mostrarToast, router],
   );
 
   const alterarStatusNota = useCallback(
@@ -786,113 +776,275 @@ export function AppProvider({
       const statusAnterior = nota.status;
       const labelNovo = STATUS_NOTA_META[novoStatus].label.toLowerCase();
 
-      if (modoSupabase && nota.notaDbId) {
-        const res = await mudarStatusNotaAction({
-          notaId: nota.notaDbId,
-          status: novoStatus,
-        });
-        if (!res.ok) {
-          mostrarToast(res.mensagem, { erro: true });
-          return;
-        }
-        router.refresh();
-        mostrarToast(`Nota marcada como ${labelNovo}`, {
-          acao: {
-            label: "Desfazer",
-            onClick: () => {
-              void mudarStatusNotaAction({
-                notaId: nota.notaDbId!,
-                status: statusAnterior,
-              }).then(() => router.refresh());
-            },
-          },
-        });
+      if (!nota.notaDbId) return;
+      const res = await mudarStatusNotaAction({
+        notaId: nota.notaDbId,
+        status: novoStatus,
+      });
+      if (!res.ok) {
+        mostrarToast(res.mensagem, { erro: true });
         return;
       }
-
-      const agora = formatarAgora();
-      setJogadores((prev) =>
-        prev.map((j) =>
-          j.id === jogadorId
-            ? {
-                ...j,
-                notas: j.notas.map((n) =>
-                  n.id === notaId
-                    ? {
-                        ...n,
-                        status: novoStatus,
-                        alteradoPor: "Você",
-                        alteradoEm: agora,
-                      }
-                    : n,
-                ),
-              }
-            : j,
-        ),
-      );
-      setAuditoria((prev) => [
-        {
-          id: `log-${Date.now()}`,
-          horario: agora,
-          staff: "Você",
-          acao: `Alterou status da nota "${nota.texto}" de ${alvo.usuario}`,
-          valorAnterior: statusAnterior,
-          valorNovo: novoStatus,
+      router.refresh();
+      mostrarToast(`Nota marcada como ${labelNovo}`, {
+        acao: {
+          label: "Desfazer",
+          onClick: () => {
+            void mudarStatusNotaAction({
+              notaId: nota.notaDbId!,
+              status: statusAnterior,
+            }).then(() => router.refresh());
+          },
         },
-        ...prev,
-      ]);
-      mostrarToast(`Nota marcada como ${labelNovo}`);
+      });
+      return;
     },
-    [jogadores, modoSupabase, mostrarToast, router],
+    [jogadores, mostrarToast, router],
   );
 
-  const salvarItemMock = useCallback(
-    (input: SalvarItemInput) => {
-      const agora = formatarAgora();
-      if (input.id) {
-        const anterior = itens.find((i) => i.id === input.id);
-        setItens((prev) =>
-          prev.map((i) =>
-            i.id === input.id
-              ? { ...i, ...input, id: i.id, slug: i.slug }
-              : i,
+  /* ===================== Ações da Garganta (Mercado Negro) ===================== */
+
+  const limparTimersTransicao = useCallback(() => {
+    for (const t of transicaoTimersRef.current) clearTimeout(t);
+    transicaoTimersRef.current = [];
+  }, []);
+
+  const entrarNaGarganta = useCallback(
+    (opcoes?: { previewStaff?: boolean }) => {
+      limparTimersTransicao();
+      const preview = Boolean(opcoes?.previewStaff);
+      setGargantaPreviewStaff(preview);
+      setTransicaoGarganta("abrindo");
+      gargantaAudio.tocarAbertura();
+
+      const t1 = setTimeout(() => {
+        setDentroDaGarganta(true);
+        try {
+          window.sessionStorage.setItem(CHAVE_GARGANTA_DENTRO, "1");
+        } catch {
+          // ignore
+        }
+        router.push("/loja");
+      }, 420);
+
+      const t2 = setTimeout(() => {
+        setTransicaoGarganta("idle");
+      }, 1050);
+
+      transicaoTimersRef.current = [t1, t2];
+    },
+    [limparTimersTransicao, router],
+  );
+
+  const sairDaGarganta = useCallback(() => {
+    limparTimersTransicao();
+    setTransicaoGarganta("fechando");
+    gargantaAudio.tocarSaida();
+
+    const t1 = setTimeout(() => {
+      setDentroDaGarganta(false);
+      setGargantaPreviewStaff(false);
+      try {
+        window.sessionStorage.removeItem(CHAVE_GARGANTA_DENTRO);
+      } catch {
+        // ignore
+      }
+    }, 260);
+
+    const t2 = setTimeout(() => {
+      setTransicaoGarganta("idle");
+    }, 680);
+
+    transicaoTimersRef.current = [t1, t2];
+  }, [limparTimersTransicao]);
+
+  const alternarSomGarganta = useCallback(() => {
+    const mudo = gargantaAudio.alternarMudo();
+    setGargantaSomMutado(mudo);
+  }, []);
+
+  const notificarBloqueioGarganta = useCallback(
+    (destino?: string) => {
+      gargantaAudio.tocarBloqueio();
+      avisarEntidadeGarganta({
+        expressao: "encolhido",
+        fala: destino
+          ? `para onde pensa que vai? eu tranquei "${destino}".`
+          : "você não pode fugir por aí. feche os olhos para sair.",
+        duracaoMs: 3600,
+      });
+      if (typeof document !== "undefined") {
+        document.documentElement.classList.add("gg-sacudir");
+        setTimeout(() => document.documentElement.classList.remove("gg-sacudir"), 320);
+      }
+      mostrarToast(
+        destino
+          ? `BLOQUEADO PELA GARGANTA — "${destino}" está trancado. Feche os olhos para sair.`
+          : "BLOQUEADO PELA GARGANTA — Você não pode sair por aqui. Feche os olhos para sair.",
+        { erro: true, duracaoMs: 3600 },
+      );
+    },
+    [mostrarToast],
+  );
+
+  const salvarConfigGarganta = useCallback(
+    async (
+      proxima: GargantaConfig,
+      opcoes?: { novoSpawn?: boolean; mensagem?: string },
+    ): Promise<{ ok: boolean; erro?: string }> => {
+      if (gargantaTabelaAusente) return { ok: false, erro: ERRO_GARGANTA_AUSENTE };
+      const res = await salvarConfigGargantaAction({
+        ativa: proxima.ativa,
+        abaAlvo: proxima.abaAlvo,
+        posX: proxima.posX,
+        posY: proxima.posY,
+        discrecao: proxima.discrecao,
+        intensidade: proxima.intensidade,
+        titulo: proxima.titulo,
+        subtitulo: proxima.subtitulo,
+        expiraEm: proxima.expiraEm,
+        novoSpawn: Boolean(opcoes?.novoSpawn),
+      });
+      if (res.ok) {
+        setGargantaConfig(res.data);
+        if (opcoes?.mensagem) mostrarToast(opcoes.mensagem);
+        return { ok: true };
+      }
+      if (!res.tabelaAusente) {
+        return { ok: false, erro: res.mensagem };
+      }
+      setGargantaTabelaAusente(true);
+      return { ok: false, erro: ERRO_GARGANTA_AUSENTE };
+    },
+    [gargantaTabelaAusente, mostrarToast],
+  );
+
+  const spawnarGargantaAleatoria = useCallback(
+    async (opcoes?: {
+      abaForcada?: GargantaAbaAlvo | null;
+      duracaoMinutos?: number | null;
+    }): Promise<{ ok: boolean; config?: GargantaConfig; erro?: string }> => {
+      const sorteio = sortearLocalGarganta(opcoes?.abaForcada ?? null);
+      const expiraEm =
+        opcoes?.duracaoMinutos && opcoes.duracaoMinutos > 0
+          ? new Date(Date.now() + opcoes.duracaoMinutos * 60_000).toISOString()
+          : null;
+
+      const proxima: GargantaConfig = {
+        ...gargantaConfig,
+        ativa: true,
+        abaAlvo: sorteio.abaAlvo,
+        posX: sorteio.posX,
+        posY: sorteio.posY,
+        spawnId: sorteio.spawnId,
+        expiraEm,
+      };
+
+      const res = await salvarConfigGarganta(proxima, {
+        novoSpawn: true,
+        mensagem: `Garganta aberta na aba ${rotuloAbaGarganta(sorteio.abaAlvo)}!`,
+      });
+      if (!res.ok) return { ok: false, erro: res.erro };
+      return { ok: true, config: proxima };
+    },
+    [gargantaConfig, salvarConfigGarganta],
+  );
+
+  const selarGarganta = useCallback(async (): Promise<{ ok: boolean; erro?: string }> => {
+    const proxima: GargantaConfig = {
+      ...gargantaConfig,
+      ativa: false,
+      expiraEm: null,
+    };
+    return salvarConfigGarganta(proxima, {
+      mensagem: "Garganta selada. A rachadura desapareceu.",
+    });
+  }, [gargantaConfig, salvarConfigGarganta]);
+
+  const salvarItemGarganta = useCallback(
+    async (input: SalvarGargantaItemInput): Promise<{ ok: boolean; erro?: string }> => {
+      if (gargantaTabelaAusente) return { ok: false, erro: ERRO_GARGANTA_AUSENTE };
+      const res = await salvarItemGargantaAction({
+        id: input.id ?? null,
+        nome: input.nome,
+        descricao: input.descricao,
+        moeda: input.moeda,
+        preco: input.preco,
+        estoque: input.estoque,
+        raridade: input.raridade,
+        efeitoTexto: input.efeitoTexto,
+        imagemUrl: input.imagemUrl,
+        ativo: input.ativo,
+        ordem: input.ordem,
+      });
+      if (res.ok) {
+        setGargantaItens((prev) => {
+          const existe = prev.some((i) => i.id === res.data.id);
+          const lista = existe
+            ? prev.map((i) => (i.id === res.data.id ? res.data : i))
+            : [...prev, res.data];
+          return [...lista].sort((a, b) => a.ordem - b.ordem || a.id - b.id);
+        });
+        mostrarToast(`Item "${res.data.nome}" salvo na Garganta`);
+        return { ok: true };
+      }
+      if (!res.tabelaAusente) {
+        return { ok: false, erro: res.mensagem };
+      }
+      setGargantaTabelaAusente(true);
+      return { ok: false, erro: ERRO_GARGANTA_AUSENTE };
+    },
+    [gargantaTabelaAusente, mostrarToast],
+  );
+
+  const excluirItemGarganta = useCallback(
+    async (id: number): Promise<{ ok: boolean; erro?: string }> => {
+      if (gargantaTabelaAusente) return { ok: false, erro: ERRO_GARGANTA_AUSENTE };
+      const res = await excluirItemGargantaAction(id);
+      if (res.ok) {
+        setGargantaItens((prev) => prev.filter((i) => i.id !== id));
+        mostrarToast("Item removido da Garganta");
+        return { ok: true };
+      }
+      if (!res.tabelaAusente) {
+        return { ok: false, erro: res.mensagem };
+      }
+      setGargantaTabelaAusente(true);
+      return { ok: false, erro: ERRO_GARGANTA_AUSENTE };
+    },
+    [gargantaTabelaAusente, mostrarToast],
+  );
+
+  const comprarItemGarganta = useCallback(
+    async (
+      item: GargantaItem,
+      quantidade = 1,
+    ): Promise<{ ok: boolean; mensagem?: string }> => {
+      if (gargantaTabelaAusente) return { ok: false, mensagem: ERRO_GARGANTA_AUSENTE };
+      const res = await comprarItemGargantaAction({ itemId: item.id, quantidade });
+      if (res.ok) {
+        setUsuarioServer((prev) =>
+          prev
+            ? { ...prev, ryo: res.data.saldoSryo, stoken: res.data.saldoStoken }
+            : prev,
+        );
+        setGargantaItens((prev) =>
+          prev.map((it) =>
+            it.id === item.id && res.data.estoqueRestante !== null
+              ? { ...it, estoque: res.data.estoqueRestante }
+              : it,
           ),
         );
-        setAuditoria((prev) => [
-          {
-            id: `log-${Date.now()}`,
-            horario: agora,
-            staff: "Você",
-            acao: `Editou o item ${input.nome}`,
-            valorAnterior: anterior
-              ? `両 ${formatarRyo(anterior.preco)} · est. ${anterior.estoque ?? "∞"}`
-              : "—",
-            valorNovo: `両 ${formatarRyo(input.preco)} · est. ${input.estoque ?? "∞"}`,
-          },
-          ...prev,
-        ]);
-        mostrarToast(`Item "${input.nome}" atualizado (prévia)`);
-      } else {
-        const novoId = itens.reduce((max, i) => Math.max(max, i.id), 0) + 1;
-        setItens((prev) => [
-          { ...input, id: novoId, slug: input.slug ?? slugify(input.nome), ativo: true },
-          ...prev,
-        ]);
-        setAuditoria((prev) => [
-          {
-            id: `log-${Date.now()}`,
-            horario: agora,
-            staff: "Você",
-            acao: `Cadastrou o item ${input.nome}`,
-            valorAnterior: "—",
-            valorNovo: `両 ${formatarRyo(input.preco)} · est. ${input.estoque ?? "∞"}`,
-          },
-          ...prev,
-        ]);
-        mostrarToast(`Item "${input.nome}" adicionado (prévia)`);
+        router.refresh();
+        return { ok: true, mensagem: "Pacto selado na Garganta. A staff foi avisada." };
       }
+      if (!res.tabelaAusente) {
+        return { ok: false, mensagem: res.mensagem };
+      }
+      setGargantaTabelaAusente(true);
+      return { ok: false, mensagem: ERRO_GARGANTA_AUSENTE };
     },
-    [itens, mostrarToast],
+    [gargantaTabelaAusente, router],
   );
 
   const notasPendentesCount = useMemo(
@@ -904,14 +1056,14 @@ export function AppProvider({
     [jogadores],
   );
 
-  const catalogoIndisponivel = Boolean(initialData?.catalogoIndisponivel);
+  const catalogoIndisponivel = Boolean(initialData?.catalogoIndisponivel ?? true);
+  const bancoIndisponivel = !initialData || Boolean(initialData.leituraFalhou);
   const value = useMemo<AppContextValue>(
     () => ({
-      modoSupabase,
       catalogoIndisponivel,
+      bancoIndisponivel,
       autenticado,
       isAdmin,
-      alternarCargoPreview,
       usuarioAtual,
       saldo: usuarioAtual?.ryo ?? 0,
       saldoStoken: usuarioAtual?.stoken ?? 0,
@@ -942,7 +1094,23 @@ export function AppProvider({
       ajustarRyoComDesfazer,
       adicionarNotaJogador,
       alterarStatusNota,
-      salvarItemMock,
+      gargantaConfig,
+      gargantaItens,
+      gargantaTabelaAusente,
+      dentroDaGarganta,
+      gargantaPreviewStaff,
+      transicaoGarganta,
+      gargantaSomMutado,
+      alternarSomGarganta,
+      notificarBloqueioGarganta,
+      entrarNaGarganta,
+      sairDaGarganta,
+      salvarConfigGarganta,
+      spawnarGargantaAleatoria,
+      selarGarganta,
+      salvarItemGarganta,
+      excluirItemGarganta,
+      comprarItemGarganta,
       fundoInerte: sheetsAbertas > 0,
       registrarSheetAberta,
       toast,
@@ -952,11 +1120,10 @@ export function AppProvider({
       fecharToast,
     }),
     [
-      modoSupabase,
       catalogoIndisponivel,
+      bancoIndisponivel,
       autenticado,
       isAdmin,
-      alternarCargoPreview,
       usuarioAtual,
       tema,
       definirModoTema,
@@ -983,7 +1150,23 @@ export function AppProvider({
       ajustarRyoComDesfazer,
       adicionarNotaJogador,
       alterarStatusNota,
-      salvarItemMock,
+      gargantaConfig,
+      gargantaItens,
+      gargantaTabelaAusente,
+      dentroDaGarganta,
+      gargantaPreviewStaff,
+      transicaoGarganta,
+      gargantaSomMutado,
+      alternarSomGarganta,
+      notificarBloqueioGarganta,
+      entrarNaGarganta,
+      sairDaGarganta,
+      salvarConfigGarganta,
+      spawnarGargantaAleatoria,
+      selarGarganta,
+      salvarItemGarganta,
+      excluirItemGarganta,
+      comprarItemGarganta,
       sheetsAbertas,
       registrarSheetAberta,
       toast,

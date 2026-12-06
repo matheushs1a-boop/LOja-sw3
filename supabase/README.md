@@ -11,7 +11,7 @@ O site roda **no mesmo Supabase do bot Iro** (projeto `irobrain`). Desde a 0012,
 | `migrations/20261128000001_schema.sql` | Tabelas principais, enums e view inicial `perfis_publicos` |
 | `migrations/20261128000002_seguranca.sql` | RLS em todas as tabelas, permissões de coluna e auditoria automática do catálogo |
 | `migrations/20261128000003_funcoes.sql` | RPCs de compra, cupom, ajuste de Ryō, notas, mural, cargos e bot |
-| `migrations/20261128000004_seed.sql` | Seed inicial legado (novos dados de exemplo ficam em `supabase/seed.sql` só para ambiente local) |
+| `migrations/20261128000004_seed.sql` | Seed legado já aplicado; os exemplos que ele criou são apagados pela 0012 |
 | `migrations/20261128000005_pagina_do_item.sql` | Página do item: `itens.descricao_longa`, `item_notas`, `item_tecnicas`, `item_reordenar`, bucket `item-midia` e `midias_orfas` |
 | `migrations/20261128000006_tema_livre.sql` | Cor de tema livre `#RRGGBB` em `profiles.tema_cor` + normalização em maiúsculas |
 | `migrations/20261128000007_tema_trinity_padrao.sql` | Padrão Ninja Trinity (`tema_modo = 'claro'`, `tema_cor = '#F4641E'`) |
@@ -20,7 +20,7 @@ O site roda **no mesmo Supabase do bot Iro** (projeto `irobrain`). Desde a 0012,
 | `migrations/20261129000010_correcoes.sql` | Correções da auditoria: `inventario_ajustar`, `compra_estornar`, idempotência (`p_chave`), `mural_apagar_meu`, `perfis_publicos` privada para `authenticated`, validação de `nome_ninja`, índices de FKs, RLS otimizada, teto diário da staff, rate limit de cupom, `anonimizar_minha_conta` |
 | `migrations/20261129000011_combate.sql` | Combate ao vivo: `hp_max`/`chakra_max`/`escudo_max` na ficha, `combates`, `combate_participantes`, `combate_eventos` (só staff lê, Realtime) e RPCs `combate_*` |
 | `migrations/20261129000012_ponte_iro.sql` | Ponte com o bot Iro: tira `profiles.ryo` e a tabela `inventario` (vira view do jsonb do bot), liga `itens.leth_item_id` ao `leth_shop_stock`, importa os 93 itens e troca as categorias pelas do bot, recria compra/estorno/ajustes/recompensas gravando nas tabelas do bot, remove os dados de exemplo e corrige o limite de tentativas de cupom |
-| `seed.sql` | Dados de exemplo idempotentes **apenas para ambiente local** (produção começa vazia) |
+| `seed.sql` | Só garante as categorias reais do bot (sem jogadores, itens, compras, eventos ou anúncios) |
 | `tests/00_supabase_stub.sql` e `tests/00b_iro_stub.sql` | Simulam o Supabase e as tabelas do bot (com o catálogo real) num banco local. **Não rodar em produção.** |
 | `tests/01_testes.sql` até `07_combate.sql` | Suíte das migrations 0001–0011 (antes da ponte com o bot) |
 | `tests/08_ponte_iro.sql` | Suíte da 0012: compra, divisão S Ryō/S Token, rollback, entrega/remoção, estorno, recompensas, cupom e formato dos números no bot |

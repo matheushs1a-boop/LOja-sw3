@@ -14,8 +14,9 @@ export function generateStaticParams() {
   return estilos.map((e) => ({ id: e.id }));
 }
 
-export function generateMetadata({ params }: { params: { id: string } }): Metadata {
-  const e = porId.get(params.id);
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const e = porId.get(id);
   if (!e) return { title: "Estilo não encontrado" };
   return {
     title: `${e.nome} — Wiki de golpes`,
@@ -23,8 +24,9 @@ export function generateMetadata({ params }: { params: { id: string } }): Metada
   };
 }
 
-export default function WikiPage({ params }: { params: { id: string } }) {
-  const estilo = porId.get(params.id);
+export default async function WikiPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const estilo = porId.get(id);
   if (!estilo) notFound();
   return (
     <section>

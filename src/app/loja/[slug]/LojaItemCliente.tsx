@@ -114,7 +114,7 @@ export function LojaItemCliente({
   slug: string;
   estilo: Estilo | null;
 }) {
-  const { itens, saldo, descontoCupom, autenticado, modoSupabase, usuarioAtual } = useApp();
+  const { itens, saldo, descontoCupom, autenticado, usuarioAtual } = useApp();
   const [modalAberto, setModalAberto] = useState(false);
 
   let param = slug;
@@ -304,12 +304,12 @@ export function LojaItemCliente({
               <>
                 <div>
                   <dt>Seu saldo</dt>
-                  <dd>両 {formatarRyo(saldo)}{modoSupabase ? ` · ${formatarRyo(saldoStoken)} S Token` : ""}</dd>
+                  <dd>両 {formatarRyo(saldo)} · {formatarRyo(saldoStoken)} S Token</dd>
                 </div>
                 {!indisponivel ? <div>
                   <dt>Saldo depois da compra</dt>
                   <dd className={saldoInsuficiente ? "neg" : "ok"}>
-                    {saldoInsuficiente ? "Saldo insuficiente" : `両 ${formatarRyo(ryoDepois)}${modoSupabase ? ` · ${formatarRyo(stokenDepois)} S Token` : ""}`}
+                    {saldoInsuficiente ? "Saldo insuficiente" : `両 ${formatarRyo(ryoDepois)} · ${formatarRyo(stokenDepois)} S Token`}
                   </dd>
                 </div> : null}
               </>
@@ -322,7 +322,7 @@ export function LojaItemCliente({
             </div>
           </dl>
 
-          {!indisponivel && modoSupabase && !autenticado ? (
+          {!indisponivel && !autenticado ? (
             <a href="/auth/login" className="btn full">
               <NarutoText>Entrar com Discord para comprar</NarutoText>
             </a>

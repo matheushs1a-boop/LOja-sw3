@@ -8,7 +8,6 @@ import { NarutoText } from "@/components/NarutoText";
 export default function AjustesPage() {
   const {
     tema,
-    modoSupabase,
     usuarioAtual,
     definirModoTema,
     definirCorTema,
@@ -32,7 +31,6 @@ export default function AjustesPage() {
         modo={tema.mode}
         cor={tema.cor}
         kanaAtivo={tema.kana !== false}
-        modoSupabase={modoSupabase}
         usuarioHandle={usuarioAtual?.usuario ?? "visitante"}
         onModoChange={definirModoTema}
         onCorChange={definirCorTema}

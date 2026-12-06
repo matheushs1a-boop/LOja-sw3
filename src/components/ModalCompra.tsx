@@ -35,8 +35,8 @@ export function ModalCompra({
   onFechar,
   onConfirmarCompra,
 }: ModalCompraProps) {
-  const { autenticado, modoSupabase, cupomAtivo, executarCompra, usuarioAtual } = useApp();
-  const [confirmado, setConfirmado] = useState<{ preview: boolean; quantidade: number; total: number } | null>(null);
+  const { autenticado, cupomAtivo, executarCompra, usuarioAtual } = useApp();
+  const [confirmado, setConfirmado] = useState<{ quantidade: number; total: number } | null>(null);
   const [quantidade, setQuantidade] = useState(1);
   const [comprando, setComprando] = useState(false);
   const [compraPendente, setCompraPendente] = useState(false);
@@ -90,7 +90,7 @@ export function ModalCompra({
         setErroCompra(res.mensagem ?? "Não foi possível concluir a compra.");
         return;
       }
-      setConfirmado({ preview: Boolean(res.modoPreview), quantidade, total: res.compra?.total ?? total });
+      setConfirmado({ quantidade, total: res.compra?.total ?? total });
     } catch {
       setCompraPendente(Boolean(chaveIdempotenciaRef.current));
       setErroCompra(chaveIdempotenciaRef.current
@@ -111,25 +111,13 @@ export function ModalCompra({
           </div>
           <h2 id="modalCompraTitulo">
             <NarutoText>
-              {!confirmado.preview
-                ? "Compra concluída"
-                : "Solicitação visual registrada"}
+              Compra concluída
             </NarutoText>
           </h2>
           <p>
-            {!confirmado.preview ? (
-              <>
-                <strong>{confirmado.quantidade} × {item.nome}</strong> no inventário.
-                {" "}Total pago: 両 {formatarRyo(confirmado.total)}.
-                {" "}{tipoGiro ? "Abra o inventário para usar os giros." : "A staff recebeu a nota de entrega no RP."}
-              </>
-            ) : (
-              <>
-                Prévia da confirmação de <strong>{confirmado.quantidade} × {item.nome}</strong>. Com o
-                Supabase configurado no <code>.env.local</code>, este botão
-                executa a RPC transacional <code>comprar_item</code>.
-              </>
-            )}
+            <strong>{confirmado.quantidade} × {item.nome}</strong> no inventário.
+            {" "}Total pago: 両 {formatarRyo(confirmado.total)}.
+            {" "}{tipoGiro ? "Abra o inventário para usar os giros." : "A staff recebeu a nota de entrega no RP."}
           </p>
           <div className="acts">
             <button
@@ -141,7 +129,7 @@ export function ModalCompra({
               <NarutoText>Continuar na loja</NarutoText>
             </button>
             <Link href="/perfil" className="btn" onClick={onFechar}>
-              <NarutoText>{tipoGiro && !confirmado.preview ? "Ver giros no inventário" : "Ver inventário"}</NarutoText>
+              <NarutoText>{tipoGiro ? "Ver giros no inventário" : "Ver inventário"}</NarutoText>
             </Link>
           </div>
         </div>
@@ -294,7 +282,7 @@ export function ModalCompra({
             <button type="button" className="btn sec" onClick={fechar} disabled={comprando || compraPendente}>
               <NarutoText>Voltar</NarutoText>
             </button>
-            {modoSupabase && !autenticado ? (
+            {!autenticado ? (
               <a href="/auth/login" className="btn" data-focus="">
                 <NarutoText>Entrar com Discord</NarutoText>
               </a>

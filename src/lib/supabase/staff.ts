@@ -2,7 +2,7 @@ import "server-only";
 import { createServerSupabase } from "./server";
 
 export async function getStaffContext() {
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { supabase: null, authenticated: false } as const;
 

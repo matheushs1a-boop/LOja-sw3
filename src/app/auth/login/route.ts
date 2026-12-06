@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   const callback = appUrl("/auth/callback");
   if (next !== "/loja") callback.searchParams.set("next", next);
 
-  const supabase = createServerSupabase();
+  const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "discord",
     options: { redirectTo: callback.href },

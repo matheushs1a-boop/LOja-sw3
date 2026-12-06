@@ -8,78 +8,18 @@ import { NarutoText } from "@/components/NarutoText";
 import { BOSS_SLOT, RodaTurnos } from "@/components/RodaTurnos";
 import { carregarCombateJogador } from "@/app/combate/actions";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { CHAVE_COMBATE_LOCAL, descreverAcao, pct, STATUS_VIDA_META, statusVida } from "@/lib/combate";
+import { descreverAcao, pct, STATUS_VIDA_META, statusVida } from "@/lib/combate";
 import { formatarRyo } from "@/lib/format";
-import { combateMockInicial } from "@/lib/mock-staff";
-import type { CombateDetalhe, CombateVisaoJogador } from "@/types";
-
-function converterDetalheParaJogador(c: CombateDetalhe): CombateVisaoJogador {
-  return {
-    id: c.id,
-    missaoId: c.missaoId,
-    missaoTitulo: c.missaoTitulo,
-    status: c.status,
-    rodada: c.rodada ?? 1,
-    vezAtual: c.vezAtual ?? 0,
-    posVisual: c.posVisual ?? 0,
-    ordem: c.ordem && c.ordem.length > 0 ? c.ordem : [...c.lista.map((p) => p.jogadorId), BOSS_SLOT],
-    pularCaidos: c.pularCaidos !== false,
-    boss: {
-      nome: c.bossNome,
-      titulo: c.bossTitulo ?? "Boss",
-      imagemUrl: c.bossImagemUrl,
-      hp: c.bossHp,
-      hpMax: c.bossHpMax,
-    },
-    // Em modo local, filtramos para simular exatamente o contrato do banco:
-    // passivas ocultas nunca carregam nome nem descrição.
-    passivas: (c.passivas ?? []).map((pv) => ({
-      id: pv.id,
-      nome: pv.oculta ? null : pv.nome,
-      descricao: pv.oculta ? null : pv.descricao,
-      oculta: pv.oculta,
-      ordem: pv.ordem,
-    })),
-    participantes: c.lista,
-    eventos: c.eventos
-      .filter((e) => e.publico !== false)
-      .slice(0, 35)
-      .map((e) => ({
-        id: e.id,
-        acao: e.acao,
-        texto: e.texto ?? `${descreverAcao(e.acao, e.recurso, e.delta)} · ${e.alvo}`,
-        tipoIcone: e.tipoIcone ?? (e.acao === "dano" ? "dano" : e.acao === "cura" ? "cura" : "turno"),
-        recurso: e.recurso,
-        delta: e.delta,
-        alvo: e.alvo,
-        criadoEm: e.criadoEm,
-      })),
-  };
-}
-
-function lerPreviewLocal(jogadoresFallback: ReturnType<typeof useApp>["jogadores"]): CombateVisaoJogador | null {
-  try {
-    const bruto = localStorage.getItem(CHAVE_COMBATE_LOCAL);
-    if (bruto) {
-      const parsed = JSON.parse(bruto) as CombateDetalhe | null;
-      if (parsed && parsed.status !== "encerrado") return converterDetalheParaJogador(parsed);
-      return null;
-    }
-  } catch {
-    // ignora
-  }
-  return converterDetalheParaJogador(combateMockInicial(jogadoresFallback));
-}
+import type { CombateVisaoJogador } from "@/types";
 
 export default function CombateJogadorPage() {
-  const { modoSupabase, autenticado, usuarioAtual, jogadores, mostrarToast } = useApp();
+  const { autenticado, usuarioAtual, mostrarToast } = useApp();
   const params = useSearchParams();
   const combateParam = params.get("c");
 
   const [combate, setCombate] = useState<CombateVisaoJogador | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
-  const [simularComo, setSimularComo] = useState<string>("");
 
   const [bossPerdaPct, setBossPerdaPct] = useState(0);
   const [novasReveladas, setNovasReveladas] = useState<Set<number>>(new Set());
@@ -90,7 +30,7 @@ export default function CombateJogadorPage() {
   });
   const perdaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const meuId = modoSupabase ? (usuarioAtual?.id ?? null) : (simularComo || usuarioAtual?.id || null);
+  const meuId = usuarioAtual?.id ?? null;
 
   const aplicarEstado = useCallback(
     (proximo: CombateVisaoJogador | null) => {
@@ -134,11 +74,6 @@ export default function CombateJogadorPage() {
   );
 
   const carregar = useCallback(async () => {
-    if (!modoSupabase) {
-      aplicarEstado(lerPreviewLocal(jogadores));
-      setCarregando(false);
-      return;
-    }
     if (!autenticado) {
       setCombate(null);
       setCarregando(false);
@@ -152,7 +87,7 @@ export default function CombateJogadorPage() {
       setErro(r.mensagem);
     }
     setCarregando(false);
-  }, [aplicarEstado, autenticado, combateParam, jogadores, modoSupabase]);
+  }, [aplicarEstado, autenticado, combateParam]);
 
   useEffect(() => {
     void carregar();
@@ -161,15 +96,7 @@ export default function CombateJogadorPage() {
   // Atualização ao vivo:
   // - Com Supabase: escuta `combate_sinais` (zero dados sensíveis trafegam pelo Realtime)
   //   e recarrega a RPC filtrada `combate_visao_jogador`.
-  // - Sem Supabase: escuta `storage` do painel Staff aberto em outra aba.
   useEffect(() => {
-    if (!modoSupabase) {
-      const onStorage = (e: StorageEvent) => {
-        if (e.key === CHAVE_COMBATE_LOCAL) aplicarEstado(lerPreviewLocal(jogadores));
-      };
-      window.addEventListener("storage", onStorage);
-      return () => window.removeEventListener("storage", onStorage);
-    }
     if (!combate?.id) return;
     let canal: ReturnType<ReturnType<typeof createBrowserSupabase>["channel"]> | null = null;
     let supa: ReturnType<typeof createBrowserSupabase> | null = null;
@@ -193,7 +120,7 @@ export default function CombateJogadorPage() {
     return () => {
       if (supa && canal) void supa.removeChannel(canal);
     };
-  }, [aplicarEstado, combate?.id, jogadores, modoSupabase]);
+  }, [aplicarEstado, combate?.id]);
 
   const participantesOrdenados = useMemo(() => {
     if (!combate) return [];
@@ -226,24 +153,6 @@ export default function CombateJogadorPage() {
         </div>
 
         <div className="stf-acoes">
-          {!modoSupabase && combate ? (
-            <label className="sw3-quem-sou">
-              <span>Você é</span>
-              <select
-                className="stf-select-sm"
-                value={simularComo}
-                onChange={(e) => setSimularComo(e.target.value)}
-                aria-label="Simular visualização como ninja"
-              >
-                <option value="">Espectador</option>
-                {combate.participantes.map((p) => (
-                  <option key={p.jogadorId} value={p.jogadorId}>
-                    {p.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
           <Link href="/missoes" className="stf-btn sec sm">
             Voltar às missões
           </Link>
@@ -256,7 +165,7 @@ export default function CombateJogadorPage() {
         </div>
       ) : null}
 
-      {modoSupabase && !autenticado ? (
+      {!autenticado ? (
         <div className="panel" style={{ maxWidth: 540 }}>
           <h2>
             <NarutoText>Entre com o Discord</NarutoText>

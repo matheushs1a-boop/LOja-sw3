@@ -20,7 +20,7 @@ export default async function StatusPage() {
   if (supabaseConfigurado) {
     const inicio = Date.now();
     try {
-      const supabase = createServerSupabase();
+      const supabase = await createServerSupabase();
       const { error } = await supabase
         .from("loja_config")
         .select("id")

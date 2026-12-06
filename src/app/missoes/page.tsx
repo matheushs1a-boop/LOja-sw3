@@ -38,59 +38,6 @@ const GRUPOS: { tipo: MissaoTipo; titulo: string; prazo: string }[] = [
   { tipo: "avancada", titulo: "Missões avançadas", prazo: "Recarga de 7 dias" },
 ];
 
-const MOCK_MISSOES: MissaoPainel[] = [
-  {
-    id: 1,
-    titulo: "Patrulha do portão leste",
-    descricao:
-      "Faça uma ronda de uma cena no portão leste e relate qualquer movimentação estranha.",
-    tipo: "diaria",
-    rank: "D",
-    recompensaRyo: 300,
-    estado: "disponivel",
-  },
-  {
-    id: 2,
-    titulo: "Entrega de pergaminhos",
-    descricao:
-      "Leve três pergaminhos lacrados até o posto da vila vizinha sem abrir nenhum.",
-    tipo: "diaria",
-    rank: "C",
-    recompensaRyo: 500,
-    estado: "disponivel",
-  },
-  {
-    id: 3,
-    titulo: "Escolta do mercador",
-    descricao:
-      "Proteja a caravana do mercador Tanaka até a ponte do rio durante uma cena completa.",
-    tipo: "intermediaria",
-    rank: "B",
-    recompensaRyo: 1500,
-    estado: "disponivel",
-  },
-  {
-    id: 4,
-    titulo: "Ninjas renegados na floresta",
-    descricao:
-      "Encontre e capture o grupo de renegados avistado na Floresta Cinzenta.",
-    tipo: "intermediaria",
-    rank: "A",
-    recompensaRyo: 3000,
-    estado: "disponivel",
-  },
-  {
-    id: 5,
-    titulo: "Assalto à fortaleza da névoa",
-    descricao:
-      "Infiltre-se na fortaleza, recupere o selo roubado e saia sem disparar alarmes.",
-    tipo: "avancada",
-    rank: "S",
-    recompensaRyo: 8000,
-    estado: "disponivel",
-  },
-];
-
 function formatarContagem(msRestante: number): string {
   const s = Math.max(0, Math.ceil(msRestante / 1000));
   const d = Math.floor(s / 86400);
@@ -113,15 +60,14 @@ function formatarDecorrido(ms: number): string {
 
 export default function MissoesPage() {
   const {
-    modoSupabase,
     autenticado,
     mostrarToast,
     setTemMissaoAtiva,
     setRelatosPendentesCount,
   } = useApp();
 
-  const [missoes, setMissoes] = useState<MissaoPainel[]>(MOCK_MISSOES);
-  const [carregando, setCarregando] = useState(modoSupabase);
+  const [missoes, setMissoes] = useState<MissaoPainel[]>([]);
+  const [carregando, setCarregando] = useState(true);
   const [ocupadoId, setOcupadoId] = useState<number | null>(null);
   const [agoraMs, setAgoraMs] = useState(() => Date.now());
   const diferencaServidorRef = useRef(0);
@@ -133,7 +79,10 @@ export default function MissoesPage() {
   const [relato, setRelato] = useState("");
 
   const sincronizarServidor = useCallback(async () => {
-    if (!modoSupabase) return;
+    if (!autenticado) {
+      setCarregando(false);
+      return;
+    }
     setCarregando(true);
     try {
       const res = await carregarMinhasMissoes();
@@ -141,11 +90,15 @@ export default function MissoesPage() {
         diferencaServidorRef.current = res.data.servidorAgoraMs - Date.now();
         setAgoraMs(res.data.servidorAgoraMs);
         setMissoes(res.data.missoes);
+      } else {
+        mostrarToast(res.mensagem, { erro: true });
       }
+    } catch {
+      mostrarToast("Não foi possível carregar as missões agora. Tente de novo em instantes.", { erro: true });
     } finally {
       setCarregando(false);
     }
-  }, [modoSupabase]);
+  }, [autenticado, mostrarToast]);
 
   useEffect(() => {
     void sincronizarServidor();
@@ -212,23 +165,12 @@ export default function MissoesPage() {
     }
     setOcupadoId(m.id);
     try {
-      if (modoSupabase) {
-        const res = await iniciarMissaoAction(m.id);
-        if (!res.ok) {
-          mostrarToast(res.mensagem, { erro: true });
-          return;
-        }
-        await sincronizarServidor();
-      } else {
-        const agoraIso = new Date(agoraMs).toISOString();
-        setMissoes((prev) =>
-          prev.map((x) =>
-            x.id === m.id
-              ? { ...x, estado: "em_andamento", iniciadaEm: agoraIso }
-              : x,
-          ),
-        );
+      const res = await iniciarMissaoAction(m.id);
+      if (!res.ok) {
+        mostrarToast(res.mensagem, { erro: true });
+        return;
       }
+      await sincronizarServidor();
       mostrarToast(
         `Missão aceita: ${m.titulo}. Recompensa: 両 ${formatarRyo(m.recompensaRyo)}`,
       );
@@ -242,26 +184,12 @@ export default function MissoesPage() {
     setOcupadoId(missaoAtual.id);
     try {
       const textoLimpo = relato.trim();
-      if (modoSupabase) {
-        const res = await entregarMissaoAction(textoLimpo);
-        if (!res.ok) {
-          mostrarToast(res.mensagem, { erro: true });
-          return;
-        }
-        await sincronizarServidor();
-      } else {
-        const ateIso = new Date(
-          agoraMs + RECARGA_MS[missaoAtual.tipo],
-        ).toISOString();
-        setMissoes((prev) =>
-          prev.map((x) =>
-            x.id === missaoAtual.id
-              ? { ...x, estado: "aguardando", disponivelEm: ateIso }
-              : x,
-          ),
-        );
-        setRelatosPendentesCount(2);
+      const res = await entregarMissaoAction(textoLimpo);
+      if (!res.ok) {
+        mostrarToast(res.mensagem, { erro: true });
+        return;
       }
+      await sincronizarServidor();
       setRelato("");
       setModalEntregaAberto(false);
       mostrarToast("Relato entregue! A staff vai avaliar e liberar o Ryō.");
@@ -274,25 +202,12 @@ export default function MissoesPage() {
     if (!missaoAtual) return;
     setOcupadoId(missaoAtual.id);
     try {
-      if (modoSupabase) {
-        const res = await desistirMissaoAction();
-        if (!res.ok) {
-          mostrarToast(res.mensagem, { erro: true });
-          return;
-        }
-        await sincronizarServidor();
-      } else {
-        const ateIso = new Date(
-          agoraMs + RECARGA_MS[missaoAtual.tipo],
-        ).toISOString();
-        setMissoes((prev) =>
-          prev.map((x) =>
-            x.id === missaoAtual.id
-              ? { ...x, estado: "recarga", disponivelEm: ateIso }
-              : x,
-          ),
-        );
+      const res = await desistirMissaoAction();
+      if (!res.ok) {
+        mostrarToast(res.mensagem, { erro: true });
+        return;
       }
+      await sincronizarServidor();
       setModalDesistirAberto(false);
       mostrarToast(
         "Você desistiu da missão. A recarga começou e a vaga já está livre.",
@@ -317,7 +232,7 @@ export default function MissoesPage() {
         </p>
       </div>
 
-      {modoSupabase && !autenticado ? (
+      {!autenticado ? (
         <div className="panel" style={{ maxWidth: 560 }}>
           <h2>
             <NarutoText>Entre com o Discord</NarutoText>
@@ -386,6 +301,13 @@ export default function MissoesPage() {
           {[1, 2, 3].map((n) => (
             <div key={n} className="sk-manga" style={{ height: 185 }} />
           ))}
+        </div>
+      ) : autenticado && missoesResolvidas.length === 0 ? (
+        <div className="empty">
+          <b>
+            <NarutoText>Nenhuma missão no quadro ainda</NarutoText>
+          </b>
+          Quando a staff publicar missões, elas aparecem aqui.
         </div>
       ) : (
         GRUPOS.map((grupo) => {

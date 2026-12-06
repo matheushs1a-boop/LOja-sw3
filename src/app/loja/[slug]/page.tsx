@@ -10,13 +10,14 @@ const porId = new Map(estilos.map((e) => [e.id, e]));
 export default async function LojaItemDetalhePage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  let chave = params.slug;
+  const { slug } = await params;
+  let chave = slug;
   try {
-    chave = decodeURIComponent(params.slug);
+    chave = decodeURIComponent(slug);
   } catch {
-    chave = params.slug;
+    chave = slug;
   }
   const dados = await carregarDadosIniciais();
   const item = dados?.itens.find(
@@ -25,5 +26,5 @@ export default async function LojaItemDetalhePage({
   );
   const estilo = porId.get(item?.estiloId ?? (dados ? "" : chave)) ?? null;
 
-  return <LojaItemCliente slug={params.slug} estilo={estilo} />;
+  return <LojaItemCliente slug={slug} estilo={estilo} />;
 }

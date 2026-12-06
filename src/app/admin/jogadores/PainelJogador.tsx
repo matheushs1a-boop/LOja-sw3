@@ -13,8 +13,6 @@ import {
   salvarFichaCombateJogador,
 } from "@/app/admin/actions";
 import { formatarRyo } from "@/lib/format";
-import { MOCK_EXTRATO, MOCK_INVENTARIO, MOCK_USUARIO_ATUAL_ID } from "@/lib/mock";
-import { MOCK_MAXIMOS } from "@/lib/mock-staff";
 import type { DetalheJogadorStaff, JogadorPerfil } from "@/types";
 
 type Modo = null | "dar" | "retirar" | "nota" | "item";
@@ -27,20 +25,8 @@ interface Pendente {
   itemId?: number;
 }
 
-function detalheMock(j: JogadorPerfil): DetalheJogadorStaff {
-  const proprio = j.id === MOCK_USUARIO_ATUAL_ID;
-  const base = MOCK_MAXIMOS[j.id] ?? { hpMax: 100, chakraMax: 100, escudoMax: 0 };
-  return {
-    inventario: proprio ? MOCK_INVENTARIO.map((i, n) => ({ itemId: n + 1, nome: i.nome, quantidade: i.quantidade })) : [],
-    extrato: proprio ? MOCK_EXTRATO : [],
-    maximos: MOCK_MAXIMOS[j.id] ?? null,
-    fichaBase: base,
-    anotacaoInterna: "",
-  };
-}
-
 export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | null; onFechar: () => void }) {
-  const { modoSupabase, itens, ajustarRyoComDesfazer, adicionarNotaJogador, alterarStatusNota, mostrarToast } = useApp();
+  const { itens, ajustarRyoComDesfazer, adicionarNotaJogador, alterarStatusNota, mostrarToast } = useApp();
   const [detalhe, setDetalhe] = useState<DetalheJogadorStaff | null>(null);
   const [erroDetalhe, setErroDetalhe] = useState<string | null>(null);
   const [modo, setModo] = useState<Modo>(null);
@@ -60,15 +46,6 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
 
   const recarregar = useCallback(async () => {
     if (!jogador) return;
-    if (!modoSupabase) {
-      const d = detalheMock(jogador);
-      setDetalhe(d);
-      setHpBase(String(d.fichaBase?.hpMax ?? 100));
-      setChBase(String(d.fichaBase?.chakraMax ?? 100));
-      setEsBase(String(d.fichaBase?.escudoMax ?? 0));
-      setObsInterna(d.anotacaoInterna ?? "");
-      return;
-    }
     const r = await carregarDetalheJogador(jogador.id);
     if (r.ok) {
       setDetalhe(r.data);
@@ -78,7 +55,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
       setObsInterna(r.data.anotacaoInterna ?? "");
       setErroDetalhe(null);
     } else setErroDetalhe(r.mensagem);
-  }, [jogador, modoSupabase]);
+  }, [jogador]);
 
   useEffect(() => {
     setModo(null);
@@ -128,31 +105,18 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
       if (pendente.tipo === "ryo") {
         const r = await ajustarRyoComDesfazer(jogador.id, pendente.quantidade, pendente.sinal, pendente.motivo);
         if (!r.ok) return setErro(r.erro ?? "Não foi possível ajustar o saldo.");
-        if (modoSupabase) void recarregar();
+        void recarregar();
       } else {
         const item = itens.find((i) => i.id === pendente.itemId);
-        if (modoSupabase) {
-          const r = await ajustarItemJogador({
-            jogadorId: jogador.id,
-            itemId: pendente.itemId,
-            quantidade: pendente.quantidade,
-            motivo: pendente.motivo,
-          });
-          if (!r.ok) return setErro(r.mensagem);
-        } else {
-          setDetalhe((d) => {
-            if (!d) return d;
-            const ja = d.inventario.find((i) => i.itemId === pendente.itemId);
-            return {
-              ...d,
-              inventario: ja
-                ? d.inventario.map((i) => (i.itemId === pendente.itemId ? { ...i, quantidade: i.quantidade + pendente.quantidade } : i))
-                : [...d.inventario, { itemId: pendente.itemId!, nome: item?.nome ?? "Item", quantidade: pendente.quantidade }],
-            };
-          });
-        }
+        const r = await ajustarItemJogador({
+          jogadorId: jogador.id,
+          itemId: pendente.itemId,
+          quantidade: pendente.quantidade,
+          motivo: pendente.motivo,
+        });
+        if (!r.ok) return setErro(r.mensagem);
         mostrarToast(`Você deu ${pendente.quantidade}× ${item?.nome ?? "item"} para ${jogador.usuario}`);
-        if (modoSupabase) void recarregar();
+        void recarregar();
       }
       setModo(null);
       setPendente(null);
@@ -397,17 +361,13 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
               const esN = Math.max(0, parseInt(esBase, 10) || 0);
               setSalvandoExtra(true);
               try {
-                if (modoSupabase) {
-                  const r = await salvarFichaCombateJogador({
-                    jogadorId: jogador.id,
-                    hpMax: hpN,
-                    chakraMax: chN,
-                    escudoMax: esN,
-                  });
-                  if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
-                } else {
-                  MOCK_MAXIMOS[jogador.id] = { hpMax: hpN, chakraMax: chN, escudoMax: esN };
-                }
+                const r = await salvarFichaCombateJogador({
+                  jogadorId: jogador.id,
+                  hpMax: hpN,
+                  chakraMax: chN,
+                  escudoMax: esN,
+                });
+                if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
                 setHpBase(String(hpN));
                 setChBase(String(chN));
                 setEsBase(String(esN));
@@ -450,10 +410,8 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
             onClick={async () => {
               setSalvandoExtra(true);
               try {
-                if (modoSupabase) {
-                  const r = await salvarAnotacaoJogador({ jogadorId: jogador.id, texto: obsInterna });
-                  if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
-                }
+                const r = await salvarAnotacaoJogador({ jogadorId: jogador.id, texto: obsInterna });
+                if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
                 mostrarToast("Anotação interna salva.");
               } finally {
                 setSalvandoExtra(false);

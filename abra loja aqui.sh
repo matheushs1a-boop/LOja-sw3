@@ -42,6 +42,6 @@ echo ""
   done
 ) &
 
-# Modo dev: sem Supabase configurado, o painel da staff abre com dados de teste.
-# (Em produção, sem Supabase, o painel recusa o acesso de propósito.)
+# Precisa do .env.local com as chaves do Supabase (veja .env.example).
+# Sem elas o site abre mostrando o aviso de "sem conexão com o banco".
 exec npm run dev

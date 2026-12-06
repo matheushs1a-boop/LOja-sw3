@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
 import { carregarDadosIniciais } from "@/lib/supabase/bootstrap";
-import { MOCK_ITENS } from "@/lib/mock";
 import { calcularPrecoExibicao, CORES_SEMANTICAS, formatarRyo, itemVisivelNaLoja, RARIDADE_KANJI, RARIDADE_LABEL } from "@/lib/format";
 import type { Raridade } from "@/types";
 
@@ -14,10 +13,10 @@ const COR_RARIDADE: Record<Raridade, string> = {
   lendario: CORES_SEMANTICAS.raridadeLendario,
 };
 
-export default async function OpenGraphImage({ params }: { params: { slug: string } }) {
-  const slug = decodeURIComponent(params.slug);
+export default async function OpenGraphImage({ params }: { params: Promise<{ slug: string }> }) {
+  const slug = decodeURIComponent((await params).slug);
   const dados = await carregarDadosIniciais();
-  const item = (dados?.itens ?? MOCK_ITENS).find(
+  const item = (dados?.itens ?? []).find(
     (x) => itemVisivelNaLoja(x) &&
       (x.slug === slug || x.estiloId === slug || String(x.id) === slug),
   );

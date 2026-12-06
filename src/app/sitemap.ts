@@ -1,7 +1,6 @@
 import type { MetadataRoute } from "next";
 import { carregarDadosIniciais } from "@/lib/supabase/bootstrap";
 import { itemVisivelNaLoja } from "@/lib/format";
-import { MOCK_ITENS } from "@/lib/mock";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const dados = await carregarDadosIniciais();
-  const itens = (dados?.itens ?? MOCK_ITENS).filter(itemVisivelNaLoja);
+  const itens = (dados?.itens ?? []).filter(itemVisivelNaLoja);
   const rotasItens: MetadataRoute.Sitemap = itens.map((item) => ({
     url: `${baseUrl}/loja/${item.slug}`,
     lastModified: agora,
