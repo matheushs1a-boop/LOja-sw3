@@ -13,6 +13,7 @@ import {
   inferirSimboloVila,
   kanjiDaVila,
   SilhuetaNinjaSVG,
+  simboloVilaConhecido,
   tituloVila,
   VilaIcone,
   VILAS_INFO,
@@ -23,6 +24,7 @@ import {
   type MembroEquipeResumo,
 } from "@/app/perfil/ficha-actions";
 import { formatarRyo } from "@/lib/format";
+import { kanjiPatente, seloLimitBreak } from "@/lib/discord/roles/nomes";
 import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 import type { calcularProgressao } from "@/lib/discord/roles/progressao";
 import type { UnlockedResourceStatus } from "@/lib/discord/types";
@@ -66,89 +68,131 @@ const TEAM_CORES = ["#F26954", "#7FB6E8", "#A9D8B0", "#F7D44C", "#FDB9AB"];
 
 const ESPECIALIDADES_DB = ["Taijutsu", "Kenjutsu", "Ninjutsu", "Genjutsu"] as const;
 
-function RadarAtributosSVG({
-  taijutsu,
-  kenjutsu,
-  ninjutsu,
-  genjutsu,
-}: {
-  taijutsu: number;
-  kenjutsu: number;
-  ninjutsu: number;
-  genjutsu: number;
-}) {
-  const cx = 130;
-  const cy = 110;
-  const R = 68;
-  const vals = [taijutsu, kenjutsu, ninjutsu, genjutsu];
-  const pt = (i: number, frac: number): [number, number] => {
-    const ang = -Math.PI / 2 + (i * Math.PI) / 2;
-    return [cx + Math.cos(ang) * R * frac, cy + Math.sin(ang) * R * frac];
-  };
-  const poly = (fracs: number[]) =>
-    fracs
-      .map((f, i) => {
-        const [x, y] = pt(i, f);
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(" ");
+// Ordem dos 7 eixos no gráfico (os valores vêm prontos do backend).
+const EIXOS_RADAR = [
+  { id: "taijutsu", kanji: "体" },
+  { id: "ninjutsu", kanji: "忍" },
+  { id: "genjutsu", kanji: "幻" },
+  { id: "kenjutsu", kanji: "剣" },
+  { id: "kinjutsu", kanji: "禁" },
+  { id: "jutsu-medico", kanji: "医" },
+  { id: "marionetes", kanji: "傀" },
+] as const;
 
-  const dataPts = vals.map((v) => Math.max(0, Math.min(5, v)) / 5);
+interface EixoRadar {
+  id: string;
+  nome: string;
+  kanji: string;
+  valor: number;
+  especializado: boolean;
+}
+
+function RadarAtributosSVG({ eixos }: { eixos: EixoRadar[] }) {
+  const cx = 170;
+  const cy = 118;
+  const R = 74;
+  const n = eixos.length;
+  const pt = (i: number, raio: number): [number, number] => {
+    const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    return [cx + Math.cos(ang) * raio, cy + Math.sin(ang) * raio];
+  };
+  const poly = (frac: (i: number) => number) =>
+    eixos.map((_, i) => pt(i, R * frac(i)).map((v) => v.toFixed(1)).join(",")).join(" ");
+  const dados = eixos.map((e) => Math.max(0, Math.min(5, e.valor)) / 5);
 
   return (
     <svg
-      className="radar-svg"
-      viewBox="0 0 260 220"
+      className="radar-svg radar-7"
+      viewBox="0 0 340 236"
       role="img"
-      aria-label={`Atributos: Taijutsu ${taijutsu}, Kenjutsu ${kenjutsu}, Ninjutsu ${ninjutsu}, Genjutsu ${genjutsu} de 5`}
+      aria-label={`Atributos: ${eixos.map((e) => `${e.nome} ${e.valor}`).join(", ")} de 5`}
     >
-      {[5, 4, 3, 2, 1].map((n, idx) => (
+      {[5, 4, 3, 2, 1].map((nivel, idx) => (
         <polygon
-          key={n}
-          points={poly([n / 5, n / 5, n / 5, n / 5])}
+          key={nivel}
+          points={poly(() => nivel / 5)}
           fill={idx % 2 === 0 ? "#B9D8C9" : "#CFE6DA"}
           stroke="#4F6D63"
-          strokeWidth={n === 5 ? 1.8 : 0.9}
+          strokeWidth={nivel === 5 ? 1.8 : 0.9}
         />
       ))}
-      <line x1={cx} y1={cy - R} x2={cx} y2={cy + R} stroke="#4F6D63" strokeWidth="1" opacity="0.6" />
-      <line x1={cx - R} y1={cy} x2={cx + R} y2={cy} stroke="#4F6D63" strokeWidth="1" opacity="0.6" />
+      {eixos.map((e, i) => {
+        const [x, y] = pt(i, R);
+        return <line key={e.id} x1={cx} y1={cy} x2={x} y2={y} stroke="#4F6D63" strokeWidth="1" opacity="0.55" />;
+      })}
       <polygon
-        key={vals.join(",")}
+        key={eixos.map((e) => e.valor).join(",")}
         className="radar-data"
-        points={poly(dataPts)}
+        points={poly((i) => dados[i])}
         fill="rgba(244, 100, 30, 0.34)"
         stroke="#F4641E"
         strokeWidth="2.4"
         strokeLinejoin="round"
       />
-      {dataPts.map((f, i) => {
-        const [x, y] = pt(i, f);
+      {eixos.map((e, i) => {
+        const [x, y] = pt(i, R * dados[i]);
         return (
           <circle
-            key={i}
+            key={e.id}
             cx={x}
             cy={y}
-            r="4"
-            fill="#F4641E"
+            r={e.especializado ? 5 : 3.6}
+            fill={e.especializado ? "#DB241C" : "#F4641E"}
             stroke="#2B1505"
             strokeWidth="1.6"
           />
         );
       })}
-      <text x={cx} y={cy - R - 10} textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#2B1505">
-        Taijutsu 体
-      </text>
-      <text x={cx + R + 8} y={cy + 4} textAnchor="start" fontSize="11.5" fontWeight="800" fill="#2B1505">
-        Kenjutsu 剣
-      </text>
-      <text x={cx} y={cy + R + 18} textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#2B1505">
-        Ninjutsu 忍
-      </text>
-      <text x={cx - R - 8} y={cy + 4} textAnchor="end" fontSize="11.5" fontWeight="800" fill="#2B1505">
-        Genjutsu 幻
-      </text>
+      {eixos.map((e, i) => {
+        const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+        const [x, y] = pt(i, R + 12);
+        const cos = Math.cos(ang);
+        const sin = Math.sin(ang);
+        return (
+          <text
+            key={e.id}
+            x={x}
+            y={y + (sin > 0.3 ? 10 : sin < -0.3 ? -2 : 4)}
+            textAnchor={cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle"}
+            fontSize="10.5"
+            fontWeight={e.especializado ? 900 : 700}
+            fill={e.especializado ? "#B3261E" : "#2B1505"}
+          >
+            {`${e.nome} ${e.kanji}`}
+          </text>
+        );
+      })}
     </svg>
+  );
+}
+
+const CLASSE_ELEMENTO: Array<[RegExp, string]> = [
+  [/fogo|katon/, "fogo"],
+  [/agua|suiton/, "agua"],
+  [/terra|doton/, "terra"],
+  [/vento|futon/, "vento"],
+  [/raio|raiton/, "raio"],
+  [/yin\b/, "yin"],
+  [/yang\b/, "yang"],
+];
+
+function classeElemento(nome: string): string {
+  const n = nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  return CLASSE_ELEMENTO.find(([re]) => re.test(n))?.[1] ?? "";
+}
+
+function BarraVital({ rotulo, atual, max, tipo }: { rotulo: string; atual: number; max: number; tipo: "hp" | "ck" }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (atual / max) * 100)) : 0;
+  return (
+    <div className={`nv-bar nv-${tipo}`}>
+      <div className="nv-top">
+        <span>{rotulo}</span>
+        <b>{`${formatarRyo(atual)} / ${formatarRyo(max)}`}</b>
+      </div>
+      <div className="nv-track" role="meter" aria-label={rotulo} aria-valuemin={0} aria-valuemax={max} aria-valuenow={atual}>
+        <span style={{ width: `${pct}%` }} />
+      </div>
+    </div>
   );
 }
 
@@ -190,33 +234,72 @@ export function CarteirinhaNinja({
 
   const [recursoAberto, setRecursoAberto] = useState<UnlockedResourceStatus | null>(null);
   const [atributoAberto, setAtributoAberto] = useState<string | null>(null);
+  const [todosElementos, setTodosElementos] = useState(false);
+  const [todasHonras, setTodasHonras] = useState(false);
   const progresso = cartao?.fonteConfirmada ? cartao.progresso : progressaoPublica;
-  const atributos = progresso?.atributos ?? [];
-  const valores = atributos.map(({ valor }) => valor);
-  const eixos = valores.slice(0, 4);
+  // Só reordena para o gráfico; os valores vêm prontos do backend.
+  const atributos = EIXOS_RADAR.flatMap((eixo) => {
+    const a = progresso?.atributos.find((x) => x.id === eixo.id);
+    return a ? [{ ...a, kanji: eixo.kanji }] : [];
+  });
   const patente = progresso
     ? progresso.patente ?? (progresso.patentes.join(" · ") || "Sem patente")
     : jogador.rank;
+  const nomeExibido = cartao?.nome ?? jogador.nome;
   const vilas = cartao?.identidade.vilas ?? [];
-  const vilaFicha = vilas.length === 1 ? vilas[0].nome : vilas.length > 1 ? "Sem vila" : jogador.vila;
-  const simboloFicha = vilas.length ? inferirSimboloVila(vilaFicha) : simbolo;
+  const vilaFicha = vilas.length === 1 ? vilas[0].nome : vilas.length > 1 ? vilas.map((v) => v.nome).join(" · ") : jogador.vila;
+  // Com cargos: símbolo só se a vila for reconhecida (sem inventar). Sem cargos: ficha da staff.
+  const simboloFicha: string | null = cartao
+    ? vilas.length === 1 ? simboloVilaConhecido(vilaFicha) : null
+    : simbolo;
+  const kanjiFicha = cartao ? (simboloFicha ? kanjiDaVila(vilaFicha, simboloFicha) : "忍") : kanjiVila;
+  const tituloFicha = cartao && vilas.length > 1 ? vilaFicha : cartao && !vilas.length ? "Sem vila" : tituloVila(vilaFicha);
+  const limitBreak = cartao?.limitBreak ??
+    (progresso?.limitBreak ? { nome: progresso.limitBreak.nome, selo: seloLimitBreak(progresso.limitBreak.nome) } : null);
+  const racas = cartao?.identidade.racas ?? [];
   const vitais = cartao?.vitais;
   const recursos = cartao?.recursos ?? [];
-  const mostrarCargos = (cargos: Array<{ id: string; nome: string }>, classe = "esp-pill") =>
-    cargos.map((cargo) => {
-      const vinculos = recursos.filter((r) => r.matchedRoles.some((c) => c.discord_role_id === cargo.id));
-      if (vinculos.length === 1) {
-        return <button className={`${classe} ncard-resource`} type="button" key={cargo.id} onClick={() => setRecursoAberto(vinculos[0])}>{cargo.nome}</button>;
-      }
-      if (vinculos.length > 1) {
-        return <details className="ncard-resource-list" key={cargo.id}>
-          <summary>{cargo.nome}</summary>
-          {vinculos.map((r) => <button type="button" className="esp-pill ncard-resource" key={r.resource_id}
-            onClick={() => setRecursoAberto(r)}>{r.label}</button>)}
-        </details>;
-      }
-      return <span className={classe} key={cargo.id}>{cargo.nome}</span>;
-    });
+  const elementosCartao = cartao?.elementos ?? [];
+  const LIMITE_ELEMENTOS = 4;
+  const elementosVisiveis = todosElementos ? elementosCartao : elementosCartao.slice(0, LIMITE_ELEMENTOS);
+  const honras = [
+    ...(cartao?.conquistas ?? []).map((c) => ({ ...c, tipo: "conquista" as const })),
+    ...(cartao?.beneficios ?? []).map((c) => ({ ...c, tipo: "beneficio" as const })),
+  ];
+  const LIMITE_HONRAS = 3;
+  const kekkeiExtras = cartao
+    ? [...new Set([jogador.kekkei, ...cartao.girosKekkei].filter((k): k is string => Boolean(k)))]
+      .filter((k) => !cartao.especiais.some((g) => g.cargos.some((c) => c.nome.toLowerCase() === k.toLowerCase())))
+    : [];
+  const temEspeciais = Boolean(cartao && (cartao.especiais.length || kekkeiExtras.length));
+  const hpMax = vitais?.atual?.hpMax ?? vitais?.hpMax ?? null;
+  const chakraMax = vitais?.atual?.chakraMax ?? vitais?.chakraMax ?? null;
+
+  // Chip de cargo: abre a ficha quando o cargo libera um recurso; senão é só texto.
+  const chipCargo = (
+    cargo: { id: string; nome: string; original?: string },
+    classe = "esp-pill",
+    rotulo?: string,
+  ) => {
+    const conteudo = <>{rotulo ? <small className="chip-cat">{rotulo}</small> : null}<span className="chip-txt">{cargo.nome}</span></>;
+    const vinculos = recursos.filter((r) => r.matchedRoles.some((c) => c.discord_role_id === cargo.id));
+    if (vinculos.length === 1) {
+      return <button className={`${classe} ncard-resource`} type="button" key={cargo.id} title={`${cargo.nome} · abrir ficha`}
+        onClick={() => setRecursoAberto(vinculos[0])}>{conteudo}</button>;
+    }
+    if (vinculos.length > 1) {
+      return <details className="ncard-resource-list" key={cargo.id}>
+        <summary className={classe} title={cargo.nome}>{conteudo}</summary>
+        {vinculos.map((r) => <button type="button" className="esp-pill ncard-resource" key={r.resource_id}
+          onClick={() => setRecursoAberto(r)}>{r.label}</button>)}
+      </details>;
+    }
+    return <span className={classe} key={cargo.id} title={cargo.nome}>{conteudo}</span>;
+  };
+
+  const abrirFichasDesbloqueadas = () => {
+    window.dispatchEvent(new CustomEvent("sw3:ver-fichas", { detail: "desbloqueados" }));
+  };
 
   // Campos do editor Staff
   const [fRank, setFRank] = useState(jogador.rank || "Genin");
@@ -302,38 +385,38 @@ export function CarteirinhaNinja({
   return (
     <>
       <div className="ncard-frame">
-        <article className="ncard-paper" aria-label={`Ficha shinobi de ${jogador.nome}`}>
-          <div className="ncard-wm" aria-hidden="true">
-            <VilaIcone simbolo={simboloFicha} vila={vilaFicha} renegado={jogador.renegado} />
-          </div>
+        <article className="ncard-paper ncard-player" aria-label={`Ficha shinobi de ${nomeExibido}`}>
+          {simboloFicha ? (
+            <div className="ncard-wm" aria-hidden="true">
+              <VilaIcone simbolo={simboloFicha} vila={vilaFicha} renegado={jogador.renegado} />
+            </div>
+          ) : null}
 
           <header className="ncard-head">
-            <span className="ncard-seal" aria-hidden="true">
-              <VilaIcone simbolo={simboloFicha} vila={vilaFicha} renegado={jogador.renegado} />
+            <span className={`ncard-seal${simboloFicha ? "" : " ncard-seal-neutro"}`} aria-hidden="true">
+              {simboloFicha ? <VilaIcone simbolo={simboloFicha} vila={vilaFicha} renegado={jogador.renegado} /> : "忍"}
             </span>
             <div className="ncard-head-t">
               <span className="ncard-kicker">
                 Ficha shinobi{jogador.renegado ? " · Renegado" : ""}
               </span>
-              <h2>
-                <NarutoText>{vilas.length > 1 ? "Vilas em conflito" : tituloVila(vilaFicha)}</NarutoText>
+              <h2 title={tituloFicha}>
+                <NarutoText>{tituloFicha}</NarutoText>
                 {jogador.renegado ? (
                   <span className="ncard-ren-tag">Renegado</span>
                 ) : null}
               </h2>
             </div>
-            <span className="ncard-kanji" aria-hidden="true">
-              {vilas.length === 1 ? kanjiDaVila(vilaFicha, simboloFicha) : vilas.length ? "忍" : kanjiVila}
-            </span>
+            <span className="ncard-kanji" aria-hidden="true">{kanjiFicha}</span>
           </header>
 
           <div className="ncard-grid">
             <div className="ncard-fields">
               <div className="nf-row">
-                <span className="nf-lbl">Rank</span>
-                <div className="nf-box nf-rank">
+                <span className="nf-lbl">Patente</span>
+                <div className="nf-box nf-rank" title={progresso && progresso.patentes.length > 1 ? undefined : patente}>
                   <span className="nf-rank-k" aria-hidden="true">
-                    {KANJI_RANK[patente] ?? "忍"}
+                    {KANJI_RANK[patente] ?? kanjiPatente(patente)}
                   </span>
                   <span className="nf-rank-n">{patente}</span>
                 </div>
@@ -341,60 +424,53 @@ export function CarteirinhaNinja({
 
               <div className="nf-row">
                 <span className="nf-lbl">Clã</span>
-                <div className="nf-box nf-pills">{cartao?.identidade.clas.length ? mostrarCargos(cartao.identidade.clas) : jogador.cla || "—"}</div>
+                <div className="nf-box nf-pills">
+                  {cartao?.identidade.clas.length
+                    ? cartao.identidade.clas.map((c) => chipCargo(c))
+                    : cartao ? <span className="nf-vazio">—</span> : jogador.cla || <span className="nf-vazio">—</span>}
+                </div>
               </div>
 
               {cartao ? [
                 { nome: "Vila", cargos: vilas.length > 1 ? vilas : [] },
-                { nome: "Raça", cargos: cartao.identidade.racas },
                 { nome: "Afiliação", cargos: cartao.identidade.afiliacoes },
               ].filter(({ cargos }) => cargos.length).map(({ nome, cargos }) => (
                 <div className="nf-row" key={nome}>
                   <span className="nf-lbl">{nome}</span>
-                  <div className="nf-box nf-pills">{mostrarCargos(cargos)}</div>
+                  <div className="nf-box nf-pills">{cargos.map((c) => chipCargo(c))}</div>
                 </div>
               )) : null}
 
               <div className="nf-row">
-                <span className="nf-lbl">Especialidades</span>
+                <span className="nf-lbl">Especialidade</span>
                 <div className="nf-box nf-pills">
                   {cartao?.fonteConfirmada
-                    ? cartao.especialidades.length ? mostrarCargos(cartao.especialidades) : "—"
-                    : especialidades.length ? especialidades.map((nome) => <span className="esp-pill" key={nome}>{nome}</span>) : "—"}
+                    ? cartao.especialidades.length ? cartao.especialidades.map((c) => chipCargo(c)) : <span className="nf-vazio">—</span>
+                    : especialidades.length ? especialidades.map((nome) => <span className="esp-pill" key={nome}>{nome}</span>) : <span className="nf-vazio">—</span>}
                 </div>
               </div>
 
               <div className="nf-row">
                 <span className="nf-lbl">Elementos</span>
                 <div className="nf-box nf-pills">
-                  {cartao?.fonteConfirmada
-                    ? cartao.elementos.length ? mostrarCargos(cartao.elementos, "el-pill") : "—"
-                    : elementos.length ? elementos.map((id) => {
-                      const info = ELEMENTOS_LISTA.find((elemento) => elemento.id === id);
-                      return <span key={id} className={`el-pill ${info?.id ?? ""}`}>{info ? `${info.kanji} ${info.nome}` : id}</span>;
-                    }) : "—"}
+                  {cartao?.fonteConfirmada ? (
+                    elementosCartao.length ? (
+                      <>
+                        {elementosVisiveis.map((c) => chipCargo(c, `el-pill ${classeElemento(c.nome)}`))}
+                        {elementosCartao.length > LIMITE_ELEMENTOS ? (
+                          <button type="button" className="el-mais" aria-expanded={todosElementos}
+                            onClick={() => setTodosElementos((v) => !v)}>
+                            {todosElementos ? "menos" : `+${elementosCartao.length - LIMITE_ELEMENTOS}`}
+                          </button>
+                        ) : null}
+                      </>
+                    ) : <span className="nf-vazio">—</span>
+                  ) : elementos.length ? elementos.map((id) => {
+                    const info = ELEMENTOS_LISTA.find((elemento) => elemento.id === id);
+                    return <span key={id} className={`el-pill ${info?.id ?? ""}`}>{info ? `${info.kanji} ${info.nome}` : id}</span>;
+                  }) : <span className="nf-vazio">—</span>}
                 </div>
               </div>
-
-              {vitais && (vitais.hpMax !== null || vitais.chakraMax !== null || vitais.conflito || vitais.combates.length > 0) ? (
-                <div className="nf-row">
-                  <span className="nf-lbl">HP e Chakra</span>
-                  <div className="nf-box nf-pills">
-                    {vitais.hpMax !== null ? <span className="esp-pill">{formatarRyo(vitais.hpMax)} HP máx.</span> : null}
-                    {vitais.chakraMax !== null ? <span className="esp-pill">{formatarRyo(vitais.chakraMax)} Chakra máx.</span> : null}
-                    {vitais.conflito && vitais.hpMax === null ? <span>Máximos aguardando resolução</span> : null}
-                    {vitais.combates.length ? <details className="ncard-resource-list">
-                      <summary>Valores atuais em combate</summary>
-                      {vitais.combates.map((combate) => <p className="note-s" key={combate.id}>
-                        {combate.nome}: HP {formatarRyo(combate.hp)} / {formatarRyo(combate.hpMax)} · Chakra {formatarRyo(combate.chakra)} / {formatarRyo(combate.chakraMax)}
-                      </p>)}
-                    </details> : null}
-                  </div>
-                </div>
-              ) : null}
-              {cartao?.conflitos.length ? <p className="note-s" role="status">
-                Cargos sem prioridade configurada: {cartao.conflitos.join(", ")}.
-              </p> : null}
 
               <div className="nf-row">
                 <span className="nf-lbl">Missões</span>
@@ -416,50 +492,78 @@ export function CarteirinhaNinja({
               <div className="np-frame">
                 {retrato ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={retrato} alt={`Retrato de ${jogador.nome}`} />
+                  <img src={retrato} alt={`Retrato de ${nomeExibido}`} />
                 ) : (
                   <div className="np-empty">
                     <SilhuetaNinjaSVG />
                     <span className="np-init">
-                      {jogador.nome.slice(0, 1).toUpperCase()}
+                      {nomeExibido.slice(0, 1).toUpperCase()}
                     </span>
                   </div>
                 )}
               </div>
               <div className="np-meta">
-                <b className="np-name">
-                  <NarutoText>{jogador.nome}</NarutoText>
+                <b className="np-name" title={nomeExibido}>
+                  <NarutoText>{nomeExibido}</NarutoText>
                 </b>
                 <small className="np-handle">{jogador.usuario} no Discord</small>
-                <span className="np-plate">{patente}</span>
+                <span className="np-plate" title={patente}>{patente}</span>
+                {racas.length || limitBreak ? (
+                  <div className="np-extra">
+                    {racas.length ? (
+                      <span className="np-raca" title={`Raça: ${racas.map((r) => r.nome).join(" / ")}`}>
+                        {racas.map((r) => r.nome).join(" / ")}
+                      </span>
+                    ) : null}
+                    {limitBreak ? <span className="np-lb" title={limitBreak.nome}>{limitBreak.selo}</span> : null}
+                  </div>
+                ) : null}
               </div>
             </div>
+
+            {hpMax !== null || chakraMax !== null || vitais?.conflito ? (
+              <div className="ncard-vitals ncard-box">
+                {hpMax !== null ? (
+                  <BarraVital rotulo="HP" tipo="hp" max={hpMax} atual={vitais?.atual?.hp ?? hpMax} />
+                ) : null}
+                {chakraMax !== null ? (
+                  <BarraVital rotulo="Chakra" tipo="ck" max={chakraMax} atual={vitais?.atual?.chakra ?? chakraMax} />
+                ) : null}
+                {hpMax === null && vitais?.conflito ? <p className="note-s">Máximos aguardando a staff.</p> : null}
+                <p className="nv-nota">
+                  {vitais?.atual ? `Em combate: ${vitais.atual.combate}` : "Fora de combate"}
+                </p>
+              </div>
+            ) : null}
 
             <div className="ncard-radar ncard-box">
               <h3>
                 <NarutoText>Atributos</NarutoText>
               </h3>
-              {eixos.every((valor) => valor !== null) && eixos.length === 4 ? (
-                <RadarAtributosSVG taijutsu={eixos[0]!} kenjutsu={eixos[1]!} ninjutsu={eixos[2]!} genjutsu={eixos[3]!} />
+              {atributos.length === EIXOS_RADAR.length && atributos.every((a) => a.valor !== null) ? (
+                <RadarAtributosSVG
+                  eixos={atributos.map((a) => ({ id: a.id, nome: a.nome, kanji: a.kanji, valor: a.valor!, especializado: a.especializado }))}
+                />
               ) : null}
               {atributos.length ? (
-                <div className="radar-vals">
+                <div className="radar-vals radar-vals-7">
                   {atributos.map((atributo) => {
                     const aberto = atributoAberto === atributo.id;
                     const fichas = atributo.especializado ? recursos.filter((r) =>
                       r.resource_type === "ficha" && r.matchedRoles.some((c) => c.discord_role_id === atributo.roleId),
                     ) : [];
+                    const valorTxt = atributo.valor === null ? "—" : `${atributo.valor}/5`;
                     const explicacao = atributo.especializado
-                      ? `Base por especialização: ${atributo.base}.${atributo.bonus && progresso?.limitBreak ? ` ${progresso.limitBreak.nome}: +${atributo.bonus}.` : ""}`
+                      ? `${atributo.nome} — ${valorTxt} · Base por especialização: ${atributo.base}${atributo.bonus && limitBreak ? ` · ${limitBreak.nome}: +${atributo.bonus}` : ""}`
                       : atributo.valor === null
-                        ? "A progressão natural precisa de uma regra de patente."
-                        : `Progressão natural (${progresso?.patente ?? "sem patente"}): ${atributo.valor}. Sem cargo de especialização.`;
+                        ? `${atributo.nome} — sem valor · A patente ainda não tem regra de progressão natural`
+                        : `${atributo.nome} — ${valorTxt} · Progressão natural de ${progresso?.patente ?? "sem patente"}: ${atributo.valor} · Especialização: não possui`;
                     return (
-                      <div className="ncard-attribute" key={atributo.id}>
+                      <div className={`ncard-attribute${atributo.especializado ? " is-esp" : ""}`} key={atributo.id}>
                         <button className="radar-val" type="button" aria-expanded={aberto} title={explicacao}
                           onClick={() => setAtributoAberto(aberto ? null : atributo.id)}>
                           <small>{atributo.nome}</small>
-                          <b>{atributo.valor === null ? "—" : `${atributo.valor}/5`}</b>
+                          <b>{valorTxt}</b>
                           {atributo.valor !== null ? <meter min={0} max={5} value={atributo.valor} aria-label={atributo.nome} /> : null}
                         </button>
                         {aberto ? <div className="ncard-attribute-info">
@@ -472,11 +576,26 @@ export function CarteirinhaNinja({
                   })}
                 </div>
               ) : <p className="note-s">Atributos disponíveis após a sincronização dos cargos.</p>}
-              {progresso?.limitBreak ? <p className="note-s">{progresso.limitBreak.nome}</p> : null}
               {progresso?.progressaoIndefinida ? <p className="note-s">
                 Progressão natural pendente para {progresso.patentes.join(" · ")}.
               </p> : null}
             </div>
+
+            {temEspeciais && cartao ? (
+              <div className="ncard-especiais ncard-box">
+                <h3>
+                  <NarutoText>Características especiais</NarutoText>
+                </h3>
+                <div className="nf-pills nesp-list">
+                  {cartao.especiais.flatMap((g) => g.cargos.map((c) => chipCargo(c, "esp-pill nesp-chip", g.nome)))}
+                  {kekkeiExtras.map((k) => (
+                    <span className="esp-pill nesp-chip" key={`kg-${k}`} title={k}>
+                      <small className="chip-cat">Kekkei Genkai</small><span className="chip-txt">{k}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
             <div className="ncard-missions ncard-box">
               <h3>
@@ -573,41 +692,54 @@ export function CarteirinhaNinja({
                 </p>
               )}
             </div>
+
+            {honras.length ? (
+              <div className="ncard-honras ncard-box">
+                <h3>
+                  <NarutoText>Conquistas e benefícios</NarutoText>
+                </h3>
+                <ul className="nh-list">
+                  {(todasHonras ? honras : honras.slice(0, LIMITE_HONRAS)).map((h) => (
+                    <li key={h.id} className={`nh-item nh-${h.tipo}`} title={h.nome}>
+                      <span className="nh-ic" aria-hidden="true">{h.tipo === "conquista" ? "賞" : "益"}</span>
+                      <span className="nh-txt">{h.nome}</span>
+                    </li>
+                  ))}
+                </ul>
+                {honras.length > LIMITE_HONRAS ? (
+                  <button type="button" className="el-mais" aria-expanded={todasHonras} onClick={() => setTodasHonras((v) => !v)}>
+                    {todasHonras ? "Mostrar menos" : `Ver todos (${honras.length})`}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
-          {cartao && (cartao.caracteristicas.length > 0 || recursos.length > 0 || cartao.girosKekkei.length > 0 || jogador.kekkei) ? (
-            <details className="ncard-box ncard-resource-list">
-              <summary><NarutoText>Características e recursos</NarutoText></summary>
-              {cartao.caracteristicas.map(({ nome, cargos }) => (
-                <div className="nf-row" key={nome}>
-                  <span className="nf-lbl">{nome}</span>
-                  <div className="nf-box nf-pills">{mostrarCargos(cargos)}</div>
-                </div>
-              ))}
-              {jogador.kekkei ? <p className="note-s">Kekkei Genkai na ficha: {jogador.kekkei}</p> : null}
-              {cartao.girosKekkei.length ? <p className="note-s">Resultados de giros de Kekkei Genkai: {cartao.girosKekkei.join(" · ")}</p> : null}
-              {recursos.length ? <details className="ncard-resource-list">
-                <summary>Recursos desbloqueados ({recursos.length})</summary>
-                <div className="nf-pills">
-                  {recursos.map((r) => <button type="button" className="esp-pill ncard-resource" key={r.resource_id}
-                    onClick={() => setRecursoAberto(r)}>{r.label}</button>)}
-                </div>
-              </details> : null}
-            </details>
+          {cartao?.avisosStaff.length ? (
+            <div className="ncard-staff-aviso" role="note">
+              <b>Só a staff vê · cargos inconsistentes</b>
+              <ul>{cartao.avisosStaff.map((a) => <li key={a}>{a}</li>)}</ul>
+            </div>
           ) : null}
 
           <footer className="ncard-foot">
             <span>Ficha do RP · atributos calculados pelos cargos do Discord.</span>
-            {podeEditar ? (
-              <button type="button" className="btn sec sm" onClick={abrirEditor}>
-                <SwIcon name="i-edit" />
-                <NarutoText>Editar ficha</NarutoText>
-              </button>
-            ) : null}
+            <div className="ncard-foot-acts">
+              {cartao ? (
+                <button type="button" className="btn sm" onClick={abrirFichasDesbloqueadas}>
+                  <NarutoText>{`Fichas desbloqueadas (${recursos.length})`}</NarutoText>
+                </button>
+              ) : null}
+              {podeEditar ? (
+                <button type="button" className="btn sec sm" onClick={abrirEditor}>
+                  <SwIcon name="i-edit" />
+                  <NarutoText>Editar ficha</NarutoText>
+                </button>
+              ) : null}
+            </div>
           </footer>
         </article>
       </div>
-
       {recursoAberto ? <FichaPorCargo key={recursoAberto.resource_id} recurso={recursoAberto} onFechar={() => setRecursoAberto(null)} /> : null}
 
       {podeEditar ? (

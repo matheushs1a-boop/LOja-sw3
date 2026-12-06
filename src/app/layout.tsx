@@ -16,6 +16,7 @@ import { SCRIPT_TEMA_PRE_PINTURA, TEMA_PADRAO } from "@/lib/tema";
 import { gerarPaleta } from "@/lib/tema/paleta";
 import "./globals.css";
 import "./paridade-prototipo.css";
+import "./cartao-player.css";
 import "../../public/garganta-entradas.css";
 
 const ninjaNaruto = localFont({

@@ -38,7 +38,7 @@ git push -u origin main
 
 ## 2. Preparar o banco (Supabase → SQL Editor)
 
-No banco `irobrain`, confira quais migrations já foram aplicadas e execute as pendentes em ordem até a **0022**.
+No banco `irobrain`, confira quais migrations já foram aplicadas e execute as pendentes em ordem até a **0023**.
 
 1. **Faça um backup antes:** Supabase → **Database → Backups**, ou peça para eu rodar um `pg_dump`.
 2. Abra **SQL Editor → New query**.
@@ -56,10 +56,11 @@ No banco `irobrain`, confira quais migrations já foram aplicadas e execute as p
    | 8 | `20261206000020_quadro_missoes_publico.sql` | Visitantes veem as missões ativas na loja (só leitura) |
    | 9 | `20261206000021_discord_roles_sistema.sql` | Integração de cargos do Discord |
    | 10 | `20261206000022_moeda_compra.sql` | Atualiza `comprar_item` para calcular e cobrar o total em S Token quando essa moeda é selecionada |
+   | 11 | `20261206000023_nome_no_cartao.sql` | Guarda o apelido do servidor e o nome do Discord para o nome no Cartão do Player |
 
 4. (Opcional) Rode o `supabase/seed.sql`. Ele só garante que as 8 categorias reais do bot existam e não cria jogador, item, compra, evento nem anúncio.
 
-> **Banco novo:** aplique as migrations de `0001` até `0022`. A `0012` exige as tabelas do bot Iro.
+> **Banco novo:** aplique as migrations de `0001` até `0023`. A `0012` exige as tabelas do bot Iro.
 
 As migrations já cobrem tudo o que o site usa:
 - perfis e fichas (HP, Chakra, Escudo)

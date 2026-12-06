@@ -54,7 +54,7 @@ export function PerfilCargosDiscord({
 }: {
   onCartaoChange: (cartao: CartaoPlayer | null) => void;
 }) {
-  const { mostrarToast } = useApp();
+  const { mostrarToast, isAdmin } = useApp();
   const [carregando, setCarregando] = useState(true);
   const [sincronizando, setSincronizando] = useState(false);
   const [rolesData, setRolesData] = useState<DadosRolesApi | null>(null);
@@ -62,6 +62,7 @@ export function PerfilCargosDiscord({
   const [filtroFichas, setFiltroFichas] = useState<FiltroFichas>("fichas");
   const [recursoAberto, setRecursoAberto] = useState<UnlockedResourceStatus | null>(null);
   const atualizando = useRef(false);
+  const gradeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -151,33 +152,6 @@ export function PerfilCargosDiscord({
     }
   }, [mostrarToast, onCartaoChange]);
 
-  const traits = rolesData?.traits;
-
-  const blocosCaracteristicas: Array<{
-    titulo: string;
-    itens: DiscordRoleCatalogItem[];
-  }> = traits
-    ? [
-        { titulo: "Clã", itens: traits.clas },
-        { titulo: "Vila", itens: traits.vilas },
-        { titulo: "Patente ninja", itens: traits.patentes },
-        { titulo: "Kage", itens: traits.kages },
-        { titulo: "Especialidades", itens: traits.especialidades },
-        { titulo: "Técnicas especiais", itens: traits.tecnicasEspeciais },
-        { titulo: "Dōjutsus", itens: traits.dojutsu },
-        { titulo: "Elementos", itens: traits.elementos },
-        { titulo: "Raça", itens: traits.racas },
-        { titulo: "Afiliação", itens: traits.afiliacoes },
-        { titulo: "Jinchuuriki", itens: traits.jinchuuriki },
-        { titulo: "Sennin", itens: traits.sennin },
-        { titulo: "Limit Break", itens: traits.limitBreak },
-        { titulo: "Reencarnações", itens: traits.reencarnacoes },
-        { titulo: "Conquistas", itens: traits.conquistas },
-        { titulo: "Benefícios", itens: traits.beneficios },
-        { titulo: "Outros cargos", itens: traits.outrosRelevantes },
-      ].filter((b) => b.itens.length > 0)
-    : [];
-
   const recursosFiltrados = resources.filter((r) => {
     if (filtroFichas === "fichas") {
       return r.resource_type === "ficha" || r.resource_type === "habilidade";
@@ -186,8 +160,18 @@ export function PerfilCargosDiscord({
     return !r.unlocked;
   });
 
-  const temAtributosHpChakra =
-    traits && (traits.hpChakra.maxHp !== null || traits.hpChakra.maxChakra !== null);
+  // O cartão pede para abrir a grade de fichas ("Fichas desbloqueadas").
+  useEffect(() => {
+    const abrir = (e: Event) => {
+      const alvo = (e as CustomEvent<FiltroFichas>).detail;
+      setFiltroFichas(alvo === "bloqueados" || alvo === "fichas" ? alvo : "desbloqueados");
+      requestAnimationFrame(() =>
+        gradeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      );
+    };
+    window.addEventListener("sw3:ver-fichas", abrir);
+    return () => window.removeEventListener("sw3:ver-fichas", abrir);
+  }, []);
 
   return (
     <div className="drc-sec">
@@ -262,66 +246,31 @@ export function PerfilCargosDiscord({
           <p className="note-s" style={{ marginTop: 12 }}>
             Verificando seus cargos no servidor...
           </p>
+        ) : !rolesData?.roles.length && !rolesData?.needsReauth ? (
+          <p className="note-s" style={{ marginTop: 12 }}>
+            Nenhum cargo de personagem detectado ainda. Clique em{" "}
+            <b>Sincronizar com Discord</b> após receber seus cargos no servidor.
+          </p>
         ) : (
-          <>
-            {temAtributosHpChakra && traits ? (
-              <div className="drc-vitals">
-                <div className="drc-vital-card drc-vital-hp">
-                  <small>HP máximo (cargo)</small>
-                  <strong>
-                    {traits.hpChakra.maxHp !== null
-                      ? traits.hpChakra.maxHp.toLocaleString("pt-BR")
-                      : "Conflito manual"}
-                  </strong>
-                </div>
-                <div className="drc-vital-card drc-vital-ck">
-                  <small>Chakra máximo (cargo)</small>
-                  <strong>
-                    {traits.hpChakra.maxChakra !== null
-                      ? traits.hpChakra.maxChakra.toLocaleString("pt-BR")
-                      : "Conflito manual"}
-                  </strong>
-                </div>
-                {traits.hpChakra.hasConflict ? (
-                  <p className="note-s drc-vital-note">
-                    Múltiplos cargos de HP/Chakra detectados ({traits.hpChakra.conflictingRoles.length}
-                    ). Regra aplicada: <b>{traits.hpChakra.policyApplied}</b> (nunca somados
-                    automaticamente).
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-
-            {blocosCaracteristicas.length > 0 ? (
-              <div className="drc-traits-grid">
-                {blocosCaracteristicas.map((bloco) => (
-                  <div key={bloco.titulo} className="drc-trait-box">
-                    <span className="drc-trait-lbl">{bloco.titulo}</span>
-                    <div className="drc-chip-list">
-                      {bloco.itens.map((cargo) => (
-                        <span
-                          key={cargo.discord_role_id}
-                          className="drc-chip"
-                        >
-                          {cargo.display_name}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : !rolesData?.needsReauth ? (
-              <p className="note-s" style={{ marginTop: 12 }}>
-                Nenhum cargo de personagem detectado ainda. Clique em{" "}
-                <b>Sincronizar com Discord</b> após receber seus cargos no servidor.
-              </p>
-            ) : null}
-          </>
+          <p className="note-s" style={{ marginTop: 12 }}>
+            Clã, patente, atributos, HP/Chakra e características aparecem no seu cartão acima.
+          </p>
         )}
+        {isAdmin && rolesData?.roles.length ? (
+          <details className="drc-detalhes">
+            <summary>Detalhes da sincronização ({rolesData.roles.length} cargos)</summary>
+            <div className="drc-chip-list">
+              {rolesData.roles.map((cargo) => (
+                <span key={cargo.discord_role_id} className="drc-chip" title={`${cargo.functional_category} · ${cargo.discord_role_id}`}>
+                  {cargo.display_name}
+                </span>
+              ))}
+            </div>
+          </details>
+        ) : null}
       </div>
-
       {resources.length > 0 ? (
-        <div className="panel drc-panel" style={{ marginTop: 16 }}>
+        <div className="panel drc-panel" style={{ marginTop: 16, scrollMarginTop: 90 }} id="fichas-por-cargo" ref={gradeRef}>
           <div className="drc-top" style={{ marginBottom: 12 }}>
             <div>
               <h3 className="drc-title">

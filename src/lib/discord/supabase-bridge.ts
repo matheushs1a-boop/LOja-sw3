@@ -148,6 +148,11 @@ export async function garantirContaSupabasePorDiscord(
       { onConflict: "id", ignoreDuplicates: true },
     );
     if (erroVinculo) return null;
+    // Nome de exibição para o Cartão do Player (coluna da migration 0023; falha é ignorada).
+    await service
+      .from("profiles")
+      .update({ discord_global_name: (usuario.globalName ?? usuario.displayName).slice(0, 64) })
+      .eq("id", userId);
 
     // Confirma o vínculo, inclusive quando o perfil já existia e o upsert foi ignorado.
     const { data: vinculo, error: erroConsultaVinculo } = await service

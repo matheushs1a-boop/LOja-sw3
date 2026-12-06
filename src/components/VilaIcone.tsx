@@ -58,6 +58,17 @@ export function inferirSimboloVila(vila?: string | null): SimboloVilaId {
   return "folha";
 }
 
+/**
+ * Símbolo só quando a vila é reconhecida. `inferirSimboloVila` cai em "folha"
+ * para qualquer nome; aqui um nome desconhecido devolve null (estado neutro).
+ */
+export function simboloVilaConhecido(vila?: string | null): SimboloVilaId | null {
+  const id = inferirSimboloVila(vila);
+  if (id !== "folha") return id;
+  const n = (vila ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return /folha|konoha/.test(n) ? "folha" : null;
+}
+
 export function kanjiDaVila(vila?: string | null, simbolo?: string | null): string {
   const id = (VILAS_INFO.some((v) => v.id === simbolo)
     ? (simbolo as SimboloVilaId)

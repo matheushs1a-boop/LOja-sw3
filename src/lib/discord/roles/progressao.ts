@@ -1,4 +1,5 @@
 import type { DiscordRoleCatalogItem } from "../types";
+import { limparNomeCargo } from "./nomes";
 
 // A ordem abaixo é a progressão oficial da academia até Jounnin de elite.
 // Patentes especiais dependem de metadata.natural_points e, para resolver
@@ -75,8 +76,8 @@ export function calcularProgressao(cargos: readonly DiscordRoleCatalogItem[]) {
     return { id, nome, roleId, valor, base, bonus: especializado ? (valor ?? 3) - 3 : 0, especializado };
   });
   return {
-    patente: patente?.display_name ?? null,
-    patentes: patentes.map(({ display_name }) => display_name),
+    patente: patente ? limparNomeCargo(patente.display_name) : null,
+    patentes: patentes.map(({ display_name }) => limparNomeCargo(display_name)),
     progressaoIndefinida: natural === null,
     limitBreak,
     atributos,

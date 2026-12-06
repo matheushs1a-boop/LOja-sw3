@@ -1,0 +1,231 @@
+/* =====================================================================
+   Cartão do Player: dados reais dos cargos dentro do cartão.
+   Mesma moldura, papel, contorno grosso (#2B1505) e sombra do loja-sw3.html.
+   ===================================================================== */
+
+/* Ordem no celular: avatar → identidade → HP/Chakra → atributos →
+   características → missões → equipe → conquistas. */
+.ncard-player .ncard-grid {
+  grid-template-areas:
+    "retrato"
+    "campos"
+    "vitais"
+    "radar"
+    "especiais"
+    "missoes"
+    "equipe"
+    "honras";
+}
+@media (min-width: 760px) {
+  .ncard-player .ncard-grid {
+    grid-template-areas:
+      "campos retrato"
+      "campos vitais"
+      "radar missoes"
+      "radar especiais"
+      "equipe honras";
+  }
+}
+.ncard-vitals { grid-area: vitais; display: grid; gap: 10px; }
+.ncard-especiais { grid-area: especiais; }
+.ncard-honras { grid-area: honras; }
+
+/* Textos longos não vazam da moldura: reticências e nome completo no title. */
+.ncard-player .nf-pills { min-width: 0; }
+.ncard-player .esp-pill,
+.ncard-player .el-pill {
+  max-width: 100%;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ncard-player .chip-txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ncard-player .chip-cat {
+  flex: none;
+  font-size: 0.68rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #2B1505;
+  color: #FFF1CD;
+}
+.ncard-player .ncard-head h2 {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Nome e patente quebram linha em vez de cortar (cabem sempre na moldura). */
+.ncard-player .np-name,
+.ncard-player .np-plate {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.ncard-player .np-plate { display: inline-block; }
+.ncard-player .nf-rank-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ncard-player .nf-vazio { color: #8A6A4A; font-weight: 700; }
+
+/* Vila sem símbolo cadastrado: selo neutro, sem inventar vila. */
+.ncard-seal-neutro {
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  color: #2B1505;
+}
+
+/* Elementos extras: Yin e Yang + botão "+N". */
+.el-pill.yin { --elc: #3B3B4F; color: #FFF1CD; }
+.el-pill.yang { --elc: #FFF4D6; }
+.el-mais {
+  min-height: 30px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 2px solid #2B1505;
+  background: #FFF1CD;
+  color: #2B1505;
+  font-weight: 900;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.el-mais:hover,
+.el-mais:focus-visible { background: #F7D44C; }
+
+/* Raça e selo de Limit Break, discretos sob a patente. */
+.np-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+@media (min-width: 760px) { .np-extra { justify-content: center; } }
+.np-raca {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #5B3218;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.np-lb {
+  font-family: var(--display);
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: #DB241C;
+  color: #FFF1CD;
+  border: 2px solid #2B1505;
+  box-shadow: 1px 1px 0 #2B1505;
+}
+
+/* Barras de HP e Chakra. */
+.nv-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--display);
+  color: #2B1505;
+}
+.nv-top b { font-family: inherit; font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+.nv-track {
+  margin-top: 4px;
+  height: 16px;
+  border: 2.5px solid #2B1505;
+  border-radius: 8px;
+  background: #F7ECD2;
+  overflow: hidden;
+  box-shadow: 2px 2px 0 #2B1505;
+}
+.nv-track > span {
+  display: block;
+  height: 100%;
+  transition: width 0.5s ease;
+}
+.nv-hp .nv-track > span { background: linear-gradient(90deg, #B3261E, #F26954); }
+.nv-ck .nv-track > span { background: linear-gradient(90deg, #0A64C3, #7FB6E8); }
+.nv-nota { margin: 0; font-size: 0.76rem; font-weight: 700; color: #5B3218; }
+
+/* Gráfico de 7 eixos e caixinhas 4 + 3. */
+.radar-svg.radar-7 { max-width: 380px; }
+.radar-svg.radar-7 .radar-data {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ncard-radar-7 420ms ease-out;
+}
+@keyframes ncard-radar-7 {
+  from { opacity: 0.3; transform: scale(0.86); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .radar-svg.radar-7 .radar-data { animation: none; }
+  .nv-track > span { transition: none; }
+}
+.radar-vals-7 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 480px) {
+  .radar-vals-7 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.radar-vals-7 .radar-val { width: 100%; min-width: 0; }
+.radar-vals-7 .radar-val small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ncard-attribute.is-esp .radar-val {
+  background: #FFE3C2;
+  box-shadow: 0 0 0 2px #F4641E, 2px 2px 0 #2B1505;
+}
+.ncard-attribute.is-esp .radar-val b { color: #B3261E; }
+
+/* Conquistas e benefícios. */
+.nh-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.nh-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: #2B1505;
+}
+.nh-ic {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 2px solid #2B1505;
+  font-size: 0.9rem;
+  background: #F7D44C;
+}
+.nh-beneficio .nh-ic { background: #A9D8B0; }
+.nh-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Aviso de inconsistência: o backend só manda para a staff. */
+.ncard-staff-aviso {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 2.5px dashed #B3261E;
+  border-radius: 10px;
+  background: #FFF1E8;
+  color: #5B1A12;
+  font-size: 0.84rem;
+}
+.ncard-staff-aviso ul { margin: 4px 0 0; padding-left: 18px; }
+
+.ncard-foot-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Seção "Cargos e fichas do Discord": lista bruta só para a staff, fechada. */
+.drc-detalhes { margin-top: 12px; }
+.drc-detalhes summary { cursor: pointer; font-weight: 800; font-size: 0.88rem; }
+.drc-detalhes .drc-chip-list { margin-top: 8px; }

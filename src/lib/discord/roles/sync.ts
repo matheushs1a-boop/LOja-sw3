@@ -458,6 +458,13 @@ export async function syncDiscordRoles(
   }).eq("id", userId);
   if (erroAtualizar) return falha(`Falha ao atualizar sincronização: ${erroAtualizar.code}.`);
 
+  // Apelido no servidor, só para exibir no Cartão do Player. Em update separado:
+  // se a migration 0023 ainda não rodou, a sincronização continua valendo.
+  if (memberResult.status === "member") {
+    await service.from("profiles").update({ discord_nick: memberResult.nick?.slice(0, 64) ?? null })
+      .eq("id", userId);
+  }
+
   if (cargoNovo !== cargoAtual) {
     await service.from("audit_log").insert({
       ator_id: null,
