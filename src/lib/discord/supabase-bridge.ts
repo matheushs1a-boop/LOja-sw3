@@ -202,6 +202,7 @@ export async function vincularSessaoSupabase(
   usuario: UsuarioDiscord,
   response: NextResponse,
   origem: string,
+  contaExistente?: Awaited<ReturnType<typeof garantirContaSupabasePorDiscord>>,
 ): Promise<{ vinculado: boolean }> {
   if (!supabaseBridgeDisponivel()) {
     return { vinculado: false };
@@ -214,7 +215,7 @@ export async function vincularSessaoSupabase(
   }
 
   try {
-    const conta = await garantirContaSupabasePorDiscord(usuario);
+    const conta = contaExistente ?? (await garantirContaSupabasePorDiscord(usuario));
     if (!conta) return { vinculado: false };
 
     const service = createServiceSupabase();

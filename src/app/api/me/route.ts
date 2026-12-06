@@ -9,11 +9,10 @@ import {
   vincularSessaoSupabase,
 } from "@/lib/discord/supabase-bridge";
 import {
-  getUserRoles,
   resolverUsuarioAutenticadoServidor,
 } from "@/lib/discord/roles/permissions";
-import type { RespostaApiMe } from "@/lib/discord/types";
-import { createServerSupabase, supabaseConfigurado } from "@/lib/supabase/server";
+import type { GuildMembershipStatus, RespostaApiMe } from "@/lib/discord/types";
+import { createServerSupabase, createServiceSupabase, supabaseConfigurado } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -58,16 +57,30 @@ export async function GET(request: Request) {
   }
 
   const contexto = await resolverUsuarioAutenticadoServidor();
-  const snapshot = contexto ? await getUserRoles(contexto.userId) : null;
+  let guildMembershipStatus: GuildMembershipStatus = "unknown";
+  let lastRoleSyncAt: string | null = null;
+  let roleSyncStale = false;
+  if (contexto && supabaseBridgeDisponivel() && !contexto.userId.startsWith("discord:")) {
+    const { data: perfilSync } = await createServiceSupabase()
+      .from("profiles")
+      .select("guild_membership_status, last_role_sync_at, role_sync_stale")
+      .eq("id", contexto.userId)
+      .maybeSingle();
+    if (perfilSync) {
+      guildMembershipStatus = (perfilSync.guild_membership_status ?? "unknown") as GuildMembershipStatus;
+      lastRoleSyncAt = perfilSync.last_role_sync_at ? String(perfilSync.last_role_sync_at) : null;
+      roleSyncStale = Boolean(perfilSync.role_sync_stale);
+    }
+  }
   const needsReauth = contexto
     ? contexto.needsReauth
     : !possuiEscopoLeituraCargos(sessao.scopes);
 
   const metaCargos = {
     needsReauth,
-    guildMembershipStatus: snapshot?.guildMembershipStatus ?? ("unknown" as const),
-    lastRoleSyncAt: snapshot?.lastRoleSyncAt ?? null,
-    roleSyncStale: snapshot?.roleSyncStale ?? false,
+    guildMembershipStatus,
+    lastRoleSyncAt,
+    roleSyncStale,
   };
 
   if (!supabaseLinked && supabaseBridgeDisponivel()) {

@@ -87,15 +87,17 @@ export async function GET(request: Request) {
 
     // 2. Vincula conta no Supabase + armazena tokens cifrados no backend + sincroniza cargos do servidor.
     const conta = await garantirContaSupabasePorDiscord(usuario);
-    await vincularSessaoSupabase(usuario, response, origem);
+    await vincularSessaoSupabase(usuario, response, origem, conta);
 
     if (conta) {
-      await salvarTokensOAuthCifrados(conta.userId, usuario.id, tokenBundle);
-      await syncDiscordRoles(conta.userId, {
-        source: "login",
-        directAccessToken: tokenBundle.accessToken,
-        force: true,
-      });
+      await Promise.all([
+        salvarTokensOAuthCifrados(conta.userId, usuario.id, tokenBundle),
+        syncDiscordRoles(conta.userId, {
+          source: "login",
+          directAccessToken: tokenBundle.accessToken,
+          force: true,
+        }),
+      ]);
     }
 
     return response;

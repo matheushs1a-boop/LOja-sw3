@@ -52,6 +52,28 @@ const COMPLEMENTOS_IRO: Record<string, {
   descricao?: string;
 }> = complementosIro;
 const ESTILOS_POR_ID = new Map(CATALOGO_ESTILOS.map((item) => [item.estiloId, item]));
+const ESTILOS_POR_CHAVE = new Map<string, ItemLoja>();
+
+function normNome(s: string) {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+for (const estilo of CATALOGO_ESTILOS) {
+  ESTILOS_POR_CHAVE.set(normNome(estilo.nome), estilo);
+  ESTILOS_POR_CHAVE.set(normNome(estilo.slug), estilo);
+}
+
+const DATA_BR = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 const VALID_CATS = new Set<Categoria>(CATEGORIAS);
 
@@ -72,13 +94,7 @@ function formatarDataBr(iso?: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("pt-BR", {
-    timeZone: "America/Sao_Paulo",
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(d);
+  return DATA_BR.format(d);
 }
 
 /** Descobre o jogador afetado por um registro de auditoria (para o filtro "por jogador"). */
@@ -137,6 +153,56 @@ export function isSupabaseConfigured(): boolean {
  * Retorna `null` quando as variáveis públicas do Supabase ainda não estão configuradas:
  * o site então mostra o aviso de configuração, nunca dados inventados.
  */
+type SupabaseServidor = Awaited<ReturnType<typeof createServerSupabase>>;
+
+type LinhaMural = {
+  id: number;
+  autor_id: string;
+  tipo: TipoPostMural;
+  titulo: string;
+  texto: string;
+  fixado: boolean;
+  created_at: string;
+  autor?: string | null;
+};
+
+async function carregarMural(supabase: SupabaseServidor, userId?: string) {
+  const feed = await supabase.rpc("mural_feed");
+  if (!feed.error) return { data: (feed.data ?? []) as LinhaMural[], error: null };
+
+  // Fallback automático enquanto a migration 0028 (mural_feed) não estiver aplicada no banco.
+  if (feed.error.code !== "PGRST202") return { data: [] as LinhaMural[], error: feed.error };
+  const posts = await supabase
+    .from("mural_posts")
+    .select("id, autor_id, tipo, titulo, texto, fixado, created_at")
+    .eq("status", "publicado")
+    .order("fixado", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(40);
+  const linhas = (posts.data ?? []) as LinhaMural[];
+  if (linhas.length === 0) return { data: linhas, error: posts.error };
+
+  const { data: autores } = await supabase.rpc("mural_autores_publicados", {
+    p_posts: linhas.map((post) => post.id),
+  });
+  const logins = new Map<string, string>();
+  for (const autor of autores ?? []) {
+    if (autor.discord_username) logins.set(String(autor.post_id), `@${autor.discord_username}`);
+  }
+  const perfis = new Map<string, string>();
+  const semLogin = [...new Set(linhas.filter((post) => !logins.has(String(post.id))).map((post) => post.autor_id))];
+  if (userId && semLogin.length > 0) {
+    const { data } = await supabase.from("perfis_publicos").select("id, nome_ninja, discord_username").in("id", semLogin);
+    for (const perfil of data ?? []) {
+      perfis.set(String(perfil.id), perfil.discord_username ? `@${perfil.discord_username}` : String(perfil.nome_ninja));
+    }
+  }
+  return {
+    data: linhas.map((linha) => ({ ...linha, autor: logins.get(String(linha.id)) ?? perfis.get(linha.autor_id) })),
+    error: posts.error,
+  };
+}
+
 export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | null> => {
   if (!isSupabaseConfigured()) return null;
 
@@ -175,19 +241,17 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         .from("eventos")
         .select(EVENTOS_SELECT_FULL)
         .order("inicio", { ascending: true }),
-      supabase
-        .from("mural_posts")
-        .select("id, autor_id, tipo, titulo, texto, fixado, created_at")
-        .eq("status", "publicado")
-        .order("fixado", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(40),
+      carregarMural(supabase, user?.id),
       // Preço, estoque e disponibilidade ao vivo do bot Iro (leth_shop_stock).
       supabase.rpc("vitrine_iro"),
-      supabase.from("garganta_config").select("*").eq("id", true).maybeSingle(),
+      supabase
+        .from("garganta_config")
+        .select("ativa, aba_alvo, pos_x, pos_y, discrecao, intensidade, titulo, subtitulo, expira_em, spawn_id, updated_at")
+        .eq("id", true)
+        .maybeSingle(),
       supabase
         .from("garganta_itens")
-        .select("*")
+        .select("id, nome, descricao, moeda, preco, estoque, raridade, efeito_texto, imagem_url, ativo, ordem")
         .order("ordem", { ascending: true })
         .order("id", { ascending: true }),
     ]);
@@ -256,18 +320,6 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         quantidade: Number(v.quantidade),
         aVenda: Boolean(v.a_venda),
       });
-    }
-
-    const normNome = (s: string) =>
-      s
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "");
-    const zipPorChave = new Map<string, ItemLoja>();
-    for (const z of CATALOGO_ESTILOS) {
-      zipPorChave.set(normNome(z.nome), z);
-      zipPorChave.set(normNome(z.slug), z);
     }
 
     const itensBrutos: ItemLoja[] = (itensRes.data ?? []).map((row) => {
@@ -340,8 +392,8 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       const complemento = COMPLEMENTOS_IRO[String(row.leth_item_id)];
       const zipMatch =
         ESTILOS_POR_ID.get(complemento?.estiloId) ??
-        zipPorChave.get(normNome(String(row.nome))) ??
-        zipPorChave.get(normNome(String(row.slug).replace(/^\d+-/, ""))) ??
+        ESTILOS_POR_CHAVE.get(normNome(String(row.nome))) ??
+        ESTILOS_POR_CHAVE.get(normNome(String(row.slug).replace(/^\d+-/, ""))) ??
         null;
       const imagemUrl = row.imagem_url?.trim() || complemento?.imagemUrl || zipMatch?.imagemUrl || null;
       const descricao = String(row.descricao ?? "").trim() ||
@@ -420,41 +472,12 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       };
     });
 
-    const loginsMural = new Map<string, string>();
-    const linhasMural = postsRes.data ?? [];
-    if (linhasMural.length > 0) {
-      const { data: autores } = await supabase.rpc("mural_autores_publicados", {
-        p_posts: linhasMural.map((post) => post.id),
-      });
-      for (const autor of autores ?? []) {
-        if (autor.discord_username) {
-          loginsMural.set(String(autor.post_id), `@${autor.discord_username}`);
-        }
-      }
-    }
-
-    // Contas antigas sem login conhecido ainda podem ter um nome de ninja.
-    const autorIds = [...new Set(linhasMural
-      .filter((post) => !loginsMural.has(String(post.id)))
-      .map((post) => post.autor_id)
-      .filter(Boolean))];
-    const autoresMap = new Map<string, string>();
-    if (autorIds.length > 0 && user) {
-      const { data: pubPerfis } = await supabase
-        .from("perfis_publicos")
-        .select("id, nome_ninja, discord_username")
-        .in("id", autorIds);
-      for (const pf of pubPerfis ?? []) {
-        autoresMap.set(String(pf.id), pf.discord_username ? `@${pf.discord_username}` : String(pf.nome_ninja));
-      }
-    }
-
-    const posts: PostMuralItem[] = linhasMural.map((p) => ({
+    const posts: PostMuralItem[] = postsRes.data.map((p) => ({
       id: String(p.id),
       tipo: (p.tipo ?? "venda") as TipoPostMural,
       titulo: String(p.titulo),
       texto: String(p.texto),
-      autor: loginsMural.get(String(p.id)) ?? autoresMap.get(String(p.autor_id)) ?? "Ninja",
+      autor: p.autor ?? "Ninja",
       meu: user?.id === p.autor_id,
       horario: formatarDataBr(p.created_at),
       fixado: Boolean(p.fixado),
@@ -469,15 +492,43 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
     let temaInicial: PreferenciasTema | undefined = temaCookie;
 
     if (user) {
-      const { data: meuPerfil, error: perfilErro } = await supabase
-        .from("profiles")
-        .select(
-          "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo, tema_modo, tema_cor",
-        )
-        .eq("id", user.id)
-        .maybeSingle();
-      // Saldo vem do bot Iro (S Ryō e S Token). Jogador recebe o próprio; staff recebe todos.
-      const { data: saldosData, error: saldosErro } = await supabase.rpc("saldos");
+      const [
+        { data: meuPerfil, error: perfilErro },
+        { data: saldosData, error: saldosErro },
+        fichaRes,
+        cadastroRes,
+        invRes,
+        txRes,
+      ] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select(
+            "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo, tema_modo, tema_cor",
+          )
+          .eq("id", user.id)
+          .maybeSingle(),
+        // Saldo vem do bot Iro (S Ryō e S Token). Jogador recebe o próprio; staff recebe todos.
+        supabase.rpc("saldos"),
+        supabase
+          .from("ninja_fichas")
+          .select(
+            "vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, retrato_path",
+          )
+          .eq("jogador_id", user.id)
+          .maybeSingle(),
+        // A coluna pode estar ausente enquanto a migration 0018 não estiver aplicada.
+        supabase.from("profiles").select("cadastro_completo").eq("id", user.id).maybeSingle(),
+        supabase
+          .from("inventario")
+          .select("item_id, leth_item_id, quantidade, nome, raridade, icone")
+          .eq("jogador_id", user.id),
+        supabase
+          .from("ryo_transacoes")
+          .select("id, valor, moeda, motivo, created_at")
+          .eq("jogador_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(40),
+      ]);
       if (perfilErro || saldosErro) leituraFalhou = true;
       const saldos = new Map<string, { sryo: number; stoken: number }>();
       for (const s of (saldosData ?? []) as { jogador_id: string; sryo: number | string; s_token: number | string }[]) {
@@ -502,18 +553,6 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           notas: [],
         };
 
-        // Ficha oficial e cadastro inicial. Se a migration 0018 ainda não rodou,
-        // a coluna não existe: trata como cadastro completo para não travar ninguém.
-        const [fichaRes, cadastroRes] = await Promise.all([
-          supabase
-            .from("ninja_fichas")
-            .select(
-              "vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, retrato_path",
-            )
-            .eq("jogador_id", user.id)
-            .maybeSingle(),
-          supabase.from("profiles").select("cadastro_completo").eq("id", user.id).maybeSingle(),
-        ]);
         const ficha = fichaRes.data;
         if (ficha) {
           usuarioAtual.vila = String(ficha.vila ?? usuarioAtual.vila);
@@ -548,19 +587,6 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           kana: temaCookie?.kana,
         };
 
-        const [invRes, txRes] = await Promise.all([
-          supabase
-            .from("inventario")
-            .select("item_id, leth_item_id, quantidade, nome, raridade, icone")
-            .eq("jogador_id", user.id),
-          supabase
-            .from("ryo_transacoes")
-            .select("id, valor, motivo, created_at")
-            .eq("jogador_id", user.id)
-            .order("created_at", { ascending: false })
-            .limit(40),
-        ]);
-
         if (invRes.error || txRes.error) leituraFalhou = true;
 
         inventario = (invRes.data ?? []).map((row) => {
@@ -580,6 +606,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           data: formatarDataBr(tx.created_at),
           descricao: String(tx.motivo),
           valor: Number(tx.valor),
+          moeda: tx.moeda === "s_token" ? "token" : "sryo",
         }));
 
         if (cargo === "admin" || cargo === "dono") {
@@ -720,6 +747,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               .from("ryo_transacoes")
               .select("id, valor, motivo, moeda, created_at")
               .eq("jogador_id", conta.userId)
+              .is("ocultada_em", null)
               .order("created_at", { ascending: false })
               .limit(40),
           ]);

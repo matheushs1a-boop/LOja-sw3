@@ -9,7 +9,11 @@ import {
   carregarConfigSistemaCargos,
   carregarRegrasDesbloqueio,
 } from "@/lib/discord/roles/catalog";
+import { invalidarCacheCargos } from "@/lib/discord/roles/catalog";
 import { verificarPermissaoAdminServidor } from "@/lib/discord/roles/permissions";
+
+const ROLE_UNLOCK_COLS =
+  "id, discord_role_id, resource_type, resource_id, permission_type, requirement_group, requirement_mode, is_active, notes, created_by, created_at, updated_at";
 import { supabaseBridgeDisponivel } from "@/lib/discord/supabase-bridge";
 import { createServiceSupabase } from "@/lib/supabase/server";
 
@@ -171,7 +175,7 @@ export async function POST(request: Request) {
       notes: parsed.data.notes ?? null,
       created_by: atorId,
     })
-    .select("*")
+    .select(ROLE_UNLOCK_COLS)
     .single();
 
   if (error) {
@@ -183,10 +187,11 @@ export async function POST(request: Request) {
             ? "Essa associação de cargo e recurso já existe."
             : "Não foi possível salvar a associação (verifique se a migration 0021 foi aplicada).",
       },
-      { status, headers: { "Cache-Control": "no-store, private" } },
+      { status, headers: { "Cache-Control": "no-store, private", Vary: "Cookie" } },
     );
   }
 
+  invalidarCacheCargos();
   await service.from("audit_log").insert({
     ator_id: atorId,
     acao: "role_mapping_create",
@@ -197,7 +202,7 @@ export async function POST(request: Request) {
 
   return NextResponse.json(
     { ok: true, mapping: data },
-    { status: 201, headers: { "Cache-Control": "no-store, private" } },
+    { status: 201, headers: { "Cache-Control": "no-store, private", Vary: "Cookie" } },
   );
 }
 
@@ -254,16 +259,17 @@ export async function PATCH(request: Request) {
   const { data, error } = await service
     .from("role_system_config")
     .upsert({ id: true, ...parsed.data }, { onConflict: "id" })
-    .select("*")
+    .select("hp_chakra_conflict_policy, dojutsu_cascade_lower_stages, sync_ttl_seconds, updated_at")
     .single();
 
   if (error) {
     return NextResponse.json(
       { erro: "Não foi possível salvar a política global." },
-      { status: 400, headers: { "Cache-Control": "no-store, private" } },
+      { status: 400, headers: { "Cache-Control": "no-store, private", Vary: "Cookie" } },
     );
   }
 
+  invalidarCacheCargos();
   const atorId = contexto.userId.startsWith("discord:") ? null : contexto.userId;
   await service.from("audit_log").insert({
     ator_id: atorId,
@@ -275,6 +281,6 @@ export async function PATCH(request: Request) {
 
   return NextResponse.json(
     { ok: true, systemConfig: data },
-    { status: 200, headers: { "Cache-Control": "no-store, private" } },
+    { status: 200, headers: { "Cache-Control": "no-store, private", Vary: "Cookie" } },
   );
 }

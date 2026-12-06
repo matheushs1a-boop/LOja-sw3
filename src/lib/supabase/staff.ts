@@ -1,6 +1,6 @@
 import "server-only";
-import { verificarPermissaoAdminServidor } from "@/lib/discord/roles/permissions";
-import { createServerSupabase } from "./server";
+import { cache } from "react";
+import { createServerSupabase, supabaseConfigurado } from "./server";
 
 /**
  * Modo Staff = cargo DONO ou ADM (no Discord, gravado em profiles.cargo pela sincronização).
@@ -8,17 +8,13 @@ import { createServerSupabase } from "./server";
  * Sempre devolve o cliente com a sessão do próprio jogador: as RPCs e a RLS conferem
  * o cargo de novo pelo auth.uid(). Nunca usar service_role aqui: com ele o auth.uid()
  * é nulo, as RPCs de staff recusam e as escritas diretas pulariam a RLS.
+ *
+ * Otimizado com `React.cache` (1 chamada de Auth + 1 leitura por PK em `profiles`
+ * por requisição, sem carregar o catálogo de 246 cargos do Discord).
  */
-export async function getStaffContext() {
-  const { contexto, policy } = await verificarPermissaoAdminServidor();
-
-  if (!contexto) {
-    return { supabase: null, authenticated: false, policy } as const;
-  }
-
-  const cargoStaff = contexto.dbCargo === "admin" || contexto.dbCargo === "dono";
-  if (!cargoStaff) {
-    return { supabase: null, authenticated: true, policy } as const;
+export const getStaffContext = cache(async () => {
+  if (!supabaseConfigurado()) {
+    return { supabase: null, authenticated: false } as const;
   }
 
   try {
@@ -26,13 +22,23 @@ export async function getStaffContext() {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (user && user.id === contexto.userId) {
-      return { supabase, authenticated: true, policy } as const;
+    if (!user) {
+      return { supabase: null, authenticated: false } as const;
     }
-  } catch {
-    // Sem sessão do Supabase: precisa entrar de novo pelo Discord.
-  }
 
-  // Tem o cargo, mas a sessão do banco expirou: o painel pede novo login.
-  return { supabase: null, authenticated: false, policy } as const;
-}
+    const { data: perfil } = await supabase
+      .from("profiles")
+      .select("cargo")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const cargoStaff = perfil?.cargo === "admin" || perfil?.cargo === "dono";
+    if (!cargoStaff) {
+      return { supabase: null, authenticated: true } as const;
+    }
+
+    return { supabase, authenticated: true } as const;
+  } catch {
+    return { supabase: null, authenticated: false } as const;
+  }
+});

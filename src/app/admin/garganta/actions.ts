@@ -110,13 +110,18 @@ function mapItem(row: Record<string, unknown>): GargantaItem {
   };
 }
 
+const GARGANTA_CONFIG_COLS =
+  "ativa, aba_alvo, pos_x, pos_y, discrecao, intensidade, titulo, subtitulo, expira_em, spawn_id, updated_at";
+const GARGANTA_ITEM_COLS =
+  "id, nome, descricao, moeda, preco, estoque, raridade, efeito_texto, imagem_url, ativo, ordem";
+
 export async function carregarGargantaAction(): Promise<Resultado<GargantaEstadoInicial>> {
   const supabase = await createServerSupabase();
   const [cfgRes, itensRes] = await Promise.all([
-    supabase.from("garganta_config").select("*").eq("id", true).maybeSingle(),
+    supabase.from("garganta_config").select(GARGANTA_CONFIG_COLS).eq("id", true).maybeSingle(),
     supabase
       .from("garganta_itens")
-      .select("*")
+      .select(GARGANTA_ITEM_COLS)
       .order("ordem", { ascending: true })
       .order("id", { ascending: true }),
   ]);

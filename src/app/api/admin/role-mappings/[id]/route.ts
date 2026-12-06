@@ -4,7 +4,11 @@ import {
   resolverOrigemApp,
   validarOrigemRequisicao,
 } from "@/lib/discord/config";
+import { invalidarCacheCargos } from "@/lib/discord/roles/catalog";
 import { verificarPermissaoAdminServidor } from "@/lib/discord/roles/permissions";
+
+const ROLE_UNLOCK_COLS =
+  "id, discord_role_id, resource_type, resource_id, permission_type, requirement_group, requirement_mode, is_active, notes, created_by, created_at, updated_at";
 import { supabaseBridgeDisponivel } from "@/lib/discord/supabase-bridge";
 import { createServiceSupabase } from "@/lib/supabase/server";
 
@@ -101,21 +105,21 @@ export async function PATCH(
   const service = createServiceSupabase();
   const { data: antes } = await service
     .from("role_unlocks")
-    .select("*")
+    .select(ROLE_UNLOCK_COLS)
     .eq("id", id)
     .maybeSingle();
 
   if (!antes) {
     return NextResponse.json(
       { erro: "Associação não encontrada." },
-      { status: 404, headers: { "Cache-Control": "no-store, private" } },
+      { status: 404, headers: { "Cache-Control": "no-store, private", Vary: "Cookie" } },
     );
   }
 
   if (antes.resource_type === "admin" && !policy.canManageSystemConfig) {
     return NextResponse.json(
       { erro: "Apenas DONO pode modificar associações administrativas." },
-      { status: 403, headers: { "Cache-Control": "no-store, private" } },
+      { status: 403, headers: { "Cache-Control": "no-store, private", Vary: "Cookie" } },
     );
   }
 
@@ -123,16 +127,17 @@ export async function PATCH(
     .from("role_unlocks")
     .update(parsed.data)
     .eq("id", id)
-    .select("*")
+    .select(ROLE_UNLOCK_COLS)
     .single();
 
   if (error) {
     return NextResponse.json(
       { erro: "Não foi possível atualizar a associação." },
-      { status: 400, headers: { "Cache-Control": "no-store, private" } },
+      { status: 400, headers: { "Cache-Control": "no-store, private", Vary: "Cookie" } },
     );
   }
 
+  invalidarCacheCargos();
   const atorId = contexto.userId.startsWith("discord:") ? null : contexto.userId;
   await service.from("audit_log").insert({
     ator_id: atorId,
@@ -145,7 +150,7 @@ export async function PATCH(
 
   return NextResponse.json(
     { ok: true, mapping: depois },
-    { status: 200, headers: { "Cache-Control": "no-store, private" } },
+    { status: 200, headers: { "Cache-Control": "no-store, private", Vary: "Cookie" } },
   );
 }
 
@@ -194,25 +199,26 @@ export async function DELETE(
   const service = createServiceSupabase();
   const { data: antes } = await service
     .from("role_unlocks")
-    .select("*")
+    .select(ROLE_UNLOCK_COLS)
     .eq("id", id)
     .maybeSingle();
 
   if (!antes) {
     return NextResponse.json(
       { erro: "Associação não encontrada." },
-      { status: 404, headers: { "Cache-Control": "no-store, private" } },
+      { status: 404, headers: { "Cache-Control": "no-store, private", Vary: "Cookie" } },
     );
   }
 
   if (antes.resource_type === "admin" && !policy.canManageSystemConfig) {
     return NextResponse.json(
       { erro: "Apenas DONO pode remover associações administrativas." },
-      { status: 403, headers: { "Cache-Control": "no-store, private" } },
+      { status: 403, headers: { "Cache-Control": "no-store, private", Vary: "Cookie" } },
     );
   }
 
   const { error } = await service.from("role_unlocks").delete().eq("id", id);
+  if (!error) invalidarCacheCargos();
   if (error) {
     return NextResponse.json(
       { erro: "Não foi possível remover a associação." },

@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
-import { carregarDadosIniciais } from "@/lib/supabase/bootstrap";
-import { calcularPrecoExibicao, CORES_SEMANTICAS, formatarRyo, itemVisivelNaLoja, RARIDADE_KANJI, RARIDADE_LABEL } from "@/lib/format";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
+import { CORES_SEMANTICAS, formatarRyo, RARIDADE_KANJI, RARIDADE_LABEL } from "@/lib/format";
 import type { Raridade } from "@/types";
 
 export const size = { width: 1200, height: 630 };
@@ -15,17 +16,37 @@ const COR_RARIDADE: Record<Raridade, string> = {
 
 export default async function OpenGraphImage({ params }: { params: Promise<{ slug: string }> }) {
   const slug = decodeURIComponent((await params).slug);
-  const dados = await carregarDadosIniciais();
-  const item = (dados?.itens ?? []).find(
-    (x) => itemVisivelNaLoja(x) &&
-      (x.slug === slug || x.estiloId === slug || String(x.id) === slug),
-  );
-  const nome = item?.nome ?? "Item da Loja SW3";
-  const raridade: Raridade = item?.raridade ?? "comum";
-  const preco = item && item.preco > 0
-    ? `両 ${formatarRyo(calcularPrecoExibicao(item))} Ryō`
-    : "Shinobi World 3";
-  const categoria = item?.categoria ?? "Catálogo";
+  let nome = "Item da Loja SW3";
+  let raridade: Raridade = "comum";
+  let preco = "Shinobi World 3";
+  let categoria = "Catálogo";
+
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createServerSupabase();
+      const { data } = await supabase
+        .from("itens")
+        .select("nome, raridade, preco, desconto_pct, categorias ( nome )")
+        .eq("slug", slug)
+        .eq("ativo", true)
+        .maybeSingle();
+
+      if (data) {
+        nome = String(data.nome);
+        const r = String(data.raridade ?? "comum");
+        if (r === "comum" || r === "raro" || r === "epico" || r === "lendario") raridade = r;
+        const catRel = Array.isArray(data.categorias) ? data.categorias[0] : data.categorias;
+        if (catRel?.nome) categoria = String(catRel.nome);
+        const base = Number(data.preco ?? 0);
+        const desc = Number(data.desconto_pct ?? 0);
+        const final = desc > 0 ? Math.max(0, Math.round(base * (1 - desc / 100))) : base;
+        if (final > 0) preco = `両 ${formatarRyo(final)} Ryō`;
+      }
+    } catch {
+      // Mantém metadados padrão se o banco estiver indisponível
+    }
+  }
+
   const cor = COR_RARIDADE[raridade];
 
   return new ImageResponse(

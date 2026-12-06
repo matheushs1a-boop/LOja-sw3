@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
-import { carregarDadosIniciais } from "@/lib/supabase/bootstrap";
-import { itemVisivelNaLoja } from "@/lib/format";
+import { createServerSupabase } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 
 export const dynamic = "force-dynamic";
 
@@ -16,14 +16,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/termos`, lastModified: agora, changeFrequency: "monthly", priority: 0.3 },
   ];
 
-  const dados = await carregarDadosIniciais();
-  const itens = (dados?.itens ?? []).filter(itemVisivelNaLoja);
-  const rotasItens: MetadataRoute.Sitemap = itens.map((item) => ({
-    url: `${baseUrl}/loja/${item.slug}`,
-    lastModified: agora,
-    changeFrequency: "weekly",
-    priority: 0.7,
-  }));
+  if (!isSupabaseConfigured()) return rotasFixas;
 
-  return [...rotasFixas, ...rotasItens];
+  try {
+    const supabase = await createServerSupabase();
+    const { data } = await supabase
+      .from("itens")
+      .select("slug, updated_at")
+      .eq("ativo", true)
+      .order("id", { ascending: true });
+
+    const rotasItens: MetadataRoute.Sitemap = (data ?? []).map((item) => ({
+      url: `${baseUrl}/loja/${item.slug}`,
+      lastModified: item.updated_at ? new Date(String(item.updated_at)) : agora,
+      changeFrequency: "weekly",
+      priority: 0.7,
+    }));
+
+    return [...rotasFixas, ...rotasItens];
+  } catch {
+    return rotasFixas;
+  }
 }

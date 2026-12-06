@@ -40,10 +40,12 @@ async function carregarNome(userId: string): Promise<string | null> {
 }
 
 export async function carregarCartaoPlayer(userId: string) {
-  const [{ snapshot, resources, adminPolicy }, config, nome] = await Promise.all([
+  const [{ snapshot, resources, adminPolicy }, config, nome, vitaisBruto, girosKekkei] = await Promise.all([
     getUnlockedResources(userId, { requireFreshSync: true }),
     carregarConfigSistemaCargos(),
     carregarNome(userId),
+    carregarVitaisBruto(userId),
+    carregarGiros(userId),
   ]);
   const cargos = snapshot.guildMembershipStatus === "member" ? snapshot.roles : [];
   const traits = extrairCaracteristicasPersonagem(cargos, config.hp_chakra_conflict_policy);
@@ -53,10 +55,7 @@ export async function carregarCartaoPlayer(userId: string) {
     return apresentarCargos(escolhido ? [escolhido] : opcoes);
   };
   const progresso = calcularProgressao(cargos);
-  const [vitais, girosKekkei] = await Promise.all([
-    carregarVitais(userId, hpChakra.maxHp, hpChakra.maxChakra, hpChakra.hasConflict),
-    carregarGiros(userId),
-  ]);
+  const vitais = montarVitais(vitaisBruto, hpChakra.maxHp, hpChakra.maxChakra, hpChakra.hasConflict);
 
   // Inconsistências de cargos: só a staff vê (o jogador vê o resultado resolvido).
   const avisosStaff: string[] = [];
@@ -115,13 +114,10 @@ export async function carregarCartaoPlayer(userId: string) {
   return { cartao, snapshot, traits, resources, adminPolicy };
 }
 
-async function carregarVitais(userId: string, hpCargo: number | null, chakraCargo: number | null, conflito: boolean) {
-  const vitais = { hpMax: hpCargo, chakraMax: chakraCargo, conflito, atual: null as null | {
-    hp: number; hpMax: number; chakra: number; chakraMax: number; combate: string;
-  }, combates: [] as Array<{
-    id: number; nome: string; hp: number; hpMax: number; chakra: number; chakraMax: number;
-  }> };
-  if (!supabaseBridgeDisponivel() || userId.startsWith("discord:")) return vitais;
+async function carregarVitaisBruto(userId: string) {
+  if (!supabaseBridgeDisponivel() || userId.startsWith("discord:")) {
+    return { ficha: null as { hp_max?: number | null; chakra_max?: number | null } | null, participantes: [] as Array<Record<string, unknown>> };
+  }
   const service = createServiceSupabase();
   const [ficha, participantes] = await Promise.all([
     service.from("ninja_fichas").select("hp_max, chakra_max").eq("jogador_id", userId).maybeSingle(),
@@ -129,16 +125,38 @@ async function carregarVitais(userId: string, hpCargo: number | null, chakraCarg
       .select("combate_id, hp, hp_max, chakra, chakra_max, combates!inner(boss_nome, status)")
       .eq("jogador_id", userId).eq("combates.status", "em_andamento").order("combate_id", { ascending: false }),
   ]);
+  return {
+    ficha: ficha.data as { hp_max?: number | null; chakra_max?: number | null } | null,
+    participantes: (participantes.data ?? []) as Array<Record<string, unknown>>,
+  };
+}
+
+function montarVitais(
+  bruto: Awaited<ReturnType<typeof carregarVitaisBruto>>,
+  hpCargo: number | null,
+  chakraCargo: number | null,
+  conflito: boolean,
+) {
+  const vitais = { hpMax: hpCargo, chakraMax: chakraCargo, conflito, atual: null as null | {
+    hp: number; hpMax: number; chakra: number; chakraMax: number; combate: string;
+  }, combates: [] as Array<{
+    id: number; nome: string; hp: number; hpMax: number; chakra: number; chakraMax: number;
+  }> };
   if (!conflito) {
-    vitais.hpMax ??= ficha.data?.hp_max ?? null;
-    vitais.chakraMax ??= ficha.data?.chakra_max ?? null;
+    vitais.hpMax ??= bruto.ficha?.hp_max ?? null;
+    vitais.chakraMax ??= bruto.ficha?.chakra_max ?? null;
   }
-  for (const p of participantes.data ?? []) {
-    const combate = Array.isArray(p.combates) ? p.combates[0] : p.combates;
+  for (const p of bruto.participantes) {
+    const combatesRel = p.combates as { boss_nome?: string } | { boss_nome?: string }[] | null;
+    const combate = Array.isArray(combatesRel) ? combatesRel[0] : combatesRel;
     if (!combate) continue;
     vitais.combates.push({
-      id: p.combate_id, nome: combate.boss_nome, hp: p.hp, hpMax: p.hp_max,
-      chakra: p.chakra, chakraMax: p.chakra_max,
+      id: Number(p.combate_id),
+      nome: String(combate.boss_nome ?? ""),
+      hp: Number(p.hp),
+      hpMax: Number(p.hp_max),
+      chakra: Number(p.chakra),
+      chakraMax: Number(p.chakra_max),
     });
   }
   // Valor atual: o do combate em andamento mais recente (gravado no banco pelo

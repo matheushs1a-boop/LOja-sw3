@@ -155,7 +155,27 @@ export function calcularDiffCargos(
  * - Quando o jogador sai do servidor (`not_member`): remove apenas os cargos ativos (`user_roles`) sem apagar fichas, inventário ou saldo;
  * - Registra toda sincronização em `role_sync_history` sem jamais gravar tokens ou segredos.
  */
+const syncEmAndamento = new Map<string, Promise<SyncDiscordRolesResult>>();
+
 export async function syncDiscordRoles(
+  userId: string,
+  options: SyncDiscordRolesOptions,
+): Promise<SyncDiscordRolesResult> {
+  // Evita sincronizações simultâneas do mesmo jogador (abas múltiplas / foco repetido / corrida de refresh_token).
+  const existente = syncEmAndamento.get(userId);
+  if (existente && !options.directAccessToken) {
+    return existente;
+  }
+  const promessa = executarSyncDiscordRoles(userId, options).finally(() => {
+    if (syncEmAndamento.get(userId) === promessa) {
+      syncEmAndamento.delete(userId);
+    }
+  });
+  syncEmAndamento.set(userId, promessa);
+  return promessa;
+}
+
+async function executarSyncDiscordRoles(
   userId: string,
   options: SyncDiscordRolesOptions,
 ): Promise<SyncDiscordRolesResult> {
@@ -192,8 +212,13 @@ export async function syncDiscordRoles(
 
   const service = createServiceSupabase();
 
-  // Carrega estado atual do jogador e catálogo de cargos em paralelo.
-  const [{ data: perfil, error: erroPerfil }, { data: linksAtuais, error: erroCargos }, { roles: catalogo }] = await Promise.all([
+  // Carrega estado atual do jogador, catálogo de cargos e token OAuth (se necessário) em paralelo.
+  const [
+    { data: perfil, error: erroPerfil },
+    { data: linksAtuais, error: erroCargos },
+    { roles: catalogo },
+    tokenInicialRes,
+  ] = await Promise.all([
     service
       .from("profiles")
       .select("id, discord_id, cargo, last_role_sync_at, guild_membership_status, role_sync_stale")
@@ -201,6 +226,13 @@ export async function syncDiscordRoles(
       .maybeSingle(),
     service.from("user_roles").select("discord_role_id, assigned_at").eq("user_id", userId),
     carregarCatalogoCargos(),
+    options.directAccessToken
+      ? Promise.resolve({ data: null })
+      : service
+          .from("discord_oauth_tokens")
+          .select("discord_id, encrypted_access_token, encrypted_refresh_token, scopes, expires_at")
+          .eq("user_id", userId)
+          .maybeSingle(),
   ]);
 
   if (erroPerfil || erroCargos || !perfil) {
@@ -262,11 +294,7 @@ export async function syncDiscordRoles(
   let discordId = perfil.discord_id ? String(perfil.discord_id) : null;
 
   if (!accessToken) {
-    const { data: tokenRow } = await service
-      .from("discord_oauth_tokens")
-      .select("discord_id, encrypted_access_token, encrypted_refresh_token, scopes, expires_at")
-      .eq("user_id", userId)
-      .maybeSingle();
+    const tokenRow = tokenInicialRes.data;
 
     if (!tokenRow || !possuiEscopoLeituraCargos(tokenRow.scopes)) {
       await registrarFalhaPreservandoCargos(
@@ -427,16 +455,16 @@ export async function syncDiscordRoles(
     if (error) return falha(`Falha ao remover cargos: ${error.code}.`);
   }
 
-  if (diff.validos.length > 0) {
-    const atribuicoes = new Map((linksAtuais ?? []).map((link) => [String(link.discord_role_id), link.assigned_at]));
-    const linhas = diff.validos.map((roleId) => ({
+  // Grava apenas os cargos adicionados (evita reescrever todas as linhas inalteradas a cada sync).
+  if (diff.added.length > 0) {
+    const linhasNovas = diff.added.map((roleId) => ({
       user_id: userId,
       discord_role_id: roleId,
       last_verified_at: agoraIso,
-      assigned_at: atribuicoes.get(roleId) ?? agoraIso,
+      assigned_at: agoraIso,
     }));
     const { error } = await service.from("user_roles")
-      .upsert(linhas, { onConflict: "user_id,discord_role_id" });
+      .upsert(linhasNovas, { onConflict: "user_id,discord_role_id" });
     if (error) return falha(`Falha ao salvar cargos: ${error.code}.`);
   }
 
@@ -458,29 +486,34 @@ export async function syncDiscordRoles(
   }).eq("id", userId);
   if (erroAtualizar) return falha(`Falha ao atualizar sincronização: ${erroAtualizar.code}.`);
 
-  // Apelido no servidor, só para exibir no Cartão do Player. Em update separado:
-  // se a migration 0023 ainda não rodou, a sincronização continua valendo.
+  // Apelido no servidor, auditoria e histórico executam em paralelo.
+  // Apelido fica em update separado para manter compatibilidade caso a migration 0023 não tenha rodado.
+  const escritasPosSync: PromiseLike<unknown>[] = [
+    service.from("role_sync_history").insert({
+      user_id: userId, added_role_ids: diff.added, removed_role_ids: diff.removed,
+      unknown_role_ids: diff.unknown, source: options.source, status,
+      guild_membership_status: vinculo, detail: detalhe, synced_at: agoraIso,
+    }),
+  ];
   if (memberResult.status === "member") {
-    await service.from("profiles").update({ discord_nick: memberResult.nick?.slice(0, 64) ?? null })
-      .eq("id", userId);
+    escritasPosSync.push(
+      service.from("profiles").update({ discord_nick: memberResult.nick?.slice(0, 64) ?? null })
+        .eq("id", userId),
+    );
   }
-
   if (cargoNovo !== cargoAtual) {
-    await service.from("audit_log").insert({
-      ator_id: null,
-      acao: "cargo",
-      alvo_tabela: "profiles",
-      alvo_id: userId,
-      dados_antes: { cargo: cargoAtual },
-      dados_depois: { cargo: cargoNovo, origem: "discord" },
-    });
+    escritasPosSync.push(
+      service.from("audit_log").insert({
+        ator_id: null,
+        acao: "cargo",
+        alvo_tabela: "profiles",
+        alvo_id: userId,
+        dados_antes: { cargo: cargoAtual },
+        dados_depois: { cargo: cargoNovo, origem: "discord" },
+      }),
+    );
   }
-
-  await service.from("role_sync_history").insert({
-    user_id: userId, added_role_ids: diff.added, removed_role_ids: diff.removed,
-    unknown_role_ids: diff.unknown, source: options.source, status,
-    guild_membership_status: vinculo, detail: detalhe, synced_at: agoraIso,
-  });
+  await Promise.all(escritasPosSync);
 
   return {
     ok: true, status, guildMembershipStatus: vinculo,

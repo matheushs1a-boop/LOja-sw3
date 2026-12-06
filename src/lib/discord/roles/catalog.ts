@@ -18,6 +18,18 @@ export const ROLE_SYSTEM_CONFIG_PADRAO: RoleSystemConfig = {
   sync_ttl_seconds: 300,
 };
 
+const CACHE_TTL_MS = 60_000;
+let cacheCatalogo: { valor: { roles: DiscordRoleCatalogItem[]; fromDatabase: boolean }; expiraEm: number } | null = null;
+let cacheConfig: { valor: RoleSystemConfig; expiraEm: number } | null = null;
+const cacheRegras = new Map<string, { valor: RoleUnlockRule[]; expiraEm: number }>();
+
+/** Invalida o cache em memória quando a staff altera mapeamentos ou políticas. */
+export function invalidarCacheCargos(): void {
+  cacheCatalogo = null;
+  cacheConfig = null;
+  cacheRegras.clear();
+}
+
 const CATALOGO_LOCAL: DiscordRoleCatalogItem[] = (
   catalogoJson as Array<Record<string, unknown>>
 ).map((row) => ({
@@ -48,6 +60,10 @@ export async function carregarCatalogoCargos(): Promise<{
   roles: DiscordRoleCatalogItem[];
   fromDatabase: boolean;
 }> {
+  const agora = Date.now();
+  if (cacheCatalogo && cacheCatalogo.expiraEm > agora) {
+    return cacheCatalogo.valor;
+  }
   if (supabaseConfigurado() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
     try {
       const service = createServiceSupabase();
@@ -74,7 +90,9 @@ export async function carregarCatalogoCargos(): Promise<{
               ? (row.metadata as DiscordRoleMetadata)
               : {},
         }));
-        return { roles, fromDatabase: true };
+        const resultado = { roles, fromDatabase: true };
+        cacheCatalogo = { valor: resultado, expiraEm: agora + CACHE_TTL_MS };
+        return resultado;
       }
     } catch {
       // Fallback para o catálogo canônico local
@@ -85,6 +103,10 @@ export async function carregarCatalogoCargos(): Promise<{
 }
 
 export async function carregarConfigSistemaCargos(): Promise<RoleSystemConfig> {
+  const agora = Date.now();
+  if (cacheConfig && cacheConfig.expiraEm > agora) {
+    return cacheConfig.valor;
+  }
   if (supabaseConfigurado() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
     try {
       const service = createServiceSupabase();
@@ -100,7 +122,7 @@ export async function carregarConfigSistemaCargos(): Promise<RoleSystemConfig> {
           pol === "highest" || pol === "lowest" || pol === "latest" || pol === "manual"
             ? pol
             : "highest";
-        return {
+        const valor: RoleSystemConfig = {
           hp_chakra_conflict_policy: policy,
           dojutsu_cascade_lower_stages: Boolean(data.dojutsu_cascade_lower_stages),
           sync_ttl_seconds:
@@ -108,6 +130,8 @@ export async function carregarConfigSistemaCargos(): Promise<RoleSystemConfig> {
               ? data.sync_ttl_seconds
               : 300,
         };
+        cacheConfig = { valor, expiraEm: agora + CACHE_TTL_MS };
+        return valor;
       }
     } catch {
       // Fallback para padrão
@@ -120,6 +144,12 @@ export async function carregarRegrasDesbloqueio(
   apenasAtivas = true,
   permitirFallback = true,
 ): Promise<RoleUnlockRule[]> {
+  const agora = Date.now();
+  const chave = `${apenasAtivas ? "1" : "0"}:${permitirFallback ? "1" : "0"}`;
+  const salvo = cacheRegras.get(chave);
+  if (salvo && salvo.expiraEm > agora) {
+    return salvo.valor;
+  }
   if (supabaseConfigurado() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
     try {
       const service = createServiceSupabase();
@@ -138,7 +168,7 @@ export async function carregarRegrasDesbloqueio(
 
       const { data, error } = await query;
       if (!error && data) {
-        return data.map((row) => ({
+        const valor: RoleUnlockRule[] = data.map((row) => ({
           id: Number(row.id),
           discord_role_id: String(row.discord_role_id),
           resource_type: String(row.resource_type),
@@ -152,6 +182,8 @@ export async function carregarRegrasDesbloqueio(
           created_at: row.created_at ? String(row.created_at) : undefined,
           updated_at: row.updated_at ? String(row.updated_at) : undefined,
         }));
+        cacheRegras.set(chave, { valor, expiraEm: agora + CACHE_TTL_MS });
+        return valor;
       }
     } catch {
       // Fallback abaixo
