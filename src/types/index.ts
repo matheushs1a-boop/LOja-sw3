@@ -218,6 +218,11 @@ export interface JogadorPerfil {
   /** S Token no bot Iro (player_status.s_token). */
   stoken: number;
   notas: NotaJogador[];
+  /** Ficha oficial (ninja_fichas), só para o próprio jogador. */
+  elementos?: string[];
+  missoesTotal?: number;
+  /** false = primeiro acesso: ainda não confirmou o nome do ninja (migration 0018). */
+  cadastroCompleto?: boolean;
 }
 
 export interface RegistroAuditoria {

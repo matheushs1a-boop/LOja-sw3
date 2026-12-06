@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { ModalGiro } from "@/components/ModalGiro";
 import { GIROS, tipoGiroDoItem, type TipoGiro } from "@/lib/giros";
@@ -10,6 +11,26 @@ import { CardStat } from "@/components/CardStat";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import { formatarRyo, RARIDADE_LABEL } from "@/lib/format";
+import { completarCadastroAction } from "@/app/perfil/cadastro-actions";
+
+const KANJI_RANK: Record<string, string> = {
+  Estudante: "生",
+  Genin: "下忍",
+  "Chūnin": "中忍",
+  "Jōnin": "上忍",
+  "Jōnin especial": "特上",
+  ANBU: "暗部",
+  Sannin: "三忍",
+  Kage: "影",
+};
+
+const ELEMENTO_META: Record<string, { kanji: string; nome: string }> = {
+  fogo: { kanji: "火", nome: "Fogo" },
+  agua: { kanji: "水", nome: "Água" },
+  terra: { kanji: "土", nome: "Terra" },
+  vento: { kanji: "風", nome: "Vento" },
+  raio: { kanji: "雷", nome: "Raio" },
+};
 
 type AbaPerfil = "inv" | "hist";
 
@@ -23,25 +44,55 @@ export default function PerfilPage() {
     raridade: "comum" | "raro" | "epico" | "lendario";
     imagem?: string;
   } | null>(null);
+  const router = useRouter();
+  const [nomeCadastro, setNomeCadastro] = useState(usuarioAtual?.nome ?? "");
+  const [erroCadastro, setErroCadastro] = useState<string | null>(null);
+  const [salvandoCadastro, setSalvandoCadastro] = useState(false);
 
   if (!autenticado || !usuarioAtual) {
     return (
       <section>
         <div className="ph">
           <h1>
-            <NarutoText>Meu ninja</NarutoText>
+            <NarutoText>Cadastre seu ninja</NarutoText>
           </h1>
           <p>
-            Entre com o Discord para consultar seu saldo de Ryō, inventário e
-            histórico de compras.
+            Seja o primeiro ninja a se registrar! O cadastro é feito com a sua conta do Discord:
+            ela liga você ao saldo, ao inventário e à ficha do Shinobi World 3.
           </p>
         </div>
-        <a href="/auth/login" className="btn">
-          <NarutoText>Entrar com Discord</NarutoText>
+        <a href="/auth/login?next=/perfil" className="btn">
+          <NarutoText>Criar cadastro com Discord</NarutoText>
         </a>
+        <p className="note-s" style={{ marginTop: 10 }}>
+          Já tem cadastro? O mesmo botão faz o login.
+        </p>
       </section>
     );
   }
+
+  const confirmarCadastro = async (e: FormEvent) => {
+    e.preventDefault();
+    const nome = nomeCadastro.trim();
+    if (nome.length < 2 || nome.length > 40) {
+      setErroCadastro("O nome do ninja precisa ter de 2 a 40 caracteres.");
+      return;
+    }
+    setSalvandoCadastro(true);
+    setErroCadastro(null);
+    try {
+      const r = await completarCadastroAction({ nome });
+      if (!r.ok) {
+        setErroCadastro(r.mensagem);
+        return;
+      }
+      router.refresh();
+    } catch {
+      setErroCadastro("Não foi possível salvar agora. Tente de novo em instantes.");
+    } finally {
+      setSalvandoCadastro(false);
+    }
+  };
 
   const perfil = usuarioAtual;
 
@@ -55,6 +106,43 @@ export default function PerfilPage() {
           <NarutoText>Meu ninja</NarutoText>
         </h1>
       </div>
+
+      {perfil.cadastroCompleto === false ? (
+        <div className="panel cad-ninja" role="region" aria-labelledby="h-cadastro">
+          <h2 id="h-cadastro">
+            <NarutoText>Complete seu cadastro</NarutoText>
+          </h2>
+          <p className="note-s">
+            Bem-vindo ao Shinobi World 3! Escolha o nome do seu ninja. Vila, clã, rank e elementos
+            são definidos pela staff no RP.
+          </p>
+          <form onSubmit={confirmarCadastro} noValidate>
+            <label htmlFor="cad-nome">
+              Nome do ninja
+              <input
+                id="cad-nome"
+                maxLength={40}
+                autoComplete="off"
+                value={nomeCadastro}
+                aria-invalid={erroCadastro ? "true" : undefined}
+                aria-describedby={erroCadastro ? "erro-cad-nome" : undefined}
+                onChange={(e) => {
+                  setNomeCadastro(e.target.value);
+                  if (erroCadastro) setErroCadastro(null);
+                }}
+              />
+            </label>
+            {erroCadastro ? (
+              <span id="erro-cad-nome" className="field-err" role="alert">
+                {erroCadastro}
+              </span>
+            ) : null}
+            <button type="submit" className="btn" disabled={salvandoCadastro}>
+              <NarutoText>{salvandoCadastro ? "Salvando..." : "Confirmar cadastro"}</NarutoText>
+            </button>
+          </form>
+        </div>
+      ) : null}
 
       <div className="two">
         <div className="ficha">
@@ -70,7 +158,7 @@ export default function PerfilPage() {
               <p>{perfil.usuario} no Discord</p>
             </div>
             <span className="rank-stamp" aria-label={`Rank ${perfil.rank}`}>
-              中忍
+              {KANJI_RANK[perfil.rank] ?? "忍"}
               <small>{perfil.rank}</small>
             </span>
           </div>
@@ -87,32 +175,22 @@ export default function PerfilPage() {
             <div>
               <dt>Elementos</dt>
               <dd>
-                <span className="el el-fogo">火 Fogo</span>
-                <span className="el el-vento">風 Vento</span>
+                {perfil.elementos && perfil.elementos.length > 0
+                  ? perfil.elementos.map((el) => (
+                      <span key={el} className={`el el-${el}`}>
+                        {ELEMENTO_META[el]?.kanji ?? ""} {ELEMENTO_META[el]?.nome ?? el}
+                      </span>
+                    ))
+                  : "A staff define no RP"}
               </dd>
             </div>
             <div>
               <dt>Missões</dt>
-              <dd>23 concluídas</dd>
+              <dd>
+                {perfil.missoesTotal ?? 0} {(perfil.missoesTotal ?? 0) === 1 ? "concluída" : "concluídas"}
+              </dd>
             </div>
           </dl>
-
-          <div className="xp">
-            <div className="xp-l">
-              <span>Rumo a Jōnin</span>
-              <span>68%</span>
-            </div>
-            <div
-              className="xp-bar"
-              role="progressbar"
-              aria-valuenow={68}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Progresso para Jōnin"
-            >
-              <i style={{ width: "68%" }} />
-            </div>
-          </div>
 
           <div className="stats">
             <CardStat

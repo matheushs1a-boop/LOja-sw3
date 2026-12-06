@@ -2280,6 +2280,37 @@ html[data-mode="escuro"] .ticket label {
   color: #14437a;
 }
 
+.el-agua {
+  background: #cdeff0;
+  color: #0f5257;
+}
+
+.el-terra {
+  background: #ecdcc0;
+  color: #5b3a12;
+}
+
+.el-raio {
+  background: #fff0b8;
+  color: #6b5200;
+}
+
+/* Cadastro inicial do ninja (primeiro acesso) */
+.cad-ninja {
+  margin-bottom: 18px;
+}
+
+.cad-ninja form {
+  display: grid;
+  gap: 10px;
+  max-width: 420px;
+  margin-top: 12px;
+}
+
+.cad-ninja input {
+  width: 100%;
+}
+
 .xp {
   padding: 10px 16px 4px;
 }

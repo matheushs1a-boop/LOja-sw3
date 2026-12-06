@@ -498,13 +498,6 @@ fs.writeFileSync(path.join(DIR_DADOS, "catalogo.json"), JSON.stringify(catalogo)
 fs.writeFileSync(path.join(DIR_DADOS, "itens-loja.json"), JSON.stringify(itensLoja));
 fs.writeFileSync(path.join(DIR_DADOS, "hosts.json"), JSON.stringify([...hosts].sort(), null, 1));
 
-// Bundle leve para o loja-sw3.html abrir direto via file:// (sem erro de CORS)
-const estilosById = Object.fromEntries(estilos.map((e) => [e.id, e]));
-fs.writeFileSync(
-  path.join("public", "golpes", "dados-loja.js"),
-  `window.SW3_LOJA_DADOS = ${JSON.stringify({ itens: itensLoja, estilosById })};\n`,
-);
-
 console.log(JSON.stringify({
   estilos: estilos.length,
   mesclados: mescladosCount,

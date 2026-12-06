@@ -19,7 +19,7 @@ Os jogadores ganham e gastam **S Ryō**, a moeda fictícia do RPG. **Não existe
 - **Supabase**: PostgreSQL, Auth (**Discord OAuth**), Storage (`item-midia`, `retratos`) e RLS em todas as tabelas
 - **Vercel** para hospedagem
 - Bot do Discord integrado via `/api/bot` com `service_role` exclusivamente no servidor
-- Protótipo interativo completo em `loja-sw3.html`
+- O protótipo `loja-sw3.html` foi removido em 06/12/2026 (está no histórico do Git); o site é o app Next em `src/`.
 
 ## 4. Funcionalidades
 1. **Loja (`/loja` e `/loja/[slug]`)**: vitrine com filtros por categoria e raridade, selos de estado (Esgotado em carimbo hanko, Novo, Restam X), página do item com trilha de navegação, descrição em Markdown seguro, notas coloridas, abas de técnicas/moveset e recibo de pergaminho com idempotência.

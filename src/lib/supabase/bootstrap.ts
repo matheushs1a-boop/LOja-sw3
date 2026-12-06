@@ -434,6 +434,30 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           notas: [],
         };
 
+        // Ficha oficial e cadastro inicial. Se a migration 0018 ainda não rodou,
+        // a coluna não existe: trata como cadastro completo para não travar ninguém.
+        const [fichaRes, cadastroRes] = await Promise.all([
+          supabase
+            .from("ninja_fichas")
+            .select("vila, cla, rank, elementos, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d")
+            .eq("jogador_id", user.id)
+            .maybeSingle(),
+          supabase.from("profiles").select("cadastro_completo").eq("id", user.id).maybeSingle(),
+        ]);
+        const ficha = fichaRes.data;
+        if (ficha) {
+          usuarioAtual.vila = String(ficha.vila ?? usuarioAtual.vila);
+          usuarioAtual.cla = ficha.cla ?? usuarioAtual.cla;
+          usuarioAtual.rank = String(ficha.rank ?? usuarioAtual.rank);
+          usuarioAtual.elementos = Array.isArray(ficha.elementos) ? (ficha.elementos as string[]) : [];
+          usuarioAtual.missoesTotal =
+            Number(ficha.missoes_s ?? 0) + Number(ficha.missoes_a ?? 0) + Number(ficha.missoes_b ?? 0) +
+            Number(ficha.missoes_c ?? 0) + Number(ficha.missoes_d ?? 0);
+        }
+        usuarioAtual.cadastroCompleto = cadastroRes.error
+          ? true
+          : (cadastroRes.data as { cadastro_completo?: boolean } | null)?.cadastro_completo !== false;
+
         temaInicial = {
           mode: normalizarModo(meuPerfil.tema_modo),
           cor: normalizarCorHex(meuPerfil.tema_cor),

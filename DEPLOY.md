@@ -7,7 +7,7 @@ Guia passo a passo para quem nunca publicou um site. Siga na ordem.
 - Os dados ficam no **Supabase `irobrain`**, o mesmo banco do bot Iro. O bot é quem manda no saldo, no inventário, no preço e no estoque.
 - Cada `git push` na branch **`main`** publica o site sozinho. Você não precisa rodar nada no seu PC para publicar.
 
-> O endereço gratuito da Cloudflare Workers termina em **`.workers.dev`** (ex.: `https://sw3-loja.SEU-USUARIO.workers.dev`). Nos passos abaixo ele aparece como **`SEU-LINK`**. O `.pages.dev` é só do Cloudflare Pages, que não roda este tipo de site.
+> O endereço gratuito da Cloudflare Workers termina em **`.workers.dev`** (ex.: `https://loja-sw3.SEU-USUARIO.workers.dev`). Nos passos abaixo ele aparece como **`SEU-LINK`**. O `.pages.dev` é só do Cloudflare Pages, que não roda este tipo de site.
 
 ---
 
@@ -24,13 +24,13 @@ O projeto já está ligado ao repositório `LOja-sw3` no GitHub (`git remote -v`
    ```
 3. No GitHub, abra um **Pull Request** de `feat/tema-trinity` para `main` e clique em **Merge**. É o push na `main` que publica o site.
 
-**Se um dia precisar criar o repositório do zero:** no GitHub clique em **New repository**, dê um nome (ex.: `sw3-loja`), deixe **Private** e crie sem README. Depois, na pasta do projeto, rode:
+**Se um dia precisar criar o repositório do zero:** no GitHub clique em **New repository**, dê um nome (ex.: `loja-sw3`), deixe **Private** e crie sem README. Depois, na pasta do projeto, rode:
 ```bash
 git init
 git add -A
 git commit -m "Primeira versão"
 git branch -M main
-git remote add origin https://github.com/SEU-USUARIO/sw3-loja.git
+git remote add origin https://github.com/SEU-USUARIO/loja-sw3.git
 git push -u origin main
 ```
 
@@ -38,7 +38,7 @@ git push -u origin main
 
 ## 2. Preparar o banco (Supabase → SQL Editor)
 
-O banco `irobrain` já tem as migrations **0001 a 0012**. Faltam as **0013 a 0017**.
+O banco `irobrain` já tem as migrations **0001 a 0012**. Faltam as **0013 a 0018**.
 
 1. **Faça um backup antes:** Supabase → **Database → Backups**, ou peça para eu rodar um `pg_dump`.
 2. Abra **SQL Editor → New query**.
@@ -51,10 +51,11 @@ O banco `irobrain` já tem as migrations **0001 a 0012**. Faltam as **0013 a 001
    | 3 | `20261202000015_garganta.sql` | Mercado Negro (Garganta), sem itens de exemplo |
    | 4 | `20261202000016_loja_tempo_real.sql` | Avisos em tempo real quando a loja muda |
    | 5 | `20261202000017_importar_item_novo.sql` | Itens novos do bot entram no site sozinhos |
+   | 6 | `20261206000018_cadastro_inicial.sql` | Cadastro do ninja no primeiro acesso (jogador escolhe o nome) |
 
 4. (Opcional) Rode o `supabase/seed.sql`. Ele só garante que as 8 categorias reais do bot existam e não cria jogador, item, compra, evento nem anúncio.
 
-> **Banco novo, sem o bot:** as migrations precisam rodar de `0001` até `0017`. A `0012` só roda num banco que já tenha as tabelas do bot Iro (ela se recusa de propósito).
+> **Banco novo, sem o bot:** as migrations precisam rodar de `0001` até `0018`. A `0012` só roda num banco que já tenha as tabelas do bot Iro (ela se recusa de propósito).
 
 As migrations já cobrem tudo o que o site usa:
 - perfis e fichas (HP, Chakra, Escudo)
@@ -75,7 +76,7 @@ O navegador nunca altera saldo direto.
 1. **Authentication → Providers → Discord**: ative e cole o **Client ID** e o **Client Secret** do seu app em <https://discord.com/developers/applications> (aba **OAuth2**).
 2. No portal do Discord, em **OAuth2 → Redirects**, adicione o endereço que o Supabase mostra na tela do provedor. Ele tem este formato: `https://chpdmevgnkjihwbaajkl.supabase.co/auth/v1/callback`.
 3. **Authentication → URL Configuration**:
-   - **Site URL:** `SEU-LINK` (ex.: `https://sw3-loja.seu-usuario.workers.dev`)
+   - **Site URL:** `SEU-LINK` (ex.: `https://loja-sw3.seu-usuario.workers.dev`)
    - **Redirect URLs** (adicione as duas):
      - `SEU-LINK/auth/callback`
      - `http://localhost:3000/auth/callback` (para testar no seu PC)
@@ -92,7 +93,7 @@ Você só vai saber o `SEU-LINK` depois do primeiro deploy (passo 4). Volte aqui
 
    | Campo | Valor |
    |---|---|
-   | Project name | `sw3-loja` (precisa ser igual ao `name` do `wrangler.jsonc`) |
+   | Project name | `loja-sw3` (precisa ser igual ao `name` do `wrangler.jsonc`) |
    | Production branch | `main` |
    | Build command | `npx opennextjs-cloudflare build` |
    | Deploy command | `npx wrangler deploy` |
@@ -146,7 +147,7 @@ Você só vai saber o `SEU-LINK` depois do primeiro deploy (passo 4). Volte aqui
 
 ## 6. Testar antes de avisar os jogadores
 
-- [ ] **Criar conta:** numa janela anônima, entre com outra conta do Discord. O perfil deve aparecer em **Meu ninja**, com saldo vindo do bot e ficha 100 HP / 100 Chakra / 0 Escudo.
+- [ ] **Criar conta:** numa janela anônima, abra **Meu ninja** → **Criar cadastro com Discord**. No primeiro acesso aparece "Complete seu cadastro": escolha o nome do ninja. A ficha começa sem elementos e com 0 missões, e o saldo vem do bot.
 - [ ] **Loja vazia ou cheia:** `/loja` lista os itens importados do bot. Sem itens, aparece "Nenhum item na loja ainda".
 - [ ] **Comprar item:** com a staff, dê S Ryō ao jogador de teste em **Staff → Jogadores → Dar S Ryō**. Depois compre um item com ele. Confira que o saldo caiu, que o item entrou no inventário, que a compra aparece no extrato e que a staff recebeu a nota de entrega. No Discord, `!rs` deve mostrar o mesmo saldo.
 - [ ] **Área da staff:** a aba Staff abre para você e não abre para o jogador. Tente acessar `/admin` deslogado: o site deve mandar para o login.
