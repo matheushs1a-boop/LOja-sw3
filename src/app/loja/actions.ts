@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { lerSessaoDiscord } from "@/lib/discord/sessao";
+import { executarCompraPorDiscord } from "@/lib/discord/supabase-bridge";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import { LIMITES } from "@/lib/limites";
 import { notificarDiscordStaff } from "@/lib/discord-webhook";
@@ -38,32 +40,58 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
 
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { ok: false, mensagem: "Entre com o Discord para comprar." };
 
-  const rpcArgs: Record<string, unknown> = {
-    p_item_id: parsed.data.item_id,
-    p_quantidade: parsed.data.quantidade,
-    p_cupom: parsed.data.cupom || null,
-  };
-  if (parsed.data.chave) {
-    rpcArgs.p_chave = parsed.data.chave;
+  let resultado: CompraConcluida;
+  let itemSlug: string | null = null;
+  let itemNome: string | null = null;
+
+  if (user) {
+    const rpcArgs: Record<string, unknown> = {
+      p_item_id: parsed.data.item_id,
+      p_quantidade: parsed.data.quantidade,
+      p_cupom: parsed.data.cupom || null,
+    };
+    if (parsed.data.chave) {
+      rpcArgs.p_chave = parsed.data.chave;
+    }
+
+    const { data, error } = await supabase.rpc("comprar_item", rpcArgs);
+    if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível concluir a compra.") };
+
+    resultado = data as CompraConcluida;
+    const { data: item } = await supabase
+      .from("itens")
+      .select("slug, nome")
+      .eq("id", parsed.data.item_id)
+      .maybeSingle();
+    itemSlug = item?.slug ?? null;
+    itemNome = item?.nome ?? null;
+  } else {
+    const sessaoDiscord = await lerSessaoDiscord();
+    if (!sessaoDiscord) {
+      return { ok: false, mensagem: "Entre com o Discord para comprar." };
+    }
+
+    const compraDiscord = await executarCompraPorDiscord(sessaoDiscord.user, {
+      item_id: parsed.data.item_id,
+      quantidade: parsed.data.quantidade,
+      cupom: parsed.data.cupom || null,
+      chave: parsed.data.chave,
+    });
+    if (!compraDiscord.ok) {
+      return { ok: false, mensagem: compraDiscord.mensagem };
+    }
+
+    resultado = compraDiscord.data;
+    itemSlug = compraDiscord.itemSlug ?? null;
+    itemNome = compraDiscord.itemNome ?? null;
   }
-
-  const { data, error } = await supabase.rpc("comprar_item", rpcArgs);
-  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível concluir a compra.") };
-
-  const resultado = data as CompraConcluida;
-  const { data: item } = await supabase
-    .from("itens")
-    .select("slug, nome")
-    .eq("id", parsed.data.item_id)
-    .maybeSingle();
 
   if (!resultado.idempotente) {
     notificarDiscordStaff({
       tipo: "compra",
       titulo: "Nova compra para entrega no RP",
-      descricao: `Pedido #${resultado.compra_id} · código **${resultado.codigo ?? "—"}**: **${item?.nome ?? `Item #${parsed.data.item_id}`}** (${parsed.data.quantidade}x)`,
+      descricao: `Pedido #${resultado.compra_id} · código **${resultado.codigo ?? "—"}**: **${itemNome ?? `Item #${parsed.data.item_id}`}** (${parsed.data.quantidade}x)`,
       campos: [
         { name: "Total", value: `${formatarRyo(resultado.total)}`, inline: true },
         {
@@ -77,7 +105,7 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
   }
 
   revalidatePath("/loja");
-  if (item?.slug) revalidatePath(`/loja/${item.slug}`);
+  if (itemSlug) revalidatePath(`/loja/${itemSlug}`);
   revalidatePath("/perfil");
   return { ok: true, data: resultado };
 }

@@ -103,6 +103,17 @@ export default function PerfilPage() {
         </p>
       </div>
 
+      {perfil.id.startsWith("discord:") ? (
+        <div className="empty" role="status" style={{ marginBottom: 18 }}>
+          <b>
+            <NarutoText>Conta Discord conectada · aguardando chave do banco</NarutoText>
+          </b>
+          Sua conta do Discord já está autenticada. Para carregar seu saldo real de S Ryō, S Token
+          e registrar compras no banco, cadastre a variável secreta{" "}
+          <code>SUPABASE_SERVICE_ROLE_KEY</code> na Cloudflare Workers.
+        </div>
+      ) : null}
+
       {perfil.cadastroCompleto === false ? (
         <div
           className="panel cad-ninja"

@@ -1,7 +1,13 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, createServiceSupabase } from "@/lib/supabase/server";
+import { lerSessaoDiscord } from "@/lib/discord/sessao";
+import {
+  garantirContaSupabasePorDiscord,
+  parseNumeroBot,
+  supabaseBridgeDisponivel,
+} from "@/lib/discord/supabase-bridge";
 import { normalizarCorHex, normalizarNivel } from "@/lib/tema/paleta";
 import { CATEGORIAS } from "@/lib/format";
 import { CATALOGO_ESTILOS } from "@/lib/catalogo-estilos";
@@ -141,6 +147,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
     const {
       data: { user },
     } = await supabase.auth.getUser();
+    const sessaoDiscord = user ? null : await lerSessaoDiscord();
 
     const [itensRes, eventosRes, postsRes, vitrineRes, gargantaCfgRes, gargantaItensRes] = await Promise.all([
       supabase
@@ -614,10 +621,289 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           }));
         }
       }
+    } else if (sessaoDiscord) {
+      const discordUser = sessaoDiscord.user;
+
+      if (supabaseBridgeDisponivel()) {
+        const conta = await garantirContaSupabasePorDiscord(discordUser);
+        if (conta) {
+          const service = createServiceSupabase();
+          const [
+            meuPerfilRes,
+            psRes,
+            pvRes,
+            fichaRes,
+            cadastroRes,
+            txRes,
+          ] = await Promise.all([
+            service
+              .from("profiles")
+              .select(
+                "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo, tema_modo, tema_cor",
+              )
+              .eq("id", conta.userId)
+              .maybeSingle(),
+            service
+              .from("player_status")
+              .select("sryo, s_token")
+              .eq("user_id", discordUser.id)
+              .maybeSingle(),
+            service
+              .from("player_vars")
+              .select("vars")
+              .eq("user_id", discordUser.id)
+              .maybeSingle(),
+            service
+              .from("ninja_fichas")
+              .select(
+                "vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, taijutsu, kenjutsu, ninjutsu, genjutsu, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, retrato_path",
+              )
+              .eq("jogador_id", conta.userId)
+              .maybeSingle(),
+            service
+              .from("profiles")
+              .select("cadastro_completo")
+              .eq("id", conta.userId)
+              .maybeSingle(),
+            service
+              .from("ryo_transacoes")
+              .select("id, valor, motivo, moeda, created_at")
+              .eq("jogador_id", conta.userId)
+              .order("created_at", { ascending: false })
+              .limit(40),
+          ]);
+
+          const meuPerfil = meuPerfilRes.data;
+          if (meuPerfil) {
+            const cargo = (meuPerfil.cargo ?? "jogador") as CargoUsuario;
+            usuarioAtual = {
+              id: String(meuPerfil.id),
+              nome: String(meuPerfil.nome_ninja || discordUser.displayName),
+              usuario: meuPerfil.discord_username
+                ? `@${meuPerfil.discord_username}`
+                : `@${discordUser.username}`,
+              avatarUrl: meuPerfil.avatar_url ?? discordUser.avatarUrl,
+              vila: String(meuPerfil.vila ?? "—"),
+              cla: meuPerfil.cla ?? null,
+              rank: String(meuPerfil.rank ?? "Genin"),
+              cargo,
+              ryo: parseNumeroBot(psRes.data?.sryo),
+              stoken: parseNumeroBot(psRes.data?.s_token),
+              notas: [],
+            };
+
+            const ficha = fichaRes.data;
+            if (ficha) {
+              usuarioAtual.vila = String(ficha.vila ?? usuarioAtual.vila);
+              usuarioAtual.vilaKanji = ficha.kanji_vila ?? null;
+              usuarioAtual.cla = ficha.cla ?? usuarioAtual.cla;
+              usuarioAtual.rank = String(ficha.rank ?? usuarioAtual.rank);
+              usuarioAtual.equipe = ficha.equipe ?? null;
+              usuarioAtual.especialidades = ficha.especialidade
+                ? [String(ficha.especialidade)]
+                : [];
+              usuarioAtual.observacao = ficha.observacao ?? null;
+              usuarioAtual.elementos = Array.isArray(ficha.elementos)
+                ? (ficha.elementos as string[])
+                : [];
+              usuarioAtual.atributos = {
+                taijutsu: Number(ficha.taijutsu ?? 1),
+                kenjutsu: Number(ficha.kenjutsu ?? 1),
+                ninjutsu: Number(ficha.ninjutsu ?? 1),
+                genjutsu: Number(ficha.genjutsu ?? 1),
+              };
+              const ms = {
+                S: Number(ficha.missoes_s ?? 0),
+                A: Number(ficha.missoes_a ?? 0),
+                B: Number(ficha.missoes_b ?? 0),
+                C: Number(ficha.missoes_c ?? 0),
+                D: Number(ficha.missoes_d ?? 0),
+              };
+              usuarioAtual.missoes = ms;
+              usuarioAtual.missoesTotal = ms.S + ms.A + ms.B + ms.C + ms.D;
+              if (ficha.retrato_path && process.env.NEXT_PUBLIC_SUPABASE_URL) {
+                usuarioAtual.retratoUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/retratos/${ficha.retrato_path}`;
+              }
+            }
+
+            usuarioAtual.cadastroCompleto = cadastroRes.error
+              ? true
+              : (cadastroRes.data as { cadastro_completo?: boolean } | null)
+                  ?.cadastro_completo !== false;
+
+            temaInicial = {
+              mode: normalizarModo(meuPerfil.tema_modo),
+              cor: normalizarCorHex(meuPerfil.tema_cor),
+              nivel: temaCookie?.nivel,
+              kana: temaCookie?.kana,
+            };
+
+            // Inventário lido diretamente de player_vars.vars ('leth_shop_<id>') igual à view public.inventario
+            const vars =
+              pvRes.data?.vars &&
+              typeof pvRes.data.vars === "object" &&
+              !Array.isArray(pvRes.data.vars)
+                ? (pvRes.data.vars as Record<string, unknown>)
+                : {};
+            const itemPorLethId = new Map<string, ItemLoja>();
+            for (const it of itensBrutos) {
+              if (it.lethItemId) itemPorLethId.set(it.lethItemId, it);
+            }
+            for (const [chave, valor] of Object.entries(vars)) {
+              const m = /^leth_shop_([0-9]{3})$/.exec(chave);
+              if (!m) continue;
+              const qtd = Math.floor(parseNumeroBot(valor));
+              if (qtd < 1) continue;
+              const itemCat = itemPorLethId.get(m[1]);
+              if (!itemCat) continue;
+              inventario.push({
+                id: `inv-${itemCat.id}`,
+                lethItemId: itemCat.lethItemId ?? undefined,
+                nome: itemCat.nome,
+                raridade: itemCat.raridade,
+                icone: itemCat.icone,
+                quantidade: qtd,
+              });
+            }
+
+            extrato = (txRes.data ?? []).map((tx) => ({
+              id: String(tx.id),
+              data: formatarDataBr(tx.created_at),
+              descricao: String(tx.motivo),
+              valor: Number(tx.valor),
+              moeda: tx.moeda === "s_token" ? "token" : "sryo",
+            }));
+
+            if (cargo === "admin" || cargo === "dono") {
+              const inicioHoje = new Date();
+              inicioHoje.setHours(0, 0, 0, 0);
+
+              const [perfisRes, statusTodosRes, notasRes, logRes, vendasRes] =
+                await Promise.all([
+                  service
+                    .from("profiles")
+                    .select(
+                      "id, discord_id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo",
+                    )
+                    .order("nome_ninja", { ascending: true }),
+                  service.from("player_status").select("user_id, sryo, s_token"),
+                  service
+                    .from("player_notes")
+                    .select(
+                      "id, jogador_id, texto, tipo, status, autor_id, status_por, status_em, created_at",
+                    )
+                    .order("created_at", { ascending: false })
+                    .limit(120),
+                  service
+                    .from("audit_log")
+                    .select(
+                      "id, ator_id, acao, alvo_tabela, alvo_id, dados_antes, dados_depois, created_at",
+                    )
+                    .order("created_at", { ascending: false })
+                    .limit(300),
+                  service
+                    .from("compras")
+                    .select("id", { count: "exact", head: true })
+                    .gte("created_at", inicioHoje.toISOString()),
+                ]);
+
+              vendasHoje = vendasRes.count ?? 0;
+
+              const saldosPorDiscord = new Map<string, { sryo: number; stoken: number }>();
+              for (const st of statusTodosRes.data ?? []) {
+                saldosPorDiscord.set(String(st.user_id), {
+                  sryo: parseNumeroBot(st.sryo),
+                  stoken: parseNumeroBot(st.s_token),
+                });
+              }
+
+              const nomesStaff = new Map<string, string>();
+              for (const pf of perfisRes.data ?? []) {
+                nomesStaff.set(String(pf.id), String(pf.nome_ninja));
+              }
+
+              const notasPorJogador = new Map<string, NotaJogador[]>();
+              for (const n of notasRes.data ?? []) {
+                const jid = String(n.jogador_id);
+                const atorId = n.status_por ?? n.autor_id;
+                const lista = notasPorJogador.get(jid) ?? [];
+                lista.push({
+                  id: String(n.id),
+                  notaDbId: Number(n.id),
+                  texto: String(n.texto),
+                  tipo: n.tipo ?? null,
+                  status: (n.status ?? "pendente") as StatusNota,
+                  alteradoPor: atorId
+                    ? (nomesStaff.get(String(atorId)) ?? "Staff")
+                    : "Sistema",
+                  alteradoEm: formatarDataBr(n.status_em ?? n.created_at),
+                });
+                notasPorJogador.set(jid, lista);
+              }
+
+              jogadores = (perfisRes.data ?? []).map((pf) => {
+                const saldoJog = pf.discord_id
+                  ? saldosPorDiscord.get(String(pf.discord_id))
+                  : undefined;
+                return {
+                  id: String(pf.id),
+                  nome: String(pf.nome_ninja),
+                  usuario: pf.discord_username
+                    ? `@${pf.discord_username}`
+                    : "@ninja",
+                  avatarUrl: pf.avatar_url ?? null,
+                  vila: String(pf.vila ?? "—"),
+                  cla: pf.cla ?? null,
+                  rank: String(pf.rank ?? "Genin"),
+                  cargo: (pf.cargo ?? "jogador") as CargoUsuario,
+                  ryo: saldoJog?.sryo ?? 0,
+                  stoken: saldoJog?.stoken ?? 0,
+                  notas: notasPorJogador.get(String(pf.id)) ?? [],
+                };
+              });
+
+              auditoria = (logRes.data ?? []).map(
+                (l): RegistroAuditoriaDetalhe => ({
+                  id: String(l.id),
+                  horario: formatarDataBr(l.created_at),
+                  staff: l.ator_id
+                    ? (nomesStaff.get(String(l.ator_id)) ?? "Staff")
+                    : "Sistema",
+                  acao: `${l.acao}${l.alvo_tabela ? ` em ${l.alvo_tabela}` : ""}${l.alvo_id ? ` #${l.alvo_id}` : ""}`,
+                  valorAnterior: l.dados_antes ? JSON.stringify(l.dados_antes) : "—",
+                  valorNovo: l.dados_depois ? JSON.stringify(l.dados_depois) : "—",
+                  tipo: String(l.acao),
+                  staffId: l.ator_id ? String(l.ator_id) : null,
+                  jogadorId: jogadorDoLog(l),
+                  criadoEmIso: l.created_at ?? undefined,
+                }),
+              );
+            }
+          }
+        }
+      }
+
+      // Mesmo antes de SUPABASE_SERVICE_ROLE_KEY estar configurada, mantém o usuário Discord reconhecido no sistema.
+      if (!usuarioAtual) {
+        usuarioAtual = {
+          id: `discord:${discordUser.id}`,
+          nome: discordUser.displayName,
+          usuario: `@${discordUser.username}`,
+          avatarUrl: discordUser.avatarUrl,
+          vila: "—",
+          cla: null,
+          rank: "Genin",
+          cargo: "jogador",
+          ryo: 0,
+          stoken: 0,
+          notas: [],
+          cadastroCompleto: true,
+        };
+      }
     }
 
     return {
-      autenticado: Boolean(user && usuarioAtual),
+      autenticado: Boolean((user || sessaoDiscord) && usuarioAtual),
       usuarioAtual,
       itens: itensBrutos,
       catalogoIndisponivel,
