@@ -5,38 +5,27 @@ import { useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
+import { CarteirinhaNinja } from "@/components/CarteirinhaNinja";
 import { ModalGiro } from "@/components/ModalGiro";
+import { MoedaRyo } from "@/components/MoedaRyo";
 import { GIROS, tipoGiroDoItem, type TipoGiro } from "@/lib/giros";
-import { CardStat } from "@/components/CardStat";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import { formatarRyo, RARIDADE_LABEL } from "@/lib/format";
 import { completarCadastroAction } from "@/app/perfil/cadastro-actions";
 
-const KANJI_RANK: Record<string, string> = {
-  Estudante: "生",
-  Genin: "下忍",
-  "Chūnin": "中忍",
-  "Jōnin": "上忍",
-  "Jōnin especial": "特上",
-  ANBU: "暗部",
-  Sannin: "三忍",
-  Kage: "影",
-};
-
-const ELEMENTO_META: Record<string, { kanji: string; nome: string }> = {
-  fogo: { kanji: "火", nome: "Fogo" },
-  agua: { kanji: "水", nome: "Água" },
-  terra: { kanji: "土", nome: "Terra" },
-  vento: { kanji: "風", nome: "Vento" },
-  raio: { kanji: "雷", nome: "Raio" },
-};
-
 type AbaPerfil = "inv" | "hist";
 
 export default function PerfilPage() {
-  const { usuarioAtual, saldo, saldoStoken, inventario, extrato, autenticado } =
-    useApp();
+  const {
+    usuarioAtual,
+    saldo,
+    saldoStoken,
+    inventario,
+    extrato,
+    autenticado,
+    isAdmin,
+  } = useApp();
   const [aba, setAba] = useState<AbaPerfil>("inv");
   const [giro, setGiro] = useState<TipoGiro | null>(null);
   const [kekkeiDespertada, setKekkeiDespertada] = useState<{
@@ -95,20 +84,32 @@ export default function PerfilPage() {
   };
 
   const perfil = usuarioAtual;
-
   const compras = extrato.filter((h) => h.valor < 0);
+  const totalGasto = compras.reduce(
+    (acc, h) => acc + (h.moeda === "token" ? 0 : Math.abs(h.valor)),
+    0,
+  );
   const totalItens = inventario.reduce((acc, item) => acc + item.quantidade, 0);
 
   return (
-    <section>
+    <section id="p-perfil">
       <div className="ph">
         <h1>
           <NarutoText>Meu ninja</NarutoText>
         </h1>
+        <p>
+          Sua ficha oficial no RP e seu painel privado de saldo, inventário e
+          extrato.
+        </p>
       </div>
 
       {perfil.cadastroCompleto === false ? (
-        <div className="panel cad-ninja" role="region" aria-labelledby="h-cadastro">
+        <div
+          className="panel cad-ninja"
+          role="region"
+          aria-labelledby="h-cadastro"
+          style={{ marginBottom: 18 }}
+        >
           <h2 id="h-cadastro">
             <NarutoText>Complete seu cadastro</NarutoText>
           </h2>
@@ -144,204 +145,217 @@ export default function PerfilPage() {
         </div>
       ) : null}
 
-      <div className="two">
-        <div className="ficha">
-          <div className="ficha-head">
-            <svg className="emblem" viewBox="0 0 48 48" aria-hidden="true">
-              <circle cx="24" cy="24" r="20" />
-              <path d="M24 24a4 4 0 1 1 4 4 8 8 0 1 1-8-8 12 12 0 1 1 12 12" />
-            </svg>
-            <div>
+      <div className="perfil-stack">
+        <CarteirinhaNinja jogador={perfil} podeEditar={isAdmin} />
+
+        <div>
+          <div className="sec-h">
+            <h2>
+              <NarutoText>Carteira e inventário</NarutoText>
+            </h2>
+            <span className="brush" aria-hidden="true" />
+          </div>
+
+          <div className="priv-grid">
+            <div className="panel">
               <h2>
-                <NarutoText>{perfil.nome}</NarutoText>
+                <NarutoText>Resumo privado</NarutoText>
               </h2>
-              <p>{perfil.usuario} no Discord</p>
-            </div>
-            <span className="rank-stamp" aria-label={`Rank ${perfil.rank}`}>
-              {KANJI_RANK[perfil.rank] ?? "忍"}
-              <small>{perfil.rank}</small>
-            </span>
-          </div>
+              <p className="note-s" style={{ marginBottom: 14 }}>
+                Visível apenas para você. Saldo, compras e extrato não aparecem
+                na ficha pública.
+              </p>
 
-          <dl className="ficha-dl">
-            <div>
-              <dt>Vila</dt>
-              <dd>{perfil.vila}</dd>
-            </div>
-            <div>
-              <dt>Clã</dt>
-              <dd>{perfil.cla ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>Elementos</dt>
-              <dd>
-                {perfil.elementos && perfil.elementos.length > 0
-                  ? perfil.elementos.map((el) => (
-                      <span key={el} className={`el el-${el}`}>
-                        {ELEMENTO_META[el]?.kanji ?? ""} {ELEMENTO_META[el]?.nome ?? el}
-                      </span>
-                    ))
-                  : "A staff define no RP"}
-              </dd>
-            </div>
-            <div>
-              <dt>Missões</dt>
-              <dd>
-                {perfil.missoesTotal ?? 0} {(perfil.missoesTotal ?? 0) === 1 ? "concluída" : "concluídas"}
-              </dd>
-            </div>
-          </dl>
+              <div className="stats" id="perfilStats">
+                <div className="stat-card gold">
+                  <b>
+                    <MoedaRyo /> {formatarRyo(saldo)}
+                  </b>
+                  <small>S Ryō disponíveis</small>
+                </div>
+                <div className="stat-card token">
+                  <b>
+                    <MoedaRyo token /> {formatarRyo(saldoStoken)}
+                  </b>
+                  <small>S Token disponíveis</small>
+                </div>
+                <div className="stat-card">
+                  <b>{formatarRyo(totalItens)}</b>
+                  <small>Itens</small>
+                </div>
+                <div className="stat-card">
+                  <b>
+                    <MoedaRyo /> {formatarRyo(totalGasto)}
+                  </b>
+                  <small>S Ryō gastos</small>
+                </div>
+                <div className="stat-card">
+                  <b>{formatarRyo(compras.length)}</b>
+                  <small>Compras</small>
+                </div>
+              </div>
 
-          <div className="stats">
-            <CardStat
-              valor={formatarRyo(saldo)}
-              rotulo="S Ryō"
-              destaque="gold"
-              variante="grid"
-            />
-            <CardStat
-              valor={formatarRyo(saldoStoken)}
-              rotulo="S Token"
-              variante="grid"
-            />
-            <CardStat valor={totalItens} rotulo="Itens" variante="grid" />
-            <CardStat
-              valor={compras.length}
-              rotulo="Compras"
-              variante="grid"
-            />
-          </div>
+              <form
+                action="/auth/logout"
+                method="post"
+                style={{ marginTop: 14 }}
+              >
+                <button type="submit" className="btn sec sm full">
+                  <NarutoText>Sair da conta</NarutoText>
+                </button>
+              </form>
+            </div>
 
-          <form
-            action="/auth/logout"
-            method="post"
-            style={{ padding: "0 16px 16px" }}
-          >
-            <button type="submit" className="btn sec sm full">
-              <NarutoText>Sair da conta</NarutoText>
-            </button>
-          </form>
-        </div>
-
-        <div className="panel">
-          <div className="tabs" role="tablist" aria-label="Abas do perfil">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={aba === "inv"}
-              onClick={() => setAba("inv")}
-            >
-              <NarutoText>Inventário</NarutoText>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={aba === "hist"}
-              onClick={() => setAba("hist")}
-            >
-              <NarutoText>Extrato</NarutoText>
-            </button>
-          </div>
-
-          {aba === "inv" ? (
-            <>
-              {kekkeiDespertada ? (
-                <div
-                  className="kg-atual"
-                  style={
-                    { "--rc": `var(--${kekkeiDespertada.raridade})` } as CSSProperties
-                  }
+            <div className="panel">
+              <div className="tabs" role="tablist" aria-label="Abas do perfil">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={aba === "inv"}
+                  onClick={() => setAba("inv")}
                 >
-                  {kekkeiDespertada.imagem ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={kekkeiDespertada.imagem}
-                      alt={kekkeiDespertada.nome}
-                      width={64}
-                      height={64}
-                    />
+                  <NarutoText>Inventário</NarutoText>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={aba === "hist"}
+                  onClick={() => setAba("hist")}
+                >
+                  <NarutoText>Extrato</NarutoText>
+                </button>
+              </div>
+
+              {aba === "inv" ? (
+                <>
+                  {kekkeiDespertada ? (
+                    <div
+                      className="kg-atual"
+                      style={
+                        {
+                          "--rc": `var(--${kekkeiDespertada.raridade})`,
+                        } as CSSProperties
+                      }
+                    >
+                      {kekkeiDespertada.imagem ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={kekkeiDespertada.imagem}
+                          alt={kekkeiDespertada.nome}
+                          width={64}
+                          height={64}
+                        />
+                      ) : null}
+                      <span>
+                        <small>Kekkei Genkai despertada</small>
+                        <b>
+                          <NarutoText>{kekkeiDespertada.nome}</NarutoText>
+                        </b>
+                        <span className="kg-rar">
+                          {RARIDADE_LABEL[kekkeiDespertada.raridade]}
+                        </span>
+                      </span>
+                    </div>
                   ) : null}
-                  <span>
-                    <small>Kekkei Genkai despertada</small>
-                    <b>
-                      <NarutoText>{kekkeiDespertada.nome}</NarutoText>
-                    </b>
-                    <span className="kg-rar">
-                      {RARIDADE_LABEL[kekkeiDespertada.raridade]}
-                    </span>
-                  </span>
+                  {inventario.length > 0 ? (
+                    <div className="inv">
+                      {inventario.map((item) => {
+                        const tipo = tipoGiroDoItem(item.lethItemId);
+                        return (
+                          <div
+                            className={tipo ? "inv-item inv-giro" : "inv-item"}
+                            key={item.id}
+                            style={
+                              {
+                                "--rc": `var(--${item.raridade})`,
+                              } as CSSProperties
+                            }
+                          >
+                            <SwIcon name={item.icone} className="" />
+                            <span>
+                              {item.nome}
+                              <small>
+                                {item.quantidade}{" "}
+                                {item.quantidade > 1 ? "unidades" : "unidade"}
+                                {tipo
+                                  ? item.quantidade > 1
+                                    ? " guardadas"
+                                    : " guardada"
+                                  : ""}
+                              </small>
+                            </span>
+                            {tipo ? (
+                              <button
+                                type="button"
+                                className="btn sm"
+                                onClick={() => setGiro(tipo)}
+                              >
+                                <NarutoText>Girar</NarutoText>
+                              </button>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="empty">
+                      <b>
+                        <NarutoText>Inventário vazio</NarutoText>
+                      </b>
+                      <Link
+                        href="/loja"
+                        className="btn sm"
+                        style={{ marginTop: 10 }}
+                      >
+                        <NarutoText>Ir para a loja</NarutoText>
+                      </Link>
+                    </div>
+                  )}
+                </>
+              ) : extrato.length > 0 ? (
+                <div className="rows">
+                  {extrato.map((row) => (
+                    <div className="row" key={row.id}>
+                      <span className="t">
+                        <b>{row.descricao}</b>
+                        <small>{row.data}</small>
+                      </span>
+                      <span
+                        className={`v ${row.valor > 0 ? "plus" : "minus"}`}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        {row.valor > 0 ? "+" : "−"}
+                        <MoedaRyo token={row.moeda === "token"} />
+                        {formatarRyo(Math.abs(row.valor))}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              ) : null}
-              {inventario.length > 0 ? (
-              <div className="inv">
-                {inventario.map((item) => {
-                  const tipo = tipoGiroDoItem(item.lethItemId);
-                  return (
-                  <div
-                    className={tipo ? "inv-item inv-item-giro" : "inv-item"}
-                    key={item.id}
-                    style={
-                      { "--rc": `var(--${item.raridade})` } as CSSProperties
-                    }
-                  >
-                    <SwIcon name={item.icone} className="" />
-                    <span>
-                      {item.nome}
-                      <small>
-                        {item.quantidade}{" "}
-                        {item.quantidade > 1 ? "unidades" : "unidade"}
-                      </small>
-                    </span>
-                    {tipo ? (
-                      <button type="button" className="btn sm" onClick={() => setGiro(tipo)}>
-                        {GIROS[tipo].titulo}
-                      </button>
-                    ) : null}
-                  </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="empty">
-                <b>
-                  <NarutoText>Inventário vazio</NarutoText>
-                </b>
-                <Link href="/loja" className="btn sm" style={{ marginTop: 10 }}>
-                  <NarutoText>Ir para a loja</NarutoText>
-                </Link>
-              </div>
-            )}
-            </>
-          ) : extrato.length > 0 ? (
-            <div className="rows">
-              {extrato.map((row) => (
-                <div className="row" key={row.id}>
-                  <span className="t">
-                    <b>{row.descricao}</b>
-                    <small>{row.data}</small>
-                  </span>
-                  <span className={`v ${row.valor > 0 ? "plus" : "minus"}`}>
-                    {row.valor > 0 ? "+" : "−"}
-                    {formatarRyo(Math.abs(row.valor))}
-                  </span>
+              ) : (
+                <div className="empty">
+                  <b>
+                    <NarutoText>Sem movimentações ainda</NarutoText>
+                  </b>
+                  Suas compras e recompensas de S Ryō aparecerão aqui.
                 </div>
-              ))}
+              )}
             </div>
-          ) : (
-            <div className="empty">
-              <b>
-                <NarutoText>Sem movimentações ainda</NarutoText>
-              </b>
-              Suas compras e recompensas de Ryō aparecerão aqui.
-            </div>
-          )}
+          </div>
         </div>
       </div>
+
       {giro ? (
         <ModalGiro
           key={giro}
           tipo={giro}
-          quantidade={inventario.find((item) => item.lethItemId === GIROS[giro].item)?.quantidade ?? 0}
+          quantidade={
+            inventario.find((item) => item.lethItemId === GIROS[giro].item)
+              ?.quantidade ?? 0
+          }
           onFechar={() => setGiro(null)}
           onResultado={(opcao) => {
             if (giro === "kekkei") {

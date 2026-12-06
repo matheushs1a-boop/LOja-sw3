@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { BannerFestival } from "@/components/BannerFestival";
@@ -11,6 +12,7 @@ import { LojaNegraView } from "@/components/garganta/LojaNegraView";
 import { NarutoText } from "@/components/NarutoText";
 import {
   calcularPrecoExibicao,
+  FILTROS_CATEGORIA,
   itemVisivelNaLoja,
   RARIDADE_ORDEM,
 } from "@/lib/format";
@@ -24,13 +26,27 @@ const ITENS_INICIAIS = 9; // 3 fileiras de 3 colunas
 const ITENS_PASSO = 6; // +2 fileiras de 3 colunas por clique
 
 export default function LojaPage() {
-  const { itens, eventos, descontoCupom, catalogoIndisponivel, dentroDaGarganta } = useApp();
+  const { itens, eventos, descontoCupom, catalogoIndisponivel, dentroDaGarganta, isAdmin } = useApp();
   const eventoAtivo = eventos.find((e) => e.ativo) ?? null;
   const [busca, setBusca] = useState("");
   const [ordenacao, setOrdenacao] = useState<OrdenacaoLoja>("");
-  const [categoria, setCategoria] = useState<FiltroCategoria>("Todos");
+  const [categoria, setCategoria] = useState<FiltroCategoria>(() => {
+    if (typeof window === "undefined") return "Todos";
+    const cat = new URLSearchParams(window.location.search).get("categoria");
+    if (cat && (FILTROS_CATEGORIA as readonly string[]).includes(cat)) {
+      return cat as FiltroCategoria;
+    }
+    return "Todos";
+  });
   const [raridade, setRaridade] = useState<Raridade | "">("");
   const [limite, setLimite] = useState(ITENS_INICIAIS);
+
+  useEffect(() => {
+    const cat = new URLSearchParams(window.location.search).get("categoria");
+    if (cat && (FILTROS_CATEGORIA as readonly string[]).includes(cat)) {
+      setCategoria(cat as FiltroCategoria);
+    }
+  }, []);
 
   useEffect(() => {
     setLimite(ITENS_INICIAIS);
@@ -116,7 +132,7 @@ export default function LojaPage() {
       <MissoesAtivasLoja />
 
 
-      <div className="sec-h" style={{ marginTop: 8 }}>
+      <div className="sec-h">
         <h2>
           <NarutoText>Todos os itens</NarutoText>
         </h2>
@@ -143,13 +159,29 @@ export default function LojaPage() {
 
       <div className="sw-grid">
         {itensFiltrados.length > 0 ? (
-          itensFiltrados.slice(0, limite).map((item) => (
-            <ItemCard
-              key={item.id}
-              item={item}
-              descontoCupom={descontoCupom}
-            />
-          ))
+          <>
+            {itensFiltrados.slice(0, limite).map((item) => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                descontoCupom={descontoCupom}
+              />
+            ))}
+            {isAdmin ? (
+              <Link
+                href="/admin/itens"
+                className="ofuda add-tile"
+                aria-label="Gerenciar itens da loja (Staff)"
+              >
+                <span className="add-plus" aria-hidden="true">
+                  +
+                </span>
+                <span className="add-txt">
+                  <NarutoText>Gerenciar itens</NarutoText>
+                </span>
+              </Link>
+            ) : null}
+          </>
         ) : (
           <div className="empty">
             <b>

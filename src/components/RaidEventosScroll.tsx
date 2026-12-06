@@ -157,7 +157,7 @@ export function RaidEventosScroll({ temEventoAtivo }: { temEventoAtivo: boolean 
                         <span>
                           {raid.boss.titulo || "Boss da Raid"} · {raid.missaoTitulo}
                         </span>
-                        {bossNaVez ? <span className="stf-tag-vez inline">Atacando</span> : null}
+                        {bossNaVez ? <span className="stf-badge vermelho">Atacando agora</span> : null}
                       </div>
                       <h3 className="raid-boss-nome">
                         <NarutoText>{raid.boss.nome}</NarutoText>
@@ -243,15 +243,18 @@ export function RaidEventosScroll({ temEventoAtivo }: { temEventoAtivo: boolean 
               </div>
 
               <div className="raid-players-wrap">
-                <div className="raid-players-head">
-                  <h4 className="stf-h3">
-                    <NarutoText>Ninjas na RAID</NarutoText>
-                  </h4>
+                <div className="raid-sec-head">
+                  <div className="sec-h" style={{ flex: 1, marginBottom: 0 }}>
+                    <h4 className="stf-h3" style={{ margin: 0 }}>
+                      <NarutoText>Ninjas na RAID</NarutoText>
+                    </h4>
+                    <span className="brush" aria-hidden="true" />
+                  </div>
                   <Link href={`/combate?c=${raid.id}`} className="stf-btn sec sm">
                     Tela completa do combate
                   </Link>
                 </div>
-                <div className="stf-fichas">
+                <div className="raid-fichas-grid">
                   {ordenados.map((p) => {
                     const st = statusVida(p.hp, p.hpMax);
                     const vez = atualSlot === p.jogadorId;
@@ -282,7 +285,7 @@ export function RaidEventosScroll({ temEventoAtivo }: { temEventoAtivo: boolean 
                         <div className="raid-stat">
                           <span className="rot">HP</span>
                           <div className="raid-bar">
-                            <i style={{ width: `${pct(p.hp, p.hpMax)}%`, background: "#d9342a" }} />
+                            <i style={{ width: `${pct(p.hp, p.hpMax)}%`, background: "var(--stf-hp, #d9342a)" }} />
                           </div>
                           <span className="v num">
                             {p.hp}/{p.hpMax}
@@ -291,7 +294,7 @@ export function RaidEventosScroll({ temEventoAtivo }: { temEventoAtivo: boolean 
                         <div className="raid-stat">
                           <span className="rot">Chakra</span>
                           <div className="raid-bar">
-                            <i style={{ width: `${pct(p.chakra, p.chakraMax)}%`, background: "#1f6fd1" }} />
+                            <i style={{ width: `${pct(p.chakra, p.chakraMax)}%`, background: "var(--stf-chakra, #1f6fd1)" }} />
                           </div>
                           <span className="v num">
                             {p.chakra}/{p.chakraMax}
@@ -300,7 +303,7 @@ export function RaidEventosScroll({ temEventoAtivo }: { temEventoAtivo: boolean 
                         <div className="raid-stat">
                           <span className="rot">Escudo</span>
                           <div className="raid-bar">
-                            <i style={{ width: `${pct(p.escudo, p.escudoMax)}%`, background: "#d9a21b" }} />
+                            <i style={{ width: `${pct(p.escudo, p.escudoMax)}%`, background: "var(--stf-escudo, #d9a21b)" }} />
                           </div>
                           <span className="v num">
                             {p.escudo}/{p.escudoMax}

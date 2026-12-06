@@ -105,7 +105,7 @@ export const TIPOS_MURAL: Record<
   TipoPostMural,
   { label: string; color: string }
 > = {
-  aviso: { label: "Aviso", color: "var(--gold)" },
+  aviso: { label: "Aviso", color: "var(--torii)" },
   venda: { label: "Venda", color: "var(--ok)" },
   troca: { label: "Troca", color: "var(--info)" },
   procura: { label: "Procura", color: "var(--procura)" },

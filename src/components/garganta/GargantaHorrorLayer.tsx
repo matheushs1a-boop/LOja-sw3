@@ -41,13 +41,13 @@ const OLHOS_ESPALHADOS: PosOlho[] = [
 ];
 
 const SUSSURROS = [
-  "ESTÁ ESTALANDO ATRÁS DE VOCÊ",
-  "NÃO FIQUE PARADO NO ESCURO",
-  "ELES OUVEM VOCÊ RESPIRAR",
-  "AS PORTAS ESTÃO TRANCADAS",
-  "NÃO PISQUE · ELES SE APROXIMAM",
-  "OLHE PARA OS CANTOS",
-  "ALGO SAIU DA ESCURIDÃO",
+  "ESTÁ OLHANDO PARA VOCÊ",
+  "NÃO PISQUE",
+  "ATRÁS DE VOCÊ",
+  "O ECO CHEGOU ANTES DA SUA VOZ",
+  "ELES NÃO SAEM DA FENDA",
+  "AS PAREDES APRENDERAM SEU NOME",
+  "ALGO SORRIU NO ESCURO",
 ];
 
 const SUSSURROS_CURSOR = [
@@ -138,6 +138,10 @@ export function GargantaHorrorLayer() {
   const segredosLayerRef = useRef<HTMLDivElement | null>(null);
   const brasaRef = useRef<HTMLDivElement | null>(null);
   const olhosRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const olhosTravadosRef = useRef(false);
+  useEffect(() => {
+    olhosTravadosRef.current = olhosTravados;
+  }, [olhosTravados]);
   const rostoBtnRef = useRef<HTMLButtonElement | null>(null);
   const ultimaPresencaIdxRef = useRef(-1);
   const prefsRef = useRef<AbismoPrefs>(obterPrefsAbismoAtuais());
@@ -625,7 +629,9 @@ export function GargantaHorrorLayer() {
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
         const ang = Math.atan2(curY - cy, curX - cx);
-        const dist = Math.min(1, Math.hypot(curX - cx, curY - cy) / 340);
+        const dist = olhosTravadosRef.current
+          ? 1
+          : Math.min(1, Math.hypot(curX - cx, curY - cy) / 340);
         pup.setAttribute(
           "transform",
           `translate(${(Math.cos(ang) * 9.5 * dist).toFixed(1)}, ${(Math.sin(ang) * 5.2 * dist).toFixed(1)})`,
@@ -912,6 +918,13 @@ export function GargantaHorrorLayer() {
                   <circle cx="64" cy="37" r="1" fill="#ffffff" opacity="0.65" />
                 </g>
                 <path d="M14 34 Q60 5 106 34" stroke="#000000" strokeWidth="4.2" fill="none" />
+                <path
+                  d="M28 21 L22 10 M44 15 L41 4 M60 12 L60 1 M76 15 L79 4 M92 21 L98 10"
+                  stroke="#ffffff"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  opacity="0.45"
+                />
               </svg>
             </div>
           ))}

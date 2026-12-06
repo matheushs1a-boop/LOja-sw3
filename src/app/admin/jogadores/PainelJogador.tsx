@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
@@ -189,6 +190,9 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
         <button type="button" className="stf-btn sec sm" aria-pressed={modo === "item"} onClick={() => abrirModo("item")}>
           Dar item
         </button>
+        <Link href={`/ninja/${encodeURIComponent(jogador.id)}`} className="stf-btn sec sm" onClick={onFechar}>
+          Ver ficha shinobi
+        </Link>
       </div>
 
       {modo && modo !== "nota" && !pendente ? (

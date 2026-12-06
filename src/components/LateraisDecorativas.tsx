@@ -42,7 +42,7 @@ export function LateraisDecorativas() {
         <svg className="sw3-nuvem" viewBox="0 0 120 40">
           <path
             d="M10 32c-8 0-8-12 2-12 0-10 14-12 18-4 4-12 22-12 26 0 6-8 20-6 20 4 10-2 14 12 4 12z"
-            fill="var(--surface, #fff6e2)"
+            fill="var(--paper, #fff8e6)"
             stroke="var(--ol, #2b1a0e)"
             strokeWidth="2.5"
           />
@@ -81,7 +81,7 @@ export function LateraisDecorativas() {
         <svg className="sw3-nuvem" viewBox="0 0 120 40" style={{ transform: "scaleX(-1)" }}>
           <path
             d="M10 32c-8 0-8-12 2-12 0-10 14-12 18-4 4-12 22-12 26 0 6-8 20-6 20 4 10-2 14 12 4 12z"
-            fill="var(--surface, #fff6e2)"
+            fill="var(--paper, #fff8e6)"
             stroke="var(--ol, #2b1a0e)"
             strokeWidth="2.5"
           />

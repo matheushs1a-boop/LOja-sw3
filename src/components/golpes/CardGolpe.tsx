@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
+import { useApp } from "@/context/AppContext";
 import { NarutoText } from "@/components/NarutoText";
 import {
   formatarCondicao,
@@ -154,10 +155,10 @@ function Midia({ golpe }: { golpe: Golpe }) {
 }
 
 export function CardGolpe({ golpe }: { golpe: Golpe }) {
+  const { mostrarToast } = useApp();
   const [copiado, setCopiado] = useState(false);
   const resumo = resumoDoGolpe(golpe);
-  const temDetalhes =
-    golpe.secoes.some((s) => s.titulo !== "Descrição") || golpe.html.length > 0;
+  const temDetalhes = Boolean(golpe.html && golpe.html.trim().length > 0);
   const condicao = formatarCondicao(golpe.condicoes);
 
   const danoTexto = textoDano(golpe);
@@ -178,6 +179,7 @@ export function CardGolpe({ golpe }: { golpe: Golpe }) {
     if (!golpe.comando) return;
     navigator.clipboard?.writeText(golpe.comando).catch(() => {});
     setCopiado(true);
+    mostrarToast(`Comando copiado: ${golpe.comando}`);
     setTimeout(() => setCopiado(false), 1400);
   };
 

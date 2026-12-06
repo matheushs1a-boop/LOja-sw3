@@ -18,11 +18,12 @@ import { tipoGiroDoItem } from "@/lib/giros";
 import { ASPECTO_LABEL, type Estilo } from "@/lib/golpes";
 import type { CorNotaItem, Raridade } from "@/types";
 import { MoedaRyo } from "@/components/MoedaRyo";
+import { SwIcon } from "@/components/Icons";
 
 const COR_NOTA: Record<CorNotaItem, string> = {
   verde: "#177A43",
   azul: "#2862C2",
-  roxo: "#7E4AD8",
+  roxo: "#6B3FA0",
   dourado: "#8A6510",
   vermelho: "#C8322C",
   cinza: "#6B6670",
@@ -66,7 +67,7 @@ function renderInlineMarkdown(linha: string): ReactNode[] {
 function DescricaoMarkdown({ texto }: { texto: string }) {
   const blocos = texto.trim().split(/\n\s*\n/);
   return (
-    <div className="md-body">
+    <div className="md md-body">
       {blocos.map((bloco, idx) => {
         const linhas = bloco
           .split("\n")
@@ -83,13 +84,23 @@ function DescricaoMarkdown({ texto }: { texto: string }) {
           );
         }
 
-        if (linhas.every((l) => l.startsWith("- "))) {
+        if (linhas.every((l) => /^[-*]\s+/.test(l))) {
           return (
             <ul key={idx}>
               {linhas.map((l, li) => (
-                <li key={li}>{renderInlineMarkdown(l.slice(2))}</li>
+                <li key={li}>{renderInlineMarkdown(l.replace(/^[-*]\s+/, ""))}</li>
               ))}
             </ul>
+          );
+        }
+
+        if (linhas.every((l) => /^\d+[.)]\s+/.test(l))) {
+          return (
+            <ol key={idx}>
+              {linhas.map((l, li) => (
+                <li key={li}>{renderInlineMarkdown(l.replace(/^\d+[.)]\s+/, ""))}</li>
+              ))}
+            </ol>
           );
         }
 
@@ -118,17 +129,28 @@ export function LojaItemCliente({
   const { itens, saldo, descontoCupom, autenticado, usuarioAtual } = useApp();
   const [modalAberto, setModalAberto] = useState(false);
   const [estilo, setEstilo] = useState<Estilo | null>(null);
+  const [carregandoEstilo, setCarregandoEstilo] = useState(Boolean(estiloId));
 
   useEffect(() => {
-    if (!estiloId || !/^[a-z0-9_-]+$/.test(estiloId)) return;
+    if (!estiloId || !/^[a-z0-9_-]+$/.test(estiloId)) {
+      setCarregandoEstilo(false);
+      return;
+    }
     let vivo = true;
+    setCarregandoEstilo(true);
     fetch(`/estilos/${estiloId}.json`)
       .then((r) => (r.ok ? (r.json() as Promise<Estilo>) : null))
       .then((dados) => {
-        if (vivo) setEstilo(dados);
+        if (vivo) {
+          setEstilo(dados);
+          setCarregandoEstilo(false);
+        }
       })
       .catch(() => {
-        if (vivo) setEstilo(null);
+        if (vivo) {
+          setEstilo(null);
+          setCarregandoEstilo(false);
+        }
       });
     return () => {
       vivo = false;
@@ -256,23 +278,30 @@ export function LojaItemCliente({
   ];
 
   return (
-    <section>
+    <section
+      aria-labelledby="itNome"
+      style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
+    >
       <nav className="it-crumb" aria-label="Trilha de navegação">
         <Link href="/loja">Loja</Link>
         <span aria-hidden="true">›</span>
-        <span>{item.categoria}</span>
+        <Link href={`/loja?categoria=${encodeURIComponent(item.categoria)}`}>
+          {item.categoria}
+        </Link>
         <span aria-hidden="true">›</span>
         <span aria-current="page">{item.nome}</span>
       </nav>
       <div className="it-back">
         <Link href="/loja" className="btn sec sm">
-          ← <NarutoText>Voltar para a loja</NarutoText>
+          <SwIcon name="i-back" />
+          <NarutoText>Voltar para a loja</NarutoText>
         </Link>
       </div>
 
-      <div className="it-top item-page-grid">
+      <div className="it-top">
         <aside
           className="it-buy"
+          aria-label="Compra"
           style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
         >
           <div className="sh-head">
@@ -280,10 +309,10 @@ export function LojaItemCliente({
               className="sh-art tbs"
               style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
             >
-              <ThumbItem src={item.imagemUrl} alt={item.nome} size={72} />
+              <ThumbItem src={item.imagemUrl} alt={item.nome} size={98} moldura />
             </div>
             <div>
-              <h1>
+              <h1 id="itNome" tabIndex={-1} className="sr-focus">
                 <NarutoText>{item.nome}</NarutoText>
               </h1>
               <p
@@ -327,7 +356,13 @@ export function LojaItemCliente({
                 {!indisponivel ? <div>
                   <dt>Saldo depois da compra</dt>
                   <dd className={saldoInsuficiente ? "neg" : "ok"}>
-                    {saldoInsuficiente ? "Saldo insuficiente" : `両 ${formatarRyo(ryoDepois)} · ${formatarRyo(stokenDepois)} S Token`}
+                    {saldoInsuficiente ? (
+                      "Saldo insuficiente"
+                    ) : (
+                      <>
+                        <MoedaRyo /> {formatarRyo(ryoDepois)} · <MoedaRyo token /> {formatarRyo(stokenDepois)} S Token
+                      </>
+                    )}
                   </dd>
                 </div> : null}
               </>
@@ -351,15 +386,17 @@ export function LojaItemCliente({
               disabled={indisponivel || esgotado || saldoInsuficiente}
               onClick={() => setModalAberto(true)}
             >
-              <NarutoText>
-                {indisponivel
-                  ? "Fora de venda"
-                  : esgotado
-                  ? "Esgotado"
-                  : saldoInsuficiente
-                    ? `Faltam 両 ${formatarRyo(-saldoDepois)}`
-                    : "Escolher quantidade"}
-              </NarutoText>
+              {indisponivel ? (
+                <NarutoText>Fora de venda</NarutoText>
+              ) : esgotado ? (
+                <NarutoText>Esgotado</NarutoText>
+              ) : saldoInsuficiente ? (
+                <>
+                  <NarutoText>Faltam</NarutoText> <MoedaRyo /> {formatarRyo(-saldoDepois)}
+                </>
+              ) : (
+                <NarutoText>Escolher quantidade</NarutoText>
+              )}
             </button>
           )}
 
@@ -369,7 +406,7 @@ export function LojaItemCliente({
               : esgotado
               ? "Este item voltará quando a staff repor o estoque."
               : saldoInsuficiente
-                ? "Ganhe Ryō em missões e eventos do servidor."
+                ? "Ganhe S Ryō em missões e eventos do servidor."
                 : tipoGiro
                   ? "Use uma unidade deste item no inventário para girar."
                   : "A staff entrega o item no RP depois da compra."}
@@ -416,19 +453,32 @@ export function LojaItemCliente({
         </div>
       </div>
 
-      {estilo ? (
-        <section className="tecs" aria-labelledby="h-tecs">
-          <div className="tecs-h">
-            <div className="sec-h">
-              <h2 id="h-tecs">
-                <NarutoText>Técnicas</NarutoText>
-              </h2>
-              <span className="brush" aria-hidden="true" />
+      <section className="tecs" aria-labelledby="h-tecs">
+        <div className="tecs-h">
+          <div className="sec-h">
+            <h2 id="h-tecs">
+              <NarutoText>Técnicas</NarutoText>
+            </h2>
+            <span className="brush" aria-hidden="true" />
+          </div>
+        </div>
+        {estilo ? (
+          <WikiEstilo estilo={estilo} />
+        ) : carregandoEstilo ? (
+          <div className="tec-panel">
+            <div className="sk-manga" style={{ height: 180 }} />
+          </div>
+        ) : (
+          <div className="tec-panel">
+            <div className="empty">
+              <b className="tec-falha-txt">
+                <NarutoText>Falhando</NarutoText>
+              </b>
+              Este item está sem comando ou golpes no ZIP.
             </div>
           </div>
-          <WikiEstilo estilo={estilo} />
-        </section>
-      ) : null}
+        )}
+      </section>
 
       <ModalCompra
         aberto={modalAberto}

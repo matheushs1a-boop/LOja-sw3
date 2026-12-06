@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { FichaCombate } from "@/components/FichaCombate";
+import { NarutoText } from "@/components/NarutoText";
 import { BOSS_SLOT, RodaTurnos, type EstadoTurnosSync } from "@/components/RodaTurnos";
 import { Selo, Vazio } from "@/components/staff/ui";
 import {
@@ -523,7 +524,41 @@ export default function AdminCombatePage() {
   const bossPct = combate ? pct(combate.bossHp, combate.bossHpMax) : 0;
   const passivas = combate?.passivas ?? [];
   const reveladasCount = passivas.filter((p) => !p.oculta).length;
-  const podeDesfazer = Boolean(combate);
+  const podeDesfazer = Boolean(combate && combate.eventos.some((e) => !e.desfeito));
+
+  // Notas rápidas da luta (checklist local por combate, igual ao loja-sw3.html)
+  const [notasLuta, setNotasLuta] = useState<{ id: string; texto: string; feita: boolean }[]>([]);
+  const [novaNotaLuta, setNovaNotaLuta] = useState("");
+
+  useEffect(() => {
+    if (!combate?.id) {
+      setNotasLuta([]);
+      return;
+    }
+    try {
+      const salvo = localStorage.getItem(`sw3-notas-luta-${combate.id}`);
+      setNotasLuta(salvo ? (JSON.parse(salvo) as { id: string; texto: string; feita: boolean }[]) : []);
+    } catch {
+      setNotasLuta([]);
+    }
+  }, [combate?.id]);
+
+  const salvarNotasLuta = (proximas: { id: string; texto: string; feita: boolean }[]) => {
+    setNotasLuta(proximas);
+    if (!combate?.id) return;
+    try {
+      localStorage.setItem(`sw3-notas-luta-${combate.id}`, JSON.stringify(proximas));
+    } catch {
+      // ignora
+    }
+  };
+
+  const adicionarNotaLuta = () => {
+    const t = novaNotaLuta.trim();
+    if (!t) return;
+    salvarNotasLuta([...notasLuta, { id: `nl-${Date.now()}`, texto: t, feita: false }]);
+    setNovaNotaLuta("");
+  };
 
   return (
     <div className="stf-pilha">
@@ -627,7 +662,7 @@ export default function AdminCombatePage() {
                     </Selo>
                   </div>
                   <h2 className="stf-boss-nome">
-                    {combate.bossNome}
+                    <NarutoText>{combate.bossNome}</NarutoText>
                     {bossNaVez ? <span className="stf-tag-vez inline">Na vez</span> : null}
                   </h2>
                   <div
@@ -646,7 +681,7 @@ export default function AdminCombatePage() {
                     <div className="stf-boss-num num">
                       {combate.bossHp === 0
                         ? "Derrotado"
-                        : `${formatarRyo(combate.bossHp)} / ${formatarRyo(combate.bossHpMax)}`}
+                        : `${formatarRyo(combate.bossHp)} / ${formatarRyo(combate.bossHpMax)} HP (${bossPct}%)`}
                     </div>
                   </div>
                   <div className="sw3-boss-ctrl">
@@ -795,6 +830,18 @@ export default function AdminCombatePage() {
                 >
                   {selecionados.size > 0 ? "Limpar seleção" : "Selecionar todos de pé"}
                 </button>
+                <div style={{ display: "inline-flex", gap: 4, flexWrap: "wrap" }} aria-label="Valores rápidos">
+                  {[5, 10, 20, 50].map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      className="stf-chip-val"
+                      onClick={() => setLoteVal(String(v))}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </div>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -817,7 +864,7 @@ export default function AdminCombatePage() {
                 </button>
                 <button
                   type="button"
-                  className="stf-btn sec sm"
+                  className="stf-btn sucesso sm"
                   disabled={ocupado || selecionados.size === 0}
                   onClick={() => aplicarLote("hp", 1)}
                 >
@@ -879,7 +926,70 @@ export default function AdminCombatePage() {
               </div>
             </div>
 
-            <aside className="stf-log" aria-label="Registro da luta">
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <div className="stf-notas-luta" aria-label="Notas rápidas da luta">
+                <h3 className="stf-h3">Notas rápidas da luta</h3>
+                <div className="stf-notas-add">
+                  <input
+                    type="text"
+                    placeholder="Ex.: Névoa ativa (2 turnos)..."
+                    maxLength={140}
+                    value={novaNotaLuta}
+                    onChange={(e) => setNovaNotaLuta(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        adicionarNotaLuta();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="stf-btn sec sm"
+                    onClick={adicionarNotaLuta}
+                  >
+                    +
+                  </button>
+                </div>
+                {notasLuta.length > 0 ? (
+                  <ul className="stf-notas-lista">
+                    {notasLuta.map((n) => (
+                      <li key={n.id} className={n.feita ? "feita" : undefined}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={n.feita}
+                            onChange={() =>
+                              salvarNotasLuta(
+                                notasLuta.map((x) =>
+                                  x.id === n.id ? { ...x, feita: !x.feita } : x,
+                                ),
+                              )
+                            }
+                          />
+                          <span>{n.texto}</span>
+                        </label>
+                        <button
+                          type="button"
+                          className="stf-btn fantasma xs"
+                          aria-label="Remover nota"
+                          onClick={() =>
+                            salvarNotasLuta(notasLuta.filter((x) => x.id !== n.id))
+                          }
+                        >
+                          ×
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="stf-meta" style={{ margin: 0 }}>
+                    Terreno, turnos de efeitos ou lembretes rápidos.
+                  </p>
+                )}
+              </div>
+
+              <aside className="stf-log" aria-label="Registro da luta">
               <div className="stf-log-top">
                 <h3 className="stf-h3">Registro da luta</h3>
                 <button
@@ -928,6 +1038,7 @@ export default function AdminCombatePage() {
                 </button>
               </div>
             </aside>
+            </div>
           </div>
         </>
       )}

@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "@/context/AppContext";
 import { NarutoText } from "@/components/NarutoText";
 import {
   classeTipoPergaminho,
   COR_RANK_MISSAO,
+  COR_TXT_RANK_MISSAO,
   RoloPergaminho,
   tituloTipoPergaminho,
 } from "@/components/RoloPergaminho";
@@ -117,6 +119,8 @@ export function PergaminhoMissaoModal({
     const prevTop = document.body.style.top;
     const prevLeft = document.body.style.left;
     const prevRight = document.body.style.right;
+    document.documentElement.classList.add("sheet-open");
+    document.body.classList.add("sheet-open");
     document.body.style.position = "fixed";
     document.body.style.top = `-${scrollAntes}px`;
     document.body.style.left = "0";
@@ -169,6 +173,8 @@ export function PergaminhoMissaoModal({
         fecharTimerRef.current = null;
       }
       document.removeEventListener("keydown", onKeyDown);
+      document.documentElement.classList.remove("sheet-open");
+      document.body.classList.remove("sheet-open");
       document.body.style.position = prevPos;
       document.body.style.top = prevTop;
       document.body.style.left = prevLeft;
@@ -192,7 +198,11 @@ export function PergaminhoMissaoModal({
   const bloqueada = temMissaoAtiva && missao.estado === "disponivel";
 
   let motivo: string | null = null;
-  if (missao.estado === "aguardando") {
+  if (missao.estado === "em_andamento") {
+    motivo = contagemRecarga
+      ? `Em andamento há ${contagemRecarga}.`
+      : "Missão em andamento.";
+  } else if (missao.estado === "aguardando") {
     motivo = contagemRecarga
       ? `Entregue — aguardando avaliação da staff. Volta em ${contagemRecarga}.`
       : "Entregue — aguardando avaliação da staff.";
@@ -251,14 +261,19 @@ export function PergaminhoMissaoModal({
         <div className="perg-papel">
           <div className="perg-miolo">
             <span className="sr-only">{tipoRotulo}</span>
-            <div className="mis-meta">
+            <div className="mscroll-meta">
               <span
-                className="perg-rank"
-                style={{ background: COR_RANK_MISSAO[missao.rank] }}
+                className="mscroll-rk"
+                style={
+                  {
+                    "--mrk-bg": COR_RANK_MISSAO[missao.rank],
+                    "--mrk-t": COR_TXT_RANK_MISSAO[missao.rank],
+                  } as CSSProperties
+                }
               >
-                <NarutoText>{`Rank ${missao.rank}`}</NarutoText>
+                Rank {missao.rank}
               </span>
-              <span className="perg-ryo">
+              <span className="mscroll-ryo">
                 <MoedaRyo /> {formatarRyo(missao.recompensaRyo)} S Ryō
               </span>
             </div>

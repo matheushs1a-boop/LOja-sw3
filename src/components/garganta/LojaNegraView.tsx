@@ -557,7 +557,7 @@ export function LojaNegraView() {
               ) : null}
               <button
                 type="button"
-                className="gg-btn-som"
+                className="gg-btn-luz"
                 onClick={toggleLuz}
                 aria-pressed={luzAcesa}
                 title="Alternar escuridão da lanterna (acessibilidade)"
@@ -623,10 +623,10 @@ export function LojaNegraView() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src="/arte/s-ryo.webp" alt="" aria-hidden="true" className="sryo-ic" width={18} height={18} />
               )}
-              <b>{saldoGlitch ? saldoGlitch.ryo : formatarRyo(saldo)} S Ryō</b> ·
+              <b>{saldoGlitch ? saldoGlitch.ryo : formatarRyo(saldo)}</b> <small>S Ryō</small> ·
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/arte/s-token.webp" alt="" aria-hidden="true" className="sryo-ic" width={18} height={18} />
-              <b>{formatarRyo(saldoStoken)} S Token</b>
+              <b>{formatarRyo(saldoStoken)}</b> <small>S Token</small>
             </span>
             {expiraMs ? (
               <span className="gg-timer">
@@ -898,7 +898,16 @@ export function LojaNegraView() {
                   <span>Quantidade: <b>{recibo.quantidade}x</b></span>
                   <span>
                     Pago:{" "}
-                    <b>
+                    <b style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={recibo.moeda === "stoken" ? "/arte/s-token.webp" : "/arte/s-ryo.webp"}
+                        alt=""
+                        aria-hidden="true"
+                        className="sryo-ic"
+                        width={16}
+                        height={16}
+                      />
                       {formatarRyo(recibo.total)}{" "}
                       {recibo.moeda === "stoken" ? "S Token" : "S Ryō"}
                     </b>
@@ -921,7 +930,7 @@ export function LojaNegraView() {
             ) : (
               <>
                 <p className="gg-modal-rar">
-                  {RARIDADE_GARGANTA_LABEL[selecionado.raridade]} · MERCADO NEGRO
+                  {RARIDADE_GARGANTA_LABEL[selecionado.raridade]} · MERCADO NEGRO SW3
                 </p>
                 <h3 id="gg-modal-titulo" className="gg-modal-h3">
                   <TextoCorrompido
@@ -996,8 +1005,16 @@ export function LojaNegraView() {
 
                   <div className="gg-modal-total">
                     <span>Custo do pacto</span>
-                    <strong>
-                      {selecionado.moeda === "sryo" ? "両 " : "◈ "}
+                    <strong style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={selecionado.moeda === "stoken" ? "/arte/s-token.webp" : "/arte/s-ryo.webp"}
+                        alt=""
+                        aria-hidden="true"
+                        className="sryo-ic"
+                        width={18}
+                        height={18}
+                      />
                       {formatarRyo(selecionado.preco * quantidade)}{" "}
                       {selecionado.moeda === "stoken" ? "S Token" : "S Ryō"}
                     </strong>
@@ -1015,7 +1032,8 @@ export function LojaNegraView() {
                 ) : (selecionado.moeda === "stoken" ? saldoStoken : saldo) <
                   selecionado.preco * quantidade ? (
                   <p className="gg-modal-erro">
-                    Seu saldo atual não basta para pagar o preço da fenda.
+                    Saldo insuficiente ({formatarRyo(selecionado.moeda === "stoken" ? saldoStoken : saldo)}{" "}
+                    {selecionado.moeda === "stoken" ? "S Token" : "S Ryō"} disponíveis).
                   </p>
                 ) : null}
 

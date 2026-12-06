@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { TextoCorrompido } from "@/components/garganta/TextoCorrompido";
+import { MoedaRyo } from "@/components/MoedaRyo";
 import { Selo, Vazio } from "@/components/staff/ui";
 import { formatarRyo } from "@/lib/format";
 import {
@@ -511,8 +512,8 @@ export default function AdminGargantaPage() {
                   </div>
 
                   <div className="gg-adm-item-preco">
-                    <strong>
-                      {item.moeda === "sryo" ? "両 " : "◈ "}
+                    <strong style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                      <MoedaRyo token={item.moeda === "stoken"} />
                       {formatarRyo(item.preco)}{" "}
                       {item.moeda === "stoken" ? "S Token" : "S Ryō"}
                     </strong>
@@ -697,10 +698,10 @@ export default function AdminGargantaPage() {
                 value={itemRaridade}
                 onChange={(e) => setItemRaridade(e.target.value as Raridade)}
               >
-                <option value="comum">Fenda (Comum)</option>
-                <option value="raro">Sombra (Raro)</option>
-                <option value="epico">Abismo (Épico)</option>
-                <option value="lendario">Proibido (Lendário)</option>
+                <option value="comum">常 Fenda (Comum)</option>
+                <option value="raro">稀 Sombra (Raro)</option>
+                <option value="epico">極 Abismo (Épico)</option>
+                <option value="lendario">伝 Proibido (Lendário)</option>
               </select>
             </label>
           </div>

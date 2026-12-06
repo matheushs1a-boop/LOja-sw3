@@ -1,36 +1,55 @@
+import { Fragment } from "react";
+
 const MARCAS: Record<string, string> = {
-  "\u0303": "~",
-  "\u0302": "^",
-  "\u0300": "`",
   "\u0301": "´",
+  "\u0302": "^",
+  "\u0303": "˜",
+  "\u0300": "`",
   "\u0327": "¸",
-  "\u0304": "¯",
 };
 
-export interface NarutoTextProps {
-  children: string;
-}
-
 /**
- * Desenha acentos ausentes na fonte Ninja Naruto usando os próprios sinais da fonte
- * (~ ^ ` ' e vírgula), preservando o texto real em .sr-only para leitores de tela e SEO.
+ * A fonte Ninja Naruto (public/fontes/njnaruto.ttf) só tem glifos ASCII.
+ * Igual ao nt() de loja-sw3.html: mantém o texto original acessível para
+ * leitores de tela e desenha acentos de forma nítida sobre o glifo base,
+ * preservando quebra de linha sem partir palavras acentuadas (.nt-w).
  */
-export function NarutoText({ children }: NarutoTextProps) {
-  if (!/[À-ſ]/.test(children)) return <>{children}</>;
+export function NarutoText({ children }: { children: string }) {
+  const s = String(children ?? "");
+  if (!/[À-ſ]/.test(s)) return <>{s}</>;
 
+  const partes = s.split(/(\s+)/);
   return (
     <>
-      <span className="sr-only">{children}</span>
-      <span aria-hidden="true" className="select-none">
-        {Array.from(children).map((ch, i) => {
-          const d = ch.normalize("NFD");
-          const m = d.length > 1 ? MARCAS[d[1]] : undefined;
-          if (!m) return ch;
-          const base = d[0];
-          const maiuscula = base !== base.toLowerCase();
+      <span className="sr">{s}</span>
+      <span className="nt-vis" aria-hidden="true">
+        {partes.map((parte, pIdx) => {
+          if (!parte || /^\s+$/.test(parte) || !/[À-ſ]/.test(parte)) {
+            return <Fragment key={pIdx}>{parte}</Fragment>;
+          }
+          const chars = Array.from(parte);
           return (
-            <span key={i} className={maiuscula ? "dk up" : "dk"} data-m={m}>
-              {base}
+            <span key={pIdx} className="nt-w">
+              {chars.map((ch, idx) => {
+                const n = ch.normalize("NFD");
+                if (n.length === 1) return <Fragment key={idx}>{ch}</Fragment>;
+                const base = n[0];
+                const marca = n
+                  .slice(1)
+                  .split("")
+                  .map((c) => MARCAS[c])
+                  .find(Boolean);
+                if (!marca) return <Fragment key={idx}>{base}</Fragment>;
+                const up =
+                  base.toLowerCase() === "i" || base.toLowerCase() === "l"
+                    ? " up"
+                    : "";
+                return (
+                  <span key={idx} className={`dk${up}`} data-m={marca}>
+                    {base}
+                  </span>
+                );
+              })}
             </span>
           );
         })}

@@ -28,7 +28,7 @@ function Conteudo({ children }: { children: React.ReactNode }) {
             {ehAuditoria
               ? "Tudo o que a staff fez, com autor, horário e valores."
               : ehGarganta
-                ? "Configure o Mercado Negro clandestino e spawne rachaduras da Garganta escondidas nas abas."
+                ? "Configure o Mercado Negro clandestino do SW3 e spawne rachaduras da Garganta escondidas nas abas."
                 : "Conduza o combate/RAID ao vivo com Boss, passivas, roda de turnos e fichas."}
           </p>
         </div>
@@ -37,14 +37,14 @@ function Conteudo({ children }: { children: React.ReactNode }) {
           {ehGarganta ? (
             <button
               type="button"
-              className="stf-btn sec sm"
+              className="btn sec sm"
               onClick={() => entrarNaGarganta({ previewStaff: true })}
             >
-              Pré-visualizar Garganta
+              <NarutoText>Pré-visualizar Garganta</NarutoText>
             </button>
           ) : (
-            <Link href={combateHref} target="_blank" rel="noopener noreferrer" className="stf-btn sec sm">
-              Visão dos jogadores
+            <Link href={combateHref} target="_blank" rel="noopener noreferrer" className="btn sec sm">
+              <NarutoText>Visão dos jogadores</NarutoText>
             </Link>
           )}
         </div>
@@ -64,14 +64,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (!isAdmin) {
     return (
       <section className="stf">
-        <header className="stf-cab">
-          <h1 className="stf-h1">Área restrita à staff</h1>
-          <p className="stf-sub">
+        <div className="ph">
+          <h1>
+            <NarutoText>Área restrita à staff</NarutoText>
+          </h1>
+          <p>
             Apenas cargos de admin ou dono acessam este painel. O servidor confere o cargo a cada acesso.
           </p>
-        </header>
-        <Link href="/loja" className="stf-btn">
-          Voltar para a loja
+        </div>
+        <Link href="/loja" className="btn sm">
+          <NarutoText>Voltar para a loja</NarutoText>
         </Link>
       </section>
     );

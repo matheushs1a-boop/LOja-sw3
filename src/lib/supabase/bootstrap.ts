@@ -443,7 +443,9 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         const [fichaRes, cadastroRes] = await Promise.all([
           supabase
             .from("ninja_fichas")
-            .select("vila, cla, rank, elementos, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d")
+            .select(
+              "vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, taijutsu, kenjutsu, ninjutsu, genjutsu, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, retrato_path",
+            )
             .eq("jogador_id", user.id)
             .maybeSingle(),
           supabase.from("profiles").select("cadastro_completo").eq("id", user.id).maybeSingle(),
@@ -451,12 +453,31 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         const ficha = fichaRes.data;
         if (ficha) {
           usuarioAtual.vila = String(ficha.vila ?? usuarioAtual.vila);
+          usuarioAtual.vilaKanji = ficha.kanji_vila ?? null;
           usuarioAtual.cla = ficha.cla ?? usuarioAtual.cla;
           usuarioAtual.rank = String(ficha.rank ?? usuarioAtual.rank);
+          usuarioAtual.equipe = ficha.equipe ?? null;
+          usuarioAtual.especialidades = ficha.especialidade ? [String(ficha.especialidade)] : [];
+          usuarioAtual.observacao = ficha.observacao ?? null;
           usuarioAtual.elementos = Array.isArray(ficha.elementos) ? (ficha.elementos as string[]) : [];
-          usuarioAtual.missoesTotal =
-            Number(ficha.missoes_s ?? 0) + Number(ficha.missoes_a ?? 0) + Number(ficha.missoes_b ?? 0) +
-            Number(ficha.missoes_c ?? 0) + Number(ficha.missoes_d ?? 0);
+          usuarioAtual.atributos = {
+            taijutsu: Number(ficha.taijutsu ?? 1),
+            kenjutsu: Number(ficha.kenjutsu ?? 1),
+            ninjutsu: Number(ficha.ninjutsu ?? 1),
+            genjutsu: Number(ficha.genjutsu ?? 1),
+          };
+          const ms = {
+            S: Number(ficha.missoes_s ?? 0),
+            A: Number(ficha.missoes_a ?? 0),
+            B: Number(ficha.missoes_b ?? 0),
+            C: Number(ficha.missoes_c ?? 0),
+            D: Number(ficha.missoes_d ?? 0),
+          };
+          usuarioAtual.missoes = ms;
+          usuarioAtual.missoesTotal = ms.S + ms.A + ms.B + ms.C + ms.D;
+          if (ficha.retrato_path && process.env.NEXT_PUBLIC_SUPABASE_URL) {
+            usuarioAtual.retratoUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/retratos/${ficha.retrato_path}`;
+          }
         }
         usuarioAtual.cadastroCompleto = cadastroRes.error
           ? true

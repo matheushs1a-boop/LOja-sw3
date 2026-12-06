@@ -15,11 +15,12 @@ import {
 } from "@/components/staff/ui";
 import type { RegistroAuditoria } from "@/types";
 
-type TipoAuditoria = "todos" | "saldo" | "nota" | "missao" | "combate" | "item" | "compras";
+type TipoAuditoria = "todos" | "saldo" | "nota" | "missao" | "combate" | "garganta" | "item" | "compras";
 
 /** Usa o código do banco (l.tipo) quando existe; na prévia, deduz pelo texto. */
 function inferirTipo(acao: string, tipo?: string): Exclude<TipoAuditoria, "todos"> {
   if (tipo) {
+    if (tipo.startsWith("garganta")) return "garganta";
     if (tipo.startsWith("combate")) return "combate";
     if (tipo.startsWith("missao")) return "missao";
     if (tipo.startsWith("nota")) return "nota";
@@ -27,6 +28,7 @@ function inferirTipo(acao: string, tipo?: string): Exclude<TipoAuditoria, "todos
     if (tipo.includes("ryo")) return "saldo";
   }
   const a = acao.toLowerCase();
+  if (a.includes("garganta") || a.includes("mercado negro") || a.includes("fenda")) return "garganta";
   if (a.includes("combate") || a.includes("boss")) return "combate";
   if (a.includes("miss") || a.includes("relato")) return "missao";
   if (a.includes("nota") || a.includes("entreg")) return "nota";
@@ -40,6 +42,7 @@ const TIPO_LABEL: Record<Exclude<TipoAuditoria, "todos">, string> = {
   nota: "Nota",
   missao: "Missão",
   combate: "Combate",
+  garganta: "Garganta",
   item: "Item",
   compras: "Compra",
 };
@@ -209,6 +212,7 @@ export default function AdminAuditoriaPage() {
             { valor: "nota", rotulo: "Nota" },
             { valor: "missao", rotulo: "Missão" },
             { valor: "combate", rotulo: "Combate" },
+            { valor: "garganta", rotulo: "Garganta" },
             { valor: "item", rotulo: "Item" },
             { valor: "compras", rotulo: "Compras" },
           ]}

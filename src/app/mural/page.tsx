@@ -1,22 +1,26 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import type { CSSProperties, FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
-import { PostMural } from "@/components/PostMural";
+import { BottomSheet } from "@/components/BottomSheet";
+import { SwIcon } from "@/components/Icons";
+import { KANJI_TIPO_MURAL, PostMural } from "@/components/PostMural";
 import { NarutoText } from "@/components/NarutoText";
 import { TIPOS_MURAL } from "@/lib/format";
-import type { TipoPostMural } from "@/types";
+import type { PostMuralItem, TipoPostMural } from "@/types";
 
 type FiltroMural = "todos" | TipoPostMural;
 
 export default function MuralPage() {
-  const { posts, isAdmin, autenticado, criarPostMural } =
-    useApp();
+  const { posts, isAdmin, autenticado, criarPostMural } = useApp();
   const [tipo, setTipo] = useState<TipoPostMural>(isAdmin ? "aviso" : "venda");
   const [titulo, setTitulo] = useState("");
   const [texto, setTexto] = useState("");
   const [filtro, setFiltro] = useState<FiltroMural>("todos");
+  const [formAberto, setFormAberto] = useState(false);
+  const [postAberto, setPostAberto] = useState<PostMuralItem | null>(null);
+  const [imagemZoom, setImagemZoom] = useState<{ nome: string; url: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [erros, setErros] = useState<{
     titulo?: string;
@@ -72,25 +76,232 @@ export default function MuralPage() {
       setTitulo("");
       setTexto("");
       setFiltro("todos");
+      setFormAberto(false);
     } finally {
       setEnviando(false);
     }
   };
 
+  if (postAberto) {
+    const meta = TIPOS_MURAL[postAberto.tipo];
+    const conteudo = postAberto.textoCompleto || postAberto.texto;
+    const imagens = postAberto.imagens ?? [];
+    const arquivos = postAberto.arquivos ?? [];
+
+    return (
+      <section aria-labelledby="mpostTitle">
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            flexWrap: "wrap",
+            marginBottom: 16,
+          }}
+        >
+          <button
+            type="button"
+            className="btn sec sm"
+            onClick={() => setPostAberto(null)}
+          >
+            <SwIcon name="i-back" />
+            <NarutoText>Voltar para o mural</NarutoText>
+          </button>
+        </div>
+
+        <article
+          className="mpost-card"
+          style={{ "--kc": meta.color } as CSSProperties}
+        >
+          <header className="mpost-banner">
+            <div className="who">
+              <span
+                className="kind"
+                style={{ "--kc": "#2B1505" } as CSSProperties}
+              >
+                <NarutoText>{meta.label}</NarutoText>
+              </span>
+              {postAberto.fixado ? (
+                <span
+                  className="kind"
+                  style={{ "--kc": "var(--espiral)", color: "#2B1505" } as CSSProperties}
+                >
+                  <NarutoText>Fixado</NarutoText>
+                </span>
+              ) : null}
+              <span>
+                Publicado por <strong>{postAberto.autor}</strong> ·{" "}
+                {postAberto.horario}
+              </span>
+            </div>
+            <span className="mpost-kanji" aria-hidden="true">
+              {KANJI_TIPO_MURAL[postAberto.tipo]}
+            </span>
+          </header>
+
+          <div className="mpost-body">
+            <h1 id="mpostTitle">
+              <NarutoText>{postAberto.titulo}</NarutoText>
+            </h1>
+            <div className="md">
+              {conteudo.split(/\n\s*\n/).map((bloco, i) => (
+                <p key={i}>{bloco}</p>
+              ))}
+            </div>
+
+            {imagens.length > 0 ? (
+              <div style={{ marginTop: 22 }}>
+                <div className="sec-h">
+                  <h2>
+                    <NarutoText>Imagens</NarutoText>
+                  </h2>
+                  <span className="brush" aria-hidden="true" />
+                </div>
+                <div
+                  className={`mpost-gallery${imagens.length === 1 ? " is-single" : ""}`}
+                >
+                  {imagens.map((img) => (
+                    <button
+                      key={img.id}
+                      type="button"
+                      className="mpost-img-card"
+                      onClick={() => setImagemZoom({ nome: img.nome, url: img.url })}
+                    >
+                      <span className="mpost-img-frame">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={img.url} alt={img.nome} loading="lazy" />
+                      </span>
+                      <figcaption>{img.nome}</figcaption>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {arquivos.length > 0 ? (
+              <div style={{ marginTop: 22 }}>
+                <div className="sec-h">
+                  <h2>
+                    <NarutoText>Arquivos</NarutoText>
+                  </h2>
+                  <span className="brush" aria-hidden="true" />
+                </div>
+                <div className="mpost-files">
+                  {arquivos.map((arq) => (
+                    <div key={arq.id} className="mpost-file-row">
+                      <div className="mpost-file-info">
+                        <span className="mpost-ext">
+                          {(arq.nome.split(".").pop() || "ARQ").toUpperCase()}
+                        </span>
+                        <div>
+                          <strong>{arq.nome}</strong>
+                          {arq.tamanho ? (
+                            <small style={{ display: "block", color: "var(--text-3)" }}>
+                              {arq.tamanho}
+                            </small>
+                          ) : null}
+                        </div>
+                      </div>
+                      <a
+                        href={arq.url}
+                        download={arq.nome}
+                        className="btn sec sm"
+                      >
+                        <NarutoText>Baixar</NarutoText>
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </article>
+
+        <BottomSheet
+          aberto={Boolean(imagemZoom)}
+          tituloId="h-mural-zoom"
+          onFechar={() => setImagemZoom(null)}
+        >
+          {imagemZoom ? (
+            <>
+              <h2 id="h-mural-zoom" style={{ fontSize: "1.3rem", marginBottom: 10 }}>
+                {imagemZoom.nome}
+              </h2>
+              <div style={{ border: "3px solid var(--ol)", borderRadius: 12, overflow: "hidden", background: "#140b07" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={imagemZoom.url}
+                  alt={imagemZoom.nome}
+                  style={{ width: "100%", maxHeight: "70vh", objectFit: "contain", display: "block" }}
+                />
+              </div>
+              <div className="acts" style={{ marginTop: 14 }}>
+                <a href={imagemZoom.url} download={imagemZoom.nome} className="btn sec">
+                  <NarutoText>Baixar imagem</NarutoText>
+                </a>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setImagemZoom(null)}
+                >
+                  <NarutoText>Fechar</NarutoText>
+                </button>
+              </div>
+            </>
+          ) : null}
+        </BottomSheet>
+      </section>
+    );
+  }
+
   return (
-    <section>
+    <section id="p-mural">
       <div className="ph">
         <h1>
-          <NarutoText>Mural</NarutoText>
+          <NarutoText>Mural da Vila</NarutoText>
         </h1>
-        <p>Avisos da staff e anúncios de venda e troca entre jogadores.</p>
+        <p>
+          Avisos oficiais da staff e anúncios de venda, troca e procura entre
+          shinobis. Clique em qualquer aviso para abrir completo.
+        </p>
       </div>
 
-      <div className="two">
-        <div className="panel">
+      <div className="mm-head">
+        <div className="sec-h" style={{ flex: 1, marginBottom: 0 }}>
           <h2>
-            <NarutoText>Novo anúncio</NarutoText>
+            <NarutoText>Avisos e anúncios</NarutoText>
           </h2>
+          <span className="brush" aria-hidden="true" />
+        </div>
+        <button
+          type="button"
+          className="btn sm"
+          id="btnNovoAnuncio"
+          aria-expanded={formAberto}
+          aria-controls="muralFormPanel"
+          onClick={() => setFormAberto((v) => !v)}
+        >
+          <SwIcon name="i-plus" />
+          <NarutoText>{formAberto ? "Fechar formulário" : "Novo anúncio"}</NarutoText>
+        </button>
+      </div>
+
+      <div className={`two${formAberto ? "" : " form-fechado"}`} id="muralTwo">
+        <div className="panel" id="muralFormPanel" hidden={!formAberto}>
+          <div className="panel-head-x">
+            <h2>
+              <NarutoText>Novo anúncio</NarutoText>
+            </h2>
+            <button
+              type="button"
+              className="btn sec sm"
+              aria-label="Fechar formulário de novo anúncio"
+              onClick={() => setFormAberto(false)}
+            >
+              <SwIcon name="i-x" />
+            </button>
+          </div>
           {!autenticado ? (
             <div style={{ display: "grid", gap: 10 }}>
               <p className="note-s">
@@ -147,12 +358,12 @@ export default function MuralPage() {
               </label>
 
               <label htmlFor="mural-texto">
-                Detalhes
+                Detalhes completos
                 <textarea
                   id="mural-texto"
                   rows={4}
                   maxLength={400}
-                  placeholder="Preço, o que você aceita em troca, como falar com você"
+                  placeholder="Escreva os detalhes, regras, preço ou como falar com você"
                   value={texto}
                   aria-invalid={erros.texto ? "true" : undefined}
                   aria-describedby={
@@ -184,7 +395,7 @@ export default function MuralPage() {
                 </NarutoText>
               </button>
               <p className="note-s">
-                Limite de 5 publicações por hora. Avisos são exclusivos da staff.
+                Os avisos fixados pela staff ficam no topo do quadro. Limite de 5 publicações por hora.
               </p>
             </form>
           )}
@@ -221,10 +432,14 @@ export default function MuralPage() {
           <div className="board">
             {postsFiltrados.length > 0 ? (
               postsFiltrados.map((post) => (
-                <PostMural key={post.id} post={post} />
+                <PostMural
+                  key={post.id}
+                  post={post}
+                  onAbrir={(p) => setPostAberto(p)}
+                />
               ))
             ) : (
-              <div className="empty" style={{ color: "#FFF1CD" }}>
+              <div className="empty" style={{ color: "#FFF1CD", gridColumn: "1 / -1" }}>
                 <b style={{ color: "#FFF1CD" }}>
                   <NarutoText>Nada por aqui</NarutoText>
                 </b>

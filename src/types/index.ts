@@ -36,7 +36,15 @@ export type IconeUiId =
   | "i-eye"
   | "i-ajustes"
   | "i-clock"
-  | "i-down";
+  | "i-down"
+  | "i-plus"
+  | "i-edit"
+  | "i-trash"
+  | "i-up"
+  | "i-img"
+  | "i-x"
+  | "i-back"
+  | "i-card";
 
 export type ModoTema = "escuro" | "claro" | "sistema";
 
@@ -189,6 +197,20 @@ export interface TransacaoRyo {
   data: string;
   descricao: string;
   valor: number;
+  moeda?: "sryo" | "token";
+}
+
+export interface AnexoImagemMural {
+  id: string;
+  nome: string;
+  url: string;
+}
+
+export interface AnexoArquivoMural {
+  id: string;
+  nome: string;
+  tamanho?: string;
+  url: string;
 }
 
 export interface PostMuralItem {
@@ -196,9 +218,12 @@ export interface PostMuralItem {
   tipo: TipoPostMural;
   titulo: string;
   texto: string;
+  textoCompleto?: string;
   autor: string;
   horario: string;
   fixado?: boolean;
+  imagens?: AnexoImagemMural[];
+  arquivos?: AnexoArquivoMural[];
 }
 
 export interface NotaJogador {
@@ -211,13 +236,33 @@ export interface NotaJogador {
   alteradoEm: string;
 }
 
+export interface AtributosFicha {
+  taijutsu: number;
+  kenjutsu: number;
+  ninjutsu: number;
+  genjutsu: number;
+}
+
+export interface MissoesPorRank {
+  S: number;
+  A: number;
+  B: number;
+  C: number;
+  D: number;
+}
+
 export interface JogadorPerfil {
   id: string;
   nome: string;
   usuario: string;
   avatarUrl?: string | null;
   vila: string;
+  vilaKanji?: string | null;
+  simbolo?: string | null;
+  renegado?: boolean;
   cla?: string | null;
+  equipe?: string | null;
+  especialidades?: string[];
   rank: string;
   cargo: CargoUsuario;
   /** S Ryō no bot Iro (player_status.sryo). */
@@ -225,9 +270,14 @@ export interface JogadorPerfil {
   /** S Token no bot Iro (player_status.s_token). */
   stoken: number;
   notas: NotaJogador[];
-  /** Ficha oficial (ninja_fichas), só para o próprio jogador. */
+  /** Ficha oficial (ninja_fichas). */
   elementos?: string[];
+  atributos?: AtributosFicha;
+  missoes?: MissoesPorRank;
   missoesTotal?: number;
+  observacao?: string | null;
+  retratoUrl?: string | null;
+  kekkei?: string | null;
   /** false = primeiro acesso: ainda não confirmou o nome do ninja (migration 0018). */
   cadastroCompleto?: boolean;
 }
@@ -252,7 +302,15 @@ export interface EventoAgenda {
   descricao: string;
   faixa: string;
   ativo: boolean;
+  status?: "live" | "soon" | "ended";
   fimIso?: string | null;
+  kanji?: string | null;
+  thumb?: string | null;
+  thumbImg?: string | null;
+  recompensa?: string | null;
+  requisito?: string | null;
+  localRp?: string | null;
+  detalhes?: string | null;
 }
 
 export interface ToastAcao {

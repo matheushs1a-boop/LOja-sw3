@@ -32,36 +32,34 @@ export function FiltroCategorias({
   onRaridadeChange,
 }: FiltroCategoriasProps) {
   return (
-    <>
-      <div className="tools">
-        <div className="search">
-          <label className="field">
-            <span className="sr">Buscar item</span>
-            <SwIcon name="i-search" />
-            <input
-              type="search"
-              placeholder="Buscar item"
-              autoComplete="off"
-              value={busca}
-              onChange={(e) => onBuscaChange(e.target.value)}
-            />
-          </label>
+    <div className="tools">
+      <div className="search">
+        <label className="field">
+          <span className="sr">Buscar item</span>
+          <SwIcon name="i-search" />
+          <input
+            type="search"
+            placeholder="Buscar item"
+            autoComplete="off"
+            value={busca}
+            onChange={(e) => onBuscaChange(e.target.value)}
+          />
+        </label>
 
-          <label>
-            <span className="sr">Ordenar</span>
-            <select
-              value={ordenacao}
-              onChange={(e) =>
-                onOrdenacaoChange(e.target.value as OrdenacaoLoja)
-              }
-            >
-              <option value="">Relevância</option>
-              <option value="asc">Menor preço</option>
-              <option value="desc">Maior preço</option>
-              <option value="rar">Raridade</option>
-            </select>
-          </label>
-        </div>
+        <label>
+          <span className="sr">Ordenar</span>
+          <select
+            value={ordenacao}
+            onChange={(e) =>
+              onOrdenacaoChange(e.target.value as OrdenacaoLoja)
+            }
+          >
+            <option value="">Relevância</option>
+            <option value="asc">Menor preço</option>
+            <option value="desc">Maior preço</option>
+            <option value="rar">Raridade</option>
+          </select>
+        </label>
       </div>
 
       <div className="chips" role="group" aria-label="Categorias">
@@ -91,6 +89,6 @@ export function FiltroCategorias({
           </button>
         ))}
       </div>
-    </>
+    </div>
   );
 }

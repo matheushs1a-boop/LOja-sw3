@@ -38,9 +38,9 @@ const FALAS_TOQUE: { expressao: ExpressaoSombra; fala: string }[] = [
   { expressao: "encolhido", fala: "não toque no escuro..." },
   { expressao: "cerrado", fala: "por que está me encarando tão de perto?" },
   { expressao: "arregalado", fala: "eu consigo ver o seu rosto atrás dessa tela." },
-  { expressao: "sumido", fala: "...onde eu fui?" },
-  { expressao: "sorriso", fala: "compre logo... antes que a fenda feche." },
-  { expressao: "inclinado", fala: "ouviu esse estalo atrás da sua cadeira?" },
+  { expressao: "inclinado", fala: "você ouviu esse estalo atrás da sua cadeira?" },
+  { expressao: "sorriso", fala: "compre logo... antes que eu feche a fenda com você aqui dentro." },
+  { expressao: "encolhido", fala: "seus olhos piscam demais." },
 ];
 
 /**
@@ -229,11 +229,10 @@ export function SombraEntidade() {
       </button>
 
       <p className="gg-entidade-fala" role="status" aria-live="polite">
-        “{falaVisivel}
-        <span className="gg-cursor-dig" aria-hidden="true">
+        “{falaVisivel}”
+        <span className="gg-ent-cursor-txt gg-cursor-dig" aria-hidden="true">
           _
         </span>
-        ”
       </p>
     </div>
   );

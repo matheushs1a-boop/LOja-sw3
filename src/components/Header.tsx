@@ -87,7 +87,11 @@ export function Header({
     <>
       <header className="top">
         <div className="top-in">
-          <Link href="/loja" className="brand">
+          <Link
+            href="/loja"
+            className="brand"
+            aria-label="Loja SW3, voltar para a loja"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/arte/logo-sw3.webp"
@@ -98,11 +102,11 @@ export function Header({
             />
             <span className="brand-t">
               <NarutoText>Loja</NarutoText>
-              <span className="brand-sub">Shinobi World 3 · Ninja Trinity</span>
+              <span className="brand-sub">Shinobi World 3</span>
             </span>
           </Link>
 
-          <nav className="dnav" aria-label="Navegação superior">
+          <nav className="dnav" aria-label="Seções">
             {itensVisiveis.filter((i) => !i.soMobile).map((item) => {
               const bloq = bloqueadoNaGarganta(item.key);
               if (bloq) {
@@ -135,7 +139,7 @@ export function Header({
                       {notasPendentes}
                     </span>
                   ) : null}
-                  {item.key === "missoes" && temMissaoAtiva ? (
+                  {item.key === "loja" && temMissaoAtiva ? (
                     <span
                       className="nav-badge nav-badge-on"
                       aria-label="Missão em andamento"
@@ -157,7 +161,7 @@ export function Header({
                 title="Painel da staff"
               >
                 <SwIcon name="i-admin" />
-                <span>Modo Staff</span>
+                <span className="proto-lbl">Modo Staff</span>
                 {notasPendentes > 0 ? (
                   <span className="nav-badge" aria-label={`${notasPendentes} pendências da staff`}>
                     {notasPendentes}
@@ -180,8 +184,8 @@ export function Header({
                     alt=""
                     aria-hidden="true"
                     className="sryo-ic"
-                    width={20}
-                    height={20}
+                    width={22}
+                    height={22}
                   />
                   <span>{formatarRyo(saldo)}</span>
                   <span className="ryo-u">S Ryō</span>
@@ -199,8 +203,8 @@ export function Header({
                     alt=""
                     aria-hidden="true"
                     className="sryo-ic"
-                    width={20}
-                    height={20}
+                    width={22}
+                    height={22}
                   />
                   <span>{formatarRyo(saldoStoken)}</span>
                   <span className="ryo-u">S Token</span>
@@ -242,7 +246,7 @@ export function Header({
 
       <nav
         className="tabbar"
-        aria-label="Barra de navegação inferior"
+        aria-label="Navegação principal"
         style={{ gridTemplateColumns: `repeat(${itensVisiveis.filter((i) => !i.soDesktop).length}, 1fr)` }}
       >
         {itensVisiveis.filter((i) => !i.soDesktop).map((item) => {
@@ -268,7 +272,9 @@ export function Header({
               aria-current={estaAtivo(item.href) ? "page" : undefined}
             >
               <SwIcon name={item.icon} />
-              <NarutoText>{item.label}</NarutoText>
+              <span>
+                <NarutoText>{item.label}</NarutoText>
+              </span>
               {item.key === "admin" && notasPendentes > 0 ? (
                 <span
                   className="dot"
@@ -277,7 +283,7 @@ export function Header({
                   {notasPendentes}
                 </span>
               ) : null}
-              {item.key === "missoes" && temMissaoAtiva ? (
+              {item.key === "loja" && temMissaoAtiva ? (
                 <span className="dot dot-on" aria-label="Missão em andamento">
                   !
                 </span>

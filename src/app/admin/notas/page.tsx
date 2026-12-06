@@ -3,12 +3,14 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Vazio } from "@/components/staff/ui";
 import { entregarTodasNotasAction } from "@/app/admin/actions";
 
 export default function AdminNotasPage() {
+  const router = useRouter();
   const { jogadores, alterarStatusNota, adicionarNotaJogador, mostrarToast } = useApp();
   const [ocupado, setOcupado] = useState(false);
   const [novaAberta, setNovaAberta] = useState(false);
@@ -31,10 +33,8 @@ export default function AdminNotasPage() {
         mostrarToast(r.mensagem, { erro: true });
         return;
       }
-      for (const { jogador, nota } of pendentes) {
-        await alterarStatusNota(jogador.id, nota.id, "feito");
-      }
       mostrarToast(`${r.data.quantidade} entregas marcadas como concluídas.`);
+      router.refresh();
     } finally {
       setOcupado(false);
     }

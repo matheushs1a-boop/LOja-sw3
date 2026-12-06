@@ -11,9 +11,9 @@ import { GIROS, type OpcaoGiro, type TipoGiro } from "@/lib/giros";
 import { NarutoText } from "./NarutoText";
 import { ThumbItem } from "./ThumbItem";
 
-const PASSOS = 24;
+const PASSOS = 38;
 const ALTURA_CELULA = 76;
-const DURACAO_ANIMACAO = 3400;
+const DURACAO_ANIMACAO = 4200;
 
 const KICKER_TIPO: Record<TipoGiro, string> = {
   kekkei: "血継限界 · Linhagem",
@@ -62,6 +62,7 @@ export function ModalGiro({
   const trava = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const fecharRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const total = opcoes.reduce((soma, opcao) => soma + opcao.peso, 0);
 
   // Marca fundo inerte e anima a abertura do pergaminho
@@ -81,6 +82,24 @@ export function ModalGiro({
       if (e.key === "Escape" && !trava.current) {
         e.preventDefault();
         onFechar();
+        return;
+      }
+      if (e.key === "Tab" && dialogRef.current) {
+        const focaveis = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            "button:not([disabled]), summary, a[href], [tabindex]:not([tabindex='-1'])",
+          ),
+        );
+        if (focaveis.length === 0) return;
+        const primeiro = focaveis[0];
+        const ultimo = focaveis[focaveis.length - 1];
+        if (e.shiftKey && document.activeElement === primeiro) {
+          e.preventDefault();
+          ultimo.focus();
+        } else if (!e.shiftKey && document.activeElement === ultimo) {
+          e.preventDefault();
+          primeiro.focus();
+        }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -176,6 +195,7 @@ export function ModalGiro({
         }}
       />
       <div
+        ref={dialogRef}
         className={`kg-scroll${fase === "resultado" ? " revelou" : ""}`}
         role="dialog"
         aria-modal="true"
@@ -205,7 +225,7 @@ export function ModalGiro({
               style={{
                 transform: `translate3d(0, -${offsetY}px, 0)`,
                 transition: transicaoAtiva
-                  ? `transform ${DURACAO_ANIMACAO}ms cubic-bezier(.12, .82, .18, 1)`
+                  ? `transform ${DURACAO_ANIMACAO}ms cubic-bezier(.12, .75, .16, 1)`
                   : "none",
               }}
             >
@@ -252,12 +272,19 @@ export function ModalGiro({
                   >
                     {RARIDADE_LABEL[premio.raridade]}
                   </span>
-                ) : null}
+                ) : (
+                  <span
+                    className="kg-rar"
+                    style={{ "--rc": "var(--raro)" } as CSSProperties}
+                  >
+                    Clã
+                  </span>
+                )}
                 <b>
                   <NarutoText>{premio.nome}</NarutoText>
                 </b>
                 <small>
-                  A staff recebeu uma nota para registrar o resultado na sua ficha.
+                  A staff recebeu uma nota para registrar na sua ficha.
                 </small>
               </>
             ) : fase === "enviando" ? (
@@ -296,7 +323,7 @@ export function ModalGiro({
           </div>
 
           <details className="kg-chances">
-            <summary>Chances de cada resultado</summary>
+            <summary>Chances do giro</summary>
             <ul>
               {opcoes.map((opcao) => (
                 <li

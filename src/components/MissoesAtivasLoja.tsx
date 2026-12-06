@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useApp } from "@/context/AppContext";
@@ -7,6 +8,7 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { MoedaRyo } from "@/components/MoedaRyo";
 import { NarutoText } from "@/components/NarutoText";
 import { ParticiparCombate, useCombatesAbertos } from "@/components/ParticiparCombate";
+import { PergaminhoMissaoModal } from "@/components/PergaminhoMissaoModal";
 import { SwIcon } from "@/components/Icons";
 import { classeTipoPergaminho, RoloPergaminho } from "@/components/RoloPergaminho";
 import {
@@ -61,11 +63,12 @@ function quandoMis(iso: string): string {
 
 /** Seção "Missões ativas" da loja, igual ao protótipo, com dados reais do Supabase. */
 export function MissoesAtivasLoja() {
-  const { autenticado, mostrarToast, setTemMissaoAtiva } = useApp();
+  const { autenticado, isAdmin, mostrarToast, setTemMissaoAtiva } = useApp();
   const [missoes, setMissoes] = useState<MissaoPainel[] | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [agoraMs, setAgoraMs] = useState(() => Date.now());
   const difServidor = useRef(0);
+  const [missaoAbertaId, setMissaoAbertaId] = useState<number | null>(null);
   const [entregaAberta, setEntregaAberta] = useState(false);
   const [desistirAberto, setDesistirAberto] = useState(false);
   const [relato, setRelato] = useState("");
@@ -222,7 +225,7 @@ export function MissoesAtivasLoja() {
           >
             <i style={{ width: `${pct}%` }} />
           </div>
-          <small className="mis-quando">
+          <small className="mis-quando" title={quandoMis(m.disponivelEm)}>
             {m.estado === "aguardando" ? "Aguardando a staff conferir" : `Disponível ${quandoMis(m.disponivelEm)}`}
           </small>
         </>
@@ -262,6 +265,12 @@ export function MissoesAtivasLoja() {
           </h2>
           <span className="brush" aria-hidden="true" />
         </div>
+        {isAdmin ? (
+          <Link href="/admin/missoes" className="btn sm">
+            <SwIcon name="i-plus" />
+            <NarutoText>Nova missão</NarutoText>
+          </Link>
+        ) : null}
       </div>
 
       {missoes === null ? (
@@ -287,6 +296,11 @@ export function MissoesAtivasLoja() {
                 key={m.id}
                 className={`mscroll-card ${classeTipoPergaminho(m.tipo)} mis-${m.estado}`}
                 aria-label={`${meta.label}: ${m.titulo}`}
+                onClick={(e) => {
+                  const alvo = e.target as HTMLElement | null;
+                  if (alvo?.closest("button, a, input, select, textarea")) return;
+                  setMissaoAbertaId(m.id);
+                }}
               >
                 <RoloPergaminho tipo={m.tipo} posicao="cima" titulo={meta.label} tamanho="card" />
                 <div className="perg-papel">
@@ -300,7 +314,14 @@ export function MissoesAtivasLoja() {
                       </span>
                     </div>
                     <h3 className="mscroll-title">
-                      <NarutoText>{m.titulo}</NarutoText>
+                      <button
+                        type="button"
+                        className="mscroll-open"
+                        aria-haspopup="dialog"
+                        onClick={() => setMissaoAbertaId(m.id)}
+                      >
+                        <NarutoText>{m.titulo}</NarutoText>
+                      </button>
                     </h3>
                     <p className="mscroll-desc">{m.descricao}</p>
                     <span className="mscroll-sub">
@@ -322,12 +343,53 @@ export function MissoesAtivasLoja() {
         </div>
       )}
 
+      {(() => {
+        const aberta = lista.find((m) => m.id === missaoAbertaId) ?? null;
+        const contagem = aberta
+          ? aberta.estado === "em_andamento" && aberta.iniciadaEm
+            ? durMis(agoraMs - new Date(aberta.iniciadaEm).getTime())
+            : aberta.disponivelEm
+              ? `${durMis(new Date(aberta.disponivelEm).getTime() - agoraMs)} (${quandoMis(aberta.disponivelEm)})`
+              : null
+          : null;
+        return (
+          <PergaminhoMissaoModal
+            missao={aberta}
+            temMissaoAtiva={Boolean(atual)}
+            ocupado={ocupado}
+            contagemRecarga={contagem}
+            onFechar={() => setMissaoAbertaId(null)}
+            onAceitar={(m) => {
+              if (!autenticado) {
+                window.location.href = "/auth/login?next=/loja";
+                return;
+              }
+              void aceitar(m);
+            }}
+            onAbrirEntrega={() => setEntregaAberta(true)}
+            onAbrirDesistir={() => setDesistirAberto(true)}
+            extra={
+              aberta ? (
+                <ParticiparCombate
+                  missaoId={aberta.id}
+                  combates={combatesAbertos.lista}
+                  ocupado={combatesAbertos.ocupado}
+                  aoParticipar={(id) => void combatesAbertos.participar(id)}
+                />
+              ) : null
+            }
+          />
+        );
+      })()}
+
       <BottomSheet aberto={entregaAberta} tituloId="h-entrega-loja" onFechar={() => setEntregaAberta(false)}>
         <h2 id="h-entrega-loja" style={{ fontSize: "1.4rem", marginBottom: 8 }}>
-          <NarutoText>Entregar relato</NarutoText>
+          <NarutoText>Entregar missão</NarutoText>
         </h2>
         <p className="note-s" style={{ marginBottom: 12 }}>
-          Ao entregar, a recarga começa na hora e sua vaga fica livre para outra missão. A staff confere e libera o S Ryō.
+          {atual
+            ? `Ao entregar “${atual.titulo}”, a recarga começa na hora e sua vaga fica livre. A staff confere e libera ${formatarRyo(atual.recompensaRyo)} S Ryō.`
+            : "Ao entregar, a recarga começa na hora e sua vaga fica livre para outra missão. A staff confere e libera o S Ryō."}
         </p>
         <label htmlFor="relato-loja">
           Relato da cena no RP (opcional)
@@ -340,29 +402,29 @@ export function MissoesAtivasLoja() {
             placeholder="Resuma o que aconteceu ou cole o link da cena no Discord"
           />
         </label>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
-          <button type="button" className="btn" disabled={ocupado} onClick={() => void entregar()}>
-            <NarutoText>{ocupado ? "Entregando..." : "Entregar relato"}</NarutoText>
-          </button>
+        <div className="acts" style={{ marginTop: 14 }}>
           <button type="button" className="btn sec" onClick={() => setEntregaAberta(false)}>
             <NarutoText>Cancelar</NarutoText>
+          </button>
+          <button type="button" className="btn" disabled={ocupado} onClick={() => void entregar()}>
+            <NarutoText>{ocupado ? "Entregando..." : "Entregar missão"}</NarutoText>
           </button>
         </div>
       </BottomSheet>
 
       <BottomSheet aberto={desistirAberto} tituloId="h-desistir-loja" onFechar={() => setDesistirAberto(false)}>
         <h2 id="h-desistir-loja" style={{ fontSize: "1.4rem", marginBottom: 8 }}>
-          <NarutoText>Desistir da missão?</NarutoText>
+          <NarutoText>{atual ? `Desistir de “${atual.titulo}”?` : "Desistir da missão?"}</NarutoText>
         </h2>
         <p className="note-s" style={{ marginBottom: 12 }}>
           A recarga começa agora e você não recebe a recompensa.
         </p>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <button type="button" className="btn" disabled={ocupado} onClick={() => void desistir()}>
-            <NarutoText>Desistir</NarutoText>
-          </button>
+        <div className="acts">
           <button type="button" className="btn sec" onClick={() => setDesistirAberto(false)}>
             <NarutoText>Continuar na missão</NarutoText>
+          </button>
+          <button type="button" className="btn" disabled={ocupado} onClick={() => void desistir()}>
+            <NarutoText>Desistir</NarutoText>
           </button>
         </div>
       </BottomSheet>

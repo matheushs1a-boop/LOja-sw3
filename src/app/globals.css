@@ -43,9 +43,11 @@
   --accent-rgb: 244, 100, 30;
 
   /* Tipografia */
-  --display: var(--font-naruto), "Bangers", Impact, "Arial Black", sans-serif;
+  --display: var(--font-naruto), var(--font-bangers), "Bangers", Impact, "Arial Black", sans-serif;
   --ui: var(--font-ui), "Zen Kaku Gothic New", system-ui, -apple-system,
     "Segoe UI", sans-serif;
+  --mincho: var(--font-mincho), "Shippori Mincho", "Yu Mincho", "Noto Serif JP", serif;
+  --bad: #c8281c;
   --tabbar: 64px;
 }
 
@@ -271,6 +273,14 @@ h3,
   letter-spacing: 0.04em;
 }
 
+.nt-w {
+  white-space: nowrap;
+}
+
+.nt-vis {
+  user-select: none;
+}
+
 .dk {
   position: relative;
   display: inline-block;
@@ -281,18 +291,19 @@ h3,
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  top: -0.26em;
-  font-size: 0.74em;
+  top: -0.42em;
+  font-size: 0.82em;
   line-height: 1;
   pointer-events: none;
 }
 
 .dk.up::after {
-  top: -0.34em;
+  top: -0.64em;
 }
 
+.dk[data-m="˜"]::after,
 .dk[data-m="~"]::after {
-  top: -0.32em;
+  top: -0.42em;
 }
 
 .dk[data-m="´"]::after {
@@ -303,7 +314,7 @@ h3,
 .dk[data-m="¸"]::after {
   content: ",";
   top: auto;
-  bottom: -0.42em;
+  bottom: -0.32em;
   transform: translateX(-50%) scale(0.9);
 }
 
@@ -541,8 +552,8 @@ html[data-mode="escuro"] .top {
   flex-shrink: 0;
 }
 
-@media (max-width: 1240px) {
-  .proto span {
+@media (max-width: 720px) {
+  .proto .proto-lbl {
     display: none;
   }
 }
@@ -6429,7 +6440,7 @@ html[data-mode="escuro"] .stf-selo.info {
   flex-wrap: wrap;
 }
 .sw3-rodada {
-  font-family: var(--font-display, "Bangers", cursive);
+  font-family: var(--display);
   font-size: 20px;
   letter-spacing: 1px;
   padding: 0 12px;
@@ -6492,7 +6503,7 @@ div.sw3-carta {
   display: grid;
   place-items: center;
   position: relative;
-  font-family: var(--font-display, "Bangers", cursive);
+  font-family: var(--display);
   font-size: 36px;
   letter-spacing: 1px;
   color: #fff;
@@ -6599,7 +6610,7 @@ div.sw3-carta {
   color: var(--text-2);
 }
 .sw3-placa .quem {
-  font-family: var(--font-display, "Bangers", cursive);
+  font-family: var(--display);
   font-size: 36px;
   letter-spacing: 1.4px;
   line-height: 1.05;
@@ -6797,7 +6808,7 @@ div.sw3-carta {
   color: #b784e8;
   border: 1.5px solid #8a3fb8;
 }
-[data-theme="claro"] .sw3-efeito {
+html[data-mode="claro"] .sw3-efeito {
   color: #6a3aa6;
   background: #efe6fb;
 }
@@ -6919,7 +6930,7 @@ div.sw3-carta {
   text-align: center;
 }
 .sw3-sua-vez b {
-  font-family: var(--font-display, "Bangers", cursive);
+  font-family: var(--display);
   font-size: 26px;
   letter-spacing: 1.4px;
 }
@@ -11248,9 +11259,13 @@ html[data-garganta-luz="acesa"] .gg-vinheta-pesada {
 
 /* Controles de acessibilidade e saída sempre alcançáveis acima da escuridão */
 html[data-garganta="ativo"] .top,
-.gg-hero-acoes,
-.gg-modal-back {
+.gg-hero-acoes {
   position: relative;
+}
+
+.gg-modal-back {
+  position: fixed !important;
+  z-index: 120 !important;
 }
 
 .gg-hero-acoes {

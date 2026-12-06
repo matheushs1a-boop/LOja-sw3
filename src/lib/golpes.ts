@@ -72,10 +72,10 @@ export interface Estilo extends Omit<EstiloResumo, "totalGolpes" | "tipos" | "bu
 export const ASPECTO_LABEL: Record<AspectoGolpe, string> = {
   taijutsu: "Taijutsu",
   ninjutsu: "Ninjutsu",
-  kekkei_genkai: "Kekkei Genkai e clãs",
-  kenjutsu: "Kenjutsu e itens",
-  modo: "Modos e transformações",
-  kinjutsu: "Kinjutsu e Shinjutsu",
+  kekkei_genkai: "Kekkei Genkai / Clã",
+  kenjutsu: "Kenjutsu / Itens",
+  modo: "Modos / Transformações",
+  kinjutsu: "Kinjutsu / Shinjutsu",
   outros: "Outros",
 };
 
@@ -193,7 +193,7 @@ export function formatarCondicao(cond: string | null | undefined): string | null
       if (mVarNe) {
         const nome = mVarNe[1].replace(/modo(\d)/i, "Modo $1");
         const val = mVarNe[2].trim();
-        return val === "1" || val === "true" ? `Fora de ${nome}` : `${nome} diferente de ${val}`;
+        return val === "1" || val === "true" ? `Fora de ${nome}` : `${nome} ≠ ${val}`;
       }
       return p;
     });

@@ -35,7 +35,7 @@ export function ItemCard({ item, descontoCupom = 0 }: ItemCardProps) {
       href={`/loja/${encodeURIComponent(item.slug)}`}
       className={`ofuda r-${item.raridade}${esgotado ? " out" : ""}${item.semDadosZip ? " is-falhando" : ""}`}
       style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
-      aria-label={`${item.nome}, ${RARIDADE_LABEL[item.raridade]}, ${precoFinal > 0 ? `${formatarRyo(precoFinal)} Ryō` : "sem preço"}${indisponivel ? ", fora de venda" : ""}${esgotado ? ", esgotado" : ""}${item.semDadosZip ? ", falhando" : ""}`}
+      aria-label={`${item.nome}, ${RARIDADE_LABEL[item.raridade]}, ${precoFinal > 0 ? `${formatarRyo(precoFinal)} S Ryō` : "sem preço"}${indisponivel ? ", fora de venda" : ""}${esgotado ? ", esgotado" : ""}${item.semDadosZip ? ", falhando" : ""}`}
     >
       {esgotado ? (
         <span className="hanko-out" aria-hidden="true">
@@ -55,8 +55,8 @@ export function ItemCard({ item, descontoCupom = 0 }: ItemCardProps) {
         <span className="off">−{item.descontoEvento}%</span>
       ) : null}
 
-      <span className="glyph">
-        <ThumbItem src={item.imagemUrl} alt={item.nome} size={76} />
+      <span className="glyph tbg">
+        <ThumbItem src={item.imagemUrl} alt={item.nome} size={94} moldura />
       </span>
 
       <span className="bd">

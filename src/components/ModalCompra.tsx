@@ -117,8 +117,8 @@ export function ModalCompra({
           </h2>
           <p>
             <strong>{confirmado.quantidade} × {item.nome}</strong> no inventário.
-            {" "}Total pago: 両 {formatarRyo(confirmado.total)}.
-            {" "}{tipoGiro ? "Abra o inventário para usar os giros." : "A staff recebeu a nota de entrega no RP."}
+            {" "}Total pago: <MoedaRyo /> {formatarRyo(confirmado.total)}.
+            {" "}{tipoGiro ? "Gostaria de girar agora ou guardar no inventário?" : "A staff recebeu a nota de entrega no RP."}
           </p>
           <div className="acts">
             <button
@@ -127,40 +127,15 @@ export function ModalCompra({
               data-focus=""
               onClick={onFechar}
             >
-              <NarutoText>Continuar na loja</NarutoText>
+              <NarutoText>{tipoGiro ? "Guardar no inventário" : "Continuar na loja"}</NarutoText>
             </button>
             <Link href="/perfil" className="btn" onClick={onFechar}>
-              <NarutoText>{tipoGiro ? "Ver giros no inventário" : "Ver inventário"}</NarutoText>
+              <NarutoText>{tipoGiro ? "Girar agora" : "Ver inventário"}</NarutoText>
             </Link>
           </div>
         </div>
       ) : (
         <>
-          <div className="sh-head">
-            <div
-              className="sh-art"
-              style={{ "--rc": `var(--${item.raridade})` } as CSSProperties}
-            >
-              <ThumbItem src={item.imagemUrl} alt={item.nome} size={64} />
-            </div>
-            <div>
-              <h2 id="modalCompraTitulo">
-                <NarutoText>{item.nome}</NarutoText>
-              </h2>
-              <p
-                className="rar"
-                style={{ "--rc": `var(--${item.raridade})` } as CSSProperties}
-              >
-                <i aria-hidden="true" />
-                <NarutoText>
-                  {`${RARIDADE_LABEL[item.raridade]}, ${item.categoria.toLowerCase()}`}
-                </NarutoText>
-              </p>
-            </div>
-          </div>
-
-          <p className="sh-desc">{formatarResumoItem(item)}</p>
-
           {autenticado ? (
             <div className="pg-saldos" aria-label="Seus saldos disponíveis">
               <span className={pagoSryo > 0 ? "on" : undefined}>
@@ -177,6 +152,29 @@ export function ModalCompra({
               </span>
             </div>
           ) : null}
+
+          <div className="sh-head">
+            <div
+              className="sh-art tbs"
+              style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
+            >
+              <ThumbItem src={item.imagemUrl} alt={item.nome} size={98} moldura />
+            </div>
+            <div>
+              <h2 id="modalCompraTitulo">
+                <NarutoText>{item.nome}</NarutoText>
+              </h2>
+              <p
+                className="rar"
+                style={{ "--rc": `var(--${item.raridade})` } as CSSProperties}
+              >
+                <i aria-hidden="true" />
+                {RARIDADE_LABEL[item.raridade]}, {item.categoria.toLowerCase()}
+              </p>
+            </div>
+          </div>
+
+          <p className="sh-desc">{formatarResumoItem(item)}</p>
 
           <div className="compra-quantidade">
             <label htmlFor="compraQuantidade">Quantidade</label>
@@ -241,9 +239,15 @@ export function ModalCompra({
                 <div>
                   <dt>Saldo depois da compra</dt>
                   <dd className={saldoInsuficiente ? "neg" : "ok"}>
-                    {saldoInsuficiente
-                      ? `Faltam 両 ${formatarRyo(faltam)}`
-                      : `両 ${formatarRyo(saldoDepois)} S Ryō · ${formatarRyo(stokenDepois)} S Token`}
+                    {saldoInsuficiente ? (
+                      <>
+                        Faltam <MoedaRyo /> {formatarRyo(faltam)}
+                      </>
+                    ) : (
+                      <>
+                        <MoedaRyo /> {formatarRyo(saldoDepois)} S Ryō · <MoedaRyo token /> {formatarRyo(stokenDepois)} S Token
+                      </>
+                    )}
                   </dd>
                 </div>
               </>
@@ -295,19 +299,23 @@ export function ModalCompra({
                 disabled={bloqueado || comprando}
                 onClick={handleConfirmar}
               >
-                <NarutoText>
-                  {comprando
-                    ? "Comprando..."
-                    : compraPendente
-                      ? "Confirmar pedido"
-                      : esgotado
-                      ? "Esgotado"
-                      : saldoInsuficiente
-                        ? `Faltam 両 ${formatarRyo(faltam)}`
-                        : quantidadeInvalida
-                          ? "Ajuste a quantidade"
-                          : `Comprar por 両 ${formatarRyo(total)}`}
-                </NarutoText>
+                {comprando ? (
+                  <NarutoText>Comprando...</NarutoText>
+                ) : compraPendente ? (
+                  <NarutoText>Confirmar pedido</NarutoText>
+                ) : esgotado ? (
+                  <NarutoText>Esgotado</NarutoText>
+                ) : saldoInsuficiente ? (
+                  <>
+                    <NarutoText>Faltam</NarutoText> <MoedaRyo /> {formatarRyo(faltam)}
+                  </>
+                ) : quantidadeInvalida ? (
+                  <NarutoText>Ajuste a quantidade</NarutoText>
+                ) : (
+                  <>
+                    <NarutoText>Comprar por</NarutoText> <MoedaRyo /> {formatarRyo(total)}
+                  </>
+                )}
               </button>
             )}
           </div>
@@ -316,7 +324,7 @@ export function ModalCompra({
             {esgotado
               ? "Este item voltará quando a staff repor o estoque."
               : saldoInsuficiente
-                ? "Ganhe Ryō em missões e eventos do servidor."
+                ? "Ganhe S Ryō em missões e eventos do servidor."
                 : tipoGiro ? "Use os giros no inventário." : "A staff entrega o item no RP depois da compra."}
           </p>
 

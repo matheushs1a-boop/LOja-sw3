@@ -65,7 +65,7 @@ export function GargantaTransicao() {
       </svg>
       <div className="gg-abertura-lanterna" aria-hidden="true" />
       <p className="gg-transicao-txt" aria-hidden="true">
-        A GARGANTA SE ABRIU
+        ELES ABRIRAM A GARGANTA
       </p>
     </div>
   );

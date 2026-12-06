@@ -47,6 +47,15 @@ export function AjustesTema({
   const [personalizadaAberta, setPersonalizadaAberta] = useState(!ehAtalho);
   const [hexTexto, setHexTexto] = useState(corNormalizada);
   const [erroHex, setErroHex] = useState<string | null>(null);
+  const [sistemaEscuro, setSistemaEscuro] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    setSistemaEscuro(mq.matches);
+    const ouvir = () => setSistemaEscuro(mq.matches);
+    mq.addEventListener("change", ouvir);
+    return () => mq.removeEventListener("change", ouvir);
+  }, []);
 
   // Guarda {tom, intensidade} em memória para não perder o tom quando intensidade = 0
   const [hs, setHs] = useState<{ tom: number; intensidade: number }>(() => {
@@ -60,9 +69,16 @@ export function AjustesTema({
     setHexTexto(corNormalizada);
   }, [corNormalizada]);
 
+  const modoEfetivo: "claro" | "escuro" =
+    modo === "sistema"
+      ? sistemaEscuro
+        ? "escuro"
+        : "claro"
+      : resolverModoEfetivo(modo);
+
   const paleta = useMemo(
-    () => gerarPaleta(corNormalizada, resolverModoEfetivo(modo), nivel),
-    [corNormalizada, modo],
+    () => gerarPaleta(corNormalizada, modoEfetivo, nivel),
+    [corNormalizada, modoEfetivo, nivel],
   );
 
   const aplicarHs = (
@@ -124,17 +140,16 @@ export function AjustesTema({
   };
 
   const rad = ((hs.tom - 90) * Math.PI) / 180;
-  const distPx = (hs.intensidade / 100) * (WHEEL_R - 10);
+  const distPx = (hs.intensidade / 100) * WHEEL_R;
   const knobX = WHEEL_R + Math.cos(rad) * distPx;
   const knobY = WHEEL_R + Math.sin(rad) * distPx;
 
-  const escuroEfetivo = resolverModoEfetivo(modo) === "escuro";
   const amostras: [string, string][] = [
-    ["Fundo", paleta["--bg"] ?? (escuroEfetivo ? "#1A0C03" : "#FEE8B1")],
-    ["Painel", paleta["--surface"] ?? (escuroEfetivo ? "#2B1505" : "#FFF6DE")],
-    ["Topo", paleta["--top-bg"] ?? (escuroEfetivo ? "#2B1505" : "#F26954")],
+    ["Fundo", paleta["--bg"] || "#11131A"],
+    ["Painel", paleta["--surface"] || "#181B24"],
+    ["Topo", paleta["--top-bg"] || "#F26954"],
     ["Destaque", paleta["--acc"]],
-    ["Borda", paleta["--outline"] ?? (escuroEfetivo ? "#0B0401" : "#2B1505")],
+    ["Borda", paleta["--ol"] || "#2B1505"],
   ];
 
   const textoDoBotao =
@@ -161,7 +176,9 @@ export function AjustesTema({
               aria-pressed={modo === item.id}
               onClick={() => onModoChange(item.id)}
             >
-              <b>{item.label}</b>
+              <b>
+                <NarutoText>{item.label}</NarutoText>
+              </b>
               <small>{item.descricao}</small>
             </button>
           ))}
@@ -174,7 +191,7 @@ export function AjustesTema({
             <NarutoText>Adaptação das cores</NarutoText>
           </h2>
           <p className="note-s" style={{ marginBottom: 12 }}>
-            Defina o quanto a cor escolhida transforma o visual da loja (topo, títulos, painéis e fundo).
+            Defina o quanto a cor escolhida transforma o visual da loja (topo, títulos, retícula, mural, rodapé e fundo noturno).
           </p>
           <div className="mode-grid" role="group" aria-label="Nível de adaptação das cores">
             {NIVEIS_ADAPTACAO.map((item) => (
@@ -185,7 +202,9 @@ export function AjustesTema({
                 aria-pressed={nivel === item.id}
                 onClick={() => onNivelChange(item.id)}
               >
-                <b>{item.label}</b>
+                <b>
+                  <NarutoText>{item.label}</NarutoText>
+                </b>
                 <small>{item.descricao}</small>
               </button>
             ))}
@@ -205,7 +224,7 @@ export function AjustesTema({
         <div
           className="accent-grid"
           role="group"
-          aria-label="Cor de destaque"
+          aria-label="Cor do tema"
         >
           {CORES_ATALHO.map((c) => (
             <button
@@ -217,6 +236,7 @@ export function AjustesTema({
               onClick={() => {
                 const [h, s] = rgb2hsl(hex2rgb(c.hex));
                 setHs({ tom: Math.round(h), intensidade: Math.round(s) });
+                setPersonalizadaAberta(false);
                 setErroHex(null);
                 onCorChange(c.hex, true);
               }}
@@ -228,8 +248,9 @@ export function AjustesTema({
 
           <button
             type="button"
-            className="swatch-btn"
+            className="swatch-btn sw-custom"
             style={{ "--sw": corNormalizada } as CSSProperties}
+            aria-controls="wheelbox"
             aria-expanded={personalizadaAberta}
             aria-pressed={personalizadaAberta || !ehAtalho}
             onClick={() => {
@@ -244,7 +265,7 @@ export function AjustesTema({
         </div>
 
         {personalizadaAberta ? (
-          <div className="wheel-panel">
+          <div id="wheelbox" className="wheel-panel">
             <div className="wheel-wrap">
               <div
                 ref={wheelRef}
@@ -253,7 +274,7 @@ export function AjustesTema({
                 tabIndex={0}
                 aria-label="Roda de cores do tema"
                 aria-valuemin={0}
-                aria-valuemax={360}
+                aria-valuemax={359}
                 aria-valuenow={hs.tom}
                 aria-valuetext={`Tom ${hs.tom} graus, intensidade ${hs.intensidade}%`}
                 onKeyDown={handleWheelKey}
@@ -279,15 +300,19 @@ export function AjustesTema({
                   }}
                 />
               </div>
-              <p className="note-s" style={{ textAlign: "center" }}>
-                Arraste ou use ← → (tom) e ↑ ↓ (intensidade).
-              </p>
             </div>
 
             <div className="wheel-controls">
-              <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+              <div className="wprev" aria-hidden="true">
+                <span className="btn sm">
+                  <NarutoText>Botão</NarutoText>
+                </span>
+                <span className="pill">Destaque</span>
+              </div>
+
+              <div className="hexrow" style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
                 <label htmlFor="campo-cor-hex" style={{ flex: 1 }}>
-                  Código #RRGGBB
+                  <span className="sr">Código da cor</span>
                   <input
                     id="campo-cor-hex"
                     value={hexTexto}
@@ -296,7 +321,8 @@ export function AjustesTema({
                     aria-invalid={erroHex ? "true" : undefined}
                     aria-describedby={erroHex ? "erro-cor-hex" : undefined}
                     onChange={(e) => {
-                      const val = e.target.value.toUpperCase();
+                      let val = e.target.value.trim().toUpperCase();
+                      if (val && !val.startsWith("#")) val = `#${val}`;
                       setHexTexto(val);
                       if (/^#[0-9A-F]{6}$/.test(val)) {
                         setErroHex(null);
@@ -309,8 +335,10 @@ export function AjustesTema({
                       }
                     }}
                     onBlur={() => {
-                      if (!/^#[0-9A-F]{6}$/.test(hexTexto.trim())) {
-                        setErroHex("Use o formato #RRGGBB, ex.: #2F7BEA.");
+                      const val = hexTexto.trim().toUpperCase();
+                      const norm = val && !val.startsWith("#") ? `#${val}` : val;
+                      if (!/^#[0-9A-F]{6}$/.test(norm)) {
+                        setErroHex("Use o formato #RRGGBB, ex.: #F4641E.");
                       } else {
                         setErroHex(null);
                       }
@@ -346,16 +374,16 @@ export function AjustesTema({
                 </p>
               ) : null}
 
-              <p className="note-s" aria-live="polite">
+              <p className="wnote note-s" aria-live="polite">
                 Texto dos botões: <strong>{textoDoBotao}</strong> (contraste{" "}
-                {paleta.contrasteBotao}:1). As cores de texto são ajustadas
-                sozinhas para continuar legíveis.
+                {paleta.contrasteBotao.replace(".", ",")}:1).
                 {corAlteradaPeloContraste ? (
                   <>
                     {" "}
                     Cor aplicada nos botões: <strong>{paleta["--acc"]}</strong>.
                   </>
-                ) : null}
+                ) : null}{" "}
+                Fundo, topo, títulos e bordas se adaptam automaticamente.
               </p>
             </div>
           </div>

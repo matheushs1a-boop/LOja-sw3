@@ -10,11 +10,13 @@ const schemaTema = z
   .object({
     modo: z.enum(["escuro", "claro", "sistema"]),
     cor: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/),
+    nivel: z.enum(["sutil", "harmonica", "imersiva"]).optional(),
+    kana: z.boolean().optional(),
   })
   .strict();
 
 /**
- * Persiste tema_modo e tema_cor no cookie `sw3-tema` (padrão { modo: 'claro', cor: '#F4641E' })
+ * Persiste tema_modo e tema_cor no cookie `sw3-tema` (preservando nivel e kana)
  * e, quando logado no Supabase, em public.profiles (migration 0007_tema_trinity_padrao.sql).
  */
 export async function salvarTema(
@@ -31,8 +33,35 @@ export async function salvarTema(
 
   const modo = parsed.data.modo;
   const cor = parsed.data.cor.toUpperCase();
+  const store = await cookies();
 
-  (await cookies()).set("sw3-tema", encodeURIComponent(JSON.stringify({ modo, cor })), {
+  // Preserva nivel e kana do cookie anterior quando não forem enviados explicitamente.
+  let nivelPrev: "sutil" | "harmonica" | "imersiva" = "harmonica";
+  let kanaPrev = true;
+  try {
+    const raw = store.get("sw3-tema")?.value;
+    if (raw) {
+      const prev = JSON.parse(decodeURIComponent(raw)) as {
+        nivel?: string;
+        kana?: boolean;
+      };
+      if (prev.nivel === "sutil" || prev.nivel === "imersiva" || prev.nivel === "harmonica") {
+        nivelPrev = prev.nivel;
+      }
+      if (prev.kana === false) kanaPrev = false;
+    }
+  } catch {
+    // ignora cookie malformado
+  }
+
+  const payloadCookie = {
+    modo,
+    cor,
+    nivel: parsed.data.nivel ?? nivelPrev,
+    kana: parsed.data.kana ?? kanaPrev,
+  };
+
+  store.set("sw3-tema", encodeURIComponent(JSON.stringify(payloadCookie)), {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",

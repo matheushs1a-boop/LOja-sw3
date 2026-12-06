@@ -563,7 +563,12 @@ export function AppProvider({
   const persistirTemaServidor = useCallback((proximo: PreferenciasTema) => {
     if (temaSaveTimerRef.current) clearTimeout(temaSaveTimerRef.current);
     temaSaveTimerRef.current = setTimeout(() => {
-      void salvarTemaAction({ modo: proximo.mode, cor: proximo.cor });
+      void salvarTemaAction({
+        modo: proximo.mode,
+        cor: proximo.cor,
+        nivel: proximo.nivel,
+        kana: proximo.kana,
+      });
     }, 350);
   }, []);
 
@@ -602,10 +607,11 @@ export function AppProvider({
         const proximo: PreferenciasTema = { ...prev, kana };
         aplicarTemaNoDocumento(proximo);
         salvarTemaUsuario(usuarioChave, proximo);
+        persistirTemaServidor(proximo);
         return proximo;
       });
     },
-    [usuarioChave],
+    [persistirTemaServidor, usuarioChave],
   );
 
   const definirNivelTema = useCallback(
@@ -614,10 +620,11 @@ export function AppProvider({
         const proximo: PreferenciasTema = { ...prev, nivel };
         aplicarTemaNoDocumento(proximo);
         salvarTemaUsuario(usuarioChave, proximo);
+        persistirTemaServidor(proximo);
         return proximo;
       });
     },
-    [usuarioChave],
+    [persistirTemaServidor, usuarioChave],
   );
 
   const restaurarTemaPadrao = useCallback(() => {
@@ -625,7 +632,7 @@ export function AppProvider({
     aplicarTemaNoDocumento(TEMA_PADRAO);
     salvarTemaUsuario(usuarioChave, TEMA_PADRAO);
     persistirTemaServidor(TEMA_PADRAO);
-    mostrarToast("Tema padrão (Claro + Laranja Trinity) restaurado");
+    mostrarToast("Tema padrão Ninja Trinity (claro, laranja e harmônico) restaurado");
   }, [mostrarToast, persistirTemaServidor, usuarioChave]);
 
   const registrarSheetAberta = useCallback(() => {
@@ -865,7 +872,7 @@ export function AppProvider({
       } catch {
         // ignore
       }
-    }, 260);
+    }, 410);
 
     const t2 = setTimeout(() => {
       setTransicaoGarganta("idle");

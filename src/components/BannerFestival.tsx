@@ -43,9 +43,11 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
 
         <Link className="ev-panel" href={hrefEvento}>
           {evento ? (
-            <span className="burst" aria-hidden="true">
-              <NarutoText>Evento!</NarutoText>
-            </span>
+            <div className="ev-panel-top">
+              <span className="burst">
+                <NarutoText>Evento!</NarutoText>
+              </span>
+            </div>
           ) : null}
           <h2>
             <NarutoText>{titulo}</NarutoText>
@@ -68,9 +70,6 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
             ) : null}
             <span className="evlink">
               <NarutoText>{evento ? "Ver evento" : "Ver agenda"}</NarutoText>
-              <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
             </span>
           </div>
         </Link>

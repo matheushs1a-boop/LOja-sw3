@@ -1,152 +1,265 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import type { CSSProperties, FormEvent } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import { useApp } from "@/context/AppContext";
+import { ArquivoShinobiArkham } from "@/components/ArquivoShinobiArkham";
+import { BottomSheet } from "@/components/BottomSheet";
 import { Countdown } from "@/components/Countdown";
 import { NarutoText } from "@/components/NarutoText";
 import { RaidEventosScroll } from "@/components/RaidEventosScroll";
+import type { EventoAgenda } from "@/types";
+
+const THUMB_CLASSE: Record<string, string> = {
+  coral: "ev-v-coral",
+  azul: "ev-v-azul",
+  torii: "ev-v-torii",
+  floresta: "ev-v-floresta",
+  ouro: "ev-v-ouro",
+  noite: "ev-v-noite",
+  custom: "ev-v-custom",
+};
+
+function statusDoEvento(ev: EventoAgenda): "live" | "soon" | "ended" {
+  if (ev.status) return ev.status;
+  if (ev.ativo) return "live";
+  if (/encerrado/i.test(ev.faixa)) return "ended";
+  return "soon";
+}
+
+function classeCapa(ev: EventoAgenda, idx: number): string {
+  if (ev.thumbImg) return "ev-v-custom";
+  if (ev.thumb && THUMB_CLASSE[ev.thumb]) return THUMB_CLASSE[ev.thumb];
+  const st = statusDoEvento(ev);
+  if (st === "live") return "ev-v-coral";
+  if (st === "ended") return "ev-v-noite";
+  return idx % 2 === 1 ? "ev-v-azul" : "ev-v-ouro";
+}
+
+function kanjiDoEvento(ev: EventoAgenda): string {
+  if (ev.kanji) return ev.kanji;
+  const st = statusDoEvento(ev);
+  if (st === "live") return "祭";
+  if (st === "ended") return "終";
+  return "忍";
+}
+
+function labelStatus(st: "live" | "soon" | "ended"): string {
+  if (st === "live") return "Acontecendo agora";
+  if (st === "ended") return "Encerrado";
+  return "Em breve";
+}
+
+function estiloStatus(st: "live" | "soon" | "ended"): CSSProperties | undefined {
+  if (st === "soon") return { "--kc": "var(--azul)" } as CSSProperties;
+  if (st === "ended") return { "--kc": "var(--comum)" } as CSSProperties;
+  return undefined;
+}
 
 export default function EventosPage() {
-  const { eventos, cupomAtivo, descontoCupom, aplicarCupom } =
-    useApp();
-  const [codigo, setCodigo] = useState("");
-  const [erroCupom, setErroCupom] = useState<string | null>(null);
-  const [validando, setValidando] = useState(false);
+  const { eventos } = useApp();
+  const [eventoAberto, setEventoAberto] = useState<EventoAgenda | null>(null);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setValidando(true);
-    try {
-      const res = await aplicarCupom(codigo);
-      if (!res.ok) {
-        setErroCupom(res.erro ?? "Código inválido.");
-        return;
-      }
-      setErroCupom(null);
-      setCodigo("");
-    } finally {
-      setValidando(false);
+  const abrirPorTeclado = (e: KeyboardEvent, ev: EventoAgenda) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setEventoAberto(ev);
     }
   };
 
+  const stAberto = eventoAberto ? statusDoEvento(eventoAberto) : null;
+
   return (
     <section>
-      <div className="ph">
-        <h1>
-          <NarutoText>Eventos</NarutoText>
-        </h1>
-        <p>Promoções com prazo e cupons liberados pela staff.</p>
+      <div className="ev-head-row">
+        <div className="ph">
+          <h1>
+            <NarutoText>Eventos</NarutoText>
+          </h1>
+          <p>
+            Eventos oficiais, festivais e torneios do servidor. Clique em
+            qualquer anúncio para abrir a janela com todos os detalhes.
+          </p>
+        </div>
       </div>
 
-      <div className="two">
-        <div className="ticket">
-          <div className="ticket-top">
-            <span className="ticket-k" aria-hidden="true">
-              券
-            </span>
-            <div>
-              <h2>
-                <NarutoText>Usar cupom</NarutoText>
-              </h2>
-              <p>
-                O desconto vale na sua próxima compra enquanto o cupom estiver
-                ativo.
-              </p>
-            </div>
-          </div>
-
-          <form className="form" onSubmit={handleSubmit} noValidate>
-            <label htmlFor="campo-cupom">
-              Código
-              <input
-                id="campo-cupom"
-                placeholder="Ex.: LUARUBRA"
-                autoCapitalize="characters"
-                maxLength={24}
-                value={codigo}
-                aria-invalid={erroCupom ? "true" : undefined}
-                aria-describedby={erroCupom ? "erro-cupom" : "dica-cupom"}
-                onChange={(e) => {
-                  setCodigo(e.target.value);
-                  if (erroCupom) setErroCupom(null);
-                }}
-              />
-              {erroCupom ? (
-                <span id="erro-cupom" className="field-err" role="alert">
-                  {erroCupom}
-                </span>
-              ) : null}
-            </label>
-
-            <button className="btn" type="submit" disabled={validando}>
-              <NarutoText>
-                {validando ? "Validando..." : "Aplicar cupom"}
-              </NarutoText>
-            </button>
-
-            <p id="dica-cupom" className="note-s">
-              {cupomAtivo
-                ? `Cupom ${cupomAtivo} ativo: ${descontoCupom}% de desconto na sua próxima compra.`
-                : "Informe o código divulgado pela staff no Discord para aplicar na sua próxima compra."}
-            </p>
-          </form>
+      {eventos.length === 0 ? (
+        <div className="empty">
+          <b>
+            <NarutoText>Nenhum evento marcado</NarutoText>
+          </b>
+          Quando a staff anunciar um festival ou promoção, ele aparece aqui com
+          a contagem regressiva.
         </div>
-
-        <div>
-          {eventos.length === 0 ? (
-            <div className="empty">
-              <b>
-                <NarutoText>Nenhum evento marcado</NarutoText>
-              </b>
-              Quando a staff anunciar um festival ou promoção, ele aparece aqui com a contagem regressiva.
-            </div>
-          ) : null}
-          {eventos.map((ev) => (
-            <article className="evc" key={ev.id}>
-              <div className={`band${ev.ativo ? "" : " soon"}`}>
-                <span className="k" aria-hidden="true">
-                  {ev.ativo ? "祭" : "忍"}
-                </span>
-              </div>
-              <div className="bd">
-                <div className="who">
-                  <span
-                    className={`kind${ev.ativo ? " live" : ""}`}
-                    style={
-                      ev.ativo
-                        ? undefined
-                        : ({ "--kc": "var(--azul)" } as CSSProperties)
-                    }
-                  >
-                    <NarutoText>
-                      {ev.ativo ? "Acontecendo agora" : "Em breve"}
-                    </NarutoText>
-                  </span>
-                  <span>
-                    {ev.ativo ? (
-                      <>
-                        {ev.faixa}
-                        <Countdown
-                          alvoMs={ev.fimIso ? new Date(ev.fimIso).getTime() : Date.now()}
-                        />
-                      </>
-                    ) : (
-                      ev.faixa
-                    )}
+      ) : (
+        <div className="ev-grid-cards" id="eventList">
+          {eventos.map((ev, idx) => {
+            const st = statusDoEvento(ev);
+            const clsCapa = classeCapa(ev, idx);
+            const fimMs = ev.fimIso ? new Date(ev.fimIso).getTime() : NaN;
+            return (
+              <article
+                className="evc clickable"
+                key={ev.id}
+                tabIndex={0}
+                role="button"
+                aria-label={`Abrir detalhes do evento ${ev.nome}`}
+                onClick={() => setEventoAberto(ev)}
+                onKeyDown={(e) => abrirPorTeclado(e, ev)}
+              >
+                <div className={`band ${clsCapa}`}>
+                  {ev.thumbImg ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      className="band-img"
+                      src={ev.thumbImg}
+                      alt=""
+                      loading="lazy"
+                    />
+                  ) : null}
+                  <span className="k" aria-hidden="true">
+                    {kanjiDoEvento(ev)}
                   </span>
                 </div>
-                <h3>
-                  <NarutoText>{ev.nome}</NarutoText>
-                </h3>
-                <p>{ev.descricao}</p>
-              </div>
-            </article>
-          ))}
+                <div className="bd">
+                  <div className="who">
+                    <span
+                      className={`kind${st === "live" ? " live" : ""}`}
+                      style={estiloStatus(st)}
+                    >
+                      <NarutoText>{labelStatus(st)}</NarutoText>
+                    </span>
+                    <span>
+                      {st === "live" && Number.isFinite(fimMs) ? (
+                        <>
+                          {ev.faixa}
+                          <Countdown alvoMs={fimMs} />
+                        </>
+                      ) : (
+                        ev.faixa
+                      )}
+                    </span>
+                  </div>
+                  <h3>
+                    <NarutoText>{ev.nome}</NarutoText>
+                  </h3>
+                  <p>{ev.descricao}</p>
+                  <div className="evc-foot">
+                    <span className="evc-pill">
+                      {ev.recompensa || "Evento oficial"}
+                    </span>
+                    <span className="evc-cta">Ver detalhes →</span>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
-      </div>
+      )}
 
       <RaidEventosScroll temEventoAtivo={eventos.some((ev) => ev.ativo)} />
+
+      <ArquivoShinobiArkham />
+
+      <BottomSheet
+        aberto={Boolean(eventoAberto)}
+        tituloId="h-evento-detalhe"
+        onFechar={() => setEventoAberto(null)}
+      >
+        {eventoAberto && stAberto ? (
+          <>
+            <div
+              className={`ev-det-hero band ${classeCapa(eventoAberto, 0)}`}
+            >
+              {eventoAberto.thumbImg ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  className="band-img"
+                  src={eventoAberto.thumbImg}
+                  alt=""
+                />
+              ) : null}
+              <span className="k" aria-hidden="true">
+                {kanjiDoEvento(eventoAberto)}
+              </span>
+            </div>
+
+            <div className="ev-det-meta">
+              <span
+                className={`kind${stAberto === "live" ? " live" : ""}`}
+                style={estiloStatus(stAberto)}
+              >
+                <NarutoText>{labelStatus(stAberto)}</NarutoText>
+              </span>
+              <span className="evclock">
+                {stAberto === "live" && eventoAberto.fimIso ? (
+                  <>
+                    {eventoAberto.faixa}
+                    <Countdown
+                      alvoMs={new Date(eventoAberto.fimIso).getTime()}
+                    />
+                  </>
+                ) : (
+                  eventoAberto.faixa
+                )}
+              </span>
+            </div>
+
+            <h2
+              id="h-evento-detalhe"
+              style={{ fontSize: "1.6rem", margin: "4px 0 8px" }}
+            >
+              <NarutoText>{eventoAberto.nome}</NarutoText>
+            </h2>
+            <p className="ev-det-lead">{eventoAberto.descricao}</p>
+
+            <div className="ev-det-specs">
+              <div className="ev-det-spec">
+                <small>Recompensa / Benefício</small>
+                <b>{eventoAberto.recompensa || "Evento oficial do servidor"}</b>
+              </div>
+              <div className="ev-det-spec">
+                <small>Requisito</small>
+                <b>{eventoAberto.requisito || "Aberto a todos os ninjas"}</b>
+              </div>
+              <div className="ev-det-spec">
+                <small>Local no RP</small>
+                <b>{eventoAberto.localRp || "Servidor Discord SW3"}</b>
+              </div>
+              <div className="ev-det-spec">
+                <small>Prazo</small>
+                <b>{eventoAberto.faixa}</b>
+              </div>
+            </div>
+
+            {eventoAberto.detalhes ? (
+              <div className="ev-det-body md-body">
+                {eventoAberto.detalhes.split(/\n\s*\n/).map((bloco, i) => (
+                  <p key={i}>{bloco}</p>
+                ))}
+              </div>
+            ) : null}
+
+            <div className="acts" style={{ marginTop: 16 }}>
+              <button
+                type="button"
+                className="btn sec"
+                onClick={() => setEventoAberto(null)}
+              >
+                <NarutoText>Fechar</NarutoText>
+              </button>
+              <Link
+                href="/loja"
+                className="btn"
+                onClick={() => setEventoAberto(null)}
+              >
+                <NarutoText>Ir para a loja</NarutoText>
+              </Link>
+            </div>
+          </>
+        ) : null}
+      </BottomSheet>
     </section>
   );
 }

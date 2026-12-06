@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { AjustesTema } from "@/components/AjustesTema";
+import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import { UsarComoApp } from "@/components/UsarComoApp";
 
@@ -46,7 +47,8 @@ export default function AjustesPage() {
 
       <div style={{ marginTop: 18 }}>
         <Link href="/loja" className="btn sec sm">
-          ← Voltar para a loja
+          <SwIcon name="i-back" />
+          <NarutoText>Voltar para a loja</NarutoText>
         </Link>
       </div>
     </section>

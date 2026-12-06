@@ -7,6 +7,8 @@ export interface ThumbItemProps {
   alt?: string;
   size?: number;
   className?: string;
+  /** Usa a moldura octogonal chanfrada THUMB.png (.tb > .tb-in + .tb-frame) igual ao loja-sw3.html. */
+  moldura?: boolean;
 }
 
 /**
@@ -18,11 +20,12 @@ export function ThumbItem({
   alt = "",
   size = 64,
   className = "",
+  moldura = false,
 }: ThumbItemProps) {
   const [falhou, setFalhou] = useState(false);
 
-  if (!src || falhou) {
-    return (
+  const miolo =
+    !src || falhou ? (
       <span
         className={`thumb-falha ${className}`.trim()}
         role="img"
@@ -34,20 +37,26 @@ export function ThumbItem({
         </span>
         <small>Falhando</small>
       </span>
+    ) : (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt={alt}
+        width={size}
+        height={size}
+        loading="lazy"
+        decoding="async"
+        className={moldura ? className : `ofuda-thumb-img ${className}`.trim()}
+        onError={() => setFalhou(true)}
+      />
     );
-  }
+
+  if (!moldura) return miolo;
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={alt}
-      width={size}
-      height={size}
-      loading="lazy"
-      decoding="async"
-      className={`ofuda-thumb-img ${className}`.trim()}
-      onError={() => setFalhou(true)}
-    />
+    <span className="tb" aria-hidden={!alt || undefined}>
+      <span className="tb-in">{miolo}</span>
+      <span className="tb-frame" aria-hidden="true" />
+    </span>
   );
 }

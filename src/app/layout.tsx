@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
-import { Zen_Kaku_Gothic_New } from "next/font/google";
+import {
+  Bangers,
+  Shippori_Mincho,
+  Zen_Kaku_Gothic_New,
+} from "next/font/google";
 import localFont from "next/font/local";
 import { AppProvider } from "@/context/AppContext";
 import { AppShell } from "@/components/AppShell";
@@ -11,6 +15,7 @@ import {
 import { SCRIPT_TEMA_PRE_PINTURA, TEMA_PADRAO } from "@/lib/tema";
 import { gerarPaleta } from "@/lib/tema/paleta";
 import "./globals.css";
+import "./paridade-prototipo.css";
 import "../../public/garganta-entradas.css";
 
 const ninjaNaruto = localFont({
@@ -26,6 +31,20 @@ const zenKaku = Zen_Kaku_Gothic_New({
   display: "swap",
 });
 
+const shipporiMincho = Shippori_Mincho({
+  subsets: ["latin"],
+  weight: ["700", "800"],
+  variable: "--font-mincho",
+  display: "swap",
+});
+
+const bangers = Bangers({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-bangers",
+  display: "swap",
+});
+
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -34,7 +53,7 @@ export const metadata: Metadata = {
     template: "%s · Loja SW3",
   },
   description:
-    "Loja do RPG de ninjas no Discord — Shinobi World 3: Ninja Trinity. Armas, pergaminhos, jutsus, missões e equipamentos adquiridos com Ryō.",
+    "Loja do RPG de ninjas no Discord — Shinobi World 3: Ninja Trinity. Armas, pergaminhos, jutsus, missões e equipamentos adquiridos com S Ryō.",
 };
 
 export const viewport: Viewport = {
@@ -67,7 +86,7 @@ export default async function RootLayout({
       data-adapt={temaInicial.nivel ?? "harmonica"}
       style={htmlStyle}
       suppressHydrationWarning
-      className={`${ninjaNaruto.variable} ${zenKaku.variable}${semKana ? " sem-kana" : ""}`}
+      className={`${ninjaNaruto.variable} ${zenKaku.variable} ${shipporiMincho.variable} ${bangers.variable}${semKana ? " sem-kana" : ""}`}
     >
       <head>
         <script
