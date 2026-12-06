@@ -30,6 +30,9 @@ const zenKaku = Zen_Kaku_Gothic_New({
   weight: ["400", "500", "700"],
   variable: "--font-ui",
   display: "swap",
+  // Fonte japonesa: o Google divide em ~180 pedaços. Sem preload, o navegador
+  // baixa só os pedaços com os caracteres usados na página.
+  preload: false,
 });
 
 const shipporiMincho = Shippori_Mincho({
@@ -37,6 +40,9 @@ const shipporiMincho = Shippori_Mincho({
   weight: ["700", "800"],
   variable: "--font-mincho",
   display: "swap",
+  // Fonte japonesa: o Google divide em ~180 pedaços. Sem preload, o navegador
+  // baixa só os pedaços com os caracteres usados na página.
+  preload: false,
 });
 
 const bangers = Bangers({
@@ -90,6 +96,9 @@ export default async function RootLayout({
       className={`${ninjaNaruto.variable} ${zenKaku.variable} ${shipporiMincho.variable} ${bangers.variable}${semKana ? " sem-kana" : ""}`}
     >
       <head>
+        {process.env.NEXT_PUBLIC_SUPABASE_URL ? (
+          <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="" />
+        ) : null}
         <script
           dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA_PRE_PINTURA }}
         />
