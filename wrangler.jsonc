@@ -5,8 +5,7 @@
   // Variáveis públicas (sem segredos). Segredos ficam só no painel da Cloudflare.
   "vars": {
     "APP_ORIGIN": "https://loja-sw3.matheushs1a.workers.dev",
-    "NEXT_PUBLIC_APP_URL": "https://loja-sw3.matheushs1a.workers.dev",
-    "NODE_VERSION": "22"
+    "NEXT_PUBLIC_APP_URL": "https://loja-sw3.matheushs1a.workers.dev"
   },
   // Mantém as variáveis cadastradas no painel da Cloudflare a cada deploy.
   "keep_vars": true,
