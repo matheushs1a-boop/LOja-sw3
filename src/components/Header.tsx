@@ -14,7 +14,11 @@ const DISCORD_AVATAR_PADRAO = "https://cdn.discordapp.com/embed/avatars/0.png";
 export interface HeaderProps {
   saldo: number;
   saldoStoken?: number;
+  /** Modo Staff ligado. */
   isAdmin: boolean;
+  /** Cargo DONO/ADM: mostra o botão "Modo Staff". */
+  podeUsarStaff?: boolean;
+  onAlternarStaff?: () => void;
   autenticado?: boolean;
   usuarioDiscord?: UsuarioDiscord | null;
   carregandoDiscord?: boolean;
@@ -44,14 +48,16 @@ const NAV_ITEMS: NavLinkItem[] = [
   { href: "/eventos", key: "eventos", label: "Eventos", icon: "i-eventos" },
   { href: "/mural", key: "mural", label: "Mural", icon: "i-mural" },
   { href: "/perfil", key: "perfil", label: "Meu ninja", icon: "i-perfil" },
-  // Staff: no topo é o botão "Modo Staff" (como no HTML); a aba fica só na barra do celular.
-  { href: "/admin", key: "admin", label: "Staff", icon: "i-admin", soMobile: true },
+  // Staff: aparece no menu só com o Modo Staff ligado (como no loja-sw3.html).
+  { href: "/admin", key: "admin", label: "Staff", icon: "i-admin" },
 ];
 
 export function Header({
   saldo,
   saldoStoken = 0,
   isAdmin,
+  podeUsarStaff = false,
+  onAlternarStaff,
   autenticado = true,
   usuarioDiscord = null,
   carregandoDiscord = false,
@@ -323,21 +329,17 @@ export function Header({
           </nav>
 
           <div className="top-r">
-            {isAdmin ? (
-              <Link
-                href="/admin"
+            {podeUsarStaff ? (
+              <button
+                type="button"
                 className="proto"
-                aria-current={estaAtivo("/admin") ? "page" : undefined}
-                title="Painel da staff"
+                onClick={onAlternarStaff}
+                aria-pressed={isAdmin}
+                title="Alternar entre visão de Jogador e painel Staff"
               >
                 <SwIcon name="i-admin" />
-                <span className="proto-lbl">Modo Staff</span>
-                {notasPendentes > 0 ? (
-                  <span className="nav-badge" aria-label={`${notasPendentes} pendências da staff`}>
-                    {notasPendentes}
-                  </span>
-                ) : null}
-              </Link>
+                <span className="proto-lbl">{isAdmin ? "Sair da Staff" : "Modo Staff"}</span>
+              </button>
             ) : null}
 
             {autenticado || usuarioDiscord ? (

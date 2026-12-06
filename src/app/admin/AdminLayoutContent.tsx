@@ -69,7 +69,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <NarutoText>Área restrita à staff</NarutoText>
           </h1>
           <p>
-            Apenas cargos de admin ou dono acessam este painel. O servidor confere o cargo a cada acesso.
+            Apenas os cargos DONO e ADM do Discord acessam o Modo Staff. O servidor confere o cargo a cada acesso.
           </p>
         </div>
         <Link href="/loja" className="btn sm">

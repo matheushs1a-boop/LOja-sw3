@@ -25,6 +25,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     saldo,
     saldoStoken,
     isAdmin,
+    podeUsarStaff,
+    alternarModoStaff,
     usuarioAtual,
     notasPendentesCount,
     relatosPendentesCount,
@@ -127,6 +129,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           saldo={saldo}
           saldoStoken={saldoStoken}
           isAdmin={isAdmin}
+          podeUsarStaff={podeUsarStaff}
+          onAlternarStaff={alternarModoStaff}
           autenticado={autenticado}
           usuarioDiscord={usuarioDiscord}
           carregandoDiscord={carregandoDiscord}

@@ -82,6 +82,8 @@ export type SalvarGargantaItemInput = Omit<GargantaItem, "id"> & {
   id?: number | null;
 };
 
+const CHAVE_MODO_STAFF = "sw3-modo-staff-v1";
+
 export type TransicaoGargantaEstado = "idle" | "abrindo" | "fechando";
 
 interface AppContextValue {
@@ -89,7 +91,12 @@ interface AppContextValue {
   /** Supabase não configurado ou fora do ar: as telas mostram o aviso em vez de dados. */
   bancoIndisponivel: boolean;
   autenticado: boolean;
+  /** Modo Staff ligado (só DONO/ADM). Mostra as ferramentas de staff, como no loja-sw3.html. */
   isAdmin: boolean;
+  /** Cargo DONO ou ADM: pode ligar o Modo Staff. */
+  podeUsarStaff: boolean;
+  /** Liga/desliga o Modo Staff (botão do topo). */
+  alternarModoStaff: () => void;
   usuarioAtual: JogadorPerfil | null;
   saldo: number;
   saldoStoken: number;
@@ -469,11 +476,22 @@ export function AppProvider({
     return usuarioServer;
   }, [usuarioServer]);
 
-  const isAdmin = useMemo(() => {
-    return (
-      usuarioAtual?.cargo === "admin" || usuarioAtual?.cargo === "dono"
-    );
-  }, [usuarioAtual?.cargo]);
+  // Cargo DONO/ADM (o servidor grava em profiles.cargo a partir dos cargos do Discord).
+  const podeUsarStaff =
+    usuarioAtual?.cargo === "admin" || usuarioAtual?.cargo === "dono";
+
+  // Como no loja-sw3.html: o Modo Staff começa desligado e é alternado no botão do topo.
+  // Dentro de /admin ele fica sempre ligado. Vale só para esta aba (sessionStorage).
+  const [modoStaffLigado, setModoStaffLigado] = useState(false);
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(CHAVE_MODO_STAFF) === "1") setModoStaffLigado(true);
+    } catch {
+      // ignore
+    }
+  }, []);
+  const naAreaStaff = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isAdmin = podeUsarStaff && (modoStaffLigado || naAreaStaff);
 
   const usuarioChave = usuarioAtual?.id ?? "visitante";
 
@@ -561,6 +579,23 @@ export function AppProvider({
     const id = setInterval(checar, 4000);
     return () => clearInterval(id);
   }, [dentroDaGarganta, gargantaConfig, gargantaPreviewStaff, mostrarToast]);
+
+  const alternarModoStaff = useCallback(() => {
+    if (!podeUsarStaff) return;
+    const ligar = !isAdmin;
+    setModoStaffLigado(ligar);
+    try {
+      window.sessionStorage.setItem(CHAVE_MODO_STAFF, ligar ? "1" : "0");
+    } catch {
+      // ignore
+    }
+    mostrarToast(
+      ligar
+        ? "Modo Staff ativado — ferramentas administrativas liberadas"
+        : "Modo Jogador ativado — ferramentas de Staff ocultas",
+    );
+    if (!ligar && naAreaStaff) router.push("/loja");
+  }, [podeUsarStaff, isAdmin, naAreaStaff, mostrarToast, router]);
 
   const persistirTemaServidor = useCallback((proximo: PreferenciasTema) => {
     if (temaSaveTimerRef.current) clearTimeout(temaSaveTimerRef.current);
@@ -1091,6 +1126,8 @@ export function AppProvider({
       bancoIndisponivel,
       autenticado,
       isAdmin,
+      podeUsarStaff,
+      alternarModoStaff,
       usuarioAtual,
       saldo: usuarioAtual?.ryo ?? 0,
       saldoStoken: usuarioAtual?.stoken ?? 0,
@@ -1152,6 +1189,8 @@ export function AppProvider({
       bancoIndisponivel,
       autenticado,
       isAdmin,
+      podeUsarStaff,
+      alternarModoStaff,
       usuarioAtual,
       tema,
       definirModoTema,

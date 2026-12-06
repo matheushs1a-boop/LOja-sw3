@@ -1,35 +1,38 @@
 import "server-only";
 import { verificarPermissaoAdminServidor } from "@/lib/discord/roles/permissions";
-import { supabaseBridgeDisponivel } from "@/lib/discord/supabase-bridge";
-import { createServerSupabase, createServiceSupabase } from "./server";
+import { createServerSupabase } from "./server";
 
+/**
+ * Modo Staff = cargo DONO ou ADM (no Discord, gravado em profiles.cargo pela sincronização).
+ *
+ * Sempre devolve o cliente com a sessão do próprio jogador: as RPCs e a RLS conferem
+ * o cargo de novo pelo auth.uid(). Nunca usar service_role aqui: com ele o auth.uid()
+ * é nulo, as RPCs de staff recusam e as escritas diretas pulariam a RLS.
+ */
 export async function getStaffContext() {
-  const { autorizado, contexto, policy } = await verificarPermissaoAdminServidor();
+  const { contexto, policy } = await verificarPermissaoAdminServidor();
 
   if (!contexto) {
     return { supabase: null, authenticated: false, policy } as const;
   }
 
-  if (!autorizado) {
+  const cargoStaff = contexto.dbCargo === "admin" || contexto.dbCargo === "dono";
+  if (!cargoStaff) {
     return { supabase: null, authenticated: true, policy } as const;
   }
 
-  // Usa cliente SSR autenticado quando existe sessão Supabase; senão usa service_role validado pela política.
   try {
     const supabase = await createServerSupabase();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (user && (contexto.dbCargo === "admin" || contexto.dbCargo === "dono")) {
+    if (user && user.id === contexto.userId) {
       return { supabase, authenticated: true, policy } as const;
     }
   } catch {
-    // Fallback para service_role abaixo
+    // Sem sessão do Supabase: precisa entrar de novo pelo Discord.
   }
 
-  if (supabaseBridgeDisponivel()) {
-    return { supabase: createServiceSupabase(), authenticated: true, policy } as const;
-  }
-
-  return { supabase: null, authenticated: true, policy } as const;
+  // Tem o cargo, mas a sessão do banco expirou: o painel pede novo login.
+  return { supabase: null, authenticated: false, policy } as const;
 }

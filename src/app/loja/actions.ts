@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { lerSessaoDiscord } from "@/lib/discord/sessao";
-import { executarCompraPorDiscord } from "@/lib/discord/supabase-bridge";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import { LIMITES } from "@/lib/limites";
 import { notificarDiscordStaff } from "@/lib/discord-webhook";
@@ -76,25 +75,15 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
     itemSlug = item?.slug ?? null;
     itemNome = item?.nome ?? null;
   } else {
+    // Compra só pela RPC atômica comprar_item (trava jogador e item). Sem sessão do banco,
+    // o jogador entra de novo pelo Discord: nunca gravar saldo/inventário fora da RPC.
     const sessaoDiscord = await lerSessaoDiscord();
-    if (!sessaoDiscord) {
-      return { ok: false, mensagem: "Entre com o Discord para comprar." };
-    }
-
-    const compraDiscord = await executarCompraPorDiscord(sessaoDiscord.user, {
-      item_id: parsed.data.item_id,
-      quantidade: parsed.data.quantidade,
-      cupom: parsed.data.cupom || null,
-      chave: parsed.data.chave,
-      moeda: parsed.data.moeda,
-    });
-    if (!compraDiscord.ok) {
-      return { ok: false, mensagem: compraDiscord.mensagem };
-    }
-
-    resultado = compraDiscord.data;
-    itemSlug = compraDiscord.itemSlug ?? null;
-    itemNome = compraDiscord.itemNome ?? null;
+    return {
+      ok: false,
+      mensagem: sessaoDiscord
+        ? "Sua sessão expirou. Saia e entre de novo com o Discord para comprar."
+        : "Entre com o Discord para comprar.",
+    };
   }
 
   if (!resultado.idempotente) {
