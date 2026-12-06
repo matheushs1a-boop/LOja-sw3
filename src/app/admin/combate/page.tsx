@@ -125,30 +125,39 @@ export default function AdminCombatePage() {
     void buscarReal(selecionadoId);
   }, [buscarReal, selecionadoId]);
 
-  // Realtime do Supabase entre membros da staff
+  // Realtime do Supabase entre membros da staff (com debounce para agrupar ações em lote)
   useEffect(() => {
     if (selecionadoId === null) return;
+    const idAtual = selecionadoId;
+    let ativo = true;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     let canal: ReturnType<NonNullable<ReturnType<typeof createBrowserSupabase>>["channel"]> | null = null;
     let supa: ReturnType<typeof createBrowserSupabase> = null;
     try {
       supa = createBrowserSupabase();
       if (!supa) return;
       const recarregarSilencioso = () => {
-        void carregarCombate(selecionadoId).then((r) => {
-          if (r.ok) setCombateReal(r.data);
-        });
+        if (!ativo || timer) return;
+        timer = setTimeout(() => {
+          timer = null;
+          void carregarCombate(idAtual).then((r) => {
+            if (ativo && r.ok) setCombateReal(r.data);
+          });
+        }, 250);
       };
       canal = supa
-        .channel(`sw3-combate-staff-${selecionadoId}`)
-        .on("postgres_changes", { event: "*", schema: "public", table: "combates", filter: `id=eq.${selecionadoId}` }, recarregarSilencioso)
-        .on("postgres_changes", { event: "*", schema: "public", table: "combate_participantes", filter: `combate_id=eq.${selecionadoId}` }, recarregarSilencioso)
-        .on("postgres_changes", { event: "*", schema: "public", table: "combate_passivas", filter: `combate_id=eq.${selecionadoId}` }, recarregarSilencioso)
-        .on("postgres_changes", { event: "*", schema: "public", table: "combate_eventos", filter: `combate_id=eq.${selecionadoId}` }, recarregarSilencioso)
+        .channel(`sw3-combate-staff-${idAtual}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "combates", filter: `id=eq.${idAtual}` }, recarregarSilencioso)
+        .on("postgres_changes", { event: "*", schema: "public", table: "combate_participantes", filter: `combate_id=eq.${idAtual}` }, recarregarSilencioso)
+        .on("postgres_changes", { event: "*", schema: "public", table: "combate_passivas", filter: `combate_id=eq.${idAtual}` }, recarregarSilencioso)
+        .on("postgres_changes", { event: "*", schema: "public", table: "combate_eventos", filter: `combate_id=eq.${idAtual}` }, recarregarSilencioso)
         .subscribe();
     } catch {
       // Realtime opcional
     }
     return () => {
+      ativo = false;
+      if (timer) clearTimeout(timer);
       if (supa && canal) void supa.removeChannel(canal);
     };
   }, [selecionadoId]);

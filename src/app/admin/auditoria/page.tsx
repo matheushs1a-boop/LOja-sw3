@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { TabelaStaff, type ColunaStaff } from "@/components/staff/Tabela";
@@ -57,13 +57,14 @@ export default function AdminAuditoriaPage() {
   const params = useSearchParams();
 
   const [busca, setBusca] = useState("");
+  const buscaDiferida = useDeferredValue(busca);
   const [staffFiltro, setStaffFiltro] = useState("todos");
   const [jogadorFiltro, setJogadorFiltro] = useState("todos");
   const [de, setDe] = useState("");
   const [ate, setAte] = useState("");
   const [tipoFiltro, setTipoFiltro] = useState<TipoAuditoria>(() => {
     const t = params.get("tipo");
-    if (t && (t === "saldo" || t === "nota" || t === "missao" || t === "combate" || t === "item" || t === "compras")) {
+    if (t && (t === "saldo" || t === "nota" || t === "missao" || t === "combate" || t === "item" || t === "compras" || t === "garganta")) {
       return t;
     }
     return "todos";
@@ -74,25 +75,29 @@ export default function AdminAuditoriaPage() {
     [auditoria],
   );
 
-  const filtrados = auditoria.filter((l) => {
-    if (!contemBusca(busca, l.acao, l.staff, l.valorAnterior, l.valorNovo)) return false;
-    if (staffFiltro !== "todos" && l.staff !== staffFiltro) return false;
-    if (tipoFiltro !== "todos" && inferirTipo(l.acao, l.tipo) !== tipoFiltro) return false;
-    if (jogadorFiltro !== "todos") {
-      const j = jogadores.find((x) => x.id === jogadorFiltro);
-      const porId = l.jogadorId === jogadorFiltro;
-      // Na prévia não há jogadorId: cai para o @usuário no texto da ação.
-      const porTexto = !l.jogadorId && j ? l.acao.includes(j.usuario) || l.acao.includes(j.nome) : false;
-      if (!porId && !porTexto) return false;
-    }
-    if (de || ate) {
-      if (!l.criadoEmIso) return false;
-      const dia = diaBrasilia(l.criadoEmIso);
-      if (de && dia < de) return false;
-      if (ate && dia > ate) return false;
-    }
-    return true;
-  });
+  const filtrados = useMemo(
+    () =>
+      auditoria.filter((l) => {
+        if (!contemBusca(buscaDiferida, l.acao, l.staff, l.valorAnterior, l.valorNovo)) return false;
+        if (staffFiltro !== "todos" && l.staff !== staffFiltro) return false;
+        if (tipoFiltro !== "todos" && inferirTipo(l.acao, l.tipo) !== tipoFiltro) return false;
+        if (jogadorFiltro !== "todos") {
+          const j = jogadores.find((x) => x.id === jogadorFiltro);
+          const porId = l.jogadorId === jogadorFiltro;
+          // Na prévia não há jogadorId: cai para o @usuário no texto da ação.
+          const porTexto = !l.jogadorId && j ? l.acao.includes(j.usuario) || l.acao.includes(j.nome) : false;
+          if (!porId && !porTexto) return false;
+        }
+        if (de || ate) {
+          if (!l.criadoEmIso) return false;
+          const dia = diaBrasilia(l.criadoEmIso);
+          if (de && dia < de) return false;
+          if (ate && dia > ate) return false;
+        }
+        return true;
+      }),
+    [ate, auditoria, buscaDiferida, de, jogadorFiltro, jogadores, staffFiltro, tipoFiltro],
+  );
 
   const colunas: ColunaStaff<RegistroAuditoria>[] = [
     {

@@ -126,8 +126,9 @@ export function PergaminhoMissaoModal({
     document.body.style.left = "0";
     document.body.style.right = "0";
 
+    let raf2: number | null = null;
     const raf1 = requestAnimationFrame(() => {
-      requestAnimationFrame(() => setAbertoAnim(true));
+      raf2 = requestAnimationFrame(() => setAbertoAnim(true));
     });
 
     const reduz = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -167,6 +168,7 @@ export function PergaminhoMissaoModal({
 
     return () => {
       cancelAnimationFrame(raf1);
+      if (raf2 !== null) cancelAnimationFrame(raf2);
       clearTimeout(focoTimer);
       if (fecharTimerRef.current) {
         clearTimeout(fecharTimerRef.current);

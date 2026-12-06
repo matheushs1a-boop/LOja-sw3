@@ -26,6 +26,8 @@ export interface TabelaStaffProps<T> {
   rotuloAbrir?: (linha: T) => string;
   ordemInicial?: { chave: string; direcao: "asc" | "desc" };
   vazio: ReactNode;
+  /** Quantas linhas mostrar por vez antes do botão "Carregar mais" (padrão: 50). */
+  porPagina?: number;
 }
 
 export function TabelaStaff<T>({
@@ -37,8 +39,10 @@ export function TabelaStaff<T>({
   rotuloAbrir,
   ordemInicial,
   vazio,
+  porPagina = 50,
 }: TabelaStaffProps<T>) {
   const [ordem, setOrdem] = useState(ordemInicial ?? null);
+  const [limite, setLimite] = useState(porPagina);
 
   const ordenadas = useMemo(() => {
     if (!ordem) return linhas;
@@ -49,6 +53,9 @@ export function TabelaStaff<T>({
   }, [colunas, linhas, ordem]);
 
   if (linhas.length === 0) return <>{vazio}</>;
+
+  const visiveis = ordenadas.slice(0, limite);
+  const faltam = ordenadas.length - visiveis.length;
 
   return (
     <div className="stf-tabela-wrap" role="region" aria-label={legenda} tabIndex={0}>
@@ -101,7 +108,7 @@ export function TabelaStaff<T>({
           </tr>
         </thead>
         <tbody>
-          {ordenadas.map((linha) => (
+          {visiveis.map((linha) => (
             <tr
               key={chave(linha)}
               className={aoAbrir ? "abrivel" : undefined}
@@ -137,6 +144,17 @@ export function TabelaStaff<T>({
           ))}
         </tbody>
       </table>
+      {faltam > 0 ? (
+        <div className="stf-acoes" style={{ justifyContent: "center", padding: "12px 0 4px" }}>
+          <button
+            type="button"
+            className="stf-btn sec sm"
+            onClick={() => setLimite((n) => n + porPagina)}
+          >
+            Mostrar mais ({Math.min(faltam, porPagina)} de {faltam} restantes)
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

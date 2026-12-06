@@ -1,7 +1,7 @@
 "use client";
 
 import { EditorItem } from "./EditorItem";
-import { useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
@@ -29,6 +29,7 @@ export default function AdminItensPage() {
 
   const [edicao, setEdicao] = useState<{ item: ItemLoja | null } | null>(null);
   const [busca, setBusca] = useState("");
+  const buscaDiferida = useDeferredValue(busca);
   const [filtroCat, setFiltroCat] = useState<"todas" | Categoria>("todas");
   const [filtroEstoque, setFiltroEstoque] = useState<FiltroEstoque>(() => {
     const e = params.get("estoque");
@@ -60,15 +61,19 @@ export default function AdminItensPage() {
     });
   };
 
-  const filtrados = itens.filter((i) => {
-    if (!contemBusca(busca, i.nome, i.categoria, i.descricao)) return false;
-    if (filtroCat !== "todas" && i.categoria !== filtroCat) return false;
-    if (filtroEstoque === "esgotado") return i.estoque === 0;
-    if (filtroEstoque === "baixo")
-      return i.estoque !== null && i.estoque > 0 && i.estoque <= 3;
-    if (filtroEstoque === "oculto") return i.ativo === false;
-    return true;
-  });
+  const filtrados = useMemo(
+    () =>
+      itens.filter((i) => {
+        if (!contemBusca(buscaDiferida, i.nome, i.categoria, i.descricao)) return false;
+        if (filtroCat !== "todas" && i.categoria !== filtroCat) return false;
+        if (filtroEstoque === "esgotado") return i.estoque === 0;
+        if (filtroEstoque === "baixo")
+          return i.estoque !== null && i.estoque > 0 && i.estoque <= 3;
+        if (filtroEstoque === "oculto") return i.ativo === false;
+        return true;
+      }),
+    [buscaDiferida, filtroCat, filtroEstoque, itens],
+  );
 
   const colunas: ColunaStaff<ItemLoja>[] = [
     {

@@ -10812,7 +10812,7 @@ html[data-garganta="ativo"] footer a {
   position: fixed;
   inset: -40px;
   z-index: 1;
-  background-image: url("/arte/garganta/olhos-fundo.jpg");
+  background-image: url("/arte/garganta/olhos-fundo.webp");
   background-size: 560px auto;
   background-repeat: repeat;
   opacity: 0.025;
@@ -10827,7 +10827,7 @@ html[data-garganta="ativo"] footer a {
   position: fixed;
   inset: -40px;
   z-index: 1;
-  background-image: url("/arte/garganta/olhos-losango.jpg");
+  background-image: url("/arte/garganta/olhos-losango.webp");
   background-size: 620px auto;
   background-repeat: repeat;
   --gg-opacity-max: 0.025;
@@ -11695,11 +11695,11 @@ html[data-garganta="ativo"] .top,
 }
 
 @keyframes gg-batimento-lento {
-  0%, 100% { transform: scale(1); filter: brightness(1); }
-  14% { transform: scale(1.01); filter: brightness(0.92); }
-  28% { transform: scale(1); filter: brightness(1); }
-  40% { transform: scale(1.006); filter: brightness(0.95); }
-  58% { transform: scale(1); filter: brightness(1); }
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.01); }
+  28% { transform: scale(1); }
+  40% { transform: scale(1.006); }
+  58% { transform: scale(1); }
 }
 
 /* Saldo instável (treme 1 frame + símbolo Ryō vira olho) */
@@ -13056,5 +13056,46 @@ html[data-mode] .sh-art.tbs {
   }
   .tstats > div:last-child {
     border-bottom: 0;
+  }
+}
+
+/* ---------- Performance de renderização: listas longas & movimento reduzido ---------- */
+.ofuda,
+.gg-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
+.post {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}
+
+.stf-tabela tbody tr {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-manga,
+  .sw3-lanterna,
+  .raid-dot,
+  .gg-ponto-vivo,
+  .gg-card-anomalia,
+  .gg-nav-bloq:hover,
+  .gg-mar-olhos,
+  .gg-mar-losango,
+  .gg-sigilo-fundo,
+  .gg-hero-criatura-sutil,
+  .gg-exp-encolhido .gg-ent-olho-d,
+  .gg-cursor-dig,
+  .gg-gota-fio,
+  .gg-ent-cursor-txt,
+  .gg-card.gg-tentaculo-ativo,
+  .gg-card.gg-tentaculo-ativo .gg-card-sigilo,
+  .gg-stk-ultimo,
+  .gg-titulo,
+  .gg-loja.gg-batimento-ativo {
+    animation: none !important;
   }
 }

@@ -46,25 +46,34 @@ export function RaidEventosScroll({ temEventoAtivo }: { temEventoAtivo: boolean 
   useEffect(() => {
     if (!temEventoAtivo) return;
     if (!raid?.id) return;
+    let ativo = true;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     let canal: ReturnType<NonNullable<ReturnType<typeof createBrowserSupabase>>["channel"]> | null = null;
     let supa: ReturnType<typeof createBrowserSupabase> = null;
     try {
       supa = createBrowserSupabase();
       if (!supa) return;
+      const agendar = () => {
+        if (!ativo || timer) return;
+        timer = setTimeout(() => {
+          timer = null;
+          if (ativo) void carregar();
+        }, 250);
+      };
       canal = supa
         .channel(`sw3-raid-eventos-${raid.id}`)
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "combate_sinais", filter: `combate_id=eq.${raid.id}` },
-          () => {
-            void carregar();
-          },
+          agendar,
         )
         .subscribe();
     } catch {
       // Realtime opcional
     }
     return () => {
+      ativo = false;
+      if (timer) clearTimeout(timer);
       if (supa && canal) void supa.removeChannel(canal);
     };
   }, [carregar, raid?.id, temEventoAtivo]);

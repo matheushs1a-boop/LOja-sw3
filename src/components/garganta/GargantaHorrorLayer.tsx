@@ -645,9 +645,15 @@ export function GargantaHorrorLayer() {
         entOlhos.setAttribute("transform", `translate(${(nx * 14).toFixed(1)}, ${(ny * 8).toFixed(1)})`);
       }
 
-      // 4b) Cards encolhendo sob a lanterna + Dōjutsu Sem Dono (a cada 2 frames p/ 60fps)
+      // 4b) Cards encolhendo sob a lanterna + Dōjutsu Sem Dono (a cada 2 frames, lê tudo antes de escrever para evitar layout thrashing)
       if (frameCount % 2 === 0 && !reduced) {
         const cards = document.querySelectorAll<HTMLElement>(".gg-loja .gg-card");
+        const medicoes: {
+          card: HTMLElement;
+          cx: number;
+          cy: number;
+          sobLuz: boolean;
+        }[] = [];
         cards.forEach((card) => {
           const r = card.getBoundingClientRect();
           const cx = r.left + r.width / 2;
@@ -656,6 +662,9 @@ export function GargantaHorrorLayer() {
             !luzAcesa &&
             !emBlackoutAbismo &&
             Math.hypot(curX - cx, curY - cy) < raioAtual + Math.min(r.width, r.height) * 0.35;
+          medicoes.push({ card, cx, cy, sobLuz });
+        });
+        for (const { card, cx, cy, sobLuz } of medicoes) {
           card.classList.toggle("gg-sob-luz", sobLuz);
 
           // Dōjutsu Sem Dono: olho do card segue cursor e fecha se ficar tempo demais sob luz
@@ -684,7 +693,7 @@ export function GargantaHorrorLayer() {
               card.classList.remove("is-olho-fechado");
             }
           }
-        });
+        }
       }
 
       // 5) Atualiza todos os canvases de tentáculos ativos no mesmo rAF!
@@ -782,7 +791,7 @@ export function GargantaHorrorLayer() {
       >
         <div className="gg-sigilo-fundo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/arte/garganta/sigilo-olhos.jpg" alt="" />
+          <img src="/arte/garganta/sigilo-olhos.webp" alt="" width={900} height={459} decoding="async" />
         </div>
         <div className="gg-ruido" />
 

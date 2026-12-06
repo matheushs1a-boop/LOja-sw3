@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { TabelaStaff, type ColunaStaff } from "@/components/staff/Tabela";
@@ -17,6 +17,7 @@ export default function AdminJogadoresPage() {
   const router = useRouter();
 
   const [busca, setBusca] = useState("");
+  const buscaDiferida = useDeferredValue(busca);
   const [vila, setVila] = useState("todas");
   const [rank, setRank] = useState("todos");
   const [soPendentes, setSoPendentes] = useState(params.get("pendentes") === "1");
@@ -29,12 +30,16 @@ export default function AdminJogadoresPage() {
   const vilas = useMemo(() => Array.from(new Set(jogadores.map((j) => j.vila))).sort(), [jogadores]);
   const ranks = useMemo(() => Array.from(new Set(jogadores.map((j) => j.rank))).sort(), [jogadores]);
 
-  const filtrados = jogadores.filter(
-    (j) =>
-      contemBusca(busca, j.nome, j.usuario) &&
-      (vila === "todas" || j.vila === vila) &&
-      (rank === "todos" || j.rank === rank) &&
-      (!soPendentes || pendentes(j) > 0),
+  const filtrados = useMemo(
+    () =>
+      jogadores.filter(
+        (j) =>
+          contemBusca(buscaDiferida, j.nome, j.usuario) &&
+          (vila === "todas" || j.vila === vila) &&
+          (rank === "todos" || j.rank === rank) &&
+          (!soPendentes || pendentes(j) > 0),
+      ),
+    [buscaDiferida, jogadores, rank, soPendentes, vila],
   );
 
   const colunas: ColunaStaff<JogadorPerfil>[] = [

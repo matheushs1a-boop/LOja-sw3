@@ -176,9 +176,19 @@ export function RodaTurnos({
   }, [n, posVisual, posicionar, ordemSegura]);
 
   useEffect(() => {
-    const onResize = () => posicionar(posVisual);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    let rafId: number | null = null;
+    const onResize = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        posicionar(posVisual);
+      });
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      window.removeEventListener("resize", onResize);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
   }, [posVisual, posicionar]);
 
   const passo = useCallback(

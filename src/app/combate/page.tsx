@@ -93,32 +93,48 @@ export default function CombateJogadorPage() {
     void carregar();
   }, [carregar]);
 
+  useEffect(() => {
+    return () => {
+      if (perdaTimerRef.current) clearTimeout(perdaTimerRef.current);
+    };
+  }, []);
+
   // Atualização ao vivo:
   // - Com Supabase: escuta `combate_sinais` (zero dados sensíveis trafegam pelo Realtime)
-  //   e recarrega a RPC filtrada `combate_visao_jogador`.
+  //   e recarrega a RPC filtrada `combate_visao_jogador` com debounce para evitar rajadas.
   useEffect(() => {
     if (!combate?.id) return;
+    const combateId = combate.id;
+    let ativo = true;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     let canal: ReturnType<NonNullable<ReturnType<typeof createBrowserSupabase>>["channel"]> | null = null;
     let supa: ReturnType<typeof createBrowserSupabase> = null;
     try {
       supa = createBrowserSupabase();
       if (!supa) return;
+      const agendar = () => {
+        if (!ativo || timer) return;
+        timer = setTimeout(() => {
+          timer = null;
+          void carregarCombateJogador(combateId).then((r) => {
+            if (ativo && r.ok) aplicarEstado(r.data);
+          });
+        }, 200);
+      };
       canal = supa
-        .channel(`sw3-combate-jogador-${combate.id}`)
+        .channel(`sw3-combate-jogador-${combateId}`)
         .on(
           "postgres_changes",
-          { event: "*", schema: "public", table: "combate_sinais", filter: `combate_id=eq.${combate.id}` },
-          () => {
-            void carregarCombateJogador(combate.id).then((r) => {
-              if (r.ok) aplicarEstado(r.data);
-            });
-          },
+          { event: "*", schema: "public", table: "combate_sinais", filter: `combate_id=eq.${combateId}` },
+          agendar,
         )
         .subscribe();
     } catch {
       // Realtime opcional
     }
     return () => {
+      ativo = false;
+      if (timer) clearTimeout(timer);
       if (supa && canal) void supa.removeChannel(canal);
     };
   }, [aplicarEstado, combate?.id]);
