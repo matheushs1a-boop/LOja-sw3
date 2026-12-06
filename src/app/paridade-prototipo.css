@@ -3337,7 +3337,10 @@ html[data-mode="escuro"] .stf-btn.sec {
 
 /* Tabelas, campos e filtros */
 .stf-barra-ferr { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
-.stf-campo {
+/* No HTML, .stf-campo é a caixa do campo. No site, .stf-campo é o <label> que envolve
+   rótulo + campo: a caixa só vale para o próprio controle (senão o rótulo vira uma
+   caixa de 38px com o campo vazando por cima, como estava na aba Garganta). */
+input.stf-campo, select.stf-campo, textarea.stf-campo {
   min-height: 38px; height: 38px; padding: 0 11px;
   border: 2.5px solid var(--stf-borda); border-radius: 10px;
   background: var(--paper); color: var(--text); font-size: 14px; width: auto;
@@ -5079,3 +5082,63 @@ html[data-mode="escuro"] .auth-menu-sair:focus-visible {
   vertical-align: middle;
   margin-right: 6px;
 }
+
+/* ===== Formulários do painel Staff (rótulo em cima, campo ocupando a largura) ===== */
+label.stf-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+label.stf-campo > .stf-campo-r {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--text-2);
+}
+label.stf-campo > input,
+label.stf-campo > select,
+label.stf-campo > textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 2px solid var(--stf-borda, var(--ol));
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+label.stf-campo > textarea { min-height: 96px; resize: vertical; }
+label.stf-campo > input:focus-visible,
+label.stf-campo > select:focus-visible,
+label.stf-campo > textarea:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--acc) 55%, transparent);
+  outline-offset: 1px;
+  border-color: var(--acc);
+}
+
+/* Cabeçalho das seções: texto usa a largura toda, selo fica à direita */
+.stf-sec-cab > div:first-child { flex: 1 1 320px; min-width: 0; }
+.stf-sec-cab .stf-meta { max-width: 70ch; line-height: 1.5; }
+.stf-sec { display: grid; gap: 14px; padding-top: 18px; }
+.stf-sec .stf-h2 { margin-bottom: 6px; }
+
+/* Aviso do topo: título e texto empilhados, sem espremer */
+.stf-atencao-card { align-items: flex-start; }
+.stf-atencao-card > strong { flex: 0 0 auto; max-width: 240px; }
+.stf-atencao-card > p { flex: 1 1 280px; margin: 0; line-height: 1.5; }
+.stf-atencao-card code { word-break: break-all; }
+
+/* Garganta: blocos com respiro e botões alinhados */
+.gg-adm-status-box { gap: 16px; padding: 18px; }
+.gg-adm-controles-spawn { align-items: end; }
+.gg-adm-form-grid { gap: 14px 16px; align-items: end; }
+.gg-adm-coords { align-items: end; }
+.gg-adm-form-grid > .stf-acoes { justify-content: flex-end; padding-top: 4px; }
