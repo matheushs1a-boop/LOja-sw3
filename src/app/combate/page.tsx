@@ -174,7 +174,7 @@ export default function CombateJogadorPage() {
           <p className="note-s" style={{ margin: "8px 0 14px" }}>
             Faça login para acompanhar ao vivo os combates em que seu ninja está participando.
           </p>
-          <a href="/auth/login?next=/combate" className="btn">
+          <a href="/auth/discord?next=/combate" className="btn">
             <NarutoText>Entrar com Discord</NarutoText>
           </a>
         </div>

@@ -340,7 +340,7 @@ export function Header({
               </Link>
             ) : null}
 
-            {autenticado ? (
+            {autenticado || usuarioDiscord ? (
               <>
                 <Link
                   href="/perfil"
@@ -387,9 +387,7 @@ export function Header({
             ) : (
               <>
                 {botaoAjustes}
-                {usuarioDiscord ? (
-                  blocoMenuPerfil
-                ) : carregandoDiscord ? (
+                {carregandoDiscord ? (
                   <span
                     className="auth-loading"
                     role="status"

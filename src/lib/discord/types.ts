@@ -36,6 +36,8 @@ export interface EstadoOAuthDiscordPayload {
 export interface RespostaApiMe {
   authenticated: boolean;
   user: UsuarioDiscord | null;
+  supabaseLinked?: boolean;
+  supabaseJustLinked?: boolean;
 }
 
 export type CodigoErroAuthDiscord =

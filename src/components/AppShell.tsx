@@ -40,12 +40,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     fecharToast,
   } = useApp();
 
+  const handleSupabaseVinculado = useCallback(() => {
+    router.refresh();
+  }, [router]);
+
   const {
     usuarioDiscord,
     carregandoDiscord,
     saindoDiscord,
     sairDiscord,
-  } = useDiscordAuth();
+  } = useDiscordAuth({ onSupabaseJustLinked: handleSupabaseVinculado });
 
   const handleSairConta = useCallback(async () => {
     const ok = await sairDiscord();

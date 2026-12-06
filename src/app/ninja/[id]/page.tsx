@@ -90,7 +90,7 @@ export default function FichaPublicaNinjaPage() {
           {erro || "Não foi possível carregar esta ficha shinobi."}
           {!autenticado ? (
             <div style={{ marginTop: 12 }}>
-              <a href="/auth/login" className="btn sm">
+              <a href="/auth/discord" className="btn sm">
                 <NarutoText>Entrar com Discord</NarutoText>
               </a>
             </div>

@@ -288,7 +288,7 @@ export function ModalCompra({
               <NarutoText>Voltar</NarutoText>
             </button>
             {!autenticado ? (
-              <a href="/auth/login" className="btn" data-focus="">
+              <a href="/auth/discord" className="btn" data-focus="">
                 <NarutoText>Entrar com Discord</NarutoText>
               </a>
             ) : (

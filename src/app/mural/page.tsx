@@ -307,7 +307,7 @@ export default function MuralPage() {
               <p className="note-s">
                 Entre com sua conta do Discord para anunciar no mural.
               </p>
-              <a href="/auth/login" className="btn sm">
+              <a href="/auth/discord?next=/mural" className="btn sm">
                 <NarutoText>Entrar com Discord</NarutoText>
               </a>
             </div>

@@ -236,7 +236,7 @@ export function MissoesAtivasLoja() {
         {m.motivoRejeicao ? <small className="mis-quando">Entrega rejeitada: {m.motivoRejeicao}</small> : null}
         <div className="mscroll-foot">
           {!autenticado ? (
-            <a className="mscroll-btn" style={estilo} href="/auth/login?next=/loja">
+            <a className="mscroll-btn" style={estilo} href="/auth/discord?next=/loja">
               <NarutoText>Aceitar missão</NarutoText>
             </a>
           ) : (
@@ -361,7 +361,7 @@ export function MissoesAtivasLoja() {
             onFechar={() => setMissaoAbertaId(null)}
             onAceitar={(m) => {
               if (!autenticado) {
-                window.location.href = "/auth/login?next=/loja";
+                window.location.href = "/auth/discord?next=/loja";
                 return;
               }
               void aceitar(m);

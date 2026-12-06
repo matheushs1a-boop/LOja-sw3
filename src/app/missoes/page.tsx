@@ -240,7 +240,7 @@ export default function MissoesPage() {
             Faça login para aceitar missões, acompanhar a recarga e receber Ryō
             direto no seu saldo.
           </p>
-          <a href="/auth/login?next=/missoes" className="btn">
+          <a href="/auth/discord?next=/missoes" className="btn">
             <NarutoText>Entrar com Discord</NarutoText>
           </a>
         </div>

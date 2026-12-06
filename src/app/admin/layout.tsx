@@ -16,7 +16,7 @@ export default async function AdminLayout({
 
   // Valida sessão e cargo exclusivamente no servidor.
   const { authenticated, supabase } = await getStaffContext();
-  if (!authenticated) redirect("/auth/login");
+  if (!authenticated) redirect("/auth/discord?next=/admin");
   if (!supabase) redirect("/loja");
   return <AdminLayoutContent>{children}</AdminLayoutContent>;
 }

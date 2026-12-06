@@ -376,7 +376,7 @@ export function LojaItemCliente({
           </dl>
 
           {!indisponivel && !autenticado ? (
-            <a href="/auth/login" className="btn full">
+            <a href={`/auth/discord?next=${encodeURIComponent(`/loja/${item.slug}`)}`} className="btn full">
               <NarutoText>Entrar com Discord para comprar</NarutoText>
             </a>
           ) : (

@@ -1,7 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { RespostaApiMe, UsuarioDiscord } from "@/lib/discord/types";
+
+export interface UseDiscordAuthOpcoes {
+  onSupabaseJustLinked?: () => void;
+}
 
 export interface UseDiscordAuthResultado {
   usuarioDiscord: UsuarioDiscord | null;
@@ -11,7 +15,7 @@ export interface UseDiscordAuthResultado {
   recarregarSessaoDiscord: () => Promise<void>;
 }
 
-async function consultarApiMe(signal?: AbortSignal): Promise<UsuarioDiscord | null> {
+async function consultarApiMe(signal?: AbortSignal): Promise<RespostaApiMe> {
   const response = await fetch("/api/me", {
     method: "GET",
     credentials: "same-origin",
@@ -20,24 +24,35 @@ async function consultarApiMe(signal?: AbortSignal): Promise<UsuarioDiscord | nu
     signal,
   });
 
-  if (!response.ok) return null;
-  const dados = (await response.json()) as RespostaApiMe;
-  return dados.authenticated && dados.user ? dados.user : null;
+  if (!response.ok) {
+    return { authenticated: false, user: null };
+  }
+  return (await response.json()) as RespostaApiMe;
 }
 
 /**
  * Consulta o estado real da sessão Discord diretamente no backend (`/api/me`).
  * Nunca persiste tokens ou credenciais em localStorage/sessionStorage.
  */
-export function useDiscordAuth(): UseDiscordAuthResultado {
+export function useDiscordAuth(
+  opcoes?: UseDiscordAuthOpcoes,
+): UseDiscordAuthResultado {
   const [usuarioDiscord, setUsuarioDiscord] = useState<UsuarioDiscord | null>(null);
   const [carregandoDiscord, setCarregandoDiscord] = useState(true);
   const [saindoDiscord, setSaindoDiscord] = useState(false);
+  const onLinkedRef = useRef(opcoes?.onSupabaseJustLinked);
+
+  useEffect(() => {
+    onLinkedRef.current = opcoes?.onSupabaseJustLinked;
+  }, [opcoes?.onSupabaseJustLinked]);
 
   const recarregarSessaoDiscord = useCallback(async () => {
     try {
-      const user = await consultarApiMe();
-      setUsuarioDiscord(user);
+      const dados = await consultarApiMe();
+      setUsuarioDiscord(dados.authenticated && dados.user ? dados.user : null);
+      if (dados.supabaseJustLinked) {
+        onLinkedRef.current?.();
+      }
     } catch {
       setUsuarioDiscord(null);
     } finally {
@@ -50,9 +65,12 @@ export function useDiscordAuth(): UseDiscordAuthResultado {
     let ativo = true;
 
     consultarApiMe(controller.signal)
-      .then((user) => {
+      .then((dados) => {
         if (!ativo) return;
-        setUsuarioDiscord(user);
+        setUsuarioDiscord(dados.authenticated && dados.user ? dados.user : null);
+        if (dados.supabaseJustLinked) {
+          onLinkedRef.current?.();
+        }
       })
       .catch((erro: unknown) => {
         if (!ativo) return;

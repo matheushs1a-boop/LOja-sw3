@@ -14,6 +14,7 @@ import {
   limparCookieEstadoOAuth,
   validarEConsumirEstadoOAuth,
 } from "@/lib/discord/sessao";
+import { vincularSessaoSupabase } from "@/lib/discord/supabase-bridge";
 import type { CodigoErroAuthDiscord } from "@/lib/discord/types";
 
 export const dynamic = "force-dynamic";
@@ -70,6 +71,7 @@ export async function GET(request: Request) {
 
     limparCookieEstadoOAuth(response, origem);
     await gravarCookieSessaoDiscord(response, usuario, origem, config.sessionSecret);
+    await vincularSessaoSupabase(usuario, response, origem);
     return response;
   } catch (erro) {
     if (erro instanceof DiscordApiError) {

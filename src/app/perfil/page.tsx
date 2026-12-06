@@ -50,7 +50,7 @@ export default function PerfilPage() {
             ela liga você ao saldo, ao inventário e à ficha do Shinobi World 3.
           </p>
         </div>
-        <a href="/auth/login?next=/perfil" className="btn">
+        <a href="/auth/discord?next=/perfil" className="btn">
           <NarutoText>Criar cadastro com Discord</NarutoText>
         </a>
         <p className="note-s" style={{ marginTop: 10 }}>
