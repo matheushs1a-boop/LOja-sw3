@@ -2346,9 +2346,9 @@ html[data-mode="escuro"] .ticket label {
 
 .stats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  padding: 14px 16px 16px;
+  padding: 0;
 }
 
 .stat-card {
@@ -2357,6 +2357,11 @@ html[data-mode="escuro"] .ticket label {
   border-radius: 12px;
   border: 2.5px solid var(--ol);
   box-shadow: 3px 3px 0 var(--sombra);
+  min-width: 0;
+}
+
+.stat-card.full {
+  grid-column: 1 / -1;
 }
 
 .stat-card.boxed {
@@ -2365,12 +2370,17 @@ html[data-mode="escuro"] .ticket label {
 }
 
 .stat-card b {
-  display: block;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   font-family: var(--display);
   font-weight: 400;
   letter-spacing: 0.04em;
-  font-size: 1.55rem;
+  font-size: clamp(1.15rem, 2.2vw, 1.48rem);
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .stat-card small {
@@ -2461,7 +2471,7 @@ html[data-mode="escuro"] .ticket label {
 /* Inventário e Extrato */
 .inv {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
   gap: 12px;
 }
 
@@ -2479,6 +2489,13 @@ html[data-mode="escuro"] .ticket label {
   font-size: 0.88rem;
   font-weight: 700;
   line-height: 1.25;
+  min-width: 0;
+}
+
+.inv-item > span {
+  min-width: 0;
+  flex: 1 1 0;
+  overflow-wrap: break-word;
 }
 
 .inv-item svg {
