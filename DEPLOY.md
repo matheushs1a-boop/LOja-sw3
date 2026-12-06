@@ -95,7 +95,7 @@ Você só vai saber o `SEU-LINK` depois do primeiro deploy (passo 4). Volte aqui
    |---|---|
    | Project name | `loja-sw3` (precisa ser igual ao `name` do `wrangler.jsonc`) |
    | Production branch | `main` |
-   | Build command | `npx opennextjs-cloudflare build` |
+   | Build command | `npm run build` (gera o pacote da Cloudflare; `npx opennextjs-cloudflare build` também funciona) |
    | Deploy command | `npx wrangler deploy` |
    | Non-production branch deploy command | `npx wrangler versions upload` |
    | Root directory | `/` (deixe vazio) |
