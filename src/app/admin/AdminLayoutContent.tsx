@@ -9,11 +9,19 @@ import { AdminDadosProvider, useAdminDados } from "./AdminDados";
 import { estaGargantaAtiva } from "@/lib/garganta";
 
 function Conteudo({ children }: { children: React.ReactNode }) {
-  const { combates } = useAdminDados();
-  const { gargantaConfig, entrarNaGarganta } = useApp();
+  const { combates, fila } = useAdminDados();
+  const { gargantaConfig, entrarNaGarganta, notasPendentesCount } = useApp();
   const pathname = usePathname();
   const ehAuditoria = pathname.startsWith("/admin/auditoria");
   const ehGarganta = pathname.startsWith("/admin/garganta");
+  const secao = pathname.split("/")[2] ?? "combate";
+  const SUBTITULOS: Record<string, string> = {
+    notas: "Pendências dos jogadores: entregas no RP, fichas e recompensas.",
+    missoes: "Crie missões e avalie as entregas dos jogadores.",
+    jogadores: "Fichas, saldos, inventário e notas de cada ninja.",
+    itens: "Itens da loja, preços, estoque e destaques.",
+    cargos: "Cargos do Discord e o que cada um desbloqueia no site.",
+  };
   const gargantaAberta = estaGargantaAtiva(gargantaConfig);
   const combateHref = combates[0] ? `/combate?c=${combates[0].id}` : "/combate";
 
@@ -25,7 +33,9 @@ function Conteudo({ children }: { children: React.ReactNode }) {
             <NarutoText>Staff</NarutoText>
           </h1>
           <p className="stf-sub">
-            {ehAuditoria
+            {SUBTITULOS[secao]
+              ? SUBTITULOS[secao]
+              : ehAuditoria
               ? "Tudo o que a staff fez, com autor, horário e valores."
               : ehGarganta
                 ? "Configure o Mercado Negro clandestino do SW3 e spawne rachaduras da Garganta escondidas nas abas."
@@ -51,7 +61,12 @@ function Conteudo({ children }: { children: React.ReactNode }) {
       </header>
 
       <div className="stf-quadro">
-        <AdminSubnav combatesAtivos={combates.length} gargantaAtiva={gargantaAberta} />
+        <AdminSubnav
+          combatesAtivos={combates.length}
+          gargantaAtiva={gargantaAberta}
+          notasPendentes={notasPendentesCount}
+          missoesPendentes={fila.length}
+        />
         <div className="stf-corpo">{children}</div>
       </div>
     </section>
