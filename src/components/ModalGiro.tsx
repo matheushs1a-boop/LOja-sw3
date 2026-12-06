@@ -56,6 +56,13 @@ export function ModalGiro({
   const [transicaoAtiva, setTransicaoAtiva] = useState(false);
   const [erro, setErro] = useState("");
   const [quantidadeLocal, setQuantidadeLocal] = useState(quantidade);
+  // O inventário chega depois (ex.: giro aberto direto da compra): acompanha o valor novo
+  // enquanto não há giro em curso.
+  const [quantidadeRecebida, setQuantidadeRecebida] = useState(quantidade);
+  if (quantidade !== quantidadeRecebida && (fase === "pronto" || fase === "resultado")) {
+    setQuantidadeRecebida(quantidade);
+    setQuantidadeLocal(quantidade);
+  }
 
   const aguardando = fase === "enviando" || fase === "animando";
   const chave = useRef<string | null>(null);

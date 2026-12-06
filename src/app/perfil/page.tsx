@@ -45,12 +45,15 @@ export default function PerfilPage() {
   const [sincronizandoDiscord, setSincronizandoDiscord] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [giro, setGiro] = useState<TipoGiro | null>(null);
 
   useEffect(() => {
     const tipo = searchParams.get("girar");
     if (tipo && Object.hasOwn(GIROS, tipo)) {
       setGiro(tipo as TipoGiro);
       router.replace("/perfil", { scroll: false });
+      // Vindo direto da compra: relê o inventário para o giro já contar o item comprado.
+      router.refresh();
     }
   }, [router, searchParams]);
 
@@ -79,7 +82,6 @@ export default function PerfilPage() {
       setSincronizandoDiscord(false);
     }
   }, [mostrarToast]);
-  const [giro, setGiro] = useState<TipoGiro | null>(null);
   const [kekkeiDespertada, setKekkeiDespertada] = useState<{
     nome: string;
     raridade: "comum" | "raro" | "epico" | "lendario";
@@ -394,7 +396,7 @@ export default function PerfilPage() {
                           const tipo = tipoGiroDoItem(item.lethItemId);
                           return (
                             <div
-                              className={tipo ? "inv-item inv-giro" : "inv-item"}
+                              className={tipo ? "inv-item inv-giro inv-item-giro" : "inv-item"}
                               key={item.id}
                               style={
                                 {
