@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { CarteirinhaNinja } from "@/components/CarteirinhaNinja";
 import { PerfilCargosDiscord } from "@/components/PerfilCargosDiscord";
@@ -39,6 +39,16 @@ export default function PerfilPage() {
   const [limiteExtrato, setLimiteExtrato] = useState(20);
   const [cartao, setCartao] = useState<CartaoPlayer | null>(null);
   const [sincronizandoDiscord, setSincronizandoDiscord] = useState(false);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const tipo = searchParams.get("girar");
+    if (tipo && Object.hasOwn(GIROS, tipo)) {
+      setGiro(tipo as TipoGiro);
+      router.replace("/perfil", { scroll: false });
+    }
+  }, [router, searchParams]);
 
   const sincronizarDiscord = useCallback(async () => {
     setSincronizandoDiscord(true);
@@ -71,7 +81,6 @@ export default function PerfilPage() {
     raridade: "comum" | "raro" | "epico" | "lendario";
     imagem?: string;
   } | null>(null);
-  const router = useRouter();
   const [nomeCadastro, setNomeCadastro] = useState(usuarioAtual?.nome ?? "");
   const [erroCadastro, setErroCadastro] = useState<string | null>(null);
   const [salvandoCadastro, setSalvandoCadastro] = useState(false);

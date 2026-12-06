@@ -144,7 +144,7 @@ export function ModalCompra({
             >
               <NarutoText>{tipoGiro ? "Guardar no inventário" : "Continuar na loja"}</NarutoText>
             </button>
-            <Link href="/perfil" className="btn" onClick={onFechar}>
+            <Link href={tipoGiro ? `/perfil?girar=${tipoGiro}` : "/perfil"} className="btn" onClick={onFechar}>
               <NarutoText>{tipoGiro ? "Girar agora" : "Ver inventário"}</NarutoText>
             </Link>
           </div>
