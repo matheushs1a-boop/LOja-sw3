@@ -110,11 +110,11 @@ export default function PerfilPage() {
       {perfil.id.startsWith("discord:") ? (
         <div className="empty" role="status" style={{ marginBottom: 18 }}>
           <b>
-            <NarutoText>Conta Discord conectada · aguardando chave do banco</NarutoText>
+            <NarutoText>Conta Discord conectada · perfil do banco não carregou</NarutoText>
           </b>
-          Sua conta do Discord já está autenticada. Para carregar seu saldo real de S Ryō, S Token
-          e registrar compras no banco, cadastre a variável secreta{" "}
-          <code>SUPABASE_SERVICE_ROLE_KEY</code> na Cloudflare Workers.
+          Seu login no Discord funcionou, mas o site não conseguiu ligar sua conta ao banco, então
+          saldo de S Ryō, S Token e cargos não aparecem. Saia e entre de novo com o Discord. Se
+          continuar, avise a staff (o motivo fica registrado nos logs do servidor).
         </div>
       ) : null}
 
