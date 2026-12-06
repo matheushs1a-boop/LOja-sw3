@@ -25,12 +25,22 @@ const cspDirectives = [
 
 const nextConfig = {
   reactStrictMode: true,
+  // Métricas de fontes (4 MB) usadas só pela otimização de fontes do Pages
+  // Router; o site usa o App Router com next/font, que resolve isso no build.
+  outputFileTracingExcludes: {
+    "*": ["node_modules/next/dist/server/capsize-font-metrics.json"],
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "cdn.discordapp.com" },
       { protocol: "https", hostname: "media.discordapp.net" },
       { protocol: "https", hostname: "**.supabase.co" },
     ],
+  },
+  // "/" vai direto para a loja na resposta HTTP (307), sem montar a página
+  // duas vezes como acontecia com o redirect() dentro do componente.
+  async redirects() {
+    return [{ source: "/", destination: "/loja", permanent: false }];
   },
   async headers() {
     return [
