@@ -12,7 +12,7 @@ const negado = { ok: false, mensagem: "Área restrita à staff." } as const;
 const evento = z.object({
   id: z.number().int().positive().safe().optional(),
   nome: z.string().trim().min(3).max(60),
-  descricao: z.string().trim().max(400),
+  descricao: z.string().trim().min(3).max(400),
   inicio: z.string().datetime({ offset: true }),
   fim: z.string().datetime({ offset: true }),
   descontoPct: z.number().int().min(0).max(90),
@@ -40,9 +40,19 @@ export async function salvarEvento(entrada: unknown): Promise<Resultado<{ id: nu
   if (!supabase) return negado;
   const parsed = evento.safeParse(entrada);
   if (!parsed.success) {
-    const fim = parsed.error.issues.some((i) => i.path[0] === "fim");
-    return fim
-      ? { ok: false, campo: "fim", mensagem: "O fim precisa ser depois do início." }
+    const campo = String(parsed.error.issues[0]?.path[0] ?? "");
+    const MENSAGENS: Record<string, string> = {
+      fim: "O fim precisa ser depois do início.",
+      nome: "O nome precisa ter de 3 a 60 caracteres.",
+      descricao: "O resumo precisa ter de 3 a 400 caracteres.",
+      descontoPct: "O desconto vai de 0 a 90%.",
+      thumbImg: "A imagem de capa precisa ser uma URL https://.",
+    };
+    if (parsed.error.issues.some((i) => i.path[0] === "fim")) {
+      return { ok: false, campo: "fim", mensagem: MENSAGENS.fim };
+    }
+    return MENSAGENS[campo]
+      ? { ok: false, campo, mensagem: MENSAGENS[campo] }
       : { ok: false, mensagem: "Confira os dados do evento." };
   }
   const d = parsed.data;

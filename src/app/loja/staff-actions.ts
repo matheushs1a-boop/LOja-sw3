@@ -195,7 +195,10 @@ export async function uploadMidiaItem(
     return { ok: false, mensagem: "O arquivo deve ter no máximo 8 MB." };
   }
 
-  const pasta = Number.isInteger(itemIdRaw) && itemIdRaw > 0 ? String(itemIdRaw) : "itens";
+  // Capa de evento vai para item-midia/eventos/ (política de Storage da migration 0036).
+  const pasta = formData.get("pasta") === "eventos"
+    ? "eventos"
+    : Number.isInteger(itemIdRaw) && itemIdRaw > 0 ? String(itemIdRaw) : "itens";
   const path = `${pasta}/${crypto.randomUUID()}.${meta.ext}`;
   const { error } = await supabase.storage.from("item-midia").upload(path, file, {
     contentType: file.type,

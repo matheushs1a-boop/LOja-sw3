@@ -1,17 +1,19 @@
 "use client";
 
 import { useId, useMemo, useRef, useState, useTransition } from "react";
-import type { DragEvent, FormEvent } from "react";
+import type { DragEvent, FormEvent, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { NarutoText } from "@/components/NarutoText";
 import { SwIcon } from "@/components/Icons";
+import { KANJI_RANK } from "@/components/CarteirinhaNinja";
 import { excluirEvento, salvarEvento } from "@/app/eventos/actions";
 import { uploadMidiaItem } from "@/app/loja/staff-actions";
-import type { EventoAgenda } from "@/types";
+import type { EventoAgenda, IconeUiId } from "@/types";
 import "./editor-evento.css";
 
+// Estilos de capa que o card de evento já sabe desenhar (classes ev-v-* da página de Eventos).
 const TEMAS_CAPA: { valor: string; rotulo: string }[] = [
   { valor: "", rotulo: "Automático (pelo status)" },
   { valor: "coral", rotulo: "Coral (Festival)" },
@@ -19,7 +21,7 @@ const TEMAS_CAPA: { valor: string; rotulo: string }[] = [
   { valor: "azul", rotulo: "Azul (Torneio)" },
   { valor: "torii", rotulo: "Torii (Vermelho)" },
   { valor: "floresta", rotulo: "Floresta (Verde)" },
-  { valor: "noite", rotulo: "Noite (Sombrio)" },
+  { valor: "noite", rotulo: "Noite (Escuro)" },
 ];
 
 const CLASSE_CAPA: Record<string, string> = {
@@ -31,11 +33,15 @@ const CLASSE_CAPA: Record<string, string> = {
   noite: "ev-v-noite",
 };
 
-/** Limite do campo recompensa no banco/servidor (salvarEvento). */
-const MAX_RECOMPENSA = 120;
+/** Limites espelhados de src/app/eventos/actions.ts e das checks do banco (0001 / 0027). */
+const MAX = { nome: 60, resumo: 400, recompensa: 120, texto: 120, detalhes: 4000, kanji: 4, url: 500 } as const;
+const DESCONTO_MAX = 90;
+
+/** Patentes do RP (mesma lista da ficha ninja) como sugestão de requisito. */
+const SUGESTOES_REQUISITO = Object.keys(KANJI_RANK).flatMap((r) => [r, `Rank ${r}+`]);
 
 // ---------- Recompensa montada por partes ----------
-// O banco continua guardando um texto só ("50.000 S Ryō + 200 XP + Título exclusivo").
+// O banco guarda um texto só ("50.000 S Ryō + 200 XP + Título exclusivo").
 // O editor separa esse texto em partes e junta de novo ao salvar.
 
 type TipoRecompensa = "sryo" | "stoken" | "xp" | "item" | "titulo" | "texto";
@@ -120,20 +126,30 @@ function duracaoLegivel(inicio: string, fim: string): string | null {
   return `${dias} dia${dias > 1 ? "s" : ""}${resto ? ` e ${resto} h` : ""} de duração`;
 }
 
-function Secao({ n, titulo, children, className }: { n: string; titulo: string; children: React.ReactNode; className?: string }) {
+// ---------- Peças visuais ----------
+
+function Secao({ n, titulo, icone, children }: { n: string; titulo: string; icone: IconeUiId; children: ReactNode }) {
   const id = useId();
   return (
-    <section className={`eve-sec${className ? ` ${className}` : ""}`} aria-labelledby={id}>
-      <h3 id={id} className="eve-sec-t">
+    <section className="eve-sec" aria-labelledby={id}>
+      <header className="eve-sec-head">
+        <span className="eve-sec-ic" aria-hidden="true">
+          <SwIcon name={icone} />
+        </span>
+        <h3 id={id}>
+          <NarutoText>{titulo}</NarutoText>
+        </h3>
         <span className="eve-sec-n" aria-hidden="true">{n}</span>
-        {titulo}
-      </h3>
-      {children}
+      </header>
+      <div className="eve-sec-body">{children}</div>
     </section>
   );
 }
 
-const Opcional = () => <span className="eve-opc">opcional</span>;
+const Obrigatorio = () => (
+  <span className="eve-obr" aria-hidden="true">*</span>
+);
+const Opcional = () => <span className="eve-opc">(opcional)</span>;
 
 export function EditorEventoStaff({
   evento,
@@ -146,6 +162,9 @@ export function EditorEventoStaff({
   const router = useRouter();
   const { mostrarToast, itens } = useApp();
   const [pendente, iniciar] = useTransition();
+  const uid = useId();
+  const idCampo = (nome: string) => `${uid}-${nome}`;
+
   const [nome, setNome] = useState(evento?.nome ?? "");
   const [descricao, setDescricao] = useState(evento?.descricao ?? "");
   const [inicio, setInicio] = useState(() => paraCampoLocal(evento?.inicioIso, Date.now()));
@@ -159,53 +178,65 @@ export function EditorEventoStaff({
   const [kanji, setKanji] = useState(evento?.kanji ?? "");
   const [thumb, setThumb] = useState(evento?.thumb ?? "");
   const [thumbImg, setThumbImg] = useState(evento?.thumbImg ?? "");
+  const [nomeArquivo, setNomeArquivo] = useState<string | null>(null);
   const [enviandoImg, setEnviandoImg] = useState(false);
   const [arrastando, setArrastando] = useState(false);
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [campoErro, setCampoErro] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const capaOriginal = evento?.thumbImg ?? "";
 
   const recompensa = useMemo(() => juntarRecompensa(partes), [partes]);
-  const recompensaLonga = recompensa.length > MAX_RECOMPENSA;
+  const recompensaLonga = recompensa.length > MAX.recompensa;
   const duracao = duracaoLegivel(inicio, fim);
-  const fimAntes = Number.isFinite(Date.parse(inicio)) && Number.isFinite(Date.parse(fim)) && Date.parse(fim) <= Date.parse(inicio);
+  const fimAntes =
+    Number.isFinite(Date.parse(inicio)) && Number.isFinite(Date.parse(fim)) && Date.parse(fim) <= Date.parse(inicio);
 
-  const classeCapa = thumbImg.trim()
+  const capaLimpa = thumbImg.trim();
+  // URL nova só https; uma capa antiga do próprio site ("/...") continua valendo se não for trocada.
+  const capaValida = !capaLimpa || /^https:\/\/\S+$/.test(capaLimpa) || capaLimpa === capaOriginal;
+  const classeCapa = capaLimpa && capaValida
     ? "ev-v-custom"
     : CLASSE_CAPA[thumb] ?? (ativo ? "ev-v-coral" : "ev-v-ouro");
   const kanjiPrevia = kanji.trim() || (ativo ? "祭" : "忍");
+  const ocupado = pendente || enviandoImg;
 
   /** Mensagem vazia limpa o erro. */
   const falhar = (mensagem: string, campo: string | null = null) => {
     setErro(mensagem || null);
     setCampoErro(campo);
+    if (mensagem) mostrarToast(mensagem, { erro: true });
   };
+  const erroEm = (campo: string) => (campoErro === campo ? true : undefined);
 
   const enviarArquivo = async (file: File | undefined) => {
     if (!file) return;
     if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
       return falhar("Envie uma imagem PNG, JPG, WEBP ou GIF.", "capa");
     }
-    falhar("", null);
+    if (file.size > 8 * 1024 * 1024) return falhar("A imagem deve ter no máximo 8 MB.", "capa");
+    falhar("");
     setEnviandoImg(true);
     try {
       const fd = new FormData();
       fd.set("permitirVideo", "false");
+      fd.set("pasta", "eventos");
       fd.set("file", file);
       const r = await uploadMidiaItem(fd);
       if (!r.ok) return falhar(r.mensagem, "capa");
       setThumbImg(r.data.url);
+      setNomeArquivo(file.name);
     } finally {
       setEnviandoImg(false);
       if (fileRef.current) fileRef.current.value = "";
     }
   };
 
-  const soltar = (e: DragEvent<HTMLDivElement>) => {
+  const soltar = (e: DragEvent<HTMLElement>) => {
     e.preventDefault();
     setArrastando(false);
-    if (enviandoImg || pendente) return;
+    if (ocupado) return;
     void enviarArquivo(e.dataTransfer.files?.[0]);
   };
 
@@ -220,19 +251,17 @@ export function EditorEventoStaff({
     const fimIso = paraIso(fim);
     const descontoNum = Number(desconto);
     if (nome.trim().length < 3) return falhar("O nome precisa de pelo menos 3 letras.", "nome");
+    if (descricao.trim().length < 3) return falhar("Escreva o resumo do card (pelo menos 3 letras).", "descricao");
     if (!inicioIso || !fimIso) return falhar("Preencha o início e o fim.", "fim");
     if (Date.parse(fimIso) <= Date.parse(inicioIso)) return falhar("O fim precisa ser depois do início.", "fim");
-    if (!Number.isInteger(descontoNum) || descontoNum < 0 || descontoNum > 90) {
-      return falhar("O desconto vai de 0 a 90%.", "desconto");
+    if (!Number.isInteger(descontoNum) || descontoNum < 0 || descontoNum > DESCONTO_MAX) {
+      return falhar(`O desconto vai de 0 a ${DESCONTO_MAX}%.`, "desconto");
     }
     if (recompensaLonga) {
-      return falhar(`A recompensa passa de ${MAX_RECOMPENSA} caracteres. Resuma alguma parte.`, "recompensa");
+      return falhar(`A recompensa passa de ${MAX.recompensa} caracteres. Resuma alguma parte.`, "recompensa");
     }
-    const capaLimpa = thumbImg.trim();
-    if (capaLimpa && !/^(https:\/\/|\/).+/.test(capaLimpa)) {
-      return falhar("A URL da imagem de capa precisa começar com https:// ou /.", "capa");
-    }
-    falhar("", null);
+    if (!capaValida) return falhar("A URL da imagem precisa começar com https://.", "capa");
+    falhar("");
     iniciar(async () => {
       const r = await salvarEvento({
         ...(evento ? { id: Number(evento.id) } : {}),
@@ -251,10 +280,11 @@ export function EditorEventoStaff({
         thumbImg: capaLimpa || null,
       });
       if (!r.ok) {
-        falhar(r.mensagem, "campo" in r && r.campo === "fim" ? "fim" : null);
+        // Mantém tudo que foi digitado; só aponta o campo e mostra a mensagem.
+        falhar(r.mensagem, r.campo ?? null);
         return;
       }
-      mostrarToast(evento ? "Evento salvo" : "Evento criado");
+      mostrarToast(evento ? "Alterações do evento salvas." : "Evento criado.");
       onFechar();
       router.refresh();
     });
@@ -265,30 +295,36 @@ export function EditorEventoStaff({
     iniciar(async () => {
       const r = await excluirEvento(Number(evento.id));
       if (!r.ok) {
-        setErro(r.mensagem);
+        falhar(r.mensagem);
         setConfirmarExclusao(false);
         return;
       }
-      mostrarToast("Evento excluído");
+      mostrarToast("Evento excluído.");
       onFechar();
       router.refresh();
     });
   };
 
-  const ocupado = pendente || enviandoImg;
-  const erroEm = (campo: string) => (campoErro === campo ? true : undefined);
+  const titulo = confirmarExclusao ? "Excluir evento" : evento ? "Editar evento" : "Novo evento";
 
   return (
     <BottomSheet aberto tituloId="h-editor-evento" onFechar={ocupado ? () => {} : onFechar} className="eve-modal">
       <header className="eve-head">
-        <span className="eve-head-k" aria-hidden="true">祭</span>
+        <span className="eve-head-ic" aria-hidden="true">
+          <SwIcon name="i-eventos" />
+        </span>
         <div className="eve-head-txt">
+          <p className="eve-eyebrow">Staff / Eventos</p>
           <h2 id="h-editor-evento">
-            <NarutoText>{confirmarExclusao ? "Excluir evento" : evento ? "Editar evento" : "Novo evento"}</NarutoText>
+            <NarutoText>{titulo}</NarutoText>
           </h2>
-          <p>{evento ? evento.nome : "Monte o evento e veja a prévia do card ao lado."}</p>
+          <p className="eve-sub">
+            {confirmarExclusao
+              ? evento?.nome
+              : "Configure as informações, recompensas e aparência do evento."}
+          </p>
         </div>
-        <button type="button" className="eve-x" aria-label="Fechar" onClick={onFechar} disabled={ocupado}>
+        <button type="button" className="eve-ic eve-x" aria-label="Fechar" onClick={onFechar} disabled={ocupado}>
           <SwIcon name="i-x" />
         </button>
       </header>
@@ -304,274 +340,379 @@ export function EditorEventoStaff({
             {erro ? <p className="field-err" role="alert">{erro}</p> : null}
           </div>
           <footer className="eve-foot">
-            <button type="button" className="btn sec" onClick={() => setConfirmarExclusao(false)} disabled={pendente}>
-              <NarutoText>Voltar</NarutoText>
-            </button>
-            <button type="button" className="btn eve-perigo" onClick={excluir} disabled={pendente}>
-              <NarutoText>Excluir evento</NarutoText>
-            </button>
+            <span className="eve-foot-esp" />
+            <div className="eve-acoes">
+              <button type="button" className="btn sec" onClick={() => setConfirmarExclusao(false)} disabled={pendente}>
+                <NarutoText>Voltar</NarutoText>
+              </button>
+              <button type="button" className="btn eve-perigo" onClick={excluir} disabled={pendente}>
+                <NarutoText>{pendente ? "Excluindo..." : "Excluir evento"}</NarutoText>
+              </button>
+            </div>
           </footer>
         </>
       ) : (
         <form className="eve-form" onSubmit={salvar} noValidate>
           <div className="eve-body">
-            <div className="eve-grid">
-              <Secao n="01" titulo="Informações gerais" className="eve-a-geral">
-                <label className="eve-campo">
-                  <span className="eve-rot">Nome do evento</span>
-                  <input
-                    maxLength={60}
-                    placeholder="Ex.: Torneio dos Três Clãs"
-                    value={nome}
-                    aria-invalid={erroEm("nome")}
-                    onChange={(e) => setNome(e.target.value)}
-                  />
-                  <span className="eve-cont">{nome.length}/60</span>
-                </label>
-                <label className="eve-campo">
-                  <span className="eve-rot">Resumo no card</span>
-                  <textarea
-                    rows={3}
-                    maxLength={400}
-                    placeholder="Explique o evento em poucas linhas"
-                    value={descricao}
-                    onChange={(e) => setDescricao(e.target.value)}
-                  />
-                  <span className="eve-cont">{descricao.length}/400</span>
-                </label>
-              </Secao>
-
-              <Secao n="02" titulo="Período do evento" className="eve-a-periodo">
-                <div className="eve-2">
-                  <label className="eve-campo">
-                    <span className="eve-rot">Começa em</span>
-                    <input type="datetime-local" value={inicio} onChange={(e) => setInicio(e.target.value)} />
-                  </label>
-                  <label className="eve-campo">
-                    <span className="eve-rot">Termina em</span>
+            <div className="eve-layout">
+              <div className="eve-col">
+                <Secao n="01" titulo="Informações gerais" icone="i-card">
+                  <div className="eve-campo">
+                    <label htmlFor={idCampo("nome")} className="eve-rot">
+                      Nome do evento <Obrigatorio />
+                    </label>
                     <input
-                      type="datetime-local"
-                      value={fim}
-                      aria-invalid={erroEm("fim") || (fimAntes ? true : undefined)}
-                      onChange={(e) => setFim(e.target.value)}
+                      id={idCampo("nome")}
+                      required
+                      aria-required="true"
+                      maxLength={MAX.nome}
+                      placeholder="Ex.: Torneio dos Três Clãs"
+                      value={nome}
+                      aria-invalid={erroEm("nome")}
+                      onChange={(e) => setNome(e.target.value)}
                     />
-                  </label>
-                </div>
-                <p className={`eve-dica${fimAntes ? " neg" : ""}`}>
-                  <SwIcon name="i-clock" />
-                  {fimAntes ? "O término precisa ser depois do início." : duracao ?? "Defina início e término."}
-                </p>
-              </Secao>
+                    <span className="eve-cont" aria-hidden="true">{nome.length}/{MAX.nome}</span>
+                  </div>
+                  <div className="eve-campo">
+                    <label htmlFor={idCampo("resumo")} className="eve-rot">
+                      Resumo no card <Obrigatorio />
+                    </label>
+                    <textarea
+                      id={idCampo("resumo")}
+                      required
+                      aria-required="true"
+                      rows={3}
+                      maxLength={MAX.resumo}
+                      placeholder="Explique o evento em poucas linhas"
+                      value={descricao}
+                      aria-invalid={erroEm("descricao")}
+                      onChange={(e) => setDescricao(e.target.value)}
+                    />
+                    <span className="eve-cont" aria-hidden="true">{descricao.length}/{MAX.resumo}</span>
+                  </div>
+                </Secao>
 
-              <Secao n="03" titulo="Benefícios e requisitos" className="eve-a-beneficios">
-                <div className="eve-2 eve-2-desc">
-                  <label className="eve-campo">
-                    <span className="eve-rot">Desconto na loja</span>
-                    <span className="eve-sufixo">
+                <Secao n="02" titulo="Período do evento" icone="i-clock">
+                  <div className="eve-2">
+                    <div className="eve-campo">
+                      <label htmlFor={idCampo("inicio")} className="eve-rot">
+                        Começa em <Obrigatorio />
+                      </label>
                       <input
-                        type="number"
-                        min={0}
-                        max={90}
-                        step={1}
-                        inputMode="numeric"
-                        value={desconto}
-                        aria-invalid={erroEm("desconto")}
-                        onChange={(e) => setDesconto(e.target.value)}
+                        id={idCampo("inicio")}
+                        type="datetime-local"
+                        required
+                        aria-required="true"
+                        value={inicio}
+                        onChange={(e) => setInicio(e.target.value)}
                       />
-                      <span aria-hidden="true">%</span>
-                    </span>
-                  </label>
-
-                  <fieldset className="eve-campo eve-rec" aria-invalid={erroEm("recompensa") || (recompensaLonga ? true : undefined)}>
-                    <legend className="eve-rot">
-                      Recompensa <Opcional />
-                    </legend>
-                    {partes.length ? (
-                      <ul className="eve-rec-lista">
-                        {partes.map((p) => {
-                          const def = TIPOS_RECOMPENSA.find((t) => t.tipo === p.tipo)!;
-                          return (
-                            <li key={p.id} className={`eve-rec-linha t-${p.tipo}`}>
-                              <select
-                                aria-label="Tipo de recompensa"
-                                value={p.tipo}
-                                onChange={(e) => mudarParte(p.id, { tipo: e.target.value as TipoRecompensa, valor: "" })}
-                              >
-                                {TIPOS_RECOMPENSA.map((t) => (
-                                  <option key={t.tipo} value={t.tipo}>{t.rotulo}</option>
-                                ))}
-                              </select>
-                              <input
-                                aria-label={def.numerico ? `Quantidade de ${def.rotulo}` : `Descrição: ${def.rotulo}`}
-                                inputMode={def.numerico ? "numeric" : undefined}
-                                list={p.tipo === "item" ? "eve-itens-catalogo" : undefined}
-                                maxLength={def.numerico ? 12 : 80}
-                                placeholder={def.dica}
-                                value={def.numerico ? (p.valor ? formatoNumero.format(Number(p.valor)) : "") : p.valor}
-                                onChange={(e) =>
-                                  mudarParte(p.id, {
-                                    valor: def.numerico ? e.target.value.replace(/\D/g, "").slice(0, 9) : e.target.value,
-                                  })
-                                }
-                              />
-                              <button type="button" className="eve-ic" aria-label={`Remover ${def.rotulo}`} onClick={() => removerParte(p.id)}>
-                                <SwIcon name="i-x" />
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : null}
-                    <datalist id="eve-itens-catalogo">
-                      {itens.map((it) => (
-                        <option key={it.id} value={it.nome} />
-                      ))}
-                    </datalist>
-                    <div className="eve-chips" role="group" aria-label="Adicionar recompensa">
-                      {TIPOS_RECOMPENSA.map((t) => (
-                        <button key={t.tipo} type="button" className={`eve-chip t-${t.tipo}`} onClick={() => adicionarParte(t.tipo)}>
-                          + {t.rotulo}
-                        </button>
-                      ))}
                     </div>
-                    <p className={`eve-cont eve-cont-l${recompensaLonga ? " neg" : ""}`}>
-                      {recompensa ? <>No card: <b>{recompensa}</b> · </> : null}
-                      {recompensa.length}/{MAX_RECOMPENSA}
-                    </p>
-                  </fieldset>
-                </div>
+                    <div className="eve-campo">
+                      <label htmlFor={idCampo("fim")} className="eve-rot">
+                        Termina em <Obrigatorio />
+                      </label>
+                      <input
+                        id={idCampo("fim")}
+                        type="datetime-local"
+                        required
+                        aria-required="true"
+                        value={fim}
+                        aria-invalid={erroEm("fim") || (fimAntes ? true : undefined)}
+                        aria-describedby={idCampo("fim-msg")}
+                        onChange={(e) => setFim(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <p id={idCampo("fim-msg")} className={`eve-dica${fimAntes ? " neg" : ""}`} aria-live="polite">
+                    <SwIcon name="i-clock" />
+                    {fimAntes ? "A data final deve ser depois da inicial." : duracao ?? "Defina início e término."}
+                  </p>
+                </Secao>
 
-                <div className="eve-2">
-                  <label className="eve-campo">
-                    <span className="eve-rot">Requisito <Opcional /></span>
-                    <input maxLength={120} placeholder="Ex.: Rank Chūnin+" value={requisito} onChange={(e) => setRequisito(e.target.value)} />
-                  </label>
-                  <label className="eve-campo">
-                    <span className="eve-rot">Local no RP <Opcional /></span>
-                    <input maxLength={120} placeholder="Ex.: Arena da Aldeia da Folha" value={localRp} onChange={(e) => setLocalRp(e.target.value)} />
-                  </label>
-                </div>
-              </Secao>
+                <Secao n="03" titulo="Benefícios e requisitos" icone="i-loja">
+                  <div className="eve-2 eve-2-desc">
+                    <div className="eve-campo">
+                      <label htmlFor={idCampo("desconto")} className="eve-rot">
+                        Desconto na loja
+                      </label>
+                      <span className="eve-sufixo">
+                        <input
+                          id={idCampo("desconto")}
+                          type="number"
+                          min={0}
+                          max={DESCONTO_MAX}
+                          step={1}
+                          inputMode="numeric"
+                          value={desconto}
+                          aria-invalid={erroEm("desconto") || erroEm("descontoPct")}
+                          aria-describedby={idCampo("desconto-dica")}
+                          onChange={(e) => setDesconto(e.target.value)}
+                        />
+                        <span aria-hidden="true">%</span>
+                      </span>
+                      <small id={idCampo("desconto-dica")} className="eve-mini">
+                        Vale nos itens do evento enquanto ele estiver ativo. Máx. {DESCONTO_MAX}%.
+                      </small>
+                    </div>
 
-              <Secao n="04" titulo="Personalização visual" className="eve-a-visual">
-                <div className="eve-prev-wrap" aria-hidden="true">
-                  <span className="eve-prev-rot">Prévia do card</span>
-                  <article className="evc eve-prev">
-                    <div className={`band ${classeCapa}`}>
-                      {thumbImg.trim() && /^(https:\/\/|\/)/.test(thumbImg.trim()) ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img className="band-img" src={thumbImg.trim()} alt="" />
+                    <fieldset
+                      className="eve-campo eve-rec"
+                      aria-describedby={idCampo("rec-cont")}
+                      data-erro={erroEm("recompensa") || (recompensaLonga ? true : undefined)}
+                    >
+                      <legend className="eve-rot">
+                        Recompensa / benefício <Opcional />
+                      </legend>
+                      {partes.length ? (
+                        <ul className="eve-rec-lista">
+                          {partes.map((p) => {
+                            const def = TIPOS_RECOMPENSA.find((t) => t.tipo === p.tipo)!;
+                            return (
+                              <li key={p.id} className={`eve-rec-linha t-${p.tipo}`}>
+                                <select
+                                  aria-label="Tipo de recompensa"
+                                  value={p.tipo}
+                                  onChange={(e) => mudarParte(p.id, { tipo: e.target.value as TipoRecompensa, valor: "" })}
+                                >
+                                  {TIPOS_RECOMPENSA.map((t) => (
+                                    <option key={t.tipo} value={t.tipo}>{t.rotulo}</option>
+                                  ))}
+                                </select>
+                                <input
+                                  aria-label={def.numerico ? `Quantidade de ${def.rotulo}` : `Descrição: ${def.rotulo}`}
+                                  inputMode={def.numerico ? "numeric" : undefined}
+                                  list={p.tipo === "item" ? idCampo("itens") : undefined}
+                                  maxLength={def.numerico ? 12 : 80}
+                                  placeholder={def.dica}
+                                  value={def.numerico ? (p.valor ? formatoNumero.format(Number(p.valor)) : "") : p.valor}
+                                  onChange={(e) =>
+                                    mudarParte(p.id, {
+                                      valor: def.numerico ? e.target.value.replace(/\D/g, "").slice(0, 9) : e.target.value,
+                                    })
+                                  }
+                                />
+                                <button type="button" className="eve-ic" aria-label={`Remover ${def.rotulo}`} onClick={() => removerParte(p.id)}>
+                                  <SwIcon name="i-x" />
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
                       ) : null}
-                      <span className="k">{kanjiPrevia}</span>
-                    </div>
-                    <div className="bd">
-                      <h3><NarutoText>{nome.trim() || "Nome do evento"}</NarutoText></h3>
-                      <p>{descricao.trim() || "O resumo aparece aqui."}</p>
-                      <div className="evc-foot">
-                        <span className="evc-pill">{recompensa || "Evento oficial"}</span>
+                      <datalist id={idCampo("itens")}>
+                        {itens.map((it) => (
+                          <option key={it.id} value={it.nome} />
+                        ))}
+                      </datalist>
+                      <div className="eve-chips" role="group" aria-label="Adicionar recompensa">
+                        {TIPOS_RECOMPENSA.map((t) => (
+                          <button key={t.tipo} type="button" className={`eve-chip t-${t.tipo}`} onClick={() => adicionarParte(t.tipo)}>
+                            + {t.rotulo}
+                          </button>
+                        ))}
                       </div>
+                      <p id={idCampo("rec-cont")} className={`eve-cont eve-cont-l${recompensaLonga ? " neg" : ""}`}>
+                        {recompensa ? <>No card: <b>{recompensa}</b> · </> : null}
+                        {recompensa.length}/{MAX.recompensa}
+                      </p>
+                    </fieldset>
+                  </div>
+
+                  <div className="eve-2">
+                    <div className="eve-campo">
+                      <label htmlFor={idCampo("requisito")} className="eve-rot">
+                        Requisito <Opcional />
+                      </label>
+                      <input
+                        id={idCampo("requisito")}
+                        list={idCampo("patentes")}
+                        maxLength={MAX.texto}
+                        placeholder="Ex.: Rank Chūnin+"
+                        value={requisito}
+                        onChange={(e) => setRequisito(e.target.value)}
+                      />
+                      <datalist id={idCampo("patentes")}>
+                        {SUGESTOES_REQUISITO.map((r) => (
+                          <option key={r} value={r} />
+                        ))}
+                      </datalist>
                     </div>
-                  </article>
-                </div>
+                    <div className="eve-campo">
+                      <label htmlFor={idCampo("local")} className="eve-rot">
+                        Local no RP <Opcional />
+                      </label>
+                      <input
+                        id={idCampo("local")}
+                        maxLength={MAX.texto}
+                        placeholder="Ex.: Arena da Aldeia da Folha"
+                        value={localRp}
+                        onChange={(e) => setLocalRp(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </Secao>
+              </div>
 
-                <div className="eve-2">
-                  <label className="eve-campo">
-                    <span className="eve-rot">Estilo da capa</span>
-                    <select value={thumb} onChange={(e) => setThumb(e.target.value)}>
-                      {TEMAS_CAPA.map((t) => (
-                        <option key={t.valor} value={t.valor}>{t.rotulo}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="eve-campo">
-                    <span className="eve-rot">Kanji <Opcional /></span>
-                    <input className="eve-kanji" maxLength={4} placeholder="祭 忍 戦" value={kanji} onChange={(e) => setKanji(e.target.value)} />
-                  </label>
-                </div>
+              <div className="eve-col eve-col-lado">
+                <Secao n="04" titulo="Aparência do card" icone="i-img">
+                  <div className="eve-2 eve-2-capa">
+                    <div className="eve-campo">
+                      <label htmlFor={idCampo("estilo")} className="eve-rot">Estilo da capa</label>
+                      <select id={idCampo("estilo")} value={thumb} onChange={(e) => setThumb(e.target.value)}>
+                        {TEMAS_CAPA.map((t) => (
+                          <option key={t.valor} value={t.valor}>{t.rotulo}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="eve-campo">
+                      <label htmlFor={idCampo("kanji")} className="eve-rot">
+                        Kanji <Opcional />
+                      </label>
+                      <input
+                        id={idCampo("kanji")}
+                        className="eve-kanji"
+                        maxLength={MAX.kanji}
+                        placeholder="祭 忍 戦"
+                        value={kanji}
+                        onChange={(e) => setKanji(e.target.value)}
+                      />
+                    </div>
+                  </div>
 
-                <div className="eve-campo">
-                  <span className="eve-rot">Imagem de capa <Opcional /></span>
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
-                    hidden
-                    onChange={(e) => void enviarArquivo(e.target.files?.[0])}
-                  />
-                  <div
-                    className={`eve-drop${arrastando ? " on" : ""}${thumbImg ? " tem" : ""}`}
-                    role="button"
-                    tabIndex={0}
-                    aria-disabled={ocupado || undefined}
-                    data-erro={erroEm("capa")}
-                    onClick={() => !ocupado && fileRef.current?.click()}
-                    onKeyDown={(e) => {
-                      if ((e.key === "Enter" || e.key === " ") && !ocupado) {
-                        e.preventDefault();
-                        fileRef.current?.click();
-                      }
-                    }}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setArrastando(true);
-                    }}
-                    onDragLeave={() => setArrastando(false)}
-                    onDrop={soltar}
-                  >
-                    <SwIcon name="i-img" />
-                    <span>
-                      {enviandoImg ? "Enviando imagem…" : <><b>Clique para enviar</b> ou arraste aqui</>}
-                      <small>PNG, JPG, WEBP ou GIF</small>
+                  <div className="eve-campo">
+                    <span className="eve-rot" id={idCampo("capa-rot")}>
+                      Imagem de capa <Opcional />
                     </span>
-                  </div>
-                  <div className="eve-url">
                     <input
-                      type="text"
-                      maxLength={500}
-                      placeholder="Ou cole a URL https://..."
-                      aria-label="URL da imagem de capa"
-                      value={thumbImg}
-                      aria-invalid={erroEm("capa")}
-                      onChange={(e) => setThumbImg(e.target.value)}
+                      ref={fileRef}
+                      id={idCampo("arquivo")}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      hidden
+                      onChange={(e) => void enviarArquivo(e.target.files?.[0])}
                     />
-                    {thumbImg ? (
-                      <button type="button" className="eve-ic" aria-label="Remover imagem" disabled={pendente} onClick={() => setThumbImg("")}>
-                        <SwIcon name="i-trash" />
-                      </button>
-                    ) : null}
+                    <button
+                      type="button"
+                      className={`eve-drop${arrastando ? " on" : ""}`}
+                      aria-describedby={idCampo("capa-rot")}
+                      data-erro={erroEm("capa")}
+                      disabled={ocupado}
+                      onClick={() => fileRef.current?.click()}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setArrastando(true);
+                      }}
+                      onDragLeave={() => setArrastando(false)}
+                      onDrop={soltar}
+                    >
+                      <span className="eve-drop-ic" aria-hidden="true">
+                        <SwIcon name="i-up" />
+                      </span>
+                      <span className="eve-drop-txt">
+                        <b>{enviandoImg ? "Enviando imagem…" : nomeArquivo ?? "Selecionar imagem"}</b>
+                        <small>Escolha ou arraste uma imagem · PNG, JPG, WEBP ou GIF até 8 MB</small>
+                      </span>
+                    </button>
+                    <div className="eve-ou" aria-hidden="true">ou</div>
+                    <div className="eve-url">
+                      <input
+                        type="url"
+                        inputMode="url"
+                        maxLength={MAX.url}
+                        placeholder="Cole a URL da imagem https://..."
+                        aria-label="URL da imagem de capa"
+                        value={thumbImg}
+                        aria-invalid={erroEm("capa") || erroEm("thumbImg") || (!capaValida ? true : undefined)}
+                        onChange={(e) => {
+                          setThumbImg(e.target.value);
+                          setNomeArquivo(null);
+                        }}
+                      />
+                      {thumbImg ? (
+                        <button
+                          type="button"
+                          className="eve-ic"
+                          aria-label="Remover imagem de capa"
+                          disabled={pendente}
+                          onClick={() => {
+                            setThumbImg("");
+                            setNomeArquivo(null);
+                          }}
+                        >
+                          <SwIcon name="i-trash" />
+                        </button>
+                      ) : null}
+                    </div>
+                    {!capaValida ? <small className="eve-mini neg">A URL precisa começar com https://.</small> : null}
                   </div>
-                </div>
-              </Secao>
 
-              <Secao n="05" titulo="Detalhes e regras" className="eve-a-detalhes">
-                <label className="eve-campo">
-                  <span className="eve-rot">Detalhes completos / regras <Opcional /></span>
-                  <textarea
-                    rows={6}
-                    maxLength={4000}
-                    placeholder="Cronograma, regras, premiações detalhadas..."
-                    value={detalhes}
-                    onChange={(e) => setDetalhes(e.target.value)}
-                  />
-                  <span className="eve-cont">{detalhes.length}/4000</span>
-                </label>
-              </Secao>
+                  <div className="eve-prev-wrap">
+                    <span className="eve-prev-rot">Prévia do card</span>
+                    {/* Mesmo markup e classes do card da página de Eventos (src/app/eventos/page.tsx). */}
+                    <article className="evc eve-prev" aria-label="Prévia do card do evento">
+                      <div className={`band ${classeCapa}`}>
+                        {capaLimpa && capaValida ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img className="band-img" src={capaLimpa} alt="" />
+                        ) : null}
+                        <span className="k" aria-hidden="true">{kanjiPrevia}</span>
+                      </div>
+                      <div className="bd">
+                        <div className="who">
+                          <span className={`kind${ativo ? " live" : ""}`}>
+                            <NarutoText>{ativo ? "Evento ativo" : "Oculto"}</NarutoText>
+                          </span>
+                        </div>
+                        <h3>
+                          <NarutoText>{nome.trim() || "Nome do evento"}</NarutoText>
+                        </h3>
+                        <p>{descricao.trim() || "O resumo do evento aparecerá aqui."}</p>
+                        <div className="evc-foot">
+                          <span className="evc-pill">{recompensa || "Evento oficial"}</span>
+                          <span className="evc-cta">Ver detalhes →</span>
+                        </div>
+                      </div>
+                    </article>
+                  </div>
+                </Secao>
 
-              <Secao n="06" titulo="Publicação" className="eve-a-pub">
-                <label className="eve-toggle">
-                  <input type="checkbox" role="switch" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />
-                  <span className="eve-trilho" aria-hidden="true" />
-                  <span className="eve-toggle-txt">
-                    <b>Evento ativo</b>
-                    <small>{ativo ? "Visível para os jogadores na página de Eventos." : "Oculto: só a staff vê este evento."}</small>
-                  </span>
-                </label>
-              </Secao>
+                <Secao n="05" titulo="Detalhes e regras" icone="i-mural">
+                  <div className="eve-campo">
+                    <label htmlFor={idCampo("detalhes")} className="eve-rot">
+                      Descrição completa <Opcional />
+                    </label>
+                    <textarea
+                      id={idCampo("detalhes")}
+                      rows={5}
+                      maxLength={MAX.detalhes}
+                      placeholder="Cronograma, regras e premiações detalhadas..."
+                      value={detalhes}
+                      onChange={(e) => setDetalhes(e.target.value)}
+                    />
+                    <span className="eve-cont" aria-hidden="true">{detalhes.length}/{MAX.detalhes}</span>
+                  </div>
+                </Secao>
+              </div>
             </div>
           </div>
 
           <footer className="eve-foot">
             {erro ? <p className="field-err eve-erro" role="alert">{erro}</p> : null}
+            <label className="eve-toggle" htmlFor={idCampo("ativo")}>
+              <input
+                id={idCampo("ativo")}
+                type="checkbox"
+                role="switch"
+                aria-checked={ativo}
+                checked={ativo}
+                onChange={(e) => setAtivo(e.target.checked)}
+              />
+              <span className="eve-trilho" aria-hidden="true" />
+              <span className="eve-toggle-txt">
+                <b>Evento ativo</b>
+                <small>{ativo ? "Visível para os jogadores." : "Oculto dos jogadores."}</small>
+              </span>
+            </label>
             {evento ? (
               <button type="button" className="eve-link-perigo" onClick={() => setConfirmarExclusao(true)} disabled={pendente}>
                 <SwIcon name="i-trash" />
@@ -579,12 +720,15 @@ export function EditorEventoStaff({
               </button>
             ) : null}
             <span className="eve-foot-esp" />
-            <button type="button" className="btn sec" onClick={onFechar} disabled={pendente}>
-              <NarutoText>Cancelar</NarutoText>
-            </button>
-            <button type="submit" className="btn" disabled={ocupado}>
-              <NarutoText>{pendente ? "Salvando..." : evento ? "Salvar evento" : "Criar evento"}</NarutoText>
-            </button>
+            <div className="eve-acoes">
+              <button type="button" className="btn sec" onClick={onFechar} disabled={pendente}>
+                <NarutoText>Cancelar</NarutoText>
+              </button>
+              <button type="submit" className="btn" disabled={ocupado}>
+                <SwIcon name={evento ? "i-edit" : "i-plus"} />
+                <NarutoText>{pendente ? "Salvando..." : evento ? "Salvar alterações" : "Criar evento"}</NarutoText>
+              </button>
+            </div>
           </footer>
         </form>
       )}

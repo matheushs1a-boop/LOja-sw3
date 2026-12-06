@@ -4,7 +4,7 @@ import { createServerSupabase, supabaseConfigurado } from "./server";
 
 /**
  * Modo Staff = cargo DONO, ADM ou MOD (no Discord, gravado em profiles.cargo pela sincronização).
- * O MOD vira o cargo "staff", com as mesmas capacidades do ADM (migration 0034).
+ * O MOD vira o cargo "staff": edita o site pelo Modo Staff, sem o painel /admin (migrations 0032 e 0038).
  *
  * Sempre devolve o cliente com a sessão do próprio jogador: as RPCs e a RLS conferem
  * o cargo de novo pelo auth.uid(). Nunca usar service_role aqui: com ele o auth.uid()

@@ -40,7 +40,7 @@ git push -u origin main
 
 ## 2. Preparar o banco (Supabase → SQL Editor)
 
-No banco `irobrain`, confira quais migrations já foram aplicadas e execute as pendentes em ordem até a **0035**. Aplique os dois arquivos `0028` em ordem alfabética antes da `0029` e da `0030`.
+No banco `irobrain`, confira quais migrations já foram aplicadas e execute as pendentes em ordem até a **0038**. Em 06/12/2026 todas já estavam aplicadas no `irobrain`.
 
 1. **Faça um backup antes:** Supabase → **Database → Backups**, ou peça para eu rodar um `pg_dump`.
 2. Abra **SQL Editor → New query**.
@@ -64,13 +64,15 @@ No banco `irobrain`, confira quais migrations já foram aplicadas e execute as p
    | 14 | `20261206000026_gestao_staff.sql` | Ferramentas adicionais de gestão da Staff |
    | 15 | `20261206000027_staff_crud_completo.sql` | CRUD de conteúdo e jogadores |
    | 16 | `20261206000028_otimizacao_perf.sql` | Otimizações de desempenho |
-   | 17 | `20261206000028_timer_individual_missoes.sql` | Timers individuais de missão |
-   | 18 | `20261206000029_missoes_novas.sql` | Novas missões |
-   | 19 | `20261206000030_missao_codigo_recompensas.sql` | Recompensas em XP, S Ryō ou S Token e conclusão por código da Staff |
-   | 20 | `20261206000031_avatares_perfil.sql` | Foto de perfil enviada pelo jogador |
-   | 21 | `20261206000032_cargo_staff_site.sql` | Cargo **staff** (MOD do Discord): edita itens, eventos, mural e fichas e dá recompensas, sem acesso ao painel `/admin`. **Aplique antes de publicar o código**, senão a sincronização de quem tem MOD falha |
-   | 22 | `20261206000033_xp_nivel.sql` | XP e nível do bot no site: nível calculado pelo `xp` (regra do bot), ajuste de XP/nível pela staff no painel do jogador e recompensa de missão em XP acertando também o `nivel`. HP/Chakra continuam pelo `!rs` |
-   | 23 | `20261206000035_missao_recompensas_extras.sql` | Missões com várias recompensas (S Ryō, S Token, XP e itens do catálogo) entregues juntas na conclusão por código. Aplicar depois da 0033 (e da 0034, se for usada) |
+   | 17 | `20261206000029_missoes_novas.sql` | Novas missões |
+   | 18 | `20261206000030_missao_codigo_recompensas.sql` | Recompensas em XP, S Ryō ou S Token e conclusão por código da Staff |
+   | 19 | `20261206000031_avatares_perfil.sql` | Foto de perfil enviada pelo jogador |
+   | 20 | `20261206000032_cargo_staff_site.sql` | Cargo **staff** (MOD do Discord): edita itens, eventos, mural e fichas e dá recompensas, sem acesso ao painel `/admin`. **Aplique antes de publicar o código**, senão a sincronização de quem tem MOD falha |
+   | 21 | `20261206000033_xp_nivel.sql` | XP e nível do bot no site: nível calculado pelo `xp` (regra do bot), ajuste de XP/nível pela staff no painel do jogador e recompensa de missão em XP acertando também o `nivel`. HP/Chakra continuam pelo `!rs` |
+   | 22 | `20261206000035_missao_recompensas_extras.sql` | Missões com várias recompensas (S Ryō, S Token, XP e itens do catálogo) entregues juntas na conclusão por código. Aplicar depois da 0033 (e da 0034, se for usada) |
+   | 23 | `20261206000036_eventos_autor_capa.sql` | Eventos guardam quem criou e a staff pode enviar a capa do evento (pasta `eventos/` no Storage) |
+   | 24 | `20261206000037_timer_individual_missoes.sql` | Timers individuais de missão (era a segunda `0028`; renomeada para não repetir versão) |
+   | 25 | `20261206000038_mod_staff_limitado.sql` | Desfaz o "Mod = ADM" da 0034: `is_staff()` volta a ser só ADM/DONO. O Mod edita o site pelo Modo Staff (`is_moderador()`), sem o painel `/admin` |
 
 4. (Opcional) Rode o `supabase/seed.sql`. Ele só garante que as 8 categorias reais do bot existam e não cria jogador, item, compra, evento nem anúncio.
 
