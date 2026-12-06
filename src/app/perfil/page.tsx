@@ -7,6 +7,7 @@ import type { CSSProperties, FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { CarteirinhaNinja } from "@/components/CarteirinhaNinja";
+import { BarraNivel } from "@/components/BarraNivel";
 import { BottomSheet } from "@/components/BottomSheet";
 import { PerfilCargosDiscord } from "@/components/PerfilCargosDiscord";
 import "@/app/cartao-player.css";
@@ -34,7 +35,7 @@ export default function PerfilPage() {
     inventario,
     extrato,
     autenticado,
-    isAdmin,
+    isAdminPainel,
     mostrarToast,
   } = useApp();
   const [aba, setAba] = useState<AbaPerfil>("inv");
@@ -230,7 +231,7 @@ export default function PerfilPage() {
       <div className="perfil-stack">
         <CarteirinhaNinja
           jogador={perfil}
-          podeEditar={isAdmin}
+          podeEditar={isAdminPainel}
           cartao={cartao?.jogadorId === perfil.id ? cartao : undefined}
           onSincronizar={() => void sincronizarDiscord()}
           onEditarAvatar={perfil.id.startsWith("discord:") ? undefined : () => setEditorAvatarAberto(true)}
@@ -303,6 +304,11 @@ export default function PerfilPage() {
                   </b>
                   <small>S Token disponíveis</small>
                 </div>
+                {typeof perfil.xp === "number" ? (
+                  <div className="stat-card full">
+                    <BarraNivel xp={perfil.xp} />
+                  </div>
+                ) : null}
                 <div className="stat-card">
                   <b>{formatarRyo(totalItens)}</b>
                   <small>Itens</small>

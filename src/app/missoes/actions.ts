@@ -1,5 +1,6 @@
 "use server";
 
+import { normalizarExtras } from "@/lib/recompensas";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServerSupabase, createServiceSupabase } from "@/lib/supabase/server";
@@ -12,7 +13,7 @@ import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 import { LIMITES } from "@/lib/limites";
 import { notificarDiscordStaff } from "@/lib/discord-webhook";
-import type { MissaoPainel, MissaoRank, MissaoTipo } from "@/types";
+import type { MissaoPainel, MissaoRank, MissaoTipo, RecompensaExtra } from "@/types";
 
 export async function carregarMinhasMissoes(): Promise<
   Resultado<{ missoes: MissaoPainel[]; servidorAgoraMs: number }>
@@ -34,7 +35,8 @@ export async function carregarMinhasMissoes(): Promise<
         const [misRes, regRes] = await Promise.all([
           service
             .from("missoes")
-            .select("id, titulo, descricao, tipo, rank, recompensa_ryo, ordem")
+            // "*" inclui recompensas_extras quando a migration 0035 já rodou, sem quebrar antes dela.
+            .select("*")
             .eq("ativa", true)
             .order("tipo", { ascending: true })
             .order("ordem", { ascending: true })
@@ -100,6 +102,9 @@ export async function carregarMinhasMissoes(): Promise<
                   tipo: m.tipo as MissaoTipo,
                   rank: m.rank as MissaoRank,
                   recompensaRyo: Number(m.recompensa_ryo ?? 0),
+                  recompensaTipo: m.recompensa_tipo as "xp" | "sryo" | "stoken",
+                  recompensaValor: Number(m.recompensa_valor ?? m.recompensa_ryo ?? 0),
+                  recompensasExtras: normalizarExtras(m.recompensas_extras),
                   estado,
                   disponivelEm: dispFuturo,
                   iniciadaEm: u?.iniciada_em ?? null,
@@ -126,6 +131,9 @@ export async function carregarMinhasMissoes(): Promise<
           tipo: MissaoTipo;
           rank: MissaoRank;
           recompensa_ryo: number;
+          recompensa_tipo: "xp" | "sryo" | "stoken";
+          recompensa_valor: number;
+          recompensas_extras?: unknown;
         }[]).map((r) => ({
           id: r.id,
           titulo: r.titulo,
@@ -133,6 +141,9 @@ export async function carregarMinhasMissoes(): Promise<
           tipo: r.tipo,
           rank: r.rank,
           recompensaRyo: r.recompensa_ryo,
+          recompensaTipo: r.recompensa_tipo,
+          recompensaValor: r.recompensa_valor,
+          recompensasExtras: normalizarExtras(r.recompensas_extras),
           estado: "disponivel" as const,
         })),
       },
@@ -154,6 +165,9 @@ export async function carregarMinhasMissoes(): Promise<
     tipo: MissaoTipo;
     rank: MissaoRank;
     recompensa_ryo: number;
+    recompensa_tipo: "xp" | "sryo" | "stoken";
+    recompensa_valor: number;
+    recompensas_extras?: unknown;
     estado: MissaoPainel["estado"];
     disponivel_em: string | null;
     iniciada_em: string | null;
@@ -171,6 +185,9 @@ export async function carregarMinhasMissoes(): Promise<
         tipo: r.tipo,
         rank: r.rank,
         recompensaRyo: r.recompensa_ryo,
+        recompensaTipo: r.recompensa_tipo,
+        recompensaValor: r.recompensa_valor,
+        recompensasExtras: normalizarExtras(r.recompensas_extras),
         estado: r.estado,
         disponivelEm: r.disponivel_em,
         iniciadaEm: r.iniciada_em,
@@ -200,6 +217,58 @@ export async function iniciarMissaoAction(
   revalidatePath("/missoes");
   revalidatePath("/loja");
   return { ok: true, data: { registroId: Number(data) } };
+}
+
+export async function concluirMissaoCodigoAction(codigo: unknown): Promise<
+  Resultado<{
+    tipo: "xp" | "sryo" | "stoken";
+    valor: number;
+    /** Só em recompensa de XP (migration 0033). */
+    nivel?: number;
+    nivelAntes?: number;
+    /** Mudou a faixa de HP/Chakra: o jogador precisa usar !rs no Discord. */
+    mudouFaixa?: boolean;
+    /** Recompensas extras entregues junto (migration 0035). */
+    extras?: RecompensaExtra[];
+    /** Itens extras sem estoque no bot: a Staff entrega depois. */
+    itensPendentes?: RecompensaExtra[];
+  }>
+> {
+  const parsed = z.string().trim().regex(/^[0-9]{1,5}$/).safeParse(codigo);
+  if (!parsed.success) return { ok: false, mensagem: "Digite o código de até 5 dígitos recebido da Staff." };
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("concluir_missao_codigo", { p_codigo: parsed.data });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível validar o código.") };
+  const result = data as {
+    ok: boolean;
+    mensagem?: string;
+    tipo?: "xp" | "sryo" | "stoken";
+    valor?: number;
+    nivel?: number;
+    nivel_antes?: number;
+    mudou_faixa?: boolean;
+    extras?: unknown;
+    itens_pendentes?: unknown;
+  };
+  if (!result?.ok || !result.tipo || typeof result.valor !== "number") {
+    return { ok: false, mensagem: result?.mensagem ?? "Código inválido." };
+  }
+  revalidatePath("/missoes");
+  revalidatePath("/loja");
+  revalidatePath("/perfil");
+  revalidatePath("/admin/missoes");
+  return {
+    ok: true,
+    data: {
+      tipo: result.tipo,
+      valor: result.valor,
+      extras: normalizarExtras(result.extras),
+      itensPendentes: normalizarExtras(result.itens_pendentes),
+      ...(typeof result.nivel === "number"
+        ? { nivel: result.nivel, nivelAntes: Number(result.nivel_antes ?? result.nivel), mudouFaixa: Boolean(result.mudou_faixa) }
+        : {}),
+    },
+  };
 }
 
 export async function entregarMissaoAction(

@@ -71,7 +71,7 @@ export function getAdminPolicy(
     tier = "dono";
   } else if (hasRole(userRoleIds, ADMIN_ROLE_IDS.ADM) || dbCargo === "admin") {
     tier = "adm";
-  } else if (hasRole(userRoleIds, ADMIN_ROLE_IDS.MOD)) {
+  } else if (hasRole(userRoleIds, ADMIN_ROLE_IDS.MOD) || dbCargo === "staff") {
     tier = "mod";
   }
 
@@ -81,8 +81,8 @@ export function getAdminPolicy(
     canViewRolesAdmin: tier === "dono" || tier === "adm" || tier === "mod",
     canViewPlayerRoles: tier === "dono" || tier === "adm" || tier === "mod",
     canViewSyncHistory: tier === "dono" || tier === "adm" || tier === "mod",
-    canManageRoleMappings: tier === "dono" || tier === "adm",
-    canTriggerOtherUserSync: tier === "dono" || tier === "adm",
+    canManageRoleMappings: tier === "dono" || tier === "adm" || tier === "mod",
+    canTriggerOtherUserSync: tier === "dono" || tier === "adm" || tier === "mod",
     canManageSystemConfig: tier === "dono",
     canModerateContent: tier === "dono" || tier === "adm" || tier === "mod",
   };

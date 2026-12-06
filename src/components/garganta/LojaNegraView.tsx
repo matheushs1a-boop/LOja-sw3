@@ -71,7 +71,7 @@ export function LojaNegraView() {
     saldo,
     saldoStoken,
     autenticado,
-    isAdmin,
+    isAdminPainel: isAdmin,
     usuarioAtual,
     mostrarToast,
   } = useApp();

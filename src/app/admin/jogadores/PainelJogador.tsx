@@ -30,6 +30,7 @@ import type {
   TimerMissaoJogador,
   TransacaoRyo,
 } from "@/types";
+import { AjusteXpStaff } from "./AjusteXpStaff";
 import "./painel-jogador.css";
 
 const TIPO_MISSAO_LABEL: Record<MissaoTipo, string> = {
@@ -725,7 +726,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
                 </>
               ) : null}
               {jogador.cargo !== "jogador" ? (
-                <span className="pj-role-badge">{jogador.cargo === "dono" ? "Dono" : "Staff"}</span>
+                <span className="pj-role-badge">{jogador.cargo === "dono" ? "Dono" : jogador.cargo === "admin" ? "Admin" : "Staff"}</span>
               ) : null}
             </div>
           </div>
@@ -896,6 +897,14 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
                     Alterações de saldo e inventário exigem motivo e são registradas automaticamente na auditoria.
                   </div>
                 </div>
+
+                <AjusteXpStaff
+                  key={jogador.id}
+                  jogadorId={jogador.id}
+                  nomeJogador={jogador.nome}
+                  xp={jogador.xp}
+                  onToast={(m, erro) => mostrarToast(m, erro ? { erro: true } : undefined)}
+                />
 
                 <div className="pj-card">
                   <div className="pj-card-head">
@@ -1342,7 +1351,8 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
                     onChange={(e) => setCargoNovo(e.target.value as CargoUsuario)}
                   >
                     <option value="jogador">Jogador</option>
-                    <option value="admin">Admin / Staff</option>
+                    <option value="staff">Staff (Mod)</option>
+                    <option value="admin">Admin</option>
                     <option value="dono">Dono</option>
                   </select>
                   <button

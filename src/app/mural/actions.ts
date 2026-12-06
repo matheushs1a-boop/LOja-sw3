@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getStaffContext } from "@/lib/supabase/staff";
+import { getModeradorContext } from "@/lib/supabase/staff";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 
@@ -62,7 +62,7 @@ export async function apagarMural(entrada: unknown): Promise<Resultado<null>> {
 
   const { id, moderar } = parsed.data;
   const supabase = moderar
-    ? (await getStaffContext()).supabase
+    ? (await getModeradorContext()).supabase
     : await createServerSupabase();
   if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
 
@@ -78,7 +78,7 @@ export async function apagarMural(entrada: unknown): Promise<Resultado<null>> {
 export async function editarMural(entrada: unknown): Promise<Resultado<null>> {
   const parsed = postSchema.extend({ id: idPost }).safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Confira o título e os detalhes." };
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
 
   const { id, tipo, titulo, texto } = parsed.data;
@@ -94,7 +94,7 @@ export async function editarMural(entrada: unknown): Promise<Resultado<null>> {
 export async function fixarMural(entrada: unknown): Promise<Resultado<null>> {
   const parsed = z.object({ id: idPost, fixado: z.boolean() }).strict().safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Anúncio inválido." };
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
 
   const { error } = await supabase.rpc("mural_moderar", {

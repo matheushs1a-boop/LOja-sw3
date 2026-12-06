@@ -10,6 +10,7 @@ import {
 } from "@/lib/discord/supabase-bridge";
 import { normalizarCorHex, normalizarNivel } from "@/lib/tema/paleta";
 import { CATEGORIAS } from "@/lib/format";
+import { progressoNivel } from "@/lib/nivel";
 import { CATALOGO_ESTILOS } from "@/lib/catalogo-estilos";
 import { GARGANTA_CONFIG_PADRAO, normalizarAbaGarganta } from "@/lib/garganta";
 import complementosIro from "@/data/golpes/complementos-iro.json";
@@ -499,6 +500,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         cadastroRes,
         invRes,
         txRes,
+        xpRes,
       ] = await Promise.all([
         supabase
           .from("profiles")
@@ -528,12 +530,25 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           .eq("jogador_id", user.id)
           .order("created_at", { ascending: false })
           .limit(40),
+        // XP/nível do bot (migration 0033). Se a RPC ainda não existir, só não mostra o nível.
+        supabase.rpc("xp_niveis"),
       ]);
       if (perfilErro || saldosErro) leituraFalhou = true;
       const saldos = new Map<string, { sryo: number; stoken: number }>();
       for (const s of (saldosData ?? []) as { jogador_id: string; sryo: number | string; s_token: number | string }[]) {
         saldos.set(String(s.jogador_id), { sryo: Number(s.sryo), stoken: Number(s.s_token) });
       }
+      const xps = new Map<string, number>();
+      if (!xpRes.error) {
+        for (const x of (xpRes.data ?? []) as { jogador_id: string; xp: number | string | null }[]) {
+          xps.set(String(x.jogador_id), Number(x.xp ?? 0));
+        }
+      }
+      const comXp = (id: string): Pick<JogadorPerfil, "xp" | "nivel"> => {
+        if (xpRes.error) return {};
+        const p = progressoNivel(xps.get(id) ?? 0);
+        return { xp: p.xp, nivel: p.nivel };
+      };
 
       if (meuPerfil) {
         const cargo = (meuPerfil.cargo ?? "jogador") as CargoUsuario;
@@ -550,6 +565,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           cargo,
           ryo: saldos.get(String(meuPerfil.id))?.sryo ?? 0,
           stoken: saldos.get(String(meuPerfil.id))?.stoken ?? 0,
+          ...comXp(String(meuPerfil.id)),
           notas: [],
         };
 
@@ -609,7 +625,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           moeda: tx.moeda === "s_token" ? "token" : "sryo",
         }));
 
-        if (cargo === "admin" || cargo === "dono") {
+        if (cargo === "admin" || cargo === "dono" || cargo === "staff") {
           const inicioHoje = new Date();
           inicioHoje.setHours(0, 0, 0, 0);
 
@@ -680,6 +696,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
             cargo: (pf.cargo ?? "jogador") as CargoUsuario,
             ryo: saldos.get(String(pf.id))?.sryo ?? 0,
             stoken: saldos.get(String(pf.id))?.stoken ?? 0,
+            ...comXp(String(pf.id)),
             notas: notasPorJogador.get(String(pf.id)) ?? [],
           }));
 
@@ -723,7 +740,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               .maybeSingle(),
             service
               .from("player_status")
-              .select("sryo, s_token")
+              .select("sryo, s_token, xp")
               .eq("user_id", discordUser.id)
               .maybeSingle(),
             service
@@ -768,6 +785,12 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               cargo,
               ryo: parseNumeroBot(psRes.data?.sryo),
               stoken: parseNumeroBot(psRes.data?.s_token),
+              ...(psRes.error
+                ? {}
+                : (() => {
+                    const p = progressoNivel(parseNumeroBot(psRes.data?.xp));
+                    return { xp: p.xp, nivel: p.nivel };
+                  })()),
               notas: [],
             };
 
@@ -847,7 +870,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               moeda: tx.moeda === "s_token" ? "token" : "sryo",
             }));
 
-            if (cargo === "admin" || cargo === "dono") {
+            if (cargo === "admin" || cargo === "dono" || cargo === "staff") {
               const inicioHoje = new Date();
               inicioHoje.setHours(0, 0, 0, 0);
 
@@ -859,7 +882,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
                       "id, discord_id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo",
                     )
                     .order("nome_ninja", { ascending: true }),
-                  service.from("player_status").select("user_id, sryo, s_token"),
+                  service.from("player_status").select("user_id, sryo, s_token, xp"),
                   service
                     .from("player_notes")
                     .select(
@@ -882,11 +905,12 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
 
               vendasHoje = vendasRes.count ?? 0;
 
-              const saldosPorDiscord = new Map<string, { sryo: number; stoken: number }>();
+              const saldosPorDiscord = new Map<string, { sryo: number; stoken: number; xp: number }>();
               for (const st of statusTodosRes.data ?? []) {
                 saldosPorDiscord.set(String(st.user_id), {
                   sryo: parseNumeroBot(st.sryo),
                   stoken: parseNumeroBot(st.s_token),
+                  xp: parseNumeroBot(st.xp),
                 });
               }
 
@@ -931,6 +955,10 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
                   cargo: (pf.cargo ?? "jogador") as CargoUsuario,
                   ryo: saldoJog?.sryo ?? 0,
                   stoken: saldoJog?.stoken ?? 0,
+                  ...(() => {
+                    const p = progressoNivel(saldoJog?.xp ?? 0);
+                    return { xp: p.xp, nivel: p.nivel };
+                  })(),
                   notas: notasPorJogador.get(String(pf.id)) ?? [],
                 };
               });

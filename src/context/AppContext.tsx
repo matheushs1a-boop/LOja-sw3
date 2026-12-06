@@ -98,10 +98,14 @@ interface AppContextValue {
   /** Supabase não configurado ou fora do ar: as telas mostram o aviso em vez de dados. */
   bancoIndisponivel: boolean;
   autenticado: boolean;
-  /** Modo Staff ligado (só DONO/ADM). Mostra as ferramentas de staff, como no loja-sw3.html. */
+  /** Modo Staff ligado (DONO, ADM ou staff). Mostra as ferramentas de edição do site. */
   isAdmin: boolean;
-  /** Cargo DONO ou ADM: pode ligar o Modo Staff. */
+  /** Modo Staff ligado por DONO/ADM: libera também Garganta, missões e o painel /admin. */
+  isAdminPainel: boolean;
+  /** Cargo DONO, ADM ou staff: pode ligar o Modo Staff. */
   podeUsarStaff: boolean;
+  /** Cargo DONO ou ADM: entra no painel /admin. O cargo staff não entra. */
+  podeAcessarPainel: boolean;
   /** Liga/desliga o Modo Staff (botão do topo). */
   alternarModoStaff: () => void;
   usuarioAtual: JogadorPerfil | null;
@@ -511,9 +515,13 @@ export function AppProvider({
     return usuarioServer;
   }, [usuarioServer]);
 
-  // Cargo DONO/ADM (o servidor grava em profiles.cargo a partir dos cargos do Discord).
-  const podeUsarStaff =
-    usuarioAtual?.cargo === "admin" || usuarioAtual?.cargo === "dono";
+  // Cargos DONO/ADM/MOD do Discord (o servidor grava em profiles.cargo na sincronização).
+  // O cargo staff (MOD) tem as mesmas capacidades do ADM, inclusive o painel /admin.
+  const podeAcessarPainel =
+    usuarioAtual?.cargo === "admin" ||
+    usuarioAtual?.cargo === "dono" ||
+    usuarioAtual?.cargo === "staff";
+  const podeUsarStaff = podeAcessarPainel;
 
   // Como no loja-sw3.html: o Modo Staff começa desligado e é alternado no botão do topo.
   // Dentro de /admin ele fica sempre ligado. Vale só para esta aba (sessionStorage).
@@ -526,7 +534,8 @@ export function AppProvider({
     }
   }, []);
   const naAreaStaff = pathname === "/admin" || pathname.startsWith("/admin/");
-  const isAdmin = podeUsarStaff && (modoStaffLigado || naAreaStaff);
+  const isAdmin = podeUsarStaff && (modoStaffLigado || (naAreaStaff && podeAcessarPainel));
+  const isAdminPainel = isAdmin && podeAcessarPainel;
 
   const usuarioChave = usuarioAtual?.id ?? "visitante";
 
@@ -1163,7 +1172,9 @@ export function AppProvider({
       bancoIndisponivel,
       autenticado,
       isAdmin,
+      isAdminPainel,
       podeUsarStaff,
+      podeAcessarPainel,
       alternarModoStaff,
       usuarioAtual,
       saldo: usuarioAtual?.ryo ?? 0,
@@ -1226,7 +1237,9 @@ export function AppProvider({
       bancoIndisponivel,
       autenticado,
       isAdmin,
+      isAdminPainel,
       podeUsarStaff,
+      podeAcessarPainel,
       alternarModoStaff,
       usuarioAtual,
       tema,

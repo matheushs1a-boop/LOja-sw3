@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, createServiceSupabase } from "@/lib/supabase/server";
+import { parseNumeroBot, supabaseBridgeDisponivel } from "@/lib/discord/supabase-bridge";
+import { progressoNivel } from "@/lib/nivel";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import { getUserRoles } from "@/lib/discord/roles/permissions";
@@ -137,6 +139,28 @@ export async function carregarFichaPublicaAction(
         ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/retratos/${row.retrato_path}`
         : null,
   };
+
+  // Nível é público no Discord; lê só o xp do bot (nada de saldo) com a chave de serviço.
+  if (supabaseBridgeDisponivel()) {
+    try {
+      const service = createServiceSupabase();
+      const { data: pf } = await service.from("profiles").select("discord_id").eq("id", jogador.id).maybeSingle();
+      if (pf?.discord_id) {
+        const { data: ps, error: psErro } = await service
+          .from("player_status")
+          .select("xp")
+          .eq("user_id", String(pf.discord_id))
+          .maybeSingle();
+        if (!psErro) {
+          const p = progressoNivel(parseNumeroBot(ps?.xp));
+          jogador.xp = p.xp;
+          jogador.nivel = p.nivel;
+        }
+      }
+    } catch {
+      // Sem nível na ficha se a leitura falhar; o resto continua.
+    }
+  }
 
   let membrosEquipe: MembroEquipeResumo[] = [];
   if (jogador.equipe) {

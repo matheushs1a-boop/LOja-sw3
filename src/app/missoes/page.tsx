@@ -1,5 +1,6 @@
 "use client";
 
+import { sufixoExtras, textoExtra, textoRecompensasMissao } from "@/lib/recompensas";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,11 +20,10 @@ import {
   tituloTipoPergaminho,
 } from "@/components/RoloPergaminho";
 import { formatarDataBrasilia, formatarRyo } from "@/lib/format";
-import { deveExibirContador, LIMITES } from "@/lib/limites";
 import {
   carregarMinhasMissoes,
   desistirMissaoAction,
-  entregarMissaoAction,
+  concluirMissaoCodigoAction,
   iniciarMissaoAction,
 } from "@/app/missoes/actions";
 import type { MissaoPainel, MissaoTipo } from "@/types";
@@ -69,10 +69,9 @@ export default function MissoesPage() {
   const {
     autenticado,
     usuarioAtual,
-    isAdmin,
+    isAdminPainel: isAdmin,
     mostrarToast,
     setTemMissaoAtiva,
-    setRelatosPendentesCount,
   } = useApp();
   const usuarioId = usuarioAtual?.id ?? null;
 
@@ -82,11 +81,10 @@ export default function MissoesPage() {
   const [agoraMs, setAgoraMs] = useState(() => Date.now());
   const diferencaServidorRef = useRef(0);
 
-  const [modalEntregaAberto, setModalEntregaAberto] = useState(false);
   const [modalDesistirAberto, setModalDesistirAberto] = useState(false);
   const [missaoAbertaId, setMissaoAbertaId] = useState<number | null>(null);
   const combatesAbertos = useCombatesAbertos();
-  const [relato, setRelato] = useState("");
+  const [codigoConclusao, setCodigoConclusao] = useState("");
 
   const sincronizarServidor = useCallback(async () => {
     setCarregando(true);
@@ -187,28 +185,35 @@ export default function MissoesPage() {
         return;
       }
       await sincronizarServidor();
-      mostrarToast(
-        `Missão aceita: ${m.titulo}. Recompensa: 両 ${formatarRyo(m.recompensaRyo)}`,
-      );
+      const recompensa = textoRecompensasMissao(m);
+      mostrarToast(`Missão aceita: ${m.titulo}. Recompensa: ${recompensa}`);
     } finally {
       setOcupadoId(null);
     }
   };
 
-  const confirmarEntrega = async () => {
-    if (!missaoAtual) return;
+  const concluirComCodigo = async (codigo: string = codigoConclusao): Promise<boolean> => {
+    if (!missaoAtual) return false;
     setOcupadoId(missaoAtual.id);
     try {
-      const textoLimpo = relato.trim();
-      const res = await entregarMissaoAction(textoLimpo);
+      const res = await concluirMissaoCodigoAction(codigo);
       if (!res.ok) {
         mostrarToast(res.mensagem, { erro: true });
-        return;
+        return false;
       }
       await sincronizarServidor();
-      setRelato("");
-      setModalEntregaAberto(false);
-      mostrarToast("Relato entregue! A staff vai avaliar e liberar o Ryō.");
+      setCodigoConclusao("");
+      const recebido = textoRecompensasMissao({ recompensaTipo: res.data.tipo, recompensaValor: res.data.valor, recompensasExtras: res.data.extras });
+      const pend = res.data.itensPendentes?.length
+        ? ` Itens sem estoque no bot (${res.data.itensPendentes.map(textoExtra).join(", ")}): a Staff entrega depois.`
+        : "";
+      const { nivel, nivelAntes, mudouFaixa } = res.data;
+      const subiu =
+        typeof nivel === "number" && typeof nivelAntes === "number" && nivel > nivelAntes
+          ? ` Você subiu para o nível ${nivel}!${mudouFaixa ? " Use !rs no Discord para atualizar HP e Chakra." : ""}`
+          : "";
+      mostrarToast(`Missão concluída. Recompensa recebida: ${recebido}.${subiu}${pend}`);
+      return true;
     } finally {
       setOcupadoId(null);
     }
@@ -278,7 +283,7 @@ export default function MissoesPage() {
             </span>
             <span className="mis-rank">Rank {missaoAtual.rank}</span>
             <span className="mis-ryo">
-              <MoedaRyo /> {formatarRyo(missaoAtual.recompensaRyo)}
+              {missaoAtual.recompensaTipo === "sryo" ? <MoedaRyo /> : null} {formatarRyo(missaoAtual.recompensaValor)} {missaoAtual.recompensaTipo === "xp" ? "XP" : missaoAtual.recompensaTipo === "stoken" ? "S Token" : "S Ryō"}{sufixoExtras(missaoAtual.recompensasExtras)}
             </span>
           </div>
           <h2 style={{ fontSize: "1.6rem", marginBottom: 6 }}>
@@ -298,22 +303,31 @@ export default function MissoesPage() {
               (iniciada em {formatarDataBrasilia(missaoAtual.iniciadaEm)}).
             </p>
           ) : null}
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              className="btn"
-              disabled={ocupadoId === missaoAtual.id}
-              onClick={() => setModalEntregaAberto(true)}
-            >
-              <NarutoText>Entregar relato</NarutoText>
-            </button>
+          <form className="mis-codigo-form" onSubmit={(event) => { event.preventDefault(); void concluirComCodigo(); }}>
+            <label htmlFor="codigo-conclusao-missao">Código de conclusão fornecido pela Staff</label>
+            <div>
+              <input
+                id="codigo-conclusao-missao"
+                value={codigoConclusao}
+                onChange={(event) => setCodigoConclusao(event.target.value.replace(/\D/g, "").slice(0, 5))}
+                maxLength={5}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="00000"
+              />
+              <button type="submit" className="btn" disabled={ocupadoId === missaoAtual.id || codigoConclusao.length === 0}>
+                <NarutoText>Entregar</NarutoText>
+              </button>
+            </div>
+          </form>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
             <button
               type="button"
               className="btn sec"
               disabled={ocupadoId === missaoAtual.id}
               onClick={() => setModalDesistirAberto(true)}
             >
-              <NarutoText>Desistir</NarutoText>
+              <NarutoText>Abandonar</NarutoText>
             </button>
           </div>
         </div>
@@ -390,7 +404,7 @@ export default function MissoesPage() {
                               <NarutoText>{`Rank ${m.rank}`}</NarutoText>
                             </span>
                             <span className="perg-ryo">
-                              <MoedaRyo /> {formatarRyo(m.recompensaRyo)}
+                {m.recompensaTipo === "sryo" ? <MoedaRyo /> : null} {formatarRyo(m.recompensaValor)} {m.recompensaTipo === "xp" ? "XP" : m.recompensaTipo === "stoken" ? "S Token" : "S Ryō"}{sufixoExtras(m.recompensasExtras)}
                             </span>
                           </div>
                           <h3 style={{ fontSize: "1.3rem", margin: "4px 0 0" }}>
@@ -462,55 +476,6 @@ export default function MissoesPage() {
       )}
 
       <BottomSheet
-        aberto={modalEntregaAberto}
-        tituloId="h-entrega-mis"
-        onFechar={() => setModalEntregaAberto(false)}
-      >
-        <h2 id="h-entrega-mis" style={{ fontSize: "1.4rem", marginBottom: 8 }}>
-          <NarutoText>Entregar relato</NarutoText>
-        </h2>
-        <p className="note-s" style={{ marginBottom: 12 }}>
-          Ao entregar, a recarga de{" "}
-          <strong>{missaoAtual ? prazoTexto(missaoAtual.tipo) : ""}</strong>{" "}
-          começa imediatamente e sua vaga fica livre para outra missão.
-        </p>
-        <label htmlFor="relato-missao">
-          Relato da cena no RP (opcional)
-          <textarea
-            id="relato-missao"
-            rows={4}
-            maxLength={LIMITES.RELATO_MISSAO.max}
-            value={relato}
-            onChange={(e) => setRelato(e.target.value)}
-            placeholder="Resuma o que aconteceu ou cole o link da cena no Discord"
-            data-focus=""
-          />
-        </label>
-        {deveExibirContador(relato.length, LIMITES.RELATO_MISSAO.max) ? (
-          <p className="note-s" aria-live="polite" style={{ marginTop: 4 }}>
-            {relato.length}/{LIMITES.RELATO_MISSAO.max}
-          </p>
-        ) : null}
-        <div className="acts" style={{ marginTop: 14 }}>
-          <button
-            type="button"
-            className="btn sec"
-            onClick={() => setModalEntregaAberto(false)}
-          >
-            <NarutoText>Cancelar</NarutoText>
-          </button>
-          <button
-            type="button"
-            className="btn"
-            disabled={Boolean(missaoAtual && ocupadoId === missaoAtual.id)}
-            onClick={() => void confirmarEntrega()}
-          >
-            <NarutoText>Confirmar entrega</NarutoText>
-          </button>
-        </div>
-      </BottomSheet>
-
-      <BottomSheet
         aberto={modalDesistirAberto}
         tituloId="h-desistir-mis"
         onFechar={() => setModalDesistirAberto(false)}
@@ -555,8 +520,8 @@ export default function MissoesPage() {
           })()}
           onFechar={() => setMissaoAbertaId(null)}
           onAceitar={(m) => void aceitarMissao(m)}
-          onAbrirEntrega={() => setModalEntregaAberto(true)}
           onAbrirDesistir={() => setModalDesistirAberto(true)}
+          onEntregar={(codigo) => concluirComCodigo(codigo)}
           extra={
             <ParticiparCombate
               missaoId={missaoAbertaId}

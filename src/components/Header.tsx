@@ -24,6 +24,8 @@ export interface HeaderProps {
   saldoStoken?: number;
   /** Modo Staff ligado. */
   isAdmin: boolean;
+  /** Modo Staff de DONO/ADM: mostra o link do painel /admin. */
+  isAdminPainel?: boolean;
   /** Cargo DONO/ADM: mostra o botão "Modo Staff". */
   podeUsarStaff?: boolean;
   onAlternarStaff?: () => void;
@@ -64,6 +66,7 @@ export function Header({
   saldo,
   saldoStoken = 0,
   isAdmin,
+  isAdminPainel = false,
   podeUsarStaff = false,
   onAlternarStaff,
   autenticado = true,
@@ -157,14 +160,14 @@ export function Header({
   }, [menuAberto]);
 
   const itensVisiveis = NAV_ITEMS.filter(
-    (item) => item.key !== "admin" || isAdmin,
+    (item) => item.key !== "admin" || isAdminPainel,
   );
 
   const estaAtivo = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
 
   const bloqueadoNaGarganta = (key: string) =>
-    dentroDaGarganta && key !== "loja" && !(key === "admin" && isAdmin);
+    dentroDaGarganta && key !== "loja" && !(key === "admin" && isAdminPainel);
 
   const tentarIrBloqueado = (e: React.MouseEvent, rotulo: string) => {
     e.preventDefault();

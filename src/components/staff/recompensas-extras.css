@@ -1,0 +1,145 @@
+/* Editor de recompensas extras (missões). Usa só os tokens do site. */
+
+.rex {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  min-width: 0;
+  border: 1px dashed color-mix(in srgb, var(--ol) 45%, transparent);
+  border-radius: 12px;
+}
+
+.rex-t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.rex-opc {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text-3);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.rex-lista {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.rex-linha {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 92px 40px;
+  gap: 8px;
+  align-items: center;
+}
+
+.rex-linha :is(select, input) {
+  min-height: 42px;
+  height: 42px;
+  padding: 8px 10px;
+  border-width: 1px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.rex-linha > select:first-child {
+  font-weight: 700;
+  border-left: 4px solid var(--rex-tom, var(--ol));
+}
+
+.rex-linha input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rex-moeda {
+  color: var(--text-3);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.t-sryo { --rex-tom: var(--acc); }
+.t-stoken { --rex-tom: var(--raro); }
+.t-xp { --rex-tom: var(--pos); }
+.t-item { --rex-tom: var(--acc-t); }
+
+.rex-x {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+}
+
+.rex-x svg.i {
+  width: 17px;
+  height: 17px;
+}
+
+.rex-x:hover {
+  background: var(--surface-3);
+  border-color: color-mix(in srgb, var(--ol) 30%, transparent);
+  color: var(--neg);
+}
+
+.rex-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rex-chip {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--ol) 55%, transparent);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.rex-chip:hover:not(:disabled) {
+  border-style: solid;
+  border-color: var(--rex-tom, var(--ol));
+  background: color-mix(in srgb, var(--rex-tom, var(--acc)) 12%, transparent);
+  color: var(--text);
+}
+
+.rex-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rex-dica {
+  font-size: 0.8rem;
+  color: var(--text-3);
+}
+
+@media (max-width: 520px) {
+  .rex-linha {
+    grid-template-columns: minmax(0, 1fr) 84px 40px;
+  }
+
+  .rex-linha > :nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .rex-moeda {
+    display: none;
+  }
+}

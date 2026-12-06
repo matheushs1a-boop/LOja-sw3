@@ -12,10 +12,12 @@ import { CampoBusca, CampoSelect, Filtros, Resultado, Selo, Vazio, contemBusca }
 import { formatarDataBrasilia, formatarRyo } from "@/lib/format";
 import { deveExibirContador, LIMITES } from "@/lib/limites";
 import { avaliarMissaoAction } from "@/app/missoes/actions";
-import { excluirMissao, salvarMissao } from "@/app/admin/missoes/actions";
+import { carregarMissoesEmAndamentoStaff, excluirMissao, salvarMissao } from "@/app/admin/missoes/actions";
 import { AbrirCombate } from "@/app/admin/combate/AbrirCombate";
+import { EditorRecompensasExtras, extrasIncompletas } from "@/components/staff/EditorRecompensasExtras";
+import { sufixoExtras } from "@/lib/recompensas";
 import { useAdminDados } from "@/app/admin/AdminDados";
-import type { MissaoAdmin, MissaoRank, MissaoTipo, RelatoMissaoFila } from "@/types";
+import type { MissaoAdmin, MissaoEmAndamentoStaff, MissaoRank, MissaoTipo, RelatoMissaoFila } from "@/types";
 
 const TIPO_LABEL: Record<MissaoTipo, string> = {
   diaria: "Diária",
@@ -25,7 +27,8 @@ const TIPO_LABEL: Record<MissaoTipo, string> = {
 const RANKS: MissaoRank[] = ["S", "A", "B", "C", "D"];
 
 type Edicao = Omit<MissaoAdmin, "id"> & { id?: number };
-const NOVA: Edicao = { titulo: "", descricao: "", tipo: "diaria", rank: "C", recompensaRyo: 500, ativa: true };
+const ROTULO_RECOMPENSA = { xp: "XP", sryo: "S Ryō", stoken: "S Token" } as const;
+const NOVA: Edicao = { titulo: "", descricao: "", tipo: "diaria", rank: "C", recompensaRyo: 0, recompensaTipo: "sryo", recompensaValor: 500, recompensasExtras: [], ativa: true };
 
 export default function AdminMissoesPage() {
   const { mostrarToast } = useApp();
@@ -39,6 +42,18 @@ export default function AdminMissoesPage() {
   const [erroMotivo, setErroMotivo] = useState<string | null>(null);
   const [enviando, setEnviando] = useState<number | null>(null);
   const [recompensaEdit, setRecompensaEdit] = useState<Record<number, string>>({});
+  const [missoesEmAndamento, setMissoesEmAndamento] = useState<MissaoEmAndamentoStaff[]>([]);
+
+  useEffect(() => {
+    let ativo = true;
+    const atualizar = async () => {
+      const resultado = await carregarMissoesEmAndamentoStaff();
+      if (ativo && resultado.ok) setMissoesEmAndamento(resultado.data);
+    };
+    void atualizar();
+    const timer = window.setInterval(() => void atualizar(), 15000);
+    return () => { ativo = false; window.clearInterval(timer); };
+  }, []);
 
   const [busca, setBusca] = useState("");
   const [tipo, setTipo] = useState<"todos" | MissaoTipo>("todos");
@@ -106,12 +121,18 @@ export default function AdminMissoesPage() {
     const d = editando.descricao.trim();
     if (t.length < 3 || t.length > 60) return setErroEd("O título precisa ter de 3 a 60 caracteres.");
     if (d.length < 3 || d.length > 600) return setErroEd("A descrição precisa ter de 3 a 600 caracteres.");
-    if (!Number.isInteger(editando.recompensaRyo) || editando.recompensaRyo < 0 || editando.recompensaRyo > 1_000_000)
-      return setErroEd("A recompensa precisa ficar entre 0 e 1.000.000 S Ryō.");
+    if (!Number.isInteger(editando.recompensaValor) || editando.recompensaValor < 0 || editando.recompensaValor > 1_000_000)
+      return setErroEd("A recompensa precisa ficar entre 0 e 1.000.000.");
+    if (extrasIncompletas(editando.recompensasExtras))
+      return setErroEd("Preencha o valor de cada recompensa extra ou remova a que estiver vazia.");
     const dados = { ...editando, titulo: t, descricao: d };
+    // Só manda as extras quando há alguma (ou a missão tinha e foram removidas):
+    // assim missões sem extras continuam salvando mesmo antes da migration 0035.
+    const tinhaExtras = (missoes.find((m) => m.id === editando.id)?.recompensasExtras.length ?? 0) > 0;
+    const { recompensasExtras, ...semExtras } = dados;
     setSalvandoEdicao(true);
     try {
-      const r = await salvarMissao(dados);
+      const r = await salvarMissao(recompensasExtras.length || tinhaExtras ? dados : semExtras);
       if (!r.ok) return setErroEd(r.mensagem);
       const final = { ...dados, id: r.data.id };
       setMissoes((prev) => (prev.some((m) => m.id === final.id) ? prev.map((m) => (m.id === final.id ? final : m)) : [...prev, final]));
@@ -164,9 +185,9 @@ export default function AdminMissoesPage() {
       chave: "rec",
       titulo: "Recompensa",
       alinhamento: "right",
-      largura: "9rem",
-      ordenar: (a, b) => a.recompensaRyo - b.recompensaRyo,
-      renderizar: (m) => formatarRyo(m.recompensaRyo),
+      largura: "12rem",
+      ordenar: (a, b) => a.recompensaValor - b.recompensaValor,
+      renderizar: (m) => `${formatarRyo(m.recompensaValor)} ${ROTULO_RECOMPENSA[m.recompensaTipo]}${sufixoExtras(m.recompensasExtras)}`,
     },
     {
       chave: "sit",
@@ -208,11 +229,28 @@ export default function AdminMissoesPage() {
 
   return (
     <div className="stf-pilha">
+      <section aria-labelledby="h-codigos">
+        <h2 id="h-codigos" className="stf-h2">Missões em andamento · códigos da Staff</h2>
+        {missoesEmAndamento.length ? (
+          <ul className="stf-fila">
+            {missoesEmAndamento.map((missao) => (
+              <li key={missao.registroId} className="stf-caixa">
+                <div className="stf-fila-cab">
+                  <b>{missao.missaoTitulo}</b>
+                  <span className="stf-meta">{missao.jogadorNome} ({missao.jogadorUsuario})</span>
+                </div>
+                <p className="stf-relato">Código para informar ao jogador <strong className="num">{missao.codigo}</strong></p>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="stf-meta">Nenhuma missão em andamento.</p>}
+      </section>
+
       <section aria-labelledby="h-fila">
         <h2 id="h-fila" className="stf-h2">
           <NarutoText>Entregas para avaliar</NarutoText>
         </h2>
-        <p className="stf-meta">Mais antigas primeiro. Aprovar paga a recompensa e soma +1 na ficha; rejeitar pede um motivo.</p>
+        <p className="stf-meta">Fila de relatos antigos. Aprovar paga S Ryō e soma +1 na ficha; missões novas são concluídas pelo código acima.</p>
         {carregando && fila.length === 0 ? (
           <p className="stf-meta">Carregando…</p>
         ) : fila.length === 0 ? (
@@ -235,7 +273,7 @@ export default function AdminMissoesPage() {
                 <p className="stf-relato">{r.relato || "Sem relato escrito."}</p>
                 <div className="stf-acoes">
                   <label className="stf-inline-rec">
-                    <span className="stf-meta">Recompensa (両):</span>
+                    <span className="stf-meta">Recompensa (S Ryō):</span>
                     <input
                       type="number"
                       inputMode="numeric"
@@ -403,18 +441,37 @@ export default function AdminMissoesPage() {
                   ))}
                 </select>
               </label>
+              <label htmlFor="ed-rec-tipo">
+                Recompensa principal
+                <select
+                  id="ed-rec-tipo"
+                  value={editando.recompensaTipo}
+                  onChange={(e) => setEditando({ ...editando, recompensaTipo: e.target.value as MissaoAdmin["recompensaTipo"] })}
+                >
+                  <option value="xp">XP</option>
+                  <option value="sryo">S Ryō</option>
+                  <option value="stoken">S Token</option>
+                </select>
+              </label>
               <label htmlFor="ed-rec">
-                Recompensa (S Ryō)
+                Valor da recompensa ({ROTULO_RECOMPENSA[editando.recompensaTipo]})
                 <input
                   id="ed-rec"
                   type="number"
                   inputMode="numeric"
                   min={0}
-                  value={editando.recompensaRyo}
-                  onChange={(e) => setEditando({ ...editando, recompensaRyo: parseInt(e.target.value || "0", 10) })}
+                  value={editando.recompensaValor}
+                  onChange={(e) => {
+                    const valor = parseInt(e.target.value || "0", 10);
+                    setEditando({ ...editando, recompensaValor: valor, recompensaRyo: editando.recompensaTipo === "sryo" ? valor : 0 });
+                  }}
                 />
               </label>
             </div>
+            <EditorRecompensasExtras
+              valor={editando.recompensasExtras}
+              onChange={(extras) => setEditando({ ...editando, recompensasExtras: extras })}
+            />
             <label className="stf-check" htmlFor="ed-ativa">
               <input id="ed-ativa" type="checkbox" checked={editando.ativa} onChange={(e) => setEditando({ ...editando, ativa: e.target.checked })} />
               Ativa (aparece para os jogadores)

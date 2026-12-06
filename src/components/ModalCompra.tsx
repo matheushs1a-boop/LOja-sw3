@@ -65,7 +65,7 @@ export function ModalCompra({
   const total = precoFinal * quantidade;
   const maximo = Math.min(LIMITES.QUANTIDADE_COMPRA.max,
     item.estoque ?? Infinity, item.limitePorJogador ?? Infinity);
-  const quantidadeInvalida = quantidade < 1 || quantidade > maximo;
+  const quantidadeInvalida = !Number.isInteger(quantidade) || quantidade < 1 || quantidade > maximo;
   const indisponivel = item.ativo === false || precoFinal <= 0;
   const saldoStoken = usuarioAtual?.stoken ?? 0;
   const usaToken = moeda === "stoken";
@@ -95,8 +95,7 @@ export function ModalCompra({
   };
 
   const ajustarQuantidade = (delta: number) => {
-    const limite = Number.isFinite(maximo) ? maximo : LIMITES.QUANTIDADE_COMPRA.max;
-    alterarQuantidade(Math.min(limite, Math.max(1, (quantidade || 0) + delta)));
+    alterarQuantidade(Math.min(maximo, Math.max(1, Math.trunc(quantidade) + delta)));
   };
 
   const handleConfirmar = async () => {
@@ -219,21 +218,22 @@ export function ModalCompra({
                 disabled={comprando || compraPendente || indisponivel || quantidade <= 1}
                 onClick={() => ajustarQuantidade(-1)}
               >
-                −
+                <span aria-hidden="true">↓</span>
               </button>
               <input
                 id="compraQuantidade"
                 type="number"
                 inputMode="numeric"
                 min={1}
-                max={Number.isFinite(maximo) ? maximo : LIMITES.QUANTIDADE_COMPRA.max}
+                max={maximo}
                 step={1}
                 value={quantidade || ""}
                 disabled={comprando || compraPendente || indisponivel || maximo <= 1}
                 onChange={(event) => alterarQuantidade(event.target.value === "" ? 0 : Number(event.target.value))}
                 onBlur={() => {
-                  const limite = Number.isFinite(maximo) ? maximo : LIMITES.QUANTIDADE_COMPRA.max;
-                  alterarQuantidade(Math.min(limite, Math.max(1, quantidade || 1)));
+                  if (quantidadeInvalida && maximo >= 1) {
+                    alterarQuantidade(Math.min(maximo, Math.max(1, Math.trunc(quantidade))));
+                  }
                 }}
               />
               <button
@@ -243,7 +243,7 @@ export function ModalCompra({
                 disabled={comprando || compraPendente || indisponivel || quantidade >= maximo}
                 onClick={() => ajustarQuantidade(1)}
               >
-                +
+                <span aria-hidden="true">↑</span>
               </button>
             </div>
           </div>

@@ -67,6 +67,11 @@ export type MissaoTipo = "diaria" | "intermediaria" | "avancada";
 export type MissaoRank = "S" | "A" | "B" | "C" | "D";
 export type MissaoEstado = "disponivel" | "em_andamento" | "aguardando" | "recarga";
 
+/** Recompensa extra de missão (migration 0035). Item = public.itens.id + quantidade. */
+export type RecompensaExtra =
+  | { tipo: "sryo" | "stoken" | "xp"; valor: number }
+  | { tipo: "item"; valor: number; itemId: number; nome?: string };
+
 export interface MissaoPainel {
   id: number;
   titulo: string;
@@ -74,6 +79,10 @@ export interface MissaoPainel {
   tipo: MissaoTipo;
   rank: MissaoRank;
   recompensaRyo: number;
+  recompensaTipo: "xp" | "sryo" | "stoken";
+  recompensaValor: number;
+  /** Além da principal: mais moedas, XP ou itens. */
+  recompensasExtras?: RecompensaExtra[];
   estado: MissaoEstado;
   disponivelEm?: string | null;
   iniciadaEm?: string | null;
@@ -87,6 +96,8 @@ export interface RelatoMissaoFila {
   missaoTitulo: string;
   missaoRank: MissaoRank;
   recompensaRyo: number;
+  recompensaTipo: "xp" | "sryo" | "stoken";
+  recompensaValor: number;
   jogadorId: string;
   jogadorNome: string;
   jogadorUsuario: string;
@@ -100,7 +111,8 @@ export type TipoPostMural = "aviso" | "venda" | "troca" | "procura";
 
 export type StatusNota = "pendente" | "feito" | "gerado";
 
-export type CargoUsuario = "jogador" | "admin" | "dono";
+/** "staff" = cargo Mod do Discord: mesmas capacidades do ADM (só o DONO muda cargos). */
+export type CargoUsuario = "jogador" | "staff" | "admin" | "dono";
 
 export type CorNotaItem =
   | "verde"
@@ -274,6 +286,10 @@ export interface JogadorPerfil {
   ryo: number;
   /** S Token no bot Iro (player_status.s_token). */
   stoken: number;
+  /** XP total no bot Iro (player_status.xp). Ausente = não lido. */
+  xp?: number;
+  /** Nível derivado do xp (0–100), pela regra do bot. */
+  nivel?: number;
   notas: NotaJogador[];
   /** Ficha oficial (ninja_fichas). */
   elementos?: string[];
@@ -362,7 +378,19 @@ export interface MissaoAdmin {
   tipo: MissaoTipo;
   rank: MissaoRank;
   recompensaRyo: number;
+  recompensaTipo: "xp" | "sryo" | "stoken";
+  recompensaValor: number;
+  recompensasExtras: RecompensaExtra[];
   ativa: boolean;
+}
+
+export interface MissaoEmAndamentoStaff {
+  registroId: number;
+  codigo: string;
+  missaoTitulo: string;
+  jogadorNome: string;
+  jogadorUsuario: string;
+  iniciadaEm: string;
 }
 
 export type CombateStatus = "inscricoes" | "em_andamento" | "encerrado";

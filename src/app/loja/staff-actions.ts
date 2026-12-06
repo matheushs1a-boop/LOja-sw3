@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getStaffContext } from "@/lib/supabase/staff";
+import { getModeradorContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 
 // Ferramentas completas do Modo Staff na página do item.
-// Toda ação confere o cargo no servidor (getStaffContext) e a RLS confere de novo (is_staff()).
+// Toda ação confere o cargo no servidor (getModeradorContext) e a RLS confere de novo (is_staff()).
 
 const negado = { ok: false, mensagem: "Área restrita à staff." } as const;
 const invalido = { ok: false, mensagem: "Confira os dados enviados." } as const;
@@ -90,7 +90,7 @@ const reordenarSchema = z.object({
 }).strict();
 
 async function revalidarItem(
-  supabase: NonNullable<Awaited<ReturnType<typeof getStaffContext>>["supabase"]>,
+  supabase: NonNullable<Awaited<ReturnType<typeof getModeradorContext>>["supabase"]>,
   itemId: number,
 ) {
   const { data } = await supabase.from("itens").select("slug").eq("id", itemId).maybeSingle();
@@ -100,7 +100,7 @@ async function revalidarItem(
 }
 
 export async function salvarDescricaoItem(entrada: unknown): Promise<Resultado<null>> {
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
   const parsed = descricao.safeParse(entrada);
   if (!parsed.success) return { ok: false, campo: "texto", mensagem: "A descrição pode ter até 8000 caracteres." };
@@ -113,7 +113,7 @@ export async function salvarDescricaoItem(entrada: unknown): Promise<Resultado<n
 }
 
 export async function adicionarNotaItem(entrada: unknown): Promise<Resultado<{ id: number }>> {
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
   const parsed = nota.safeParse(entrada);
   if (!parsed.success) return invalido;
@@ -133,7 +133,7 @@ export async function adicionarNotaItem(entrada: unknown): Promise<Resultado<{ i
 }
 
 export async function editarNotaItem(entrada: unknown): Promise<Resultado<null>> {
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
   const parsed = editarNotaSchema.safeParse(entrada);
   if (!parsed.success) return invalido;
@@ -149,7 +149,7 @@ export async function editarNotaItem(entrada: unknown): Promise<Resultado<null>>
 }
 
 export async function removerNotaItem(entrada: unknown): Promise<Resultado<null>> {
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
   const parsed = remover.safeParse(entrada);
   if (!parsed.success) return invalido;
@@ -174,7 +174,7 @@ const MIME_TO_EXT: Record<string, { ext: string; tipo: "imagem" | "video" }> = {
 export async function uploadMidiaItem(
   formData: FormData,
 ): Promise<Resultado<{ path: string; url: string; tipo: "imagem" | "video" }>> {
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
 
   const itemIdRaw = Number(formData.get("itemId"));
@@ -207,7 +207,7 @@ export async function uploadMidiaItem(
 }
 
 export async function salvarTecnicaItem(entrada: unknown): Promise<Resultado<{ id: number }>> {
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
   const parsed = tecnica.safeParse(entrada);
   if (!parsed.success) return invalido;
@@ -281,7 +281,7 @@ export async function salvarTecnicaItem(entrada: unknown): Promise<Resultado<{ i
 }
 
 export async function removerTecnicaItem(entrada: unknown): Promise<Resultado<null>> {
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
   const parsed = remover.safeParse(entrada);
   if (!parsed.success) return invalido;
@@ -295,7 +295,7 @@ export async function removerTecnicaItem(entrada: unknown): Promise<Resultado<nu
 
 /** Exclui uma técnica do catálogo estático importando todas as demais para o banco. */
 export async function removerTecnicaEstiloItem(entrada: unknown): Promise<Resultado<null>> {
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
   const parsed = removerDoEstiloSchema.safeParse(entrada);
   if (!parsed.success) return invalido;
@@ -316,7 +316,7 @@ export async function removerTecnicaEstiloItem(entrada: unknown): Promise<Result
 }
 
 export async function reordenarTecnicasItem(entrada: unknown): Promise<Resultado<null>> {
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
   const parsed = reordenarSchema.safeParse(entrada);
   if (!parsed.success) return invalido;
@@ -332,7 +332,7 @@ export async function reordenarTecnicasItem(entrada: unknown): Promise<Resultado
 }
 
 export async function restaurarTecnicasEstiloItem(itemId: unknown): Promise<Resultado<null>> {
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
   const parsed = id.safeParse(itemId);
   if (!parsed.success) return invalido;

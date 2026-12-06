@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { fichaArquivo, idArquivo, type PersonagemArkham } from "@/lib/arquivo-shinobi";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { getStaffContext } from "@/lib/supabase/staff";
+import { getModeradorContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 
 const alteracao = z.object({ id: idArquivo, ficha: fichaArquivo.nullable() })
@@ -23,7 +23,7 @@ export async function listarArquivoShinobi(): Promise<Resultado<{ id: string; fi
 export async function salvarArquivoShinobi(entrada: unknown): Promise<Resultado<null>> {
   const parsed = alteracao.safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Confira os dados e o tamanho dos campos do dossiê." };
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
   const { error } = await supabase.from("arquivo_shinobi").upsert(parsed.data);
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível salvar o dossiê.") };

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { CATEGORIAS, OPCOES_ICONE } from "@/lib/format";
-import { getStaffContext } from "@/lib/supabase/staff";
+import { getModeradorContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 
 const idItem = z.number().int().positive().safe();
@@ -33,7 +33,7 @@ export async function salvarItemIro(entrada: unknown): Promise<Resultado<{ id: n
   if (!parsed.success) {
     return { ok: false, mensagem: "Confira os campos do item (código Iro, nome, preço, estoque, desconto e imagem)." };
   }
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
   const d = parsed.data;
 
@@ -91,7 +91,7 @@ export async function salvarItemIro(entrada: unknown): Promise<Resultado<{ id: n
 export async function mudarVendaIro(entrada: unknown): Promise<Resultado<null>> {
   const parsed = z.object({ id: idItem, ativo: z.boolean() }).strict().safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Item inválido." };
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
   const { error } = await supabase.rpc("staff_mudar_venda_iro", { p_id: parsed.data.id, p_ativo: parsed.data.ativo });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível atualizar a situação do item na loja e no Iro.") };
@@ -104,7 +104,7 @@ export async function mudarVendaIro(entrada: unknown): Promise<Resultado<null>> 
 export async function excluirItemIro(id: unknown): Promise<Resultado<{ excluido: boolean }>> {
   const parsed = idItem.safeParse(id);
   if (!parsed.success) return { ok: false, mensagem: "Item inválido." };
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
 
   const { data, error } = await supabase.rpc("staff_excluir_item", { p_id: parsed.data });

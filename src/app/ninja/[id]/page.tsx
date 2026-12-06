@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { CarteirinhaNinja } from "@/components/CarteirinhaNinja";
+import { RecompensaJogadorStaff } from "@/components/staff/RecompensaJogadorStaff";
 import "@/app/cartao-player.css";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
@@ -17,7 +18,7 @@ import type { JogadorPerfil } from "@/types";
 
 export default function FichaPublicaNinjaPage() {
   const params = useParams<{ id: string }>();
-  const { isAdmin, autenticado } = useApp();
+  const { isAdmin, autenticado, usuarioAtual } = useApp();
   const [dados, setDados] = useState<{
     jogador: JogadorPerfil;
     progressao: ReturnType<typeof calcularProgressao> | null;
@@ -85,6 +86,9 @@ export default function FichaPublicaNinjaPage() {
             membrosEquipeIniciais={dados.membrosEquipe}
             podeEditar={isAdmin}
           />
+          {isAdmin && usuarioAtual?.id !== dados.jogador.id ? (
+            <RecompensaJogadorStaff jogadorId={dados.jogador.id} jogadorNome={dados.jogador.nome} />
+          ) : null}
         </div>
       ) : (
         <div className="empty">

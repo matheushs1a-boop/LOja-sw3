@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getStaffContext } from "@/lib/supabase/staff";
+import { getModeradorContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 
 // Criar, editar e excluir eventos no Modo Staff com todos os campos visuais e informativos.
@@ -36,7 +36,7 @@ function concluir<T>(data: T): Resultado<T> {
 }
 
 export async function salvarEvento(entrada: unknown): Promise<Resultado<{ id: number }>> {
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
   const parsed = evento.safeParse(entrada);
   if (!parsed.success) {
@@ -85,7 +85,7 @@ export async function salvarEvento(entrada: unknown): Promise<Resultado<{ id: nu
 }
 
 export async function excluirEvento(entrada: unknown): Promise<Resultado<null>> {
-  const { supabase } = await getStaffContext();
+  const { supabase } = await getModeradorContext();
   if (!supabase) return negado;
   const parsed = z.number().int().positive().safe().safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Evento inválido." };

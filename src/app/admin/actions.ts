@@ -85,6 +85,46 @@ export async function ajustarRyo(entrada: unknown): Promise<Resultado<{ saldo: n
   return concluir({ saldo: Number(data) });
 }
 
+const ajusteXp = z.object({
+  jogadorId: z.string().uuid(),
+  modo: z.enum(["adicionar", "remover", "definir_xp", "definir_nivel"]),
+  valor: z.number().int().min(0).max(2_000_000),
+  motivo: z.string().trim().min(3).max(200),
+}).strict();
+
+export interface ResultadoAjusteXp {
+  xp: number;
+  nivel: number;
+  xpAntes: number;
+  nivelAntes: number;
+  /** Mudou a faixa de HP/Chakra do bot: o jogador precisa usar !rs. */
+  mudouFaixa: boolean;
+}
+
+/** Adiciona, remove ou define XP/nível no bot Iro (RPC staff_ajustar_xp, migration 0033). */
+export async function ajustarXp(entrada: unknown): Promise<Resultado<ResultadoAjusteXp>> {
+  const { supabase } = await getStaffContext();
+  if (!supabase) return negado;
+  const parsed = ajusteXp.safeParse(entrada);
+  if (!parsed.success) return invalido;
+
+  const { data, error } = await supabase.rpc("staff_ajustar_xp", {
+    p_jogador: parsed.data.jogadorId,
+    p_modo: parsed.data.modo,
+    p_valor: parsed.data.valor,
+    p_motivo: parsed.data.motivo,
+  });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível ajustar o XP.") };
+  const r = data as { xp: number; nivel: number; xp_antes: number; nivel_antes: number; mudou_faixa: boolean };
+  return concluir({
+    xp: Number(r.xp),
+    nivel: Number(r.nivel),
+    xpAntes: Number(r.xp_antes),
+    nivelAntes: Number(r.nivel_antes),
+    mudouFaixa: Boolean(r.mudou_faixa),
+  });
+}
+
 // ---------------- Painel lateral do jogador ----------------
 import type {
   DetalheJogadorStaff,
@@ -391,7 +431,7 @@ export async function ocultarTransacaoStaff(id: unknown): Promise<Resultado<null
 export async function definirCargoStaff(entrada: unknown): Promise<Resultado<null>> {
   const parsed = z.object({
     jogadorId: z.string().uuid(),
-    cargo: z.enum(["jogador", "admin", "dono"]),
+    cargo: z.enum(["jogador", "staff", "admin", "dono"]),
   }).strict().safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Dados inválidos para alterar cargo." };
   const { supabase } = await getStaffContext();

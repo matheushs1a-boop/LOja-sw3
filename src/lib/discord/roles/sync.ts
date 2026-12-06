@@ -40,11 +40,11 @@ export interface SyncDiscordRolesResult {
   message: string;
 }
 
-type CargoBanco = "jogador" | "admin" | "dono";
+type CargoBanco = "jogador" | "staff" | "admin" | "dono";
 
 /**
  * Cargo do site a partir dos cargos reais do Discord.
- * DONO → dono, ADM → admin. Quem perde o ADM volta a jogador.
+ * DONO → dono, ADM → admin, MOD → staff. Quem perde o ADM/MOD volta a jogador.
  * Um dono nunca é rebaixado automaticamente (evita trancar o dono fora do painel).
  */
 export function cargoPelosCargosDiscord(
@@ -54,6 +54,7 @@ export function cargoPelosCargosDiscord(
   if (cargosDiscord.includes(ADMIN_ROLE_IDS.DONO)) return "dono";
   if (atual === "dono") return "dono";
   if (cargosDiscord.includes(ADMIN_ROLE_IDS.ADM)) return "admin";
+  if (cargosDiscord.includes(ADMIN_ROLE_IDS.MOD)) return "staff";
   return "jogador";
 }
 
@@ -473,7 +474,7 @@ async function executarSyncDiscordRoles(
       ? `+${diff.added.length} cargo(s), -${diff.removed.length} cargo(s).`
       : "Sincronização concluída sem alterações.";
 
-  // Cargos DONO/ADM do Discord liberam o Modo Staff: o banco (is_staff) e o site leem profiles.cargo.
+  // Cargos DONO/ADM/Mod do Discord liberam o Modo Staff: o banco (is_staff) e o site leem profiles.cargo.
   const cargoAtual = (perfil.cargo ?? "jogador") as CargoBanco;
   const cargoNovo = cargoPelosCargosDiscord(cargoAtual, membro ? memberResult.roles : []);
 

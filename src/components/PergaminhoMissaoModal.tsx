@@ -1,5 +1,6 @@
 "use client";
 
+import { sufixoExtras } from "@/lib/recompensas";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -16,6 +17,8 @@ import { formatarRyo } from "@/lib/format";
 import type { MissaoPainel, MissaoTipo } from "@/types";
 import { MoedaRyo } from "@/components/MoedaRyo";
 
+import "./pergaminho-codigo.css";
+
 export interface PergaminhoMissaoModalProps {
   missao: MissaoPainel | null;
   temMissaoAtiva: boolean;
@@ -23,8 +26,9 @@ export interface PergaminhoMissaoModalProps {
   contagemRecarga?: string | null;
   onFechar: () => void;
   onAceitar: (missao: MissaoPainel) => void;
-  onAbrirEntrega: () => void;
   onAbrirDesistir: () => void;
+  /** Entrega com o código da Staff (até 5 dígitos). Devolve true se a missão foi concluída. */
+  onEntregar?: (codigo: string) => Promise<boolean>;
   /** Conteúdo extra acima dos botões (ex.: "Participar do combate"). */
   extra?: React.ReactNode;
 }
@@ -64,11 +68,12 @@ export function PergaminhoMissaoModal({
   contagemRecarga = null,
   onFechar,
   onAceitar,
-  onAbrirEntrega,
   extra,
   onAbrirDesistir,
+  onEntregar,
 }: PergaminhoMissaoModalProps) {
   const { registrarSheetAberta } = useApp();
+  const [codigo, setCodigo] = useState("");
   const [montado, setMontado] = useState(false);
   const [abertoAnim, setAbertoAnim] = useState(false);
   const fechandoRef = useRef(false);
@@ -211,7 +216,7 @@ export function PergaminhoMissaoModal({
   } else if (missao.estado === "recarga") {
     motivo = contagemRecarga ? `Volta em ${contagemRecarga}.` : "Missão em recarga.";
   } else if (bloqueada) {
-    motivo = "Você já está em uma missão. Entregue ou desista dela antes de começar outra.";
+    motivo = "Você já está em uma missão. Entregue ou abandone ela antes de começar outra.";
   } else if (missao.motivoRejeicao) {
     motivo = `Última entrega rejeitada: ${missao.motivoRejeicao}`;
   }
@@ -276,7 +281,7 @@ export function PergaminhoMissaoModal({
                 Rank {missao.rank}
               </span>
               <span className="mscroll-ryo">
-                <MoedaRyo /> {formatarRyo(missao.recompensaRyo)} S Ryō
+                {missao.recompensaTipo === "sryo" ? <MoedaRyo /> : null} {formatarRyo(missao.recompensaValor)} {missao.recompensaTipo === "xp" ? "XP" : missao.recompensaTipo === "stoken" ? "S Token" : "S Ryō"}{sufixoExtras(missao.recompensasExtras)}
               </span>
             </div>
 
@@ -296,7 +301,48 @@ export function PergaminhoMissaoModal({
             {motivo ? <p className="sopen-motivo">{motivo}</p> : null}
             {extra}
 
-            <div className="sopen-acoes">
+            {emAndamento && onEntregar ? (
+              <form
+                className="sopen-codigo"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!codigo || ocupado) return;
+                  void onEntregar(codigo).then((ok) => {
+                    if (ok) {
+                      setCodigo("");
+                      iniciarFechamento();
+                    }
+                  });
+                }}
+              >
+                <label htmlFor={`sopen-codigo-${missao.id}`}>Código de conclusão da Staff</label>
+                <input
+                  id={`sopen-codigo-${missao.id}`}
+                  value={codigo}
+                  onChange={(event) => setCodigo(event.target.value.replace(/\D/g, "").slice(0, 5))}
+                  inputMode="numeric"
+                  pattern="[0-9]{1,5}"
+                  maxLength={5}
+                  autoComplete="one-time-code"
+                  placeholder="00000"
+                />
+                <div className="sopen-acoes">
+                  <button
+                    type="button"
+                    className="sopen-btn sec"
+                    disabled={ocupado}
+                    onClick={() => iniciarFechamento(onAbrirDesistir)}
+                  >
+                    <NarutoText>Abandonar</NarutoText>
+                  </button>
+                  <button type="submit" className="sopen-btn" disabled={ocupado || !codigo}>
+                    <NarutoText>Entregar</NarutoText>
+                  </button>
+                </div>
+              </form>
+            ) : null}
+
+            <div className="sopen-acoes" hidden={emAndamento && Boolean(onEntregar)}>
               {emAndamento ? (
                 <>
                   <button
@@ -305,15 +351,7 @@ export function PergaminhoMissaoModal({
                     disabled={ocupado}
                     onClick={() => iniciarFechamento(onAbrirDesistir)}
                   >
-                    <NarutoText>Desistir</NarutoText>
-                  </button>
-                  <button
-                    type="button"
-                    className="sopen-btn"
-                    disabled={ocupado}
-                    onClick={() => iniciarFechamento(onAbrirEntrega)}
-                  >
-                    <NarutoText>Entregar relato</NarutoText>
+                    <NarutoText>Abandonar</NarutoText>
                   </button>
                 </>
               ) : (

@@ -1,0 +1,35 @@
+/* Código de conclusão no pergaminho aberto (PergaminhoMissaoModal). */
+.sopen-codigo {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.sopen-codigo > label {
+  color: #5b3218;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.sopen-codigo > input {
+  min-height: 48px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 3px solid #2b1505;
+  background: #fff8e6;
+  color: #2b1505;
+  font-family: var(--display);
+  font-size: 26px;
+  letter-spacing: 0.4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.sopen-codigo > input:focus-visible {
+  outline: 3px solid var(--c-btn, var(--acc));
+  outline-offset: 2px;
+}
+
+.sopen-codigo .sopen-acoes {
+  margin-top: 6px;
+}

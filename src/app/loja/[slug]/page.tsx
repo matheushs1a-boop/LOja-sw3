@@ -16,7 +16,9 @@ export default async function LojaItemDetalhePage({
   }
   const dados = await carregarDadosIniciais();
   const isStaff =
-    dados?.usuarioAtual?.cargo === "admin" || dados?.usuarioAtual?.cargo === "dono";
+    dados?.usuarioAtual?.cargo === "admin" ||
+    dados?.usuarioAtual?.cargo === "dono" ||
+    dados?.usuarioAtual?.cargo === "staff";
   const item = dados?.itens.find(
     (i) =>
       (isStaff || itemVisivelNaLoja(i)) &&

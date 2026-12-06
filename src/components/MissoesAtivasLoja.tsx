@@ -1,5 +1,6 @@
 "use client";
 
+import { sufixoExtras, textoExtra, textoRecompensasMissao } from "@/lib/recompensas";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -18,12 +19,11 @@ const PergaminhoMissaoModal = dynamic(
 );
 import {
   carregarMinhasMissoes,
+  concluirMissaoCodigoAction,
   desistirMissaoAction,
-  entregarMissaoAction,
   iniciarMissaoAction,
 } from "@/app/missoes/actions";
 import { formatarRyo } from "@/lib/format";
-import { LIMITES } from "@/lib/limites";
 import type { MissaoPainel, MissaoRank, MissaoTipo } from "@/types";
 
 const DIA_MS = 24 * 3600 * 1000;
@@ -68,16 +68,15 @@ function quandoMis(iso: string): string {
 
 /** Seção "Missões ativas" da loja, igual ao protótipo, com dados reais do Supabase. */
 export function MissoesAtivasLoja() {
-  const { autenticado, usuarioAtual, isAdmin, mostrarToast, setTemMissaoAtiva } = useApp();
+  const { autenticado, usuarioAtual, isAdminPainel: isAdmin, mostrarToast, setTemMissaoAtiva } = useApp();
   const usuarioId = usuarioAtual?.id ?? null;
   const [missoes, setMissoes] = useState<MissaoPainel[] | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [agoraMs, setAgoraMs] = useState(() => Date.now());
   const difServidor = useRef(0);
   const [missaoAbertaId, setMissaoAbertaId] = useState<number | null>(null);
-  const [entregaAberta, setEntregaAberta] = useState(false);
   const [desistirAberto, setDesistirAberto] = useState(false);
-  const [relato, setRelato] = useState("");
+  const [codigoConclusao, setCodigoConclusao] = useState("");
   const combatesAbertos = useCombatesAbertos();
 
   const carregar = useCallback(async () => {
@@ -156,24 +155,34 @@ export function MissoesAtivasLoja() {
         return;
       }
       await carregar();
-      mostrarToast(`Missão aceita: ${m.titulo}. Recompensa: ${formatarRyo(m.recompensaRyo)} S Ryō`);
+      const premio = textoRecompensasMissao(m);
+      mostrarToast(`Missão aceita: ${m.titulo}. Recompensa: ${premio}`);
     } finally {
       setOcupado(false);
     }
   };
 
-  const entregar = async () => {
+  const concluirComCodigo = async (codigo: string = codigoConclusao): Promise<boolean> => {
     setOcupado(true);
     try {
-      const r = await entregarMissaoAction(relato.trim());
-      if (!r.ok) {
-        mostrarToast(r.mensagem, { erro: true });
-        return;
+      const result = await concluirMissaoCodigoAction(codigo);
+      if (!result.ok) {
+        mostrarToast(result.mensagem, { erro: true });
+        return false;
       }
-      setRelato("");
-      setEntregaAberta(false);
+      const recompensa = textoRecompensasMissao({ recompensaTipo: result.data.tipo, recompensaValor: result.data.valor, recompensasExtras: result.data.extras });
+      const pend = result.data.itensPendentes?.length
+        ? ` Itens sem estoque no bot (${result.data.itensPendentes.map(textoExtra).join(", ")}): a Staff entrega depois.`
+        : "";
+      setCodigoConclusao("");
       await carregar();
-      mostrarToast("Relato entregue! A staff vai avaliar e liberar o S Ryō.");
+      const { nivel, nivelAntes, mudouFaixa } = result.data;
+      const subiu =
+        typeof nivel === "number" && typeof nivelAntes === "number" && nivel > nivelAntes
+          ? ` Você subiu para o nível ${nivel}!${mudouFaixa ? " Use !rs no Discord para atualizar HP e Chakra." : ""}`
+          : "";
+      mostrarToast(`Missão concluída. Recompensa recebida: ${recompensa}.${subiu}${pend}`);
+      return true;
     } finally {
       setOcupado(false);
     }
@@ -210,12 +219,30 @@ export function MissoesAtivasLoja() {
           </div>
           <div className="mscroll-foot">
             <button type="button" className="mscroll-btn sec" disabled={ocupado} onClick={() => setDesistirAberto(true)}>
-              <NarutoText>Desistir</NarutoText>
-            </button>
-            <button type="button" className="mscroll-btn" style={estilo} disabled={ocupado} onClick={() => setEntregaAberta(true)}>
-              <NarutoText>Entregar</NarutoText>
+              <NarutoText>Abandonar</NarutoText>
             </button>
           </div>
+          <form
+            className="mis-codigo-form"
+            onSubmit={(event) => { event.preventDefault(); void concluirComCodigo(); }}
+          >
+            <label htmlFor={`codigo-missao-${m.id}`}>Código de conclusão fornecido pela Staff</label>
+            <div>
+              <input
+                id={`codigo-missao-${m.id}`}
+                value={codigoConclusao}
+                onChange={(event) => setCodigoConclusao(event.target.value.replace(/\D/g, "").slice(0, 5))}
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                maxLength={5}
+                placeholder="00000"
+                aria-label="Código de conclusão da missão"
+              />
+              <button type="submit" className="mscroll-btn" style={estilo} disabled={ocupado || codigoConclusao.length === 0}>
+                <NarutoText>Entregar</NarutoText>
+              </button>
+            </div>
+          </form>
         </>
       );
     }
@@ -326,7 +353,7 @@ export function MissoesAtivasLoja() {
                         Rank {m.rank}
                       </span>
                       <span className="mscroll-ryo">
-                        <MoedaRyo /> {formatarRyo(m.recompensaRyo)}
+                        {m.recompensaTipo === "sryo" ? <MoedaRyo /> : null} {formatarRyo(m.recompensaValor)} {m.recompensaTipo === "xp" ? "XP" : m.recompensaTipo === "stoken" ? "S Token" : "S Ryō"}{sufixoExtras(m.recompensasExtras)}
                       </span>
                     </div>
                     <h3 className="mscroll-title">
@@ -370,6 +397,7 @@ export function MissoesAtivasLoja() {
               : null;
         return (
           <PergaminhoMissaoModal
+            key={aberta.id}
             missao={aberta}
             temMissaoAtiva={Boolean(atual)}
             ocupado={ocupado}
@@ -382,8 +410,8 @@ export function MissoesAtivasLoja() {
               }
               void aceitar(m);
             }}
-            onAbrirEntrega={() => setEntregaAberta(true)}
             onAbrirDesistir={() => setDesistirAberto(true)}
+            onEntregar={(codigo) => concluirComCodigo(codigo)}
             extra={
               <ParticiparCombate
                 missaoId={aberta.id}
@@ -395,36 +423,6 @@ export function MissoesAtivasLoja() {
           />
         );
       })()}
-
-      <BottomSheet aberto={entregaAberta} tituloId="h-entrega-loja" onFechar={() => setEntregaAberta(false)}>
-        <h2 id="h-entrega-loja" style={{ fontSize: "1.4rem", marginBottom: 8 }}>
-          <NarutoText>Entregar missão</NarutoText>
-        </h2>
-        <p className="note-s" style={{ marginBottom: 12 }}>
-          {atual
-            ? `Ao entregar “${atual.titulo}”, a recarga começa na hora e sua vaga fica livre. A staff confere e libera ${formatarRyo(atual.recompensaRyo)} S Ryō.`
-            : "Ao entregar, a recarga começa na hora e sua vaga fica livre para outra missão. A staff confere e libera o S Ryō."}
-        </p>
-        <label htmlFor="relato-loja">
-          Relato da cena no RP (opcional)
-          <textarea
-            id="relato-loja"
-            rows={4}
-            maxLength={LIMITES.RELATO_MISSAO.max}
-            value={relato}
-            onChange={(e) => setRelato(e.target.value)}
-            placeholder="Resuma o que aconteceu ou cole o link da cena no Discord"
-          />
-        </label>
-        <div className="acts" style={{ marginTop: 14 }}>
-          <button type="button" className="btn sec" onClick={() => setEntregaAberta(false)}>
-            <NarutoText>Cancelar</NarutoText>
-          </button>
-          <button type="button" className="btn" disabled={ocupado} onClick={() => void entregar()}>
-            <NarutoText>{ocupado ? "Entregando..." : "Entregar missão"}</NarutoText>
-          </button>
-        </div>
-      </BottomSheet>
 
       <BottomSheet aberto={desistirAberto} tituloId="h-desistir-loja" onFechar={() => setDesistirAberto(false)}>
         <h2 id="h-desistir-loja" style={{ fontSize: "1.4rem", marginBottom: 8 }}>

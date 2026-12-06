@@ -1,0 +1,71 @@
+/* Barra de nível/XP (BarraNivel.tsx). Usa as variáveis do tema. */
+.bn {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bn-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bn-nivel {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  font-size: clamp(1.15rem, 2.2vw, 1.48rem);
+  color: var(--acc-t, var(--text));
+  line-height: 1;
+}
+
+.bn-nivel small {
+  font-size: 0.7em;
+  color: var(--text-2);
+}
+
+.bn-xp {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.bn-trilho {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  border: 2px solid var(--ol);
+  background: var(--surface-3, var(--surface));
+  overflow: hidden;
+}
+
+.bn-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--acc), var(--acc-l, var(--acc)));
+  transition: width 0.4s ease;
+}
+
+.bn-falta {
+  color: var(--text-2);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.bn-compacta .bn-nivel {
+  font-size: 1.05rem;
+}
+
+.bn-compacta .bn-trilho {
+  height: 9px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bn-fill {
+    transition: none;
+  }
+}

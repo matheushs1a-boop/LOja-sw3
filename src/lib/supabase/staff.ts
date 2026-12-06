@@ -3,7 +3,8 @@ import { cache } from "react";
 import { createServerSupabase, supabaseConfigurado } from "./server";
 
 /**
- * Modo Staff = cargo DONO ou ADM (no Discord, gravado em profiles.cargo pela sincronização).
+ * Modo Staff = cargo DONO, ADM ou MOD (no Discord, gravado em profiles.cargo pela sincronização).
+ * O MOD vira o cargo "staff", com as mesmas capacidades do ADM (migration 0034).
  *
  * Sempre devolve o cliente com a sessão do próprio jogador: as RPCs e a RLS conferem
  * o cargo de novo pelo auth.uid(). Nunca usar service_role aqui: com ele o auth.uid()
@@ -12,9 +13,12 @@ import { createServerSupabase, supabaseConfigurado } from "./server";
  * Otimizado com `React.cache` (1 chamada de Auth + 1 leitura por PK em `profiles`
  * por requisição, sem carregar o catálogo de 246 cargos do Discord).
  */
-export const getStaffContext = cache(async () => {
+type CargoBanco = "jogador" | "staff" | "admin" | "dono";
+
+/** Lê sessão + cargo uma vez por requisição; os dois contextos abaixo reaproveitam. */
+const lerCargoDaSessao = cache(async () => {
   if (!supabaseConfigurado()) {
-    return { supabase: null, authenticated: false } as const;
+    return { supabase: null, authenticated: false, cargo: null } as const;
   }
 
   try {
@@ -23,7 +27,7 @@ export const getStaffContext = cache(async () => {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) {
-      return { supabase: null, authenticated: false } as const;
+      return { supabase: null, authenticated: false, cargo: null } as const;
     }
 
     const { data: perfil } = await supabase
@@ -32,13 +36,26 @@ export const getStaffContext = cache(async () => {
       .eq("id", user.id)
       .maybeSingle();
 
-    const cargoStaff = perfil?.cargo === "admin" || perfil?.cargo === "dono";
-    if (!cargoStaff) {
-      return { supabase: null, authenticated: true } as const;
-    }
-
-    return { supabase, authenticated: true } as const;
+    return { supabase, authenticated: true, cargo: (perfil?.cargo ?? "jogador") as CargoBanco } as const;
   } catch {
-    return { supabase: null, authenticated: false } as const;
+    return { supabase: null, authenticated: false, cargo: null } as const;
   }
+});
+
+/** Painel /admin (Garganta, missões, auditoria, cupons, combate…): DONO, ADM ou staff (MOD). */
+export const getStaffContext = cache(async () => {
+  const { supabase, authenticated, cargo } = await lerCargoDaSessao();
+  const cargoStaff = cargo === "admin" || cargo === "dono" || cargo === "staff";
+  return { supabase: cargoStaff ? supabase : null, authenticated } as const;
+});
+
+/**
+ * Ferramentas de edição do site: DONO, ADM ou o cargo staff (MOD do Discord).
+ * Itens, eventos, mural, fichas, Arquivo Shinobi e recompensas. O banco confere
+ * de novo com public.is_moderador() (migration 0032).
+ */
+export const getModeradorContext = cache(async () => {
+  const { supabase, authenticated, cargo } = await lerCargoDaSessao();
+  const pode = cargo === "admin" || cargo === "dono" || cargo === "staff";
+  return { supabase: pode ? supabase : null, authenticated } as const;
 });

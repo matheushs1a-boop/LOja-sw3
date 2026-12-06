@@ -5326,6 +5326,14 @@ html[data-mode="escuro"] .stf-selo.info {
 
 .stf-relato {
   margin: 0;
+  align-self: stretch;
+  max-width: none;
+  max-height: 14em;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.5;
   padding: 10px 12px;
   background: var(--surface-3);
   border-radius: var(--stf-rs);
@@ -8908,10 +8916,10 @@ html[data-mode="escuro"] .ofuda .glyph .ofuda-thumb-img {
 
 .compra-quantidade-controles {
   display: inline-grid;
-  grid-template-columns: 42px minmax(68px, 92px) 42px;
+  grid-template-columns: 44px minmax(48px, 64px) 44px;
   align-items: stretch;
   min-height: 44px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--outline);
   border-radius: 9px;
   overflow: hidden;
   background: var(--surface);
@@ -8940,19 +8948,22 @@ html[data-mode="escuro"] .ofuda .glyph .ofuda-thumb-img {
 }
 
 .compra-quantidade-ajuste {
-  min-width: 42px;
+  min-width: 44px;
   border: 0;
-  background: transparent;
-  color: var(--txt);
-  font-size: 1.2rem;
-  font-weight: 700;
+  background: var(--acc);
+  color: var(--on-acc);
+  font: 700 1.25rem/1 system-ui, sans-serif;
   cursor: pointer;
   transition: background-color 160ms ease, color 160ms ease;
 }
 
 .compra-quantidade-ajuste:hover:not(:disabled) {
-  background: var(--surface-2);
-  color: var(--accent);
+  background: var(--acc-l);
+}
+
+.compra-quantidade-ajuste:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
 }
 
 .compra-quantidade-ajuste:disabled {
@@ -12361,6 +12372,30 @@ html[data-garganta="ativo"] .top,
 }
 .mis-estado svg { width: 16px; height: 16px; flex: none; }
 .mis-estado + .mscroll-foot { margin-top: 0; }
+
+.mis-codigo-form {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.mis-codigo-form > label {
+  color: var(--text-2);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.mis-codigo-form > div {
+  display: flex;
+  gap: 8px;
+}
+
+.mis-codigo-form input {
+  min-width: 0;
+  flex: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
 .mis-quando { font-size: 0.72rem; color: #5A3A20; }
 .mscroll-card.mis-recarga .mscroll-inner, .mscroll-card.mis-aguardando .mscroll-inner { filter: saturate(0.55); }
 .mscroll-edit {

@@ -7,6 +7,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
+import { BarraNivel } from "@/components/BarraNivel";
 
 const FichaPorCargo = dynamic(
   () => import("@/components/FichaPorCargo").then((m) => m.FichaPorCargo),
@@ -442,6 +443,15 @@ export function CarteirinhaNinja({
                   <span className="nf-rank-n">{patente}</span>
                 </div>
               </div>
+
+              {typeof jogador.xp === "number" ? (
+                <div className="nf-row">
+                  <span className="nf-lbl">Nível</span>
+                  <div className="nf-box">
+                    <BarraNivel xp={jogador.xp} variante="compacta" />
+                  </div>
+                </div>
+              ) : null}
 
               <div className="nf-row">
                 <span className="nf-lbl">Clã</span>

@@ -47,7 +47,7 @@ O site e o bot Iro leem e escrevem no mesmo Supabase; o bot é a fonte das regra
 - `xp` é o XP total e `nivel` é derivado dele (0 a 100). Se divergirem, vale o `xp`.
 - XP para sair do nível L e ir para L+1: `5×L² + 50×L + 100`. O nível é o maior L cujo XP acumulado cabe no `xp`.
 - Cada mensagem no Discord dá 15 a 40 XP, com recarga de 30 segundos. O ganho sobe com o boost do jogador (`xpboost`), o boost do servidor (`server_vars.xpboost`) e o tamanho da mensagem (+10% a cada 500 caracteres, até +40%). No nível 100 não ganha mais XP.
-- O site não deve dar XP. Se precisar, use os comandos do bot (`!addxp`), porque eles também ajustam HP e Chakra ao mudar de faixa.
+- **Desde 06/12/2026 (migration 0033) o site mexe em XP**, a pedido do dono: a staff adiciona, remove ou define XP/nível no painel do jogador (`staff_ajustar_xp`, com motivo e auditoria) e missões podem dar XP (`concluir_missao_codigo`). O site grava `xp` e `nivel` juntos, na linha travada, pela mesma fórmula (`iro_nivel_por_xp`), e trava o XP em 1.899.250 (nível 100). Ele **não** recalcula HP e Chakra: quando a faixa muda, o site avisa para o jogador usar `!rs`.
 
 ### HP e Chakra base por nível
 

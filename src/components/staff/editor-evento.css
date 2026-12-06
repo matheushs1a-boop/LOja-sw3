@@ -1,0 +1,691 @@
+/* =====================================================================
+ * Editor de eventos (Modo Staff)
+ * Janela central com cabeçalho e rodapé fixos; só o conteúdo rola.
+ * Usa os tokens do site (--surface, --paper, --ol, --acc…), então segue
+ * os temas claro/escuro e a cor escolhida pelo jogador.
+ * ===================================================================== */
+
+.sheet.eve-modal {
+  --eve-borda: color-mix(in srgb, var(--ol) 28%, transparent);
+  --eve-borda-forte: color-mix(in srgb, var(--ol) 55%, transparent);
+  --eve-campo-h: 44px;
+  --eve-raio: 10px;
+
+  width: 100%;
+  max-width: 900px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (min-width: 700px) {
+  .sheet.eve-modal {
+    max-width: 900px;
+    max-height: min(90dvh, 880px);
+    padding: 0;
+  }
+}
+
+.eve-modal .grab {
+  margin: 10px auto 0;
+  flex: none;
+}
+
+.eve-modal p {
+  max-width: none;
+}
+
+/* ---------- Cabeçalho ---------- */
+.eve-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 22px 14px;
+  border-bottom: 1px solid var(--eve-borda);
+}
+
+.eve-head-k {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--acc);
+  color: var(--on-acc);
+  border: 2px solid var(--ol);
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.eve-head-txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.eve-head-txt h2 {
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+.eve-head-txt p {
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eve-x,
+.eve-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--eve-raio);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-2);
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.eve-x svg.i,
+.eve-ic svg.i {
+  width: 18px;
+  height: 18px;
+}
+
+.eve-x:hover:not(:disabled),
+.eve-ic:hover:not(:disabled) {
+  background: var(--surface-3);
+  border-color: var(--eve-borda);
+  color: var(--text);
+}
+
+/* ---------- Corpo (única parte que rola) ---------- */
+.eve-form {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.eve-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 22px 18px;
+}
+
+.eve-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "geral"
+    "periodo"
+    "beneficios"
+    "visual"
+    "detalhes"
+    "pub";
+}
+
+@media (min-width: 820px) {
+  .eve-grid {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    grid-template-areas:
+      "geral      visual"
+      "periodo    visual"
+      "beneficios visual"
+      "detalhes   detalhes"
+      "pub        pub";
+    column-gap: 28px;
+  }
+
+  .eve-a-visual {
+    border-left: 1px solid var(--eve-borda);
+    padding-left: 28px;
+    margin-left: -1px;
+  }
+}
+
+.eve-a-geral { grid-area: geral; }
+.eve-a-periodo { grid-area: periodo; }
+.eve-a-beneficios { grid-area: beneficios; }
+.eve-a-visual { grid-area: visual; align-self: start; }
+.eve-a-detalhes { grid-area: detalhes; }
+.eve-a-pub { grid-area: pub; }
+
+/* ---------- Seções ---------- */
+.eve-sec {
+  display: grid;
+  gap: 14px;
+  padding: 18px 0;
+  min-width: 0;
+}
+
+.eve-sec + .eve-sec,
+.eve-a-detalhes,
+.eve-a-pub {
+  border-top: 1px dashed var(--eve-borda-forte);
+}
+
+@media (min-width: 820px) {
+  .eve-a-visual { border-top: 0; }
+}
+
+.eve-sec-t {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--ui);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.eve-sec-n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--acc) 16%, transparent);
+  color: var(--acc-t);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.eve-sec-t::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--eve-borda);
+}
+
+/* ---------- Campos ---------- */
+.eve-campo {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  position: relative;
+}
+
+.eve-rot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.eve-opc {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  border: 1px solid var(--eve-borda);
+  color: var(--text-3);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.eve-modal :is(input:not([type="checkbox"]):not([type="file"]), select, textarea) {
+  min-height: var(--eve-campo-h);
+  border: 1px solid var(--eve-borda-forte);
+  border-radius: var(--eve-raio);
+  background: var(--paper);
+  padding: 9px 12px;
+  box-shadow: none;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+
+.eve-modal :is(input, select):not([type="checkbox"]):not([type="file"]) {
+  height: var(--eve-campo-h);
+}
+
+.eve-modal textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.eve-modal select {
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%236e4a2c' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+
+.eve-modal :is(input, select, textarea):hover:not(:focus):not(:disabled) {
+  border-color: var(--ol);
+}
+
+.eve-modal :is(input, select, textarea):focus {
+  outline: none;
+  border-color: var(--acc);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent);
+}
+
+.eve-modal :is(input, select, textarea)[aria-invalid="true"],
+.eve-rec[aria-invalid="true"] .eve-rec-linha input {
+  border-color: var(--neg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--neg) 16%, transparent);
+}
+
+.eve-cont {
+  justify-self: end;
+  font-size: 0.72rem;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.eve-cont.neg,
+.eve-dica.neg {
+  color: var(--neg);
+}
+
+.eve-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (min-width: 560px) {
+  .eve-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .eve-2.eve-2-desc { grid-template-columns: 132px minmax(0, 1fr); }
+}
+
+.eve-dica {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -4px;
+  font-size: 0.8rem;
+  color: var(--text-3);
+}
+
+.eve-dica svg.i {
+  width: 15px;
+  height: 15px;
+}
+
+/* Campo com sufixo (%) */
+.eve-sufixo {
+  position: relative;
+  display: block;
+}
+
+.eve-sufixo input {
+  padding-right: 30px;
+}
+
+.eve-sufixo > span {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-3);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* ---------- Recompensa por partes ---------- */
+.eve-rec-lista {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.eve-rec-linha {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 38px;
+  gap: 8px;
+  align-items: center;
+}
+
+.eve-rec-linha select {
+  font-weight: 700;
+  border-left-width: 4px !important;
+}
+
+.eve-rec-linha.t-sryo select,
+.eve-chip.t-sryo { --eve-tom: var(--acc); }
+.eve-rec-linha.t-stoken select,
+.eve-chip.t-stoken { --eve-tom: var(--raro); }
+.eve-rec-linha.t-xp select,
+.eve-chip.t-xp { --eve-tom: var(--pos); }
+.eve-rec-linha.t-item select,
+.eve-chip.t-item,
+.eve-rec-linha.t-titulo select,
+.eve-chip.t-titulo { --eve-tom: var(--acc-t); }
+
+.eve-rec-linha select {
+  border-left-color: var(--eve-tom, var(--eve-borda-forte)) !important;
+}
+
+.eve-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.eve-chip {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px dashed var(--eve-borda-forte);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.eve-chip:hover {
+  border-style: solid;
+  border-color: var(--eve-tom, var(--ol));
+  background: color-mix(in srgb, var(--eve-tom, var(--acc)) 12%, transparent);
+  color: var(--text);
+}
+
+.eve-cont-l {
+  justify-self: stretch;
+  overflow-wrap: anywhere;
+}
+
+.eve-cont-l b {
+  color: var(--text-2);
+}
+
+/* ---------- Visual: prévia, capa e upload ---------- */
+.eve-prev-wrap {
+  display: grid;
+  gap: 6px;
+}
+
+.eve-prev-rot {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.evc.eve-prev {
+  margin: 0;
+  pointer-events: none;
+}
+
+.evc.eve-prev .bd {
+  padding: 10px 14px 12px;
+}
+
+.evc.eve-prev h3 {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.evc.eve-prev p {
+  font-size: 0.82rem;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.evc.eve-prev .evc-pill {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eve-kanji {
+  font-size: 1.1rem !important;
+  letter-spacing: 0.1em;
+}
+
+.eve-drop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--eve-borda-forte);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-3) 70%, transparent);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.eve-drop svg.i {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: var(--acc-t);
+}
+
+.eve-drop span {
+  display: grid;
+  gap: 2px;
+  font-size: 0.86rem;
+}
+
+.eve-drop small {
+  color: var(--text-3);
+  font-size: 0.74rem;
+}
+
+.eve-drop:hover,
+.eve-drop.on {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 10%, transparent);
+}
+
+.eve-drop.on {
+  border-style: solid;
+}
+
+.eve-drop[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.eve-drop[data-erro="true"] {
+  border-color: var(--neg);
+}
+
+.eve-url {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.eve-url input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- Toggle de publicação ---------- */
+.eve-toggle {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--eve-borda);
+  border-radius: 12px;
+  background: var(--paper);
+  cursor: pointer;
+  position: relative;
+}
+
+.eve-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.eve-trilho {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ol) 22%, var(--paper));
+  border: 1px solid var(--eve-borda-forte);
+  transition: background-color 0.18s, border-color 0.18s;
+}
+
+.eve-trilho::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--eve-borda-forte);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  transition: transform 0.18s ease;
+}
+
+.eve-toggle input:checked + .eve-trilho {
+  background: var(--pos);
+  border-color: var(--pos);
+}
+
+.eve-toggle input:checked + .eve-trilho::after {
+  transform: translateX(20px);
+  border-color: transparent;
+}
+
+.eve-toggle input:focus-visible + .eve-trilho {
+  outline: 3px solid var(--acc-b);
+  outline-offset: 2px;
+}
+
+.eve-toggle:hover {
+  border-color: var(--eve-borda-forte);
+}
+
+.eve-toggle-txt {
+  display: grid;
+  gap: 1px;
+}
+
+.eve-toggle-txt b {
+  font-size: 0.92rem;
+}
+
+.eve-toggle-txt small {
+  font-size: 0.8rem;
+  color: var(--text-3);
+}
+
+/* ---------- Rodapé ---------- */
+.eve-foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 22px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--eve-borda);
+  background: var(--surface);
+}
+
+.eve-foot-esp {
+  flex: 1;
+}
+
+.eve-foot .btn {
+  min-height: 42px;
+  font-size: 1rem;
+}
+
+.eve-erro {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.eve-link-perigo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--eve-raio);
+  background: transparent;
+  color: var(--neg);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.eve-link-perigo svg.i {
+  width: 17px;
+  height: 17px;
+}
+
+.eve-link-perigo:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--neg) 10%, transparent);
+}
+
+.eve-foot .btn.eve-perigo:not(:disabled) {
+  background: var(--neg);
+  color: #fff;
+}
+
+.eve-aviso {
+  padding: 18px 0;
+  color: var(--text-2);
+}
+
+@media (max-width: 559px) {
+  .eve-head,
+  .eve-body,
+  .eve-foot {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .eve-foot .btn {
+    flex: 1;
+  }
+
+  .eve-foot-esp {
+    display: none;
+  }
+
+  .eve-link-perigo {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eve-trilho,
+  .eve-trilho::after {
+    transition: none;
+  }
+}

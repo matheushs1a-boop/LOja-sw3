@@ -208,7 +208,7 @@ function gerarRegrasFallbackLocais(): RoleUnlockRule[] {
     ["1137782250818261053", "ficha", "ficha:especialidade:espadachim", "access", "Kenjutsu libera ficha de Espadachim"],
     ["1134285162738372731", "admin", "admin:painel", "owner", "DONO"],
     ["1134285163463983177", "admin", "admin:painel", "manage", "ADM"],
-    ["1134285166848790569", "admin", "admin:painel", "read", "Mod"],
+    ["1134285166848790569", "admin", "admin:painel", "manage", "Mod"],
   ];
 
   return pares.map(([discord_role_id, resource_type, resource_id, permission_type, notes], i) => ({
