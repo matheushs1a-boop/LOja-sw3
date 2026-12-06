@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { girarAction } from "@/app/perfil/giros-actions";
 import { useApp } from "@/context/AppContext";
@@ -192,7 +193,11 @@ export function ModalGiro({
 
   const raridadeVencedora = premio?.raridade ?? "epico";
 
-  return (
+  // Vai direto para o <body>: ao abrir, registrarSheetAberta() põe `inert` no #sw-app-shell,
+  // e um modal renderizado dentro dele ficaria sem cliques (o "Girar!" não respondia).
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div className={`kg-ov${abertoVisual ? " on" : ""}`}>
       <div
         className="kg-back"
@@ -360,6 +365,7 @@ export function ModalGiro({
           <span className="cap" />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
