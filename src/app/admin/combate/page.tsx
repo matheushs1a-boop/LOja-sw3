@@ -127,10 +127,11 @@ export default function AdminCombatePage() {
   // Realtime do Supabase entre membros da staff
   useEffect(() => {
     if (selecionadoId === null) return;
-    let canal: ReturnType<ReturnType<typeof createBrowserSupabase>["channel"]> | null = null;
-    let supa: ReturnType<typeof createBrowserSupabase> | null = null;
+    let canal: ReturnType<NonNullable<ReturnType<typeof createBrowserSupabase>>["channel"]> | null = null;
+    let supa: ReturnType<typeof createBrowserSupabase> = null;
     try {
       supa = createBrowserSupabase();
+      if (!supa) return;
       const recarregarSilencioso = () => {
         void carregarCombate(selecionadoId).then((r) => {
           if (r.ok) setCombateReal(r.data);

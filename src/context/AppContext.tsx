@@ -272,6 +272,7 @@ export function AppProvider({
     let desligarCanal = () => {};
     try {
       const supabase = createBrowserSupabase();
+      if (!supabase) throw new Error("sem Supabase");
       const canal = supabase
         .channel("loja-sw3")
         .on("broadcast", { event: "mudou" }, pedir)
@@ -392,8 +393,9 @@ export function AppProvider({
   // Sincronização em tempo real via Supabase Realtime quando tabelas existem
   useEffect(() => {
     if (gargantaTabelaAusente) return;
-    let ativo = true;
     const supabase = createBrowserSupabase();
+    if (!supabase) return;
+    let ativo = true;
     const recarregar = () => {
       void carregarGargantaAction().then((res) => {
         if (!ativo || !res.ok) return;

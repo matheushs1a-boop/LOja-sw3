@@ -98,10 +98,11 @@ export default function CombateJogadorPage() {
   //   e recarrega a RPC filtrada `combate_visao_jogador`.
   useEffect(() => {
     if (!combate?.id) return;
-    let canal: ReturnType<ReturnType<typeof createBrowserSupabase>["channel"]> | null = null;
-    let supa: ReturnType<typeof createBrowserSupabase> | null = null;
+    let canal: ReturnType<NonNullable<ReturnType<typeof createBrowserSupabase>>["channel"]> | null = null;
+    let supa: ReturnType<typeof createBrowserSupabase> = null;
     try {
       supa = createBrowserSupabase();
+      if (!supa) return;
       canal = supa
         .channel(`sw3-combate-jogador-${combate.id}`)
         .on(
