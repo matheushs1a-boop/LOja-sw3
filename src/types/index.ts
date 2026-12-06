@@ -4,7 +4,7 @@ export type Raridade = "comum" | "raro" | "epico" | "lendario";
 export type Categoria =
   | "Genética"
   | "Espada"
-  | "Taijutsu"
+  | "Estilo de Luta"
   | "Armas Ninjas"
   | "Elementais"
   | "Arte Sábia"

@@ -13,7 +13,7 @@
 insert into public.categorias (nome, slug, kanji, icone, ordem) values
   ('Genética',     'genetica',     '血', 'spiral',   1),
   ('Espada',       'espada',       '剣', 'sword',    2),
-  ('Taijutsu',     'taijutsu',     '拳', 'vest',     3),
+  ('Estilo de Luta', 'estilo-de-luta', '拳', 'vest',   3),
   ('Armas Ninjas', 'armas-ninjas', '武', 'kunai',    4),
   ('Elementais',   'elementais',   '術', 'flame',    5),
   ('Arte Sábia',   'arte-sabia',   '仙', 'scroll',   6),

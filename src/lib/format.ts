@@ -78,7 +78,7 @@ export const RARIDADE_ORDEM: Record<Raridade, number> = {
 export const CATEGORIAS: Categoria[] = [
   "Genética",
   "Espada",
-  "Taijutsu",
+  "Estilo de Luta",
   "Armas Ninjas",
   "Elementais",
   "Arte Sábia",

@@ -428,11 +428,11 @@ function categoriaLojaDe(e) {
   const ic = (e.icone || "").toLowerCase();
   if (/bijuu|shukaku|matatabi|isobu|son goku|kokuo|saiken|chomei|gyuki|kurama|kyuubi|sanbi|jinch/.test(txt)) return "Bijuus";
   if (ic.includes("/ken-")) return "Espada";
-  if (ic.includes("/taijutsu-")) return "Taijutsu";
+  if (ic.includes("/taijutsu-")) return "Estilo de Luta";
   if (ic.includes("/dobras-")) return "Elementais";
   if (ic.includes("/kkg-thumb-") || ic.includes("/clan-")) return "Genética";
   if (/s[aá]bi[oa]|senjutsu|sennin|eremita|gamaru|katsuyu|hakuja|enma/.test(txt)) return "Arte Sábia";
-  if (e.aspecto === "taijutsu") return "Taijutsu";
+  if (e.aspecto === "taijutsu") return "Estilo de Luta";
   if (e.aspecto === "kekkei_genkai") return "Genética";
   if (e.aspecto === "kenjutsu") return "Espada";
   if (e.aspecto === "ninjutsu") return "Elementais";
@@ -443,7 +443,7 @@ function iconeFallbackDe(cat) {
   switch (cat) {
     case "Genética": return "spiral";
     case "Espada": return "sword";
-    case "Taijutsu": return "vest";
+    case "Estilo de Luta": return "vest";
     case "Armas Ninjas": return "kunai";
     case "Elementais": return "flame";
     case "Arte Sábia": return "scroll";

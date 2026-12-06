@@ -247,7 +247,9 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         : row.categorias;
       const evRel = Array.isArray(row.eventos) ? row.eventos[0] : row.eventos;
 
-      const catNome = (catRel?.nome ?? "Upgrades") as Categoria;
+      // "Taijutsu" era o nome antigo (antes da migration 0019) de "Estilo de Luta".
+      const catBruta = String(catRel?.nome ?? "Upgrades");
+      const catNome = (catBruta === "Taijutsu" ? "Estilo de Luta" : catBruta) as Categoria;
       const categoria: Categoria = VALID_CATS.has(catNome) ? catNome : "Upgrades";
       const iconeRaw = (row.icone ?? "kunai") as IconeItemId;
       const icone: IconeItemId = VALID_ICONS.has(iconeRaw) ? iconeRaw : "kunai";
