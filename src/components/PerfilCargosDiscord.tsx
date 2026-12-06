@@ -1,10 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
-import { FichaPorCargo } from "@/components/FichaPorCargo";
 import { NarutoText } from "@/components/NarutoText";
+
+const FichaPorCargo = dynamic(
+  () => import("@/components/FichaPorCargo").then((m) => m.FichaPorCargo),
+  { ssr: false },
+);
 import type {
   CharacterRpgTraits,
   DiscordRoleCatalogItem,

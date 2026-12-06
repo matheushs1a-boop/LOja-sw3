@@ -8,14 +8,13 @@ export function Footer() {
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/arte/logo-sw3.webp"
-            srcSet="/arte/logo-sw3-200.webp 200w, /arte/logo-sw3.webp 460w"
-            sizes="108px"
+            src="/arte/logo-sw3-200.webp"
             alt="Shinobi World 3: Ninja Trinity"
             className="footer-logo"
             width={107}
             height={76}
             loading="lazy"
+            decoding="async"
           />
           <p>
             Loja do RPG de ninjas Shinobi World 3: Ninja Trinity, jogado no Discord. Armas,

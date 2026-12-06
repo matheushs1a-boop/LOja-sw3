@@ -1,12 +1,18 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { Countdown } from "@/components/Countdown";
 import { CRIATURAS_GARGANTA } from "@/components/garganta/CriaturasGarganta";
-import { PainelAbismoStaff } from "@/components/garganta/PainelAbismoStaff";
 import { SombraEntidade, avisarEntidadeGarganta } from "@/components/garganta/SombraEntidade";
 import { TextoCorrompido } from "@/components/garganta/TextoCorrompido";
+import "../../../public/garganta-entradas.css";
+
+const PainelAbismoStaff = dynamic(
+  () => import("@/components/garganta/PainelAbismoStaff").then((m) => m.PainelAbismoStaff),
+  { ssr: false },
+);
 import { formatarRyo } from "@/lib/format";
 import { RARIDADE_GARGANTA_LABEL } from "@/lib/garganta";
 import {

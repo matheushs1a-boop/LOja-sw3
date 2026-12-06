@@ -1,17 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useApp } from "@/context/AppContext";
-import { ArquivoShinobiArkham } from "@/components/ArquivoShinobiArkham";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Countdown } from "@/components/Countdown";
 import { NarutoText } from "@/components/NarutoText";
 import { RaidEventosScroll } from "@/components/RaidEventosScroll";
-import { EditorEventoStaff } from "@/components/staff/EditorEventoStaff";
 import { SwIcon } from "@/components/Icons";
 import type { EventoAgenda } from "@/types";
+
+const ArquivoShinobiArkham = dynamic(
+  () => import("@/components/ArquivoShinobiArkham").then((m) => m.ArquivoShinobiArkham),
+  { ssr: false },
+);
+const EditorEventoStaff = dynamic(
+  () => import("@/components/staff/EditorEventoStaff").then((m) => m.EditorEventoStaff),
+  { ssr: false },
+);
 
 const THUMB_CLASSE: Record<string, string> = {
   coral: "ev-v-coral",

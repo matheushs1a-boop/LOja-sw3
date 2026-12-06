@@ -422,7 +422,7 @@ export function AjustesTema({
         </h2>
         <div className="theme-preview">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/arte/logo-sw3.webp" alt="Logo SW3" className="preview-logo" width={68} height={48} />
+          <img src="/arte/logo-sw3-200.webp" alt="Logo SW3" className="preview-logo" width={68} height={48} loading="lazy" decoding="async" />
           <span className="kind live">
             <NarutoText>Destaque</NarutoText>
           </span>

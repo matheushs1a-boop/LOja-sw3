@@ -1,17 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
-import { EditorItem } from "@/app/admin/itens/EditorItem";
 import { BannerFestival } from "@/components/BannerFestival";
 import { FiltroCategorias } from "@/components/FiltroCategorias";
 import { ItemCard } from "@/components/ItemCard";
 import { MissoesAtivasLoja } from "@/components/MissoesAtivasLoja";
 import { SwIcon } from "@/components/Icons";
-import { LojaNegraView } from "@/components/garganta/LojaNegraView";
 import { NarutoText } from "@/components/NarutoText";
+
+const EditorItem = dynamic(
+  () => import("@/app/admin/itens/EditorItem").then((m) => m.EditorItem),
+  { ssr: false },
+);
+const LojaNegraView = dynamic(
+  () => import("@/components/garganta/LojaNegraView").then((m) => m.LojaNegraView),
+  { ssr: false },
+);
 import {
   calcularPrecoExibicao,
   FILTROS_CATEGORIA,
@@ -33,6 +41,7 @@ export default function LojaPage() {
   const [criandoItem, setCriandoItem] = useState(false);
   const eventoAtivo = eventos.find((e) => e.ativo) ?? null;
   const [busca, setBusca] = useState("");
+  const buscaDiferida = useDeferredValue(busca);
   const [ordenacao, setOrdenacao] = useState<OrdenacaoLoja>("");
   const [categoria, setCategoria] = useState<FiltroCategoria>(() => {
     if (typeof window === "undefined") return "Todos";
@@ -59,7 +68,7 @@ export default function LojaPage() {
   const itensVisiveis = useMemo(() => itens.filter(itemVisivelNaLoja), [itens]);
 
   const itensFiltrados = useMemo(() => {
-    const q = busca.trim().toLowerCase();
+    const q = buscaDiferida.trim().toLowerCase();
     const lista = itensVisiveis.filter((item) => {
       if (categoria !== "Todos" && item.categoria !== categoria) return false;
       if (raridade && item.raridade !== raridade) return false;
@@ -97,7 +106,7 @@ export default function LojaPage() {
       );
     }
     return lista;
-  }, [busca, categoria, descontoCupom, itensVisiveis, ordenacao, raridade]);
+  }, [buscaDiferida, categoria, descontoCupom, itensVisiveis, ordenacao, raridade]);
 
   const limparFiltros = () => {
     setCategoria("Todos");

@@ -9,6 +9,7 @@ export function MoedaRyo({ token = false }: { token?: boolean }) {
       className="sryo-ic"
       width={20}
       height={20}
+      decoding="async"
     />
   );
 }

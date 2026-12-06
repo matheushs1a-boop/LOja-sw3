@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
 import {
   Bangers,
-  Shippori_Mincho,
   Zen_Kaku_Gothic_New,
 } from "next/font/google";
 import localFont from "next/font/local";
@@ -16,8 +15,6 @@ import { SCRIPT_TEMA_PRE_PINTURA, TEMA_PADRAO } from "@/lib/tema";
 import { gerarPaleta } from "@/lib/tema/paleta";
 import "./globals.css";
 import "./paridade-prototipo.css";
-import "./cartao-player.css";
-import "../../public/garganta-entradas.css";
 
 const ninjaNaruto = localFont({
   src: "../../public/fontes/njnaruto.ttf",
@@ -27,18 +24,8 @@ const ninjaNaruto = localFont({
 
 const zenKaku = Zen_Kaku_Gothic_New({
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
+  weight: ["400", "700"],
   variable: "--font-ui",
-  display: "swap",
-  // Fonte japonesa: o Google divide em ~180 pedaços. Sem preload, o navegador
-  // baixa só os pedaços com os caracteres usados na página.
-  preload: false,
-});
-
-const shipporiMincho = Shippori_Mincho({
-  subsets: ["latin"],
-  weight: ["700", "800"],
-  variable: "--font-mincho",
   display: "swap",
   // Fonte japonesa: o Google divide em ~180 pedaços. Sem preload, o navegador
   // baixa só os pedaços com os caracteres usados na página.
@@ -50,6 +37,8 @@ const bangers = Bangers({
   weight: "400",
   variable: "--font-bangers",
   display: "swap",
+  // Fallback de título: Ninja Naruto já recebe preload acima da dobra.
+  preload: false,
 });
 
 export const dynamic = "force-dynamic";
@@ -93,12 +82,14 @@ export default async function RootLayout({
       data-adapt={temaInicial.nivel ?? "harmonica"}
       style={htmlStyle}
       suppressHydrationWarning
-      className={`${ninjaNaruto.variable} ${zenKaku.variable} ${shipporiMincho.variable} ${bangers.variable}${semKana ? " sem-kana" : ""}`}
+      className={`${ninjaNaruto.variable} ${zenKaku.variable} ${bangers.variable}${semKana ? " sem-kana" : ""}`}
     >
       <head>
         {process.env.NEXT_PUBLIC_SUPABASE_URL ? (
           <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="" />
         ) : null}
+        <link rel="preconnect" href="https://cdn.discordapp.com" crossOrigin="" />
+        <link rel="dns-prefetch" href="https://cdn.discordapp.com" />
         <script
           dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA_PRE_PINTURA }}
         />

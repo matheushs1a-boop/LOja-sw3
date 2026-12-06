@@ -270,14 +270,12 @@ export function Header({
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/arte/logo-sw3.webp"
-              srcSet="/arte/logo-sw3-200.webp 200w, /arte/logo-sw3.webp 460w"
-              sizes="66px"
-              fetchPriority="high"
+              src="/arte/logo-sw3-200.webp"
               alt="Shinobi World 3: Ninja Trinity"
               className="brand-logo"
               width={130}
               height={92}
+              decoding="async"
             />
             <span className="brand-t">
               <NarutoText>Loja</NarutoText>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
@@ -10,9 +11,19 @@ import { Footer } from "@/components/Footer";
 import { Toast } from "@/components/Toast";
 import { KanaFundo } from "@/components/KanaFundo";
 import { LateraisDecorativas } from "@/components/LateraisDecorativas";
-import { FendaGarganta } from "@/components/garganta/FendaGarganta";
-import { GargantaHorrorLayer } from "@/components/garganta/GargantaHorrorLayer";
-import { GargantaTransicao } from "@/components/garganta/GargantaTransicao";
+
+const FendaGarganta = dynamic(
+  () => import("@/components/garganta/FendaGarganta").then((m) => m.FendaGarganta),
+  { ssr: false },
+);
+const GargantaHorrorLayer = dynamic(
+  () => import("@/components/garganta/GargantaHorrorLayer").then((m) => m.GargantaHorrorLayer),
+  { ssr: false },
+);
+const GargantaTransicao = dynamic(
+  () => import("@/components/garganta/GargantaTransicao").then((m) => m.GargantaTransicao),
+  { ssr: false },
+);
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -32,7 +43,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     relatosPendentesCount,
     temMissaoAtiva,
     fundoInerte,
+    gargantaConfig,
     dentroDaGarganta,
+    transicaoGarganta,
     sairDaGarganta,
     notificarBloqueioGarganta,
     toast,
@@ -117,7 +130,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <KanaFundo />
       {!modoGargantaVisivel ? <LateraisDecorativas /> : null}
-      <GargantaHorrorLayer />
+      {modoGargantaVisivel ? <GargantaHorrorLayer /> : null}
 
       <div
         ref={shellRef}
@@ -173,8 +186,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Footer />
       </div>
 
-      <FendaGarganta />
-      <GargantaTransicao />
+      {!emAdmin && !dentroDaGarganta && transicaoGarganta === "idle" && gargantaConfig.ativa ? (
+        <FendaGarganta />
+      ) : null}
+      {transicaoGarganta !== "idle" ? <GargantaTransicao /> : null}
 
       <Toast
         visivel={toast.visivel}

@@ -3,27 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GARGANTA_ABISMO_CFG } from "@/lib/garganta-abismo-config";
 import { gargantaAudio } from "@/lib/garganta-audio";
+import {
+  avisarEntidadeGarganta,
+  type EventoEntidade,
+  type ExpressaoSombra,
+} from "@/lib/garganta-eventos";
 
-export type ExpressaoSombra =
-  | "normal"
-  | "cerrado"
-  | "encolhido"
-  | "arregalado"
-  | "inclinado"
-  | "sorriso"
-  | "piscando"
-  | "sumido";
-
-export interface EventoEntidade {
-  expressao: ExpressaoSombra;
-  fala: string;
-  duracaoMs?: number;
-}
-
-export function avisarEntidadeGarganta(detalhe: EventoEntidade): void {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent<EventoEntidade>("sw3-garganta-entidade", { detail: detalhe }));
-}
+export { avisarEntidadeGarganta, type EventoEntidade, type ExpressaoSombra };
 
 const FALAS_CICLO_TYPEWRITER = [
   "o preço não é só moeda...",

@@ -9,6 +9,8 @@ export interface ThumbItemProps {
   className?: string;
   /** Usa a moldura octogonal chanfrada THUMB.png (.tb > .tb-in + .tb-frame) igual ao loja-sw3.html. */
   moldura?: boolean;
+  /** Marca como imagem principal (LCP): carrega imediato e com alta prioridade. */
+  priority?: boolean;
 }
 
 /**
@@ -21,6 +23,7 @@ export function ThumbItem({
   size = 64,
   className = "",
   moldura = false,
+  priority = false,
 }: ThumbItemProps) {
   const [falhou, setFalhou] = useState(false);
 
@@ -44,7 +47,8 @@ export function ThumbItem({
         alt={alt}
         width={size}
         height={size}
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
         decoding="async"
         className={moldura ? className : `ofuda-thumb-img ${className}`.trim()}
         onError={() => setFalhou(true)}

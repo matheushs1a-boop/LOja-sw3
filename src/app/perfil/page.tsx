@@ -1,13 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { CarteirinhaNinja } from "@/components/CarteirinhaNinja";
 import { PerfilCargosDiscord } from "@/components/PerfilCargosDiscord";
-import { ModalGiro } from "@/components/ModalGiro";
+import "@/app/cartao-player.css";
+
+const ModalGiro = dynamic(() => import("@/components/ModalGiro").then((m) => m.ModalGiro), {
+  ssr: false,
+});
 import { MoedaRyo } from "@/components/MoedaRyo";
 import { GIROS, tipoGiroDoItem, type TipoGiro } from "@/lib/giros";
 import { SwIcon } from "@/components/Icons";
@@ -29,6 +34,8 @@ export default function PerfilPage() {
     isAdmin,
   } = useApp();
   const [aba, setAba] = useState<AbaPerfil>("inv");
+  const [limiteInv, setLimiteInv] = useState(24);
+  const [limiteExtrato, setLimiteExtrato] = useState(20);
   const [cartao, setCartao] = useState<CartaoPlayer | null>(null);
   const [giro, setGiro] = useState<TipoGiro | null>(null);
   const [kekkeiDespertada, setKekkeiDespertada] = useState<{
@@ -282,45 +289,58 @@ export default function PerfilPage() {
                     </div>
                   ) : null}
                   {inventario.length > 0 ? (
-                    <div className="inv">
-                      {inventario.map((item) => {
-                        const tipo = tipoGiroDoItem(item.lethItemId);
-                        return (
-                          <div
-                            className={tipo ? "inv-item inv-giro" : "inv-item"}
-                            key={item.id}
-                            style={
-                              {
-                                "--rc": `var(--${item.raridade})`,
-                              } as CSSProperties
-                            }
+                    <>
+                      <div className="inv">
+                        {inventario.slice(0, limiteInv).map((item) => {
+                          const tipo = tipoGiroDoItem(item.lethItemId);
+                          return (
+                            <div
+                              className={tipo ? "inv-item inv-giro" : "inv-item"}
+                              key={item.id}
+                              style={
+                                {
+                                  "--rc": `var(--${item.raridade})`,
+                                } as CSSProperties
+                              }
+                            >
+                              <SwIcon name={item.icone} className="" />
+                              <span>
+                                {item.nome}
+                                <small>
+                                  {item.quantidade}{" "}
+                                  {item.quantidade > 1 ? "unidades" : "unidade"}
+                                  {tipo
+                                    ? item.quantidade > 1
+                                      ? " guardadas"
+                                      : " guardada"
+                                    : ""}
+                                </small>
+                              </span>
+                              {tipo ? (
+                                <button
+                                  type="button"
+                                  className="btn sm"
+                                  onClick={() => setGiro(tipo)}
+                                >
+                                  <NarutoText>Girar</NarutoText>
+                                </button>
+                              ) : null}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      {inventario.length > limiteInv ? (
+                        <div style={{ display: "flex", justifyContent: "center", marginTop: 12 }}>
+                          <button
+                            type="button"
+                            className="btn sec sm"
+                            onClick={() => setLimiteInv((n) => n + 24)}
                           >
-                            <SwIcon name={item.icone} className="" />
-                            <span>
-                              {item.nome}
-                              <small>
-                                {item.quantidade}{" "}
-                                {item.quantidade > 1 ? "unidades" : "unidade"}
-                                {tipo
-                                  ? item.quantidade > 1
-                                    ? " guardadas"
-                                    : " guardada"
-                                  : ""}
-                              </small>
-                            </span>
-                            {tipo ? (
-                              <button
-                                type="button"
-                                className="btn sm"
-                                onClick={() => setGiro(tipo)}
-                              >
-                                <NarutoText>Girar</NarutoText>
-                              </button>
-                            ) : null}
-                          </div>
-                        );
-                      })}
-                    </div>
+                            <NarutoText>Mostrar mais itens</NarutoText>
+                          </button>
+                        </div>
+                      ) : null}
+                    </>
                   ) : (
                     <div className="empty">
                       <b>
@@ -337,28 +357,41 @@ export default function PerfilPage() {
                   )}
                 </>
               ) : extrato.length > 0 ? (
-                <div className="rows">
-                  {extrato.map((row) => (
-                    <div className="row" key={row.id}>
-                      <span className="t">
-                        <b>{row.descricao}</b>
-                        <small>{row.data}</small>
-                      </span>
-                      <span
-                        className={`v ${row.valor > 0 ? "plus" : "minus"}`}
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 4,
-                        }}
+                <>
+                  <div className="rows">
+                    {extrato.slice(0, limiteExtrato).map((row) => (
+                      <div className="row" key={row.id}>
+                        <span className="t">
+                          <b>{row.descricao}</b>
+                          <small>{row.data}</small>
+                        </span>
+                        <span
+                          className={`v ${row.valor > 0 ? "plus" : "minus"}`}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
+                          }}
+                        >
+                          {row.valor > 0 ? "+" : "−"}
+                          <MoedaRyo token={row.moeda === "token"} />
+                          {formatarRyo(Math.abs(row.valor))}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  {extrato.length > limiteExtrato ? (
+                    <div style={{ display: "flex", justifyContent: "center", marginTop: 12 }}>
+                      <button
+                        type="button"
+                        className="btn sec sm"
+                        onClick={() => setLimiteExtrato((n) => n + 20)}
                       >
-                        {row.valor > 0 ? "+" : "−"}
-                        <MoedaRyo token={row.moeda === "token"} />
-                        {formatarRyo(Math.abs(row.valor))}
-                      </span>
+                        <NarutoText>Carregar mais movimentações</NarutoText>
+                      </button>
                     </div>
-                  ))}
-                </div>
+                  ) : null}
+                </>
               ) : (
                 <div className="empty">
                   <b>

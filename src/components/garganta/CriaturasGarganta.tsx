@@ -13,8 +13,8 @@ export const CRIATURAS_GARGANTA = [
   "/arte/garganta/criatura-5.webp",
   "/arte/garganta/criatura-6.webp",
   "/arte/garganta/criatura-7.webp",
-  "/arte/garganta/espreita-olhos.jpg",
-  "/arte/garganta/sorriso-vazio.jpg",
+  "/arte/garganta/espreita-olhos.webp",
+  "/arte/garganta/sorriso-vazio.webp",
 ];
 const LADOS = ["dir", "esq", "baixo-dir", "baixo-esq"] as const;
 const SAIDAS = ["recua", "recua", "apaga", "avanca"] as const;

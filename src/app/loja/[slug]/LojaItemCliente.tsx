@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { ThumbItem } from "@/components/ThumbItem";
-import { ModalCompra } from "@/components/ModalCompra";
 import { NarutoText } from "@/components/NarutoText";
 import { WikiEstilo } from "@/components/golpes/WikiEstilo";
-import { EditorItem } from "@/app/admin/itens/EditorItem";
 import { removerTecnicaEstiloItem } from "@/app/loja/staff-actions";
 import {
   calcularPrecoExibicao,
@@ -29,15 +28,39 @@ import {
 import type { AbaTecnica, CorNotaItem, NotaItem, Raridade } from "@/types";
 import { MoedaRyo } from "@/components/MoedaRyo";
 import { SwIcon } from "@/components/Icons";
-import {
-  BotaoEditarNota,
-  BotaoRemoverNota,
-  EditorDescricaoItem,
-  SheetNotaItem,
-  SheetTecnica,
-  TecnicasDoBanco,
-  type TecnicaInicialEditor,
-} from "@/components/staff/FerramentasItemStaff";
+import type { TecnicaInicialEditor } from "@/components/staff/FerramentasItemStaff";
+
+const ModalCompra = dynamic(
+  () => import("@/components/ModalCompra").then((m) => m.ModalCompra),
+  { ssr: false },
+);
+const EditorItem = dynamic(
+  () => import("@/app/admin/itens/EditorItem").then((m) => m.EditorItem),
+  { ssr: false },
+);
+const BotaoEditarNota = dynamic(
+  () => import("@/components/staff/FerramentasItemStaff").then((m) => m.BotaoEditarNota),
+  { ssr: false },
+);
+const BotaoRemoverNota = dynamic(
+  () => import("@/components/staff/FerramentasItemStaff").then((m) => m.BotaoRemoverNota),
+  { ssr: false },
+);
+const EditorDescricaoItem = dynamic(
+  () => import("@/components/staff/FerramentasItemStaff").then((m) => m.EditorDescricaoItem),
+  { ssr: false },
+);
+const SheetNotaItem = dynamic(
+  () => import("@/components/staff/FerramentasItemStaff").then((m) => m.SheetNotaItem),
+  { ssr: false },
+);
+const SheetTecnica = dynamic(
+  () => import("@/components/staff/FerramentasItemStaff").then((m) => m.SheetTecnica),
+  { ssr: false },
+);
+const TecnicasDoBanco = dynamic(
+  () => import("@/components/staff/FerramentasItemStaff").then((m) => m.TecnicasDoBanco),
+);
 
 const COR_NOTA: Record<CorNotaItem, string> = {
   verde: "#177A43",
@@ -390,7 +413,7 @@ export function LojaItemCliente({
               className="sh-art tbs"
               style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
             >
-              <ThumbItem src={item.imagemUrl} alt={item.nome} size={98} moldura />
+              <ThumbItem src={item.imagemUrl} alt={item.nome} size={98} moldura priority />
             </div>
             <div>
               <h1 id="itNome" tabIndex={-1} className="sr-focus">
@@ -718,13 +741,15 @@ export function LojaItemCliente({
         </>
       ) : null}
 
-      <ModalCompra
-        aberto={modalAberto}
-        item={item}
-        saldo={saldo}
-        descontoCupom={descontoCupom}
-        onFechar={() => setModalAberto(false)}
-      />
+      {modalAberto ? (
+        <ModalCompra
+          aberto={modalAberto}
+          item={item}
+          saldo={saldo}
+          descontoCupom={descontoCupom}
+          onFechar={() => setModalAberto(false)}
+        />
+      ) : null}
     </section>
   );
 }
