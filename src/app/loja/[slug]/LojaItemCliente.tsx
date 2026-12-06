@@ -264,20 +264,20 @@ export function LojaItemCliente({
         <span aria-hidden="true">›</span>
         <span aria-current="page">{item.nome}</span>
       </nav>
-      <div style={{ marginBottom: 16 }}>
+      <div className="it-back">
         <Link href="/loja" className="btn sec sm">
           ← <NarutoText>Voltar para a loja</NarutoText>
         </Link>
       </div>
 
-      <div className="item-page-grid">
+      <div className="it-top item-page-grid">
         <aside
           className="it-buy"
           style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
         >
           <div className="sh-head">
             <div
-              className="sh-art"
+              className="sh-art tbs"
               style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
             >
               <ThumbItem src={item.imagemUrl} alt={item.nome} size={72} />
@@ -296,7 +296,7 @@ export function LojaItemCliente({
             </div>
           </div>
 
-          <p className="sh-desc">
+          <p className={`sh-desc${item.semDadosZip ? " tec-falha-txt" : ""}`}>
             {item.semDadosZip ? "Falhando" : item.descricao || "Falhando"}
           </p>
 
@@ -376,29 +376,33 @@ export function LojaItemCliente({
           </p>
         </aside>
 
-        <div style={{ display: "grid", gap: 16 }}>
-          <div className="panel">
-            <h2>
-              <NarutoText>Sobre o item</NarutoText>
-            </h2>
+        <div className="it-info">
+          <section className="it-desc" aria-labelledby="h-desc">
+            <div className="it-sh">
+              <h2 id="h-desc">
+                <NarutoText>Sobre o item</NarutoText>
+              </h2>
+            </div>
             {item.descricaoLonga ? (
               <DescricaoMarkdown texto={item.descricaoLonga} />
             ) : (
-              <p className="note-s wk-falha-txt">
-                <strong>Falhando</strong> — descrição indisponível no ZIP.
+              <p className="vazio tec-falha-txt">
+                Falhando — descrição indisponível no ZIP.
               </p>
             )}
-          </div>
+          </section>
 
-          <div className="panel">
-            <h2>
-              <NarutoText>Informações</NarutoText>
-            </h2>
+          <section className="it-notas-panel" aria-labelledby="h-notas">
+            <div className="it-sh">
+              <h2 id="h-notas">
+                <NarutoText>Informações</NarutoText>
+              </h2>
+            </div>
             <ul className="nchips">
               {notasTodas.map((n) => (
                 <li
                   key={n.key}
-                  className="nchip"
+                  className={`nchip nc-${n.cor}`}
                   style={{ "--nc": COR_NOTA[n.cor] } as CSSProperties}
                 >
                   <span className="nl">
@@ -408,17 +412,19 @@ export function LojaItemCliente({
                 </li>
               ))}
             </ul>
-          </div>
+          </section>
         </div>
       </div>
 
       {estilo ? (
-        <section style={{ marginTop: 28 }} aria-label="Golpes e Wiki do estilo">
-          <div className="sec-h">
-            <h2>
-              <NarutoText>Golpes e Wiki</NarutoText>
-            </h2>
-            <span className="brush" aria-hidden="true" />
+        <section className="tecs" aria-labelledby="h-tecs">
+          <div className="tecs-h">
+            <div className="sec-h">
+              <h2 id="h-tecs">
+                <NarutoText>Técnicas</NarutoText>
+              </h2>
+              <span className="brush" aria-hidden="true" />
+            </div>
           </div>
           <WikiEstilo estilo={estilo} />
         </section>

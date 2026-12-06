@@ -1,19 +1,51 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
-import { formatarCondicao, resumoDoGolpe, textoDano, textoGasto, type Golpe } from "@/lib/golpes";
+import { NarutoText } from "@/components/NarutoText";
+import {
+  formatarCondicao,
+  resumoDoGolpe,
+  textoDano,
+  textoGasto,
+  type Golpe,
+} from "@/lib/golpes";
+
+const TAGC: Record<string, string> = {
+  Imbloqueável: "#111015",
+  "Sem armadura": "#8B2FD6",
+  "Ignora derrubada": "#D8262A",
+  "Ignora esquiva": "#C2185B",
+  Área: "#1F6FD6",
+  Projétil: "#4A3FB0",
+  Atordoa: "#9A5A00",
+  Finta: "#22735B",
+  Rápido: "#00796B",
+};
+
+function tipoClasse(tipo: Golpe["tipo"]): string {
+  if (tipo === "Finalizador") return "ultimate";
+  if (tipo === "Modo") return "especial";
+  if (tipo === "Passiva") return "passiva";
+  return "basico";
+}
+
+function assinarMovimentoReduzido(cb: () => void) {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+function lerMovimentoReduzido(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 function useMovimentoReduzido(): boolean {
-  const [reduzido, setReduzido] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduzido(mq.matches);
-    const ouvir = () => setReduzido(mq.matches);
-    mq.addEventListener("change", ouvir);
-    return () => mq.removeEventListener("change", ouvir);
-  }, []);
-  return reduzido;
+  return useSyncExternalStore(
+    assinarMovimentoReduzido,
+    lerMovimentoReduzido,
+    () => false,
+  );
 }
 
 function Midia({ golpe }: { golpe: Golpe }) {
@@ -32,63 +64,115 @@ function Midia({ golpe }: { golpe: Golpe }) {
 
   if (!golpe.gif || falhou) {
     return (
-      <div className="wk-midia wk-midia-vazia wk-falha" role="img" aria-label={`GIF de ${golpe.nome}: falhando`}>
-        <span aria-hidden="true">!</span>
-        <small>Falhando</small>
+      <div className="tmedia">
+        <div
+          className="ph tec-falha"
+          role="img"
+          aria-label={`GIF de ${golpe.nome}: falhando`}
+        >
+          <span style={{ fontWeight: 900, fontSize: 22 }} aria-hidden="true">
+            !
+          </span>
+          <small>Falhando</small>
+        </div>
       </div>
     );
   }
 
-  // Movimento reduzido: o GIF só carrega (e anima) depois do clique.
   if (reduzido && !liberado) {
     return (
-      <button type="button" className="wk-midia wk-midia-pausada" onClick={() => setLiberado(true)}>
-        <span aria-hidden="true">▶</span>
-        <small>Mostrar GIF de {golpe.nome}</small>
-      </button>
+      <div className="tmedia">
+        <button
+          type="button"
+          className="ph tec-midia-pausada"
+          onClick={() => setLiberado(true)}
+        >
+          <span style={{ fontSize: 22 }} aria-hidden="true">
+            ▶
+          </span>
+          <small>Mostrar GIF de {golpe.nome}</small>
+        </button>
+      </div>
     );
   }
 
   return (
-    <div className="wk-midia">
+    <div className="tmedia">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={golpe.gif}
-        alt={`GIF do golpe ${golpe.nome}`}
+        alt={`GIF de ${golpe.nome}`}
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
         onError={() => setFalhou(true)}
       />
-      <button type="button" className="wk-ampliar" onClick={() => setAmpliado(true)} aria-label={`Ampliar GIF de ${golpe.nome}`}>
-        ⤢
+      <button
+        type="button"
+        className="tmedia-zoom"
+        onClick={() => setAmpliado(true)}
+        aria-label={`Ampliar GIF de ${golpe.nome}`}
+      >
+        ⤢ Ampliar
       </button>
       <dialog
         ref={dialogo}
-        className="wk-dialogo"
-        aria-label={`GIF do golpe ${golpe.nome}`}
+        className="tec-zoom-dialog"
+        aria-label={`GIF de ${golpe.nome}`}
         onClose={() => setAmpliado(false)}
         onClick={(e) => {
           if (e.target === e.currentTarget) setAmpliado(false);
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {ampliado ? <img src={golpe.gif} alt={`GIF do golpe ${golpe.nome}`} referrerPolicy="no-referrer" /> : null}
-        <button type="button" className="wk-fechar" onClick={() => setAmpliado(false)}>
-          Fechar
-        </button>
+        <div className="tec-zoom-in">
+          <h3>
+            <NarutoText>{golpe.nome}</NarutoText>
+          </h3>
+          <div className="tec-zoom-frame">
+            {ampliado ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={golpe.gif}
+                alt={`GIF de ${golpe.nome}`}
+                referrerPolicy="no-referrer"
+              />
+            ) : null}
+          </div>
+          <div className="tec-zoom-acts">
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => setAmpliado(false)}
+            >
+              <NarutoText>Fechar</NarutoText>
+            </button>
+          </div>
+        </div>
       </dialog>
     </div>
   );
 }
 
-export function CardGolpe({ golpe, corEstilo }: { golpe: Golpe; corEstilo: string | null }) {
-  const [aberto, setAberto] = useState(false);
+export function CardGolpe({ golpe }: { golpe: Golpe }) {
   const [copiado, setCopiado] = useState(false);
-  const idDetalhes = useId();
   const resumo = resumoDoGolpe(golpe);
-  const temDetalhes = golpe.secoes.some((s) => s.titulo !== "Descrição") || golpe.html.length > 0;
-  const cor = golpe.cor ?? corEstilo ?? "#e8561c";
+  const temDetalhes =
+    golpe.secoes.some((s) => s.titulo !== "Descrição") || golpe.html.length > 0;
+  const condicao = formatarCondicao(golpe.condicoes);
+
+  const danoTexto = textoDano(golpe);
+  const danoVal =
+    golpe.falhas?.some((f) => /dano/i.test(f)) && danoTexto === "—"
+      ? "Falhando"
+      : danoTexto;
+
+  const gastoTexto = textoGasto(golpe);
+  const gastoVal =
+    golpe.falhas?.some((f) => /gasto/i.test(f)) && gastoTexto === "—"
+      ? "Falhando"
+      : gastoTexto;
+
+  const cooldownVal = golpe.cooldown ?? "—";
 
   const copiarComando = () => {
     if (!golpe.comando) return;
@@ -98,23 +182,21 @@ export function CardGolpe({ golpe, corEstilo }: { golpe: Golpe; corEstilo: strin
   };
 
   return (
-    <article className="wk-card" style={{ "--wk-cor-golpe": cor } as CSSProperties}>
-      <header className="wk-card-topo">
-        <h2 className="wk-nome">
-          {golpe.icone ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="wk-mini-icone" src={golpe.icone} alt="" width={28} height={28} />
-          ) : golpe.emoji[0] ? (
-            <span aria-hidden="true">{golpe.emoji[0]} </span>
-          ) : null}
-          {golpe.nome}
-        </h2>
-        <div className="wk-selo-wrap">
-          <span className="wk-tipo-badge">{golpe.tipo}</span>
+    <article
+      className={`tec t-${tipoClasse(golpe.tipo)}${golpe.gif ? "" : " nomedia"} player`}
+    >
+      <div className="tec-h">
+        <h3>
+          <NarutoText>{golpe.nome}</NarutoText>
+        </h3>
+        <div className="tec-h-badges">
+          <span className="tbadge">
+            <NarutoText>{golpe.tipo || "Golpe"}</NarutoText>
+          </span>
           {golpe.comando ? (
             <button
               type="button"
-              className={`wk-cmd-pill${copiado ? " copiado" : ""}`}
+              className={`tec-cmd-pill${copiado ? " copiado" : ""}`}
               onClick={copiarComando}
               title="Clique para copiar o comando"
             >
@@ -122,76 +204,94 @@ export function CardGolpe({ golpe, corEstilo }: { golpe: Golpe; corEstilo: strin
             </button>
           ) : null}
         </div>
-      </header>
+      </div>
 
-      <div className="wk-card-corpo">
-        <Midia key={golpe.gif} golpe={golpe} />
-        <div className="wk-desc">
-          {resumo.length ? (
-            <div className="wk-desc-box">
-              {resumo.map((p, i) => (
-                <p key={i}>{p}</p>
+      <div className="tec-b">
+        <Midia key={golpe.gif ?? golpe.nome} golpe={golpe} />
+        <div>
+          <div className="tec-desc-box">
+            {resumo.length ? (
+              resumo.map((p, i) => (
+                <p key={i} className={golpe.descFalhando ? "tec-falha-txt" : ""}>
+                  {p}
+                </p>
+              ))
+            ) : (
+              <p className="tec-falha-txt">Falhando</p>
+            )}
+          </div>
+
+          {condicao ? (
+            <div>
+              <span className="tec-cond-pill">{condicao}</span>
+            </div>
+          ) : null}
+
+          {golpe.requisitos.length ? (
+            <div>
+              <span className="tec-cond-pill">
+                Requisito: {golpe.requisitos.join(" · ")}
+              </span>
+            </div>
+          ) : null}
+
+          {golpe.tags.length ? (
+            <div className="ttags" aria-label="Efeitos">
+              {golpe.tags.map((t) => (
+                <span
+                  key={t}
+                  className="ttag"
+                  style={{ "--tg": TAGC[t] || "#5B4BB7" } as CSSProperties}
+                >
+                  <NarutoText>{t}</NarutoText>
+                </span>
               ))}
             </div>
-          ) : (
-            <p className="wk-sem wk-falha-txt">Falhando</p>
-          )}
-          {formatarCondicao(golpe.condicoes) ? (
-            <p className="wk-cond">
-              <span className="wk-cond-pill">{formatarCondicao(golpe.condicoes)}</span>
-            </p>
           ) : null}
-          {golpe.requisitos.length ? <p className="wk-cond">Requisito: {golpe.requisitos.join(" · ")}</p> : null}
-          {golpe.tags.length ? (
-            <ul className="wk-tags" aria-label="Efeitos">
-              {golpe.tags.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          ) : null}
+
           {temDetalhes ? (
-            <>
-              <button
-                type="button"
-                className="wk-ver"
-                aria-expanded={aberto}
-                aria-controls={idDetalhes}
-                onClick={() => setAberto((v) => !v)}
-              >
-                {aberto ? "▲ Recolher detalhes" : "▾ Ver detalhes completos"}
-              </button>
+            <details>
+              <summary className="tec-det-toggle">
+                ▾ Ver detalhes completos
+              </summary>
               <div
-                id={idDetalhes}
-                className="wk-detalhes"
-                hidden={!aberto}
+                className="tec-detalhes-box"
                 // HTML gerado pelo extrator a partir do texto do bot, já escapado (só tags de formatação).
                 dangerouslySetInnerHTML={{ __html: golpe.html }}
               />
-            </>
+            </details>
           ) : null}
         </div>
       </div>
 
-      <dl className="wk-rodape">
-        <div className="wk-st-dano">
-          <dt>Dano</dt>
-          <dd className="num">
-            {golpe.falhas?.some((f) => /dano/i.test(f)) && textoDano(golpe) === "—"
-              ? "Falhando"
-              : textoDano(golpe)}
+      <dl className="tstats" style={{ "--n": 3 } as CSSProperties}>
+        <div>
+          <dt>
+            <small>Dano</small>
+          </dt>
+          <dd>
+            <b className={danoVal === "Falhando" ? "tec-falha-txt" : ""}>
+              {danoVal}
+            </b>
           </dd>
         </div>
-        <div className="wk-st-gasto">
-          <dt>Gasto</dt>
-          <dd className="num">
-            {golpe.falhas?.some((f) => /gasto/i.test(f)) && textoGasto(golpe) === "—"
-              ? "Falhando"
-              : textoGasto(golpe)}
+        <div>
+          <dt>
+            <small>Gasto</small>
+          </dt>
+          <dd>
+            <b className={gastoVal === "Falhando" ? "tec-falha-txt" : ""}>
+              {gastoVal}
+            </b>
           </dd>
         </div>
-        <div className="wk-st-cd">
-          <dt>Cooldown</dt>
-          <dd>{golpe.cooldown ?? "—"}</dd>
+        <div>
+          <dt>
+            <small>Cooldown</small>
+          </dt>
+          <dd>
+            <b>{cooldownVal}</b>
+          </dd>
         </div>
       </dl>
     </article>
