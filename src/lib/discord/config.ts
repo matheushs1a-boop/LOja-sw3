@@ -15,6 +15,16 @@ export const ADMIN_ROLE_IDS = {
   MOD: "1134285166848790569",
 } as const;
 
+/** Cargos do Discord com os mesmos benefícios do Mod (viram o cargo "staff" do site). */
+export const MOD_ROLE_IDS: readonly string[] = [
+  ADMIN_ROLE_IDS.MOD,
+  "1532396274194841800", // Visualizador de Cargo
+];
+
+export function possuiCargoMod(cargosDiscord: readonly string[]): boolean {
+  return MOD_ROLE_IDS.some((id) => cargosDiscord.includes(id));
+}
+
 export function possuiEscopoLeituraCargos(scopes?: string | null): boolean {
   if (!scopes) return false;
   const lista = scopes.trim().split(/\s+/);

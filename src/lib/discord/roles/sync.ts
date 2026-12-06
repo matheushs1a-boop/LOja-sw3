@@ -3,6 +3,7 @@ import { buscarMembroServidorDiscord, renovarTokenDiscord } from "../api";
 import {
   ADMIN_ROLE_IDS,
   lerConfigDiscord,
+  possuiCargoMod,
   possuiEscopoLeituraCargos,
   SYNC_COOLDOWN_MANUAL_SEG,
 } from "../config";
@@ -44,7 +45,7 @@ type CargoBanco = "jogador" | "staff" | "admin" | "dono";
 
 /**
  * Cargo do site a partir dos cargos reais do Discord.
- * DONO → dono, ADM → admin, MOD → staff. Quem perde o ADM/MOD volta a jogador.
+ * DONO → dono, ADM → admin, Mod (ou cargo em MOD_ROLE_IDS) → staff. Quem perde o cargo volta a jogador.
  * Um dono nunca é rebaixado automaticamente (evita trancar o dono fora do painel).
  */
 export function cargoPelosCargosDiscord(
@@ -54,7 +55,7 @@ export function cargoPelosCargosDiscord(
   if (cargosDiscord.includes(ADMIN_ROLE_IDS.DONO)) return "dono";
   if (atual === "dono") return "dono";
   if (cargosDiscord.includes(ADMIN_ROLE_IDS.ADM)) return "admin";
-  if (cargosDiscord.includes(ADMIN_ROLE_IDS.MOD)) return "staff";
+  if (possuiCargoMod(cargosDiscord)) return "staff";
   return "jogador";
 }
 
