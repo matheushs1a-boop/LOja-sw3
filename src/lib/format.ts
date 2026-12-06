@@ -9,6 +9,11 @@ import type {
 } from "@/types";
 
 export function itemVisivelNaLoja(item: ItemLoja): boolean {
+  // O catálogo base do Iro também inclui itens que ainda aguardam mídia.
+  if (/^(00[1-9]|0[1-8][0-9]|09[0-3])$/.test(item.lethItemId ?? "")) {
+    return true;
+  }
+
   const descricao = item.descricao.trim();
   return Boolean(item.imagemUrl?.trim()) &&
     Boolean(descricao) && descricao.toLowerCase() !== "falhando";
