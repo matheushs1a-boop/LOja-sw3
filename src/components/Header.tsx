@@ -226,6 +226,16 @@ export function Header({
             <span>Ajustes</span>
           </Link>
 
+          <a
+            href={`/auth/discord?reauth=1&next=${encodeURIComponent(pathname || "/loja")}`}
+            className="auth-menu-item"
+            role="menuitem"
+            onClick={fecharMenu}
+          >
+            <SwIcon name="i-perfil" />
+            <span>Mudar de conta</span>
+          </a>
+
           <div className="auth-menu-sep" role="separator" />
 
           <button

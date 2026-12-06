@@ -88,6 +88,17 @@ export function ModalCompra({
     chaveIdempotenciaRef.current = undefined;
   };
 
+  const alterarQuantidade = (valor: number) => {
+    setQuantidade(valor);
+    setErroCompra(null);
+    chaveIdempotenciaRef.current = undefined;
+  };
+
+  const ajustarQuantidade = (delta: number) => {
+    const limite = Number.isFinite(maximo) ? maximo : LIMITES.QUANTIDADE_COMPRA.max;
+    alterarQuantidade(Math.min(limite, Math.max(1, (quantidade || 0) + delta)));
+  };
+
   const handleConfirmar = async () => {
     if (enviando.current || bloqueado) return;
     enviando.current = true;
@@ -200,22 +211,41 @@ export function ModalCompra({
 
           <div className="compra-quantidade">
             <label htmlFor="compraQuantidade">Quantidade</label>
-            <select
-              id="compraQuantidade"
-              value={quantidade}
-              disabled={comprando || compraPendente || indisponivel || maximo <= 1}
-              onChange={(event) => {
-                setQuantidade(Number(event.target.value));
-                setErroCompra(null);
-                chaveIdempotenciaRef.current = undefined;
-              }}
-            >
-              {Array.from({ length: Math.max(maximo, quantidade) }, (_, indice) => (
-                <option key={indice + 1} value={indice + 1} disabled={indice + 1 > maximo}>
-                  {indice + 1}
-                </option>
-              ))}
-            </select>
+            <div className="compra-quantidade-controles" role="group" aria-label="Quantidade de itens">
+              <button
+                type="button"
+                className="compra-quantidade-ajuste"
+                aria-label="Diminuir quantidade"
+                disabled={comprando || compraPendente || indisponivel || quantidade <= 1}
+                onClick={() => ajustarQuantidade(-1)}
+              >
+                −
+              </button>
+              <input
+                id="compraQuantidade"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={Number.isFinite(maximo) ? maximo : LIMITES.QUANTIDADE_COMPRA.max}
+                step={1}
+                value={quantidade || ""}
+                disabled={comprando || compraPendente || indisponivel || maximo <= 1}
+                onChange={(event) => alterarQuantidade(event.target.value === "" ? 0 : Number(event.target.value))}
+                onBlur={() => {
+                  const limite = Number.isFinite(maximo) ? maximo : LIMITES.QUANTIDADE_COMPRA.max;
+                  alterarQuantidade(Math.min(limite, Math.max(1, quantidade || 1)));
+                }}
+              />
+              <button
+                type="button"
+                className="compra-quantidade-ajuste"
+                aria-label="Aumentar quantidade"
+                disabled={comprando || compraPendente || indisponivel || quantidade >= maximo}
+                onClick={() => ajustarQuantidade(1)}
+              >
+                +
+              </button>
+            </div>
           </div>
 
           <dl className="ledger recibo" aria-live="polite">

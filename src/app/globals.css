@@ -8906,14 +8906,63 @@ html[data-mode="escuro"] .ofuda .glyph .ofuda-thumb-img {
   font-weight: 700;
 }
 
-.compra-quantidade select {
-  min-width: 72px;
+.compra-quantidade-controles {
+  display: inline-grid;
+  grid-template-columns: 42px minmax(68px, 92px) 42px;
+  align-items: stretch;
   min-height: 44px;
-  padding: 6px 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 9px;
+  overflow: hidden;
   background: var(--surface);
+}
+
+.compra-quantidade-controles input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 5px 4px;
+  border: 0;
+  border-inline: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
   color: var(--txt);
+  text-align: center;
+  font: 700 1rem/1 var(--ui);
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.compra-quantidade-controles input::-webkit-inner-spin-button,
+.compra-quantidade-controles input::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.compra-quantidade-ajuste {
+  min-width: 42px;
+  border: 0;
+  background: transparent;
+  color: var(--txt);
+  font-size: 1.2rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.compra-quantidade-ajuste:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.compra-quantidade-ajuste:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.compra-quantidade-controles:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 
