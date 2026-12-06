@@ -9,8 +9,8 @@ export interface BottomSheetProps {
   tituloId: string;
   onFechar: () => void;
   children: React.ReactNode;
-  /** "gaveta" abre como painel lateral (direita no desktop, tela cheia no celular). */
-  variante?: "sheet" | "gaveta";
+  /** "gaveta" abre como painel lateral; "modal" abre centralizado amplo. */
+  variante?: "sheet" | "gaveta" | "modal";
   /** Classe extra no painel (ex.: largura maior). */
   className?: string;
 }
@@ -134,16 +134,29 @@ export function BottomSheet({
 
   if (!aberto || !montado) return null;
 
+  const scrimClasse =
+    variante === "gaveta"
+      ? "scrim stf-scrim-lado"
+      : variante === "modal"
+        ? "scrim pj-scrim"
+        : "scrim";
+  const painelClasse =
+    variante === "gaveta"
+      ? "stf-gaveta"
+      : variante === "modal"
+        ? "pj-modal"
+        : "sheet";
+
   return createPortal(
     <div
-      className={variante === "gaveta" ? "scrim stf-scrim-lado" : "scrim"}
+      className={scrimClasse}
       onClick={(e) => {
         if (e.target === e.currentTarget) onFechar();
       }}
     >
       <div
         ref={sheetRef}
-        className={[variante === "gaveta" ? "stf-gaveta" : "sheet", className].filter(Boolean).join(" ")}
+        className={[painelClasse, className].filter(Boolean).join(" ")}
         role="dialog"
         aria-modal="true"
         aria-labelledby={tituloId}

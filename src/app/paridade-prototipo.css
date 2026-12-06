@@ -4759,14 +4759,34 @@ html[data-mode="escuro"] .auth-menu-sair:focus-visible {
   border-bottom: 0;
 }
 
+.drc-busca-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.drc-busca-input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 13px;
+  border-radius: 10px;
+  border: 2.5px solid var(--ol);
+  background: var(--paper);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 .drc-unlocks-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(265px, 100%), 1fr));
+  gap: 14px;
+  align-items: stretch;
 }
 
 .drc-unlock-card {
-  padding: 12px 14px;
+  padding: 14px 16px;
   border-radius: 12px;
   border: 2.5px solid var(--ol);
   box-shadow: 3px 3px 0 var(--sombra);
@@ -4774,6 +4794,7 @@ html[data-mode="escuro"] .auth-menu-sair:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-height: 158px;
 }
 
 .drc-unlock-card.is-open {
@@ -4781,7 +4802,7 @@ html[data-mode="escuro"] .auth-menu-sair:focus-visible {
 }
 
 .drc-unlock-card.is-locked {
-  opacity: 0.92;
+  opacity: 0.94;
   background: var(--surface-3);
 }
 
@@ -4817,14 +4838,74 @@ html[data-mode="escuro"] .auth-menu-sair:focus-visible {
 
 .drc-unlock-name {
   font-size: 0.98rem;
+  line-height: 1.25;
   color: var(--text);
 }
 
 .drc-unlock-meta {
   margin: 0;
   font-size: 0.82rem;
-  line-height: 1.4;
+  line-height: 1.35;
   color: var(--text-2);
+}
+
+.drc-unlock-btn {
+  margin-top: auto;
+  width: 100%;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.drc-ficha-body {
+  display: grid;
+  gap: 12px;
+}
+
+.drc-ficha-resumo {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.drc-ficha-box {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 2px solid var(--ol);
+  background: var(--surface-2);
+}
+
+.drc-rel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+}
+
+.drc-rel-link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 2px solid var(--ol);
+  background: var(--paper);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 0.84rem;
+}
+
+.drc-rel-link small {
+  color: var(--text-2);
+  font-weight: 700;
+  font-size: 0.74rem;
+}
+
+.drc-rel-link:hover {
+  background: var(--surface-3);
 }
 
 /* Painel administrativo de cargos (/admin/cargos) */

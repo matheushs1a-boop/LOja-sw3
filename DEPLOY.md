@@ -16,13 +16,15 @@ Guia passo a passo para quem nunca publicou um site. Siga na ordem.
 O projeto já está ligado ao repositório `LOja-sw3` no GitHub (`git remote -v` mostra o endereço).
 
 1. Confira se nada secreto vai junto. O `.gitignore` já bloqueia `.env`, `.env.local`, `.dev.vars`, `node_modules`, `.next`, `.open-next` e `.wrangler`.
-2. Salve as mudanças e leve para a `main`:
+2. Envie sua branch de trabalho para o GitHub. Exemplo para a branch atual `feat/staff-crud`:
    ```bash
    git add -A
-   git commit -m "Prepara a loja para a Cloudflare"
-   git push origin feat/tema-trinity
+   git commit -m "Atualiza painel da staff e fluxos da loja"
+   git push -u origin feat/staff-crud
    ```
-3. No GitHub, abra um **Pull Request** de `feat/tema-trinity` para `main` e clique em **Merge**. É o push na `main` que publica o site.
+3. No GitHub, abra um **Pull Request** da branch enviada para `main` e faça o merge. O push em `main` publica o site.
+
+As imagens enviadas pelo editor da Staff vão para o bucket público `item-midia` no Supabase Storage. O upload não grava imagens no repositório GitHub. Para usar esse editor, aplique a migration `20261128000005_pagina_do_item.sql` e mantenha o bucket e as políticas de Storage habilitados.
 
 **Se um dia precisar criar o repositório do zero:** no GitHub clique em **New repository**, dê um nome (ex.: `loja-sw3`), deixe **Private** e crie sem README. Depois, na pasta do projeto, rode:
 ```bash
@@ -38,7 +40,7 @@ git push -u origin main
 
 ## 2. Preparar o banco (Supabase → SQL Editor)
 
-No banco `irobrain`, confira quais migrations já foram aplicadas e execute as pendentes em ordem até a **0024**.
+No banco `irobrain`, confira quais migrations já foram aplicadas e execute as pendentes em ordem até a **0029**. Aplique os dois arquivos `0028` em ordem alfabética antes da `0029`.
 
 1. **Faça um backup antes:** Supabase → **Database → Backups**, ou peça para eu rodar um `pg_dump`.
 2. Abra **SQL Editor → New query**.
@@ -58,10 +60,16 @@ No banco `irobrain`, confira quais migrations já foram aplicadas e execute as p
    | 10 | `20261206000022_moeda_compra.sql` | Atualiza `comprar_item` para calcular e cobrar o total em S Token quando essa moeda é selecionada |
    | 11 | `20261206000023_nome_no_cartao.sql` | Guarda o apelido do servidor e o nome do Discord para o nome no Cartão do Player |
    | 12 | `20261206000024_rls_desempenho.sql` | Deixa duas regras de acesso (RLS) mais rápidas, sem mudar o que cada pessoa pode ver |
+   | 13 | `20261206000025_mural_staff.sql` | Gestão de mural pela Staff |
+   | 14 | `20261206000026_gestao_staff.sql` | Ferramentas adicionais de gestão da Staff |
+   | 15 | `20261206000027_staff_crud_completo.sql` | CRUD de conteúdo e jogadores |
+   | 16 | `20261206000028_otimizacao_perf.sql` | Otimizações de desempenho |
+   | 17 | `20261206000028_timer_individual_missoes.sql` | Timers individuais de missão |
+   | 18 | `20261206000029_missoes_novas.sql` | Novas missões |
 
 4. (Opcional) Rode o `supabase/seed.sql`. Ele só garante que as 8 categorias reais do bot existam e não cria jogador, item, compra, evento nem anúncio.
 
-> **Banco novo:** aplique as migrations de `0001` até `0024`. A `0012` exige as tabelas do bot Iro.
+> **Banco novo:** aplique todas as migrations em ordem. A `0012` exige as tabelas do bot Iro.
 
 As migrations já cobrem tudo o que o site usa:
 - perfis e fichas (HP, Chakra, Escudo)
@@ -166,7 +174,7 @@ O erro **1102** ("Worker exceeded resource limits") aparece quando um acesso pas
    update public.profiles set cargo = 'dono' where discord_id = '123456789012345678';
    ```
    Os cargos são `jogador` (padrão), `admin` (staff) e `dono` (pode promover outros).
-4. Atualize o site. A aba **Staff** aparece no menu. Para promover outra pessoa da staff, rode o mesmo `update` com `cargo = 'admin'` e o ID do Discord dela (o site ainda não tem botão para isso).
+4. Atualize o site. A aba **Staff** aparece no menu. Para alterar o cargo de um jogador, abra **Staff → Jogadores**, selecione a pessoa e use a opção de cargo. A ação só fica disponível para quem tem permissão de dono.
 
 ---
 
