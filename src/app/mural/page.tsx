@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apagarMural, editarMural } from "./actions";
+import { apagarMural, editarMural, fixarMural } from "./actions";
 import type { CSSProperties, FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -118,6 +118,20 @@ export default function MuralPage() {
     }
   };
 
+  const alternarFixado = async (post: PostMuralItem) => {
+    if (!isAdmin) return;
+    setOcupado(true);
+    try {
+      const novoEstado = !post.fixado;
+      const res = await fixarMural({ id: post.id, fixado: novoEstado });
+      if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
+      mostrarToast(novoEstado ? "Anúncio fixado no topo." : "Anúncio desafixado.");
+      router.refresh();
+    } finally {
+      setOcupado(false);
+    }
+  };
+
   if (postAberto) {
     const meta = TIPOS_MURAL[postAberto.tipo];
     const conteudo = postAberto.textoCompleto || postAberto.texto;
@@ -146,12 +160,17 @@ export default function MuralPage() {
           </button>
           <div className="acts">
             {isAdmin && (
-              <button type="button" className="btn sec sm" disabled={ocupado} onClick={() => {
-                const { tipo, titulo, texto } = postAberto;
-                setEdicao({ tipo, titulo, texto });
-              }}>
-                Editar anúncio
-              </button>
+              <>
+                <button type="button" className="btn sec sm" disabled={ocupado} onClick={() => void alternarFixado(postAberto)}>
+                  {postAberto.fixado ? "Desafixar" : "Fixar no topo"}
+                </button>
+                <button type="button" className="btn sec sm" disabled={ocupado} onClick={() => {
+                  const { tipo, titulo, texto } = postAberto;
+                  setEdicao({ tipo, titulo, texto });
+                }}>
+                  Editar anúncio
+                </button>
+              </>
             )}
             {(isAdmin || postAberto.meu) && (
               <button type="button" className="btn sec sm" disabled={ocupado} onClick={() => void excluir(postAberto)}>

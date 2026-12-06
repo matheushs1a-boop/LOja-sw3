@@ -5,8 +5,7 @@ import { z } from "zod";
 import { getStaffContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 
-// Criar, editar e excluir eventos no Modo Staff (como no loja-sw3.html).
-// Campos e limites espelham public.eventos (migration 0001).
+// Criar, editar e excluir eventos no Modo Staff com todos os campos visuais e informativos.
 
 const negado = { ok: false, mensagem: "Área restrita à staff." } as const;
 
@@ -18,6 +17,13 @@ const evento = z.object({
   fim: z.string().datetime({ offset: true }),
   descontoPct: z.number().int().min(0).max(90),
   ativo: z.boolean(),
+  recompensa: z.string().trim().max(120).nullable().optional(),
+  requisito: z.string().trim().max(120).nullable().optional(),
+  localRp: z.string().trim().max(120).nullable().optional(),
+  detalhes: z.string().max(4000).nullable().optional(),
+  kanji: z.string().trim().max(4).nullable().optional(),
+  thumb: z.enum(["coral", "azul", "torii", "floresta", "ouro", "noite", "custom"]).nullable().optional(),
+  thumbImg: z.string().trim().regex(/^(https:\/\/|\/).+/).max(500).nullable().optional(),
 }).strict().refine((e) => Date.parse(e.fim) > Date.parse(e.inicio), {
   message: "O fim precisa ser depois do início.",
   path: ["fim"],
@@ -40,7 +46,7 @@ export async function salvarEvento(entrada: unknown): Promise<Resultado<{ id: nu
       : { ok: false, mensagem: "Confira os dados do evento." };
   }
   const d = parsed.data;
-  const campos = {
+  const camposBasicos = {
     nome: d.nome,
     descricao: d.descricao || null,
     inicio: d.inicio,
@@ -48,16 +54,34 @@ export async function salvarEvento(entrada: unknown): Promise<Resultado<{ id: nu
     desconto_pct: d.descontoPct,
     ativo: d.ativo,
   };
+  const camposCompletos = {
+    ...camposBasicos,
+    recompensa: d.recompensa || null,
+    requisito: d.requisito || null,
+    local_rp: d.localRp || null,
+    detalhes: d.detalhes?.trim() ? d.detalhes : null,
+    kanji: d.kanji || null,
+    thumb: d.thumb || null,
+    thumb_img: d.thumbImg || null,
+  };
 
   if (d.id) {
-    const { error } = await supabase.from("eventos").update(campos).eq("id", d.id);
+    let { error } = await supabase.from("eventos").update(camposCompletos).eq("id", d.id);
+    if (error?.code === "42703") {
+      ({ error } = await supabase.from("eventos").update(camposBasicos).eq("id", d.id));
+    }
     if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível salvar o evento.") };
     return concluir({ id: d.id });
   }
 
-  const { data, error } = await supabase.from("eventos").insert(campos).select("id").single();
-  if (error || !data) return { ok: false, mensagem: mensagemDoErro(error ?? {}, "Não foi possível criar o evento.") };
-  return concluir({ id: Number(data.id) });
+  let res = await supabase.from("eventos").insert(camposCompletos).select("id").single();
+  if (res.error?.code === "42703") {
+    res = await supabase.from("eventos").insert(camposBasicos).select("id").single();
+  }
+  if (res.error || !res.data) {
+    return { ok: false, mensagem: mensagemDoErro(res.error ?? {}, "Não foi possível criar o evento.") };
+  }
+  return concluir({ id: Number(res.data.id) });
 }
 
 export async function excluirEvento(entrada: unknown): Promise<Resultado<null>> {

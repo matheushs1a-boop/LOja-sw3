@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
+import { EditorItem } from "@/app/admin/itens/EditorItem";
 import { BannerFestival } from "@/components/BannerFestival";
 import { FiltroCategorias } from "@/components/FiltroCategorias";
 import { ItemCard } from "@/components/ItemCard";
@@ -26,7 +28,9 @@ const ITENS_INICIAIS = 9; // 3 fileiras de 3 colunas
 const ITENS_PASSO = 6; // +2 fileiras de 3 colunas por clique
 
 export default function LojaPage() {
-  const { itens, eventos, descontoCupom, catalogoIndisponivel, dentroDaGarganta, isAdmin } = useApp();
+  const router = useRouter();
+  const { itens, eventos, descontoCupom, catalogoIndisponivel, dentroDaGarganta, isAdmin, mostrarToast } = useApp();
+  const [criandoItem, setCriandoItem] = useState(false);
   const eventoAtivo = eventos.find((e) => e.ativo) ?? null;
   const [busca, setBusca] = useState("");
   const [ordenacao, setOrdenacao] = useState<OrdenacaoLoja>("");
@@ -132,11 +136,24 @@ export default function LojaPage() {
       <MissoesAtivasLoja />
 
 
-      <div className="sec-h">
-        <h2>
-          <NarutoText>Todos os itens</NarutoText>
-        </h2>
-        <span className="brush" aria-hidden="true" />
+      <div className="ev-head-row" style={{ alignItems: "center", marginBottom: 8 }}>
+        <div className="sec-h" style={{ flex: 1, marginBottom: 0 }}>
+          <h2>
+            <NarutoText>Todos os itens</NarutoText>
+          </h2>
+          <span className="brush" aria-hidden="true" />
+        </div>
+        {isAdmin ? (
+          <div className="acts">
+            <button type="button" className="btn sm" onClick={() => setCriandoItem(true)}>
+              <SwIcon name="i-plus" />
+              <NarutoText>Novo item</NarutoText>
+            </button>
+            <Link href="/admin/itens" className="btn sec sm">
+              <NarutoText>Gerenciar itens</NarutoText>
+            </Link>
+          </div>
+        ) : null}
       </div>
 
       <FiltroCategorias
@@ -267,6 +284,17 @@ export default function LojaPage() {
           </li>
         </ol>
       </details>
+      {isAdmin && criandoItem ? (
+        <EditorItem
+          item={null}
+          fechar={() => setCriandoItem(false)}
+          concluido={(mensagem) => {
+            setCriandoItem(false);
+            mostrarToast(mensagem);
+            router.refresh();
+          }}
+        />
+      ) : null}
     </section>
   );
 }

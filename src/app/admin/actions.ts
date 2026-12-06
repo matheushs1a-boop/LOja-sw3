@@ -23,6 +23,7 @@ const ajuste = z.object({
   jogadorId: z.string().uuid(),
   valor: z.number().int().safe().refine((value) => value !== 0),
   motivo: z.string().trim().min(3).max(200),
+  moeda: z.enum(["sryo", "s_token"]).optional(),
 }).strict();
 
 const negado = { ok: false, mensagem: "Área restrita à staff." } as const;
@@ -78,6 +79,7 @@ export async function ajustarRyo(entrada: unknown): Promise<Resultado<{ saldo: n
     p_jogador: parsed.data.jogadorId,
     p_valor: parsed.data.valor,
     p_motivo: parsed.data.motivo,
+    ...(parsed.data.moeda ? { p_moeda: parsed.data.moeda } : {}),
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível ajustar o saldo.") };
   return concluir({ saldo: Number(data) });
@@ -287,5 +289,22 @@ export async function ocultarTransacaoStaff(id: unknown): Promise<Resultado<null
   const { error } = await supabase.rpc("staff_ocultar_transacao", { p_id: parsed.data });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível remover a linha do extrato.") };
   revalidatePath("/", "layout");
+  return { ok: true, data: null };
+}
+
+export async function definirCargoStaff(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = z.object({
+    jogadorId: z.string().uuid(),
+    cargo: z.enum(["jogador", "admin", "dono"]),
+  }).strict().safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Dados inválidos para alterar cargo." };
+  const { supabase } = await getStaffContext();
+  if (!supabase) return negado;
+  const { error } = await supabase.rpc("definir_cargo", {
+    p_jogador: parsed.data.jogadorId,
+    p_cargo: parsed.data.cargo,
+  });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível alterar o cargo.") };
+  revalidatePath("/admin", "layout");
   return { ok: true, data: null };
 }

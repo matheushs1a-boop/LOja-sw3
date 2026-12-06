@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 import { useApp } from "@/context/AppContext";
 import { NarutoText } from "@/components/NarutoText";
+import { SwIcon } from "@/components/Icons";
 import {
   formatarCondicao,
   resumoDoGolpe,
@@ -154,7 +155,17 @@ function Midia({ golpe }: { golpe: Golpe }) {
   );
 }
 
-export function CardGolpe({ golpe }: { golpe: Golpe }) {
+export function CardGolpe({
+  golpe,
+  staff,
+  onEditar,
+  onExcluir,
+}: {
+  golpe: Golpe;
+  staff?: boolean;
+  onEditar?: () => void;
+  onExcluir?: () => void;
+}) {
   const { mostrarToast } = useApp();
   const [copiado, setCopiado] = useState(false);
   const resumo = resumoDoGolpe(golpe);
@@ -185,7 +196,7 @@ export function CardGolpe({ golpe }: { golpe: Golpe }) {
 
   return (
     <article
-      className={`tec t-${tipoClasse(golpe.tipo)}${golpe.gif ? "" : " nomedia"} player`}
+      className={`tec t-${tipoClasse(golpe.tipo)}${golpe.gif ? "" : " nomedia"}${staff ? "" : " player"}`}
     >
       <div className="tec-h">
         <h3>
@@ -296,6 +307,26 @@ export function CardGolpe({ golpe }: { golpe: Golpe }) {
           </dd>
         </div>
       </dl>
+      {staff && (onEditar || onExcluir) ? (
+        <div className="tec-adm">
+          {onEditar ? (
+            <button type="button" className="btn sec sm" onClick={onEditar}>
+              <SwIcon name="i-edit" />
+              <NarutoText>Editar</NarutoText>
+            </button>
+          ) : null}
+          {onExcluir ? (
+            <button
+              type="button"
+              className="btn sec sm"
+              aria-label={`Excluir ${golpe.nome}`}
+              onClick={onExcluir}
+            >
+              <SwIcon name="i-trash" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </article>
   );
 }

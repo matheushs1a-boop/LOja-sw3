@@ -90,3 +90,19 @@ export async function editarMural(entrada: unknown): Promise<Resultado<null>> {
   revalidatePath("/mural");
   return { ok: true, data: null };
 }
+
+export async function fixarMural(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = z.object({ id: idPost, fixado: z.boolean() }).strict().safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Anúncio inválido." };
+  const { supabase } = await getStaffContext();
+  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
+
+  const { error } = await supabase.rpc("mural_moderar", {
+    p_post: parsed.data.id,
+    p_fixado: parsed.data.fixado,
+  });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível alterar o destaque do anúncio.") };
+
+  revalidatePath("/mural");
+  return { ok: true, data: null };
+}

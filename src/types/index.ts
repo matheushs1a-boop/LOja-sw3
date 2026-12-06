@@ -110,7 +110,7 @@ export type CorNotaItem =
   | "vermelho"
   | "cinza";
 
-export type AbaTecnica = "base" | "despertar" | "finalizacao";
+export type AbaTecnica = string;
 
 export type TipoTecnica =
   | "basico"
@@ -137,10 +137,16 @@ export interface NotaItem {
 export interface TecnicaItem {
   id: number;
   aba: AbaTecnica;
+  abaRotulo?: string | null;
   nome: string;
   tipo: TipoTecnica;
   descricao: string;
+  comando?: string | null;
+  condicoes?: string | null;
+  requisitos?: string[];
+  detalhes?: string | null;
   midiaUrl?: string | null;
+  midiaPath?: string | null;
   midiaTipo?: "imagem" | "video" | null;
   tags: string[];
   stats: StatTecnica[];
@@ -159,15 +165,19 @@ export interface ItemLoja {
   /** null = estoque ilimitado (conforme public.itens.estoque em 0001_schema.sql) */
   estoque: number | null;
   limitePorJogador?: number | null;
+  eventoId?: number | null;
   eventoNome?: string | null;
   icone: IconeItemId;
   imagemUrl?: string | null;
   descricao: string;
   descricaoCatalogo?: string;
   descricaoLonga?: string | null;
+  descontoPct?: number;
   descontoEvento?: number;
   novo?: boolean;
   ativo?: boolean;
+  /** true quando a staff já importou/gerencia as técnicas no banco (substitui o JSON estático). */
+  tecnicasGerenciadas?: boolean;
   notas?: NotaItem[];
   tecnicas?: TecnicaItem[];
   /** Campos extras do catálogo gerado a partir do ZIP do bot + thumbs */
@@ -532,3 +542,16 @@ export interface GargantaEstadoInicial {
 }
 
 export type MoedaCompra = "sryo" | "stoken";
+
+export interface CupomAdmin {
+  id: number;
+  codigo: string;
+  descontoPct: number;
+  inicioIso: string | null;
+  fimIso: string | null;
+  usosMax: number | null;
+  usos: number;
+  usosPorJogador: number;
+  ativo: boolean;
+  criadoEm: string;
+}

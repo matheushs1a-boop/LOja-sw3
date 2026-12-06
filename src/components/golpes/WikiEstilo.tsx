@@ -6,10 +6,25 @@ import { CardGolpe } from "@/components/golpes/CardGolpe";
 import { NarutoText } from "@/components/NarutoText";
 import { abasDoEstilo, type Estilo } from "@/lib/golpes";
 
-export function WikiEstilo({ estilo }: { estilo: Estilo }) {
+export function WikiEstilo({
+  estilo,
+  staff,
+  onEditarGolpe,
+  onExcluirGolpe,
+}: {
+  estilo: Estilo;
+  staff?: boolean;
+  onEditarGolpe?: (golpe: Estilo["golpes"][number], indiceGlobal: number) => void;
+  onExcluirGolpe?: (golpe: Estilo["golpes"][number], indiceGlobal: number) => void;
+}) {
   const abas = useMemo(() => abasDoEstilo(estilo.golpes), [estilo.golpes]);
   const [aba, setAba] = useState<string>(abas[0]?.id ?? "base");
   const tabsRef = useRef<HTMLDivElement>(null);
+  const indicePorGolpe = useMemo(() => {
+    const mapa = new Map<Estilo["golpes"][number], number>();
+    estilo.golpes.forEach((g, idx) => mapa.set(g, idx));
+    return mapa;
+  }, [estilo.golpes]);
 
   const abaAtual = abas.find((a) => a.id === aba) ?? abas[0] ?? null;
 
@@ -81,9 +96,18 @@ export function WikiEstilo({ estilo }: { estilo: Estilo }) {
             Este item está sem comando ou golpes no ZIP.
           </div>
         ) : (
-          abaAtual.golpes.map((g, i) => (
-            <CardGolpe key={`${g.comando}-${g.nome}-${i}`} golpe={g} />
-          ))
+          abaAtual.golpes.map((g, i) => {
+            const idxGlobal = indicePorGolpe.get(g) ?? i;
+            return (
+              <CardGolpe
+                key={`${g.comando}-${g.nome}-${idxGlobal}`}
+                golpe={g}
+                staff={staff}
+                onEditar={onEditarGolpe ? () => onEditarGolpe(g, idxGlobal) : undefined}
+                onExcluir={onExcluirGolpe ? () => onExcluirGolpe(g, idxGlobal) : undefined}
+              />
+            );
+          })
         )}
       </div>
     </div>

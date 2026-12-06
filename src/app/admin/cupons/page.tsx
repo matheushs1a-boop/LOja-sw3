@@ -1,0 +1,433 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useApp } from "@/context/AppContext";
+import { BottomSheet } from "@/components/BottomSheet";
+import { NarutoText } from "@/components/NarutoText";
+import { TabelaStaff, type ColunaStaff } from "@/components/staff/Tabela";
+import { CampoBusca, CampoSelect, Filtros, Resultado, Selo, Vazio, contemBusca } from "@/components/staff/ui";
+import { formatarDataBrasilia } from "@/lib/format";
+import type { CupomAdmin } from "@/types";
+import {
+  alternarCupomStaff,
+  excluirCupomStaff,
+  listarCuponsStaff,
+  salvarCupomStaff,
+} from "./actions";
+
+function isoParaLocal(iso: string | null): string {
+  if (!iso) return "";
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "";
+  const d = new Date(ms);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function localParaIso(valor: string): string | null {
+  if (!valor.trim()) return null;
+  const ms = Date.parse(valor);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+interface EdicaoCupom {
+  id?: number;
+  codigo: string;
+  descontoPct: string;
+  inicioLocal: string;
+  fimLocal: string;
+  usosMax: string;
+  usosPorJogador: string;
+  ativo: boolean;
+}
+
+const NOVO_CUPOM: EdicaoCupom = {
+  codigo: "",
+  descontoPct: "10",
+  inicioLocal: "",
+  fimLocal: "",
+  usosMax: "",
+  usosPorJogador: "1",
+  ativo: true,
+};
+
+export default function AdminCuponsPage() {
+  const { mostrarToast } = useApp();
+  const [cupons, setCupons] = useState<CupomAdmin[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [busca, setBusca] = useState("");
+  const [situacao, setSituacao] = useState<"todos" | "ativos" | "inativos">("todos");
+  const [editando, setEditando] = useState<EdicaoCupom | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const recarregar = useCallback(async () => {
+    setCarregando(true);
+    try {
+      const r = await listarCuponsStaff();
+      if (!r.ok) {
+        mostrarToast(r.mensagem, { erro: true });
+        return;
+      }
+      setCupons(r.data);
+    } finally {
+      setCarregando(false);
+    }
+  }, [mostrarToast]);
+
+  useEffect(() => {
+    void recarregar();
+  }, [recarregar]);
+
+  const abrirEdicao = (c: CupomAdmin) => {
+    setErro(null);
+    setEditando({
+      id: c.id,
+      codigo: c.codigo,
+      descontoPct: String(c.descontoPct),
+      inicioLocal: isoParaLocal(c.inicioIso),
+      fimLocal: isoParaLocal(c.fimIso),
+      usosMax: c.usosMax === null ? "" : String(c.usosMax),
+      usosPorJogador: String(c.usosPorJogador),
+      ativo: c.ativo,
+    });
+  };
+
+  const salvar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editando) return;
+    const codigo = editando.codigo.trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{3,24}$/.test(codigo)) {
+      return setErro("Use de 3 a 24 letras, números, _ ou - (sem espaços).");
+    }
+    const descontoPct = parseInt(editando.descontoPct, 10);
+    if (!Number.isInteger(descontoPct) || descontoPct < 1 || descontoPct > 90) {
+      return setErro("O desconto vai de 1% a 90%.");
+    }
+    const usosPorJogador = parseInt(editando.usosPorJogador, 10);
+    if (!Number.isInteger(usosPorJogador) || usosPorJogador < 1) {
+      return setErro("Informe pelo menos 1 uso por jogador.");
+    }
+    const usosMax = editando.usosMax.trim() === "" ? null : parseInt(editando.usosMax, 10);
+    if (usosMax !== null && (!Number.isInteger(usosMax) || usosMax < 1)) {
+      return setErro("O limite total de usos deve ser vazio (ilimitado) ou maior que zero.");
+    }
+    const inicioIso = localParaIso(editando.inicioLocal);
+    const fimIso = localParaIso(editando.fimLocal);
+    if (inicioIso && fimIso && Date.parse(fimIso) <= Date.parse(inicioIso)) {
+      return setErro("A data final precisa ser depois da data inicial.");
+    }
+
+    setErro(null);
+    setOcupado(true);
+    try {
+      const r = await salvarCupomStaff({
+        ...(editando.id ? { id: editando.id } : {}),
+        codigo,
+        descontoPct,
+        inicioIso,
+        fimIso,
+        usosMax,
+        usosPorJogador,
+        ativo: editando.ativo,
+      });
+      if (!r.ok) return setErro(r.mensagem);
+      mostrarToast(editando.id ? `Cupom ${codigo} atualizado.` : `Cupom ${codigo} criado.`);
+      setEditando(null);
+      await recarregar();
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const excluir = async (c: CupomAdmin) => {
+    if (!window.confirm(`Excluir o cupom “${c.codigo}”? Se já foi usado em compras, ele será desativado preservando o histórico.`)) {
+      return;
+    }
+    setOcupado(true);
+    try {
+      const r = await excluirCupomStaff(c.id);
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      mostrarToast(
+        r.data.excluido
+          ? `Cupom ${c.codigo} excluído.`
+          : `Cupom ${c.codigo} desativado (possui compras registradas).`,
+      );
+      if (editando?.id === c.id) setEditando(null);
+      await recarregar();
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const alternar = async (c: CupomAdmin, ativo: boolean) => {
+    const r = await alternarCupomStaff({ id: c.id, ativo });
+    if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+    setCupons((prev) => prev.map((x) => (x.id === c.id ? { ...x, ativo } : x)));
+    mostrarToast(`Cupom ${c.codigo} ${ativo ? "ativado" : "desativado"}.`);
+  };
+
+  const filtrados = cupons.filter(
+    (c) =>
+      contemBusca(busca, c.codigo) &&
+      (situacao === "todos" || (situacao === "ativos" ? c.ativo : !c.ativo)),
+  );
+
+  const colunas: ColunaStaff<CupomAdmin>[] = [
+    {
+      chave: "codigo",
+      titulo: "Código",
+      ordenar: (a, b) => a.codigo.localeCompare(b.codigo),
+      renderizar: (c) => (
+        <span className="stf-ninja">
+          <b><code>{c.codigo}</code></b>
+          <small>{c.usosPorJogador}× por ninja</small>
+        </span>
+      ),
+    },
+    {
+      chave: "desconto",
+      titulo: "Desconto",
+      alinhamento: "right",
+      largura: "7rem",
+      ordenar: (a, b) => a.descontoPct - b.descontoPct,
+      renderizar: (c) => <b className="num">{c.descontoPct}%</b>,
+    },
+    {
+      chave: "usos",
+      titulo: "Usos",
+      alinhamento: "right",
+      largura: "8rem",
+      ordenar: (a, b) => a.usos - b.usos,
+      renderizar: (c) => (
+        <span className="num">
+          {c.usos} / {c.usosMax === null ? "∞" : c.usosMax}
+        </span>
+      ),
+    },
+    {
+      chave: "validade",
+      titulo: "Validade",
+      ocultarNoCelular: true,
+      renderizar: (c) =>
+        c.inicioIso || c.fimIso
+          ? `${c.inicioIso ? formatarDataBrasilia(c.inicioIso) : "Agora"} → ${c.fimIso ? formatarDataBrasilia(c.fimIso) : "Sem fim"}`
+          : "Sem prazo",
+    },
+    {
+      chave: "ativo",
+      titulo: "Situação",
+      largura: "7.5rem",
+      renderizar: (c) => (
+        <label className="sw3-alternar" onClick={(e) => e.stopPropagation()}>
+          <input
+            type="checkbox"
+            checked={c.ativo}
+            aria-label={`Ativar cupom ${c.codigo}`}
+            onChange={(e) => void alternar(c, e.target.checked)}
+          />
+          <Selo tom={c.ativo ? "ok" : "neutro"}>{c.ativo ? "Ativo" : "Inativo"}</Selo>
+        </label>
+      ),
+    },
+    {
+      chave: "acoes",
+      titulo: "Ações",
+      alinhamento: "right",
+      largura: "11rem",
+      renderizar: (c) => (
+        <span className="stf-acoes fim">
+          <button type="button" className="stf-btn sec sm" onClick={() => abrirEdicao(c)}>
+            Editar
+          </button>
+          <button type="button" className="stf-btn perigo sm" disabled={ocupado} onClick={() => void excluir(c)}>
+            Excluir
+          </button>
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <div className="stf-pilha">
+      <div className="stf-sec-cab">
+        <div>
+          <h2 className="stf-h2">
+            <NarutoText>Cupons de desconto</NarutoText>
+          </h2>
+          <p className="stf-meta">
+            Crie, edite, ative ou apague cupons aplicáveis na loja.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="stf-btn sm"
+          onClick={() => {
+            setErro(null);
+            setEditando({ ...NOVO_CUPOM });
+          }}
+        >
+          + Novo cupom
+        </button>
+      </div>
+
+      <Filtros rotulo="Filtrar cupons">
+        <CampoBusca
+          id="busca-cupom"
+          rotulo="Buscar código"
+          placeholder="Ex.: FESTIVAL20"
+          valor={busca}
+          aoMudar={setBusca}
+        />
+        <CampoSelect
+          id="f-cupom-sit"
+          rotulo="Situação"
+          valor={situacao}
+          aoMudar={setSituacao}
+          opcoes={[
+            { valor: "todos", rotulo: "Todos" },
+            { valor: "ativos", rotulo: "Ativos" },
+            { valor: "inativos", rotulo: "Inativos" },
+          ]}
+        />
+      </Filtros>
+
+      <Resultado mostrando={filtrados.length} total={cupons.length} nome="cupons" />
+
+      {carregando && cupons.length === 0 ? (
+        <p className="stf-meta">Carregando cupons…</p>
+      ) : (
+        <TabelaStaff
+          legenda="Lista de cupons de desconto da Loja SW3"
+          colunas={colunas}
+          linhas={filtrados}
+          chave={(c) => c.id}
+          vazio={
+            cupons.length === 0 ? (
+              <Vazio
+                titulo="Nenhum cupom cadastrado"
+                acao={{
+                  rotulo: "Criar primeiro cupom",
+                  onClick: () => {
+                    setErro(null);
+                    setEditando({ ...NOVO_CUPOM });
+                  },
+                }}
+              />
+            ) : (
+              <Vazio
+                titulo="Nenhum cupom com esses filtros"
+                acao={{
+                  rotulo: "Limpar filtros",
+                  onClick: () => {
+                    setBusca("");
+                    setSituacao("todos");
+                  },
+                }}
+              />
+            )
+          }
+        />
+      )}
+
+      <BottomSheet
+        aberto={editando !== null}
+        tituloId="h-ed-cupom"
+        onFechar={() => {
+          if (!ocupado) setEditando(null);
+        }}
+        className="stf-sheet"
+      >
+        {editando ? (
+          <form className="stf-form" onSubmit={salvar} noValidate>
+            <h2 id="h-ed-cupom" className="stf-h2">
+              {editando.id ? `Editar cupom ${editando.codigo}` : "Novo cupom"}
+            </h2>
+            <div className="stf-form-linha">
+              <label>
+                Código (maiúsculas, sem espaços)
+                <input
+                  required
+                  maxLength={24}
+                  placeholder="Ex.: SHINOBI15"
+                  value={editando.codigo}
+                  onChange={(e) => setEditando({ ...editando, codigo: e.target.value.toUpperCase() })}
+                />
+              </label>
+              <label>
+                Desconto (%)
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  max={90}
+                  value={editando.descontoPct}
+                  onChange={(e) => setEditando({ ...editando, descontoPct: e.target.value })}
+                />
+              </label>
+            </div>
+            <div className="stf-form-linha">
+              <label>
+                Limite total de usos (vazio = ilimitado)
+                <input
+                  type="number"
+                  min={1}
+                  max={999_999}
+                  placeholder="∞"
+                  value={editando.usosMax}
+                  onChange={(e) => setEditando({ ...editando, usosMax: e.target.value })}
+                />
+              </label>
+              <label>
+                Usos por jogador
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  max={999}
+                  value={editando.usosPorJogador}
+                  onChange={(e) => setEditando({ ...editando, usosPorJogador: e.target.value })}
+                />
+              </label>
+            </div>
+            <div className="stf-form-linha">
+              <label>
+                Início (opcional)
+                <input
+                  type="datetime-local"
+                  value={editando.inicioLocal}
+                  onChange={(e) => setEditando({ ...editando, inicioLocal: e.target.value })}
+                />
+              </label>
+              <label>
+                Fim (opcional)
+                <input
+                  type="datetime-local"
+                  value={editando.fimLocal}
+                  onChange={(e) => setEditando({ ...editando, fimLocal: e.target.value })}
+                />
+              </label>
+            </div>
+            <label className="stf-check">
+              <input
+                type="checkbox"
+                checked={editando.ativo}
+                onChange={(e) => setEditando({ ...editando, ativo: e.target.checked })}
+              />
+              Cupom ativo
+            </label>
+            {erro ? <p className="field-err" role="alert">{erro}</p> : null}
+            <div className="stf-acoes">
+              <button type="button" className="stf-btn sec" disabled={ocupado} onClick={() => setEditando(null)}>
+                Cancelar
+              </button>
+              <button type="submit" className="stf-btn" disabled={ocupado}>
+                {editando.id ? "Salvar cupom" : "Criar cupom"}
+              </button>
+            </div>
+          </form>
+        ) : null}
+      </BottomSheet>
+    </div>
+  );
+}

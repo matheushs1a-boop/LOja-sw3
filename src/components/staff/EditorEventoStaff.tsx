@@ -1,16 +1,24 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import type { FormEvent } from "react";
+import { useRef, useState, useTransition } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { NarutoText } from "@/components/NarutoText";
 import { excluirEvento, salvarEvento } from "@/app/eventos/actions";
+import { uploadMidiaItem } from "@/app/loja/staff-actions";
 import type { EventoAgenda } from "@/types";
 
-// Editor de eventos do Modo Staff (como o "Novo evento" do loja-sw3.html).
-// Só os campos que existem em public.eventos: nome, resumo, início, fim, desconto e ativo.
+const TEMAS_CAPA: { valor: string; rotulo: string }[] = [
+  { valor: "", rotulo: "Automático (pelo status)" },
+  { valor: "coral", rotulo: "Coral (Festival)" },
+  { valor: "ouro", rotulo: "Ouro (Lendário)" },
+  { valor: "azul", rotulo: "Azul (Torneio)" },
+  { valor: "torii", rotulo: "Torii (Vermelho)" },
+  { valor: "floresta", rotulo: "Floresta (Verde)" },
+  { valor: "noite", rotulo: "Noite (Sombrio)" },
+];
 
 /** ISO → valor de <input type="datetime-local"> no fuso do navegador. */
 function paraCampoLocal(iso: string | null | undefined, padraoMs: number): string {
@@ -43,8 +51,35 @@ export function EditorEventoStaff({
   const [fim, setFim] = useState(() => paraCampoLocal(evento?.fimIso, Date.now() + 7 * 86400000));
   const [desconto, setDesconto] = useState(String(evento?.descontoPct ?? 0));
   const [ativo, setAtivo] = useState(evento?.habilitado ?? true);
+  const [recompensa, setRecompensa] = useState(evento?.recompensa ?? "");
+  const [requisito, setRequisito] = useState(evento?.requisito ?? "");
+  const [localRp, setLocalRp] = useState(evento?.localRp ?? "");
+  const [detalhes, setDetalhes] = useState(evento?.detalhes ?? "");
+  const [kanji, setKanji] = useState(evento?.kanji ?? "");
+  const [thumb, setThumb] = useState(evento?.thumb ?? "");
+  const [thumbImg, setThumbImg] = useState(evento?.thumbImg ?? "");
+  const [enviandoImg, setEnviandoImg] = useState(false);
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const enviarCapa = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErro(null);
+    setEnviandoImg(true);
+    try {
+      const fd = new FormData();
+      fd.set("permitirVideo", "false");
+      fd.set("file", file);
+      const r = await uploadMidiaItem(fd);
+      if (!r.ok) return setErro(r.mensagem);
+      setThumbImg(r.data.url);
+    } finally {
+      setEnviandoImg(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
 
   const salvar = (e: FormEvent) => {
     e.preventDefault();
@@ -57,6 +92,10 @@ export function EditorEventoStaff({
     if (!Number.isInteger(descontoNum) || descontoNum < 0 || descontoNum > 90) {
       return setErro("O desconto vai de 0 a 90%.");
     }
+    const capaLimpa = thumbImg.trim();
+    if (capaLimpa && !/^(https:\/\/|\/).+/.test(capaLimpa)) {
+      return setErro("A URL da imagem de capa precisa começar com https:// ou /.");
+    }
     setErro(null);
     iniciar(async () => {
       const r = await salvarEvento({
@@ -67,6 +106,13 @@ export function EditorEventoStaff({
         fim: fimIso,
         descontoPct: descontoNum,
         ativo,
+        recompensa: recompensa.trim() || null,
+        requisito: requisito.trim() || null,
+        localRp: localRp.trim() || null,
+        detalhes: detalhes.trim() || null,
+        kanji: kanji.trim() || null,
+        thumb: (thumb || null) as "coral" | "azul" | "torii" | "floresta" | "ouro" | "noite" | "custom" | null,
+        thumbImg: capaLimpa || null,
       });
       if (!r.ok) {
         setErro(r.mensagem);
@@ -94,7 +140,7 @@ export function EditorEventoStaff({
   };
 
   return (
-    <BottomSheet aberto tituloId="h-editor-evento" onFechar={onFechar} className="wide">
+    <BottomSheet aberto tituloId="h-editor-evento" onFechar={pendente || enviandoImg ? () => {} : onFechar} className="wide">
       <h2 id="h-editor-evento" style={{ fontSize: "1.35rem", marginBottom: 12 }}>
         <NarutoText>{evento ? "Editar evento" : "Novo evento"}</NarutoText>
       </h2>
@@ -129,7 +175,7 @@ export function EditorEventoStaff({
           <label>
             Resumo no card
             <textarea
-              rows={3}
+              rows={2}
               maxLength={400}
               placeholder="Explique o evento em poucas linhas"
               value={descricao}
@@ -159,11 +205,98 @@ export function EditorEventoStaff({
                 onChange={(e) => setDesconto(e.target.value)}
               />
             </label>
-            <label style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "end" }}>
-              <input type="checkbox" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />
-              Ativo (aparece para os jogadores)
+            <label>
+              Recompensa / Benefício (opcional)
+              <input
+                maxLength={120}
+                placeholder="Ex.: +50.000 S Ryō e título exclusivo"
+                value={recompensa}
+                onChange={(e) => setRecompensa(e.target.value)}
+              />
             </label>
           </div>
+          <div className="row2">
+            <label>
+              Requisito (opcional)
+              <input
+                maxLength={120}
+                placeholder="Ex.: Rank Chūnin+"
+                value={requisito}
+                onChange={(e) => setRequisito(e.target.value)}
+              />
+            </label>
+            <label>
+              Local no RP (opcional)
+              <input
+                maxLength={120}
+                placeholder="Ex.: Arena da Aldeia da Folha"
+                value={localRp}
+                onChange={(e) => setLocalRp(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className="row2">
+            <label>
+              Estilo da capa
+              <select value={thumb} onChange={(e) => setThumb(e.target.value)}>
+                {TEMAS_CAPA.map((t) => (
+                  <option key={t.valor} value={t.valor}>{t.rotulo}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Kanji decorativo (opcional)
+              <input
+                maxLength={4}
+                placeholder="Ex.: 祭, 忍, 戦"
+                value={kanji}
+                onChange={(e) => setKanji(e.target.value)}
+              />
+            </label>
+          </div>
+          <fieldset>
+            <legend>Imagem de capa (opcional)</legend>
+            <div style={{ display: "grid", gap: 8 }}>
+              <div className="acts" style={{ justifyContent: "flex-start" }}>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  hidden
+                  onChange={(e) => void enviarCapa(e)}
+                />
+                <button type="button" className="btn sec sm" disabled={enviandoImg || pendente} onClick={() => fileRef.current?.click()}>
+                  <NarutoText>{enviandoImg ? "Enviando..." : "Enviar imagem"}</NarutoText>
+                </button>
+                {thumbImg ? (
+                  <button type="button" className="btn sec sm" disabled={pendente} onClick={() => setThumbImg("")}>
+                    <NarutoText>Remover imagem</NarutoText>
+                  </button>
+                ) : null}
+              </div>
+              <input
+                type="text"
+                maxLength={500}
+                placeholder="Ou cole a URL https://..."
+                value={thumbImg}
+                onChange={(e) => setThumbImg(e.target.value)}
+              />
+            </div>
+          </fieldset>
+          <label>
+            Detalhes completos / Regras do evento (opcional)
+            <textarea
+              rows={4}
+              maxLength={4000}
+              placeholder="Cronograma, regras, premiações detalhadas..."
+              value={detalhes}
+              onChange={(e) => setDetalhes(e.target.value)}
+            />
+          </label>
+          <label style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <input type="checkbox" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />
+            Ativo (aparece para os jogadores)
+          </label>
           {erro ? <p className="field-err" role="alert">{erro}</p> : null}
           <div className="acts" style={{ marginTop: 6 }}>
             {evento ? (
@@ -175,7 +308,7 @@ export function EditorEventoStaff({
                 <NarutoText>Cancelar</NarutoText>
               </button>
             )}
-            <button type="submit" className="btn" disabled={pendente}>
+            <button type="submit" className="btn" disabled={pendente || enviandoImg}>
               <NarutoText>{evento ? "Salvar evento" : "Criar evento"}</NarutoText>
             </button>
           </div>

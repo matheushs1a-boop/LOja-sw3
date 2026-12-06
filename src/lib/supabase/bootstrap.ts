@@ -149,21 +149,31 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
     } = await supabase.auth.getUser();
     const sessaoDiscord = user ? null : await lerSessaoDiscord();
 
-    const [itensRes, eventosRes, postsRes, vitrineRes, gargantaCfgRes, gargantaItensRes] = await Promise.all([
-      supabase
-        .from("itens")
-        .select(
-          `id, slug, nome, descricao, descricao_longa, raridade, desconto_pct, leth_item_id,
+    const ITENS_SELECT_FULL = `id, slug, nome, descricao, descricao_longa, raridade, desconto_pct, leth_item_id,
+           evento_id, limite_por_jogador, icone, imagem_url, ativo, tecnicas_gerenciadas,
+           categorias ( nome ),
+           eventos ( nome, ativo, desconto_pct, inicio, fim ),
+           item_notas ( id, rotulo, valor, cor, ordem, updated_at ),
+           item_tecnicas ( id, aba, aba_rotulo, nome, tipo, descricao, comando, condicoes, requisitos, detalhes, midia_path, midia_url, midia_tipo, tags, stats, ordem, updated_at )`;
+    const ITENS_SELECT_LEGADO = `id, slug, nome, descricao, descricao_longa, raridade, desconto_pct, leth_item_id,
            evento_id, limite_por_jogador, icone, imagem_url, ativo,
            categorias ( nome ),
            eventos ( nome, ativo, desconto_pct, inicio, fim ),
            item_notas ( id, rotulo, valor, cor, ordem, updated_at ),
-           item_tecnicas ( id, aba, nome, tipo, descricao, midia_path, midia_tipo, tags, stats, ordem, updated_at )`,
-        )
+           item_tecnicas ( id, aba, nome, tipo, descricao, midia_path, midia_tipo, tags, stats, ordem, updated_at )`;
+    const EVENTOS_SELECT_FULL =
+      "id, nome, descricao, inicio, fim, desconto_pct, ativo, recompensa, requisito, local_rp, detalhes, kanji, thumb, thumb_img";
+    const EVENTOS_SELECT_LEGADO =
+      "id, nome, descricao, inicio, fim, desconto_pct, ativo";
+
+    const [itensResInicial, eventosResInicial, postsRes, vitrineRes, gargantaCfgRes, gargantaItensRes] = await Promise.all([
+      supabase
+        .from("itens")
+        .select(ITENS_SELECT_FULL)
         .order("id", { ascending: true }),
       supabase
         .from("eventos")
-        .select("id, nome, descricao, inicio, fim, desconto_pct, ativo")
+        .select(EVENTOS_SELECT_FULL)
         .order("inicio", { ascending: true }),
       supabase
         .from("mural_posts")
@@ -181,6 +191,16 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         .order("ordem", { ascending: true })
         .order("id", { ascending: true }),
     ]);
+
+    // Fallback automático caso a migration 0027 ainda não tenha sido aplicada no banco.
+    const itensRes =
+      itensResInicial.error?.code === "42703"
+        ? await supabase.from("itens").select(ITENS_SELECT_LEGADO).order("id", { ascending: true })
+        : itensResInicial;
+    const eventosRes =
+      eventosResInicial.error?.code === "42703"
+        ? await supabase.from("eventos").select(EVENTOS_SELECT_LEGADO).order("inicio", { ascending: true })
+        : eventosResInicial;
 
     const gargantaTabelaAusente = Boolean(gargantaCfgRes.error || gargantaItensRes.error);
     const garganta: GargantaEstadoInicial = gargantaTabelaAusente
@@ -285,24 +305,32 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         }))
         .sort((a, b) => a.ordem - b.ordem || a.id - b.id);
 
-      const tecnicas: TecnicaItem[] = (row.item_tecnicas ?? [])
+      const tecnicas: TecnicaItem[] = ((row.item_tecnicas ?? []) as Record<string, unknown>[])
         .map((t) => {
-          const midiaUrl = t.midia_path
-            ? supabase.storage.from("item-midia").getPublicUrl(t.midia_path)
+          const midiaPath = typeof t.midia_path === "string" ? t.midia_path : null;
+          const midiaUrlExterna = typeof t.midia_url === "string" ? t.midia_url : null;
+          const midiaUrl = midiaPath
+            ? supabase.storage.from("item-midia").getPublicUrl(midiaPath)
                 .data.publicUrl
-            : null;
+            : midiaUrlExterna;
           return {
             id: Number(t.id),
-            aba: (t.aba ?? "base") as AbaTecnica,
+            aba: String(t.aba ?? "base") as AbaTecnica,
+            abaRotulo: typeof t.aba_rotulo === "string" ? t.aba_rotulo : null,
             nome: String(t.nome),
             tipo: (t.tipo ?? "especial") as TipoTecnica,
             descricao: String(t.descricao),
+            comando: typeof t.comando === "string" ? t.comando : null,
+            condicoes: typeof t.condicoes === "string" ? t.condicoes : null,
+            requisitos: Array.isArray(t.requisitos) ? (t.requisitos as string[]) : [],
+            detalhes: typeof t.detalhes === "string" ? t.detalhes : null,
             midiaUrl,
+            midiaPath,
             midiaTipo: (t.midia_tipo as "imagem" | "video" | null) ?? null,
             tags: Array.isArray(t.tags) ? (t.tags as string[]) : [],
             stats: Array.isArray(t.stats) ? (t.stats as StatTecnica[]) : [],
             ordem: Number(t.ordem ?? 0),
-            updatedAt: t.updated_at ?? undefined,
+            updatedAt: typeof t.updated_at === "string" ? t.updated_at : undefined,
           };
         })
         .sort((a, b) => a.ordem - b.ordem || a.id - b.id);
@@ -318,6 +346,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       const imagemUrl = row.imagem_url?.trim() || complemento?.imagemUrl || zipMatch?.imagemUrl || null;
       const descricao = String(row.descricao ?? "").trim() ||
         String(row.descricao_longa ?? "").trim() || complemento?.descricao || zipMatch?.descricao || "";
+      const rowExtra = row as Record<string, unknown>;
       return {
         id: Number(row.id),
         slug: String(row.slug),
@@ -332,14 +361,17 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           row.limite_por_jogador === null
             ? null
             : Number(row.limite_por_jogador),
+        eventoId: row.evento_id === null || row.evento_id === undefined ? null : Number(row.evento_id),
         eventoNome: evRel?.nome ?? null,
         icone,
         imagemUrl,
         descricao,
         descricaoCatalogo: row.descricao ?? undefined,
         descricaoLonga: row.descricao_longa ?? zipMatch?.descricaoLonga ?? null,
+        descontoPct: Number(row.desconto_pct ?? 0),
         descontoEvento: descontoEvento > 0 ? descontoEvento : undefined,
         ativo: Boolean(row.ativo && bot?.aVenda && (!row.evento_id || eventoAtivoAgora)),
+        tecnicasGerenciadas: Boolean(rowExtra.tecnicas_gerenciadas),
         notas,
         tecnicas,
         aspecto: zipMatch?.aspecto ?? null,
@@ -354,9 +386,11 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       };
     });
 
-    const eventos: EventoAgenda[] = (eventosRes.data ?? []).map((ev) => {
-      const inicioMs = new Date(ev.inicio).getTime();
-      const fimMs = new Date(ev.fim).getTime();
+    const eventos: EventoAgenda[] = ((eventosRes.data ?? []) as Record<string, unknown>[]).map((ev) => {
+      const inicioIso = String(ev.inicio ?? "");
+      const fimIso = String(ev.fim ?? "");
+      const inicioMs = new Date(inicioIso).getTime();
+      const fimMs = new Date(fimIso).getTime();
       const acontecendo = Boolean(ev.ativo) && inicioMs <= nowMs && fimMs >= nowMs;
       const diasAteInicio = Math.max(
         1,
@@ -372,10 +406,17 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
             ? `Começa em ${diasAteInicio} ${diasAteInicio === 1 ? "dia" : "dias"}`
             : "Encerrado",
         ativo: acontecendo,
-        fimIso: ev.fim ?? null,
-        inicioIso: ev.inicio ?? null,
+        fimIso: fimIso || null,
+        inicioIso: inicioIso || null,
         descontoPct: Number(ev.desconto_pct ?? 0),
         habilitado: Boolean(ev.ativo),
+        recompensa: typeof ev.recompensa === "string" ? ev.recompensa : null,
+        requisito: typeof ev.requisito === "string" ? ev.requisito : null,
+        localRp: typeof ev.local_rp === "string" ? ev.local_rp : null,
+        detalhes: typeof ev.detalhes === "string" ? ev.detalhes : null,
+        kanji: typeof ev.kanji === "string" ? ev.kanji : null,
+        thumb: typeof ev.thumb === "string" ? ev.thumb : null,
+        thumbImg: typeof ev.thumb_img === "string" ? ev.thumb_img : null,
       };
     });
 

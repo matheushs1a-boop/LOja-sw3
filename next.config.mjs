@@ -14,8 +14,8 @@ const cspDirectives = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https://*.supabase.co https://cdn.discordapp.com https://media.discordapp.net ${imgGolpes}`.trim(),
-  "media-src 'self' blob: https://*.supabase.co",
+  `img-src 'self' data: blob: https: ${imgGolpes}`.trim(),
+  "media-src 'self' blob: https:",
   "font-src 'self' data:",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
   "frame-ancestors 'none'",
@@ -25,6 +25,11 @@ const cspDirectives = [
 
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "8mb",
+    },
+  },
   // Métricas de fontes (4 MB) usadas só pela otimização de fontes do Pages
   // Router; o site usa o App Router com next/font, que resolve isso no build.
   outputFileTracingExcludes: {

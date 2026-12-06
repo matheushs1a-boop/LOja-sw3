@@ -199,3 +199,100 @@ export function formatarCondicao(cond: string | null | undefined): string | null
     });
   return partes.join(" · ") || null;
 }
+
+/** Remove tags HTML do extrator preservando quebras de linha para edição em texto limpo. */
+function htmlParaTextoLimpo(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|h[1-6]|li|div)>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+export interface TecnicaImportavel {
+  aba: string;
+  abaRotulo: string | null;
+  nome: string;
+  tipo: "basico" | "especial" | "variante" | "passiva" | "combo" | "ultimate";
+  descricao: string;
+  comando: string | null;
+  condicoes: string | null;
+  requisitos: string[];
+  detalhes: string | null;
+  midiaUrl: string | null;
+  tags: string[];
+  stats: { rotulo: string; valor: string }[];
+}
+
+/** Converte um golpe do JSON estático para o formato editável em item_tecnicas. */
+export function golpeParaTecnicaImportavel(g: Golpe): TecnicaImportavel {
+  const aba = abaDoGolpe(g).slice(0, 32);
+  const abaRotulo =
+    g.abaLabel ??
+    (aba === "finalizadores"
+      ? "Finalizações"
+      : aba === "modos"
+        ? "Modos"
+        : aba === "base"
+          ? "Base"
+          : aba);
+  const tipo: TecnicaImportavel["tipo"] =
+    g.tipo === "Finalizador"
+      ? "ultimate"
+      : g.tipo === "Modo"
+        ? "especial"
+        : g.tipo === "Passiva"
+          ? "passiva"
+          : "basico";
+  const resumo = resumoDoGolpe(g);
+  const descricao = (resumo.join("\n\n").trim() || g.nome || "Sem descrição.").slice(0, 4000);
+  const detalhesBruto = g.html ? htmlParaTextoLimpo(g.html) : "";
+  const detalhes =
+    detalhesBruto && detalhesBruto !== descricao ? detalhesBruto.slice(0, 8000) : null;
+
+  const stats: { rotulo: string; valor: string }[] = [];
+  const dano = textoDano(g);
+  if (dano && dano !== "—") stats.push({ rotulo: "Dano", valor: dano.slice(0, 80) });
+  const gasto = textoGasto(g);
+  if (gasto && gasto !== "—") stats.push({ rotulo: "Gasto", valor: gasto.slice(0, 80) });
+  if (g.cooldown && g.cooldown.trim() && g.cooldown.trim() !== "—") {
+    stats.push({ rotulo: "Cooldown", valor: g.cooldown.trim().slice(0, 80) });
+  }
+
+  const tagsVistas = new Set<string>();
+  const tags: string[] = [];
+  for (const t of g.tags ?? []) {
+    const limpo = t.trim().slice(0, 40);
+    if (!limpo) continue;
+    const k = limpo.toLowerCase();
+    if (tagsVistas.has(k)) continue;
+    tagsVistas.add(k);
+    tags.push(limpo);
+    if (tags.length >= 12) break;
+  }
+
+  const midiaUrl =
+    g.gif && /^https:\/\/.+/.test(g.gif.trim()) ? g.gif.trim() : null;
+
+  return {
+    aba,
+    abaRotulo: abaRotulo ? abaRotulo.slice(0, 40) : null,
+    nome: (g.nome || "Técnica").trim().slice(0, 100),
+    tipo,
+    descricao,
+    comando: g.comando?.trim() ? g.comando.trim().slice(0, 60) : null,
+    condicoes: formatarCondicao(g.condicoes)?.slice(0, 300) ?? null,
+    requisitos: (g.requisitos ?? []).map((r) => r.trim().slice(0, 80)).filter(Boolean).slice(0, 8),
+    detalhes,
+    midiaUrl,
+    tags,
+    stats,
+  };
+}

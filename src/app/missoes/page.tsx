@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -62,6 +63,7 @@ function formatarDecorrido(ms: number): string {
 export default function MissoesPage() {
   const {
     autenticado,
+    isAdmin,
     mostrarToast,
     setTemMissaoAtiva,
     setRelatosPendentesCount,
@@ -221,14 +223,21 @@ export default function MissoesPage() {
 
   return (
     <section aria-labelledby="h-missoes">
-      <div className="ph">
-        <h1 id="h-missoes">
-          <NarutoText>Missões</NarutoText>
-        </h1>
-        <p>
-          Uma missão por vez. Ao entregar ou desistir, a recarga começa na hora
-          (diária: 1 dia · intermediária: 3 dias · avançada: 7 dias).
-        </p>
+      <div className="ev-head-row">
+        <div className="ph">
+          <h1 id="h-missoes">
+            <NarutoText>Missões</NarutoText>
+          </h1>
+          <p>
+            Uma missão por vez. Ao entregar ou desistir, a recarga começa na hora
+            (diária: 1 dia · intermediária: 3 dias · avançada: 7 dias).
+          </p>
+        </div>
+        {isAdmin ? (
+          <Link href="/admin/missoes" className="btn sm">
+            <NarutoText>Gerenciar missões</NarutoText>
+          </Link>
+        ) : null}
       </div>
 
       {!autenticado ? (

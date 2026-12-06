@@ -3,24 +3,29 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { NotaPlayer } from "@/components/NotaPlayer";
 import { Selo } from "@/components/staff/ui";
 import {
   ajustarItemJogador,
+  ajustarRyo,
+  alterarNotaStaff,
   carregarDetalheJogador,
+  definirCargoStaff,
   ocultarTransacaoStaff,
   salvarAnotacaoJogador,
   salvarFichaCombateJogador,
 } from "@/app/admin/actions";
 import { formatarRyo } from "@/lib/format";
-import type { DetalheJogadorStaff, JogadorPerfil } from "@/types";
+import type { CargoUsuario, DetalheJogadorStaff, JogadorPerfil } from "@/types";
 
-type Modo = null | "dar" | "retirar" | "nota" | "item";
+type Modo = null | "dar" | "retirar" | "nota" | "dar-item" | "retirar-item";
 
 interface Pendente {
-  tipo: "ryo" | "item";
+  tipo: "moeda" | "item";
+  moeda?: "sryo" | "s_token";
   sinal: 1 | -1;
   quantidade: number;
   motivo: string;
@@ -28,14 +33,26 @@ interface Pendente {
 }
 
 export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | null; onFechar: () => void }) {
-  const { itens, ajustarRyoComDesfazer, adicionarNotaJogador, alterarStatusNota, mostrarToast } = useApp();
+  const router = useRouter();
+  const {
+    itens,
+    usuarioAtual,
+    ajustarRyoComDesfazer,
+    adicionarNotaJogador,
+    alterarStatusNota,
+    mostrarToast,
+  } = useApp();
+  const ehDono = usuarioAtual?.cargo === "dono";
+
   const [detalhe, setDetalhe] = useState<DetalheJogadorStaff | null>(null);
   const [erroDetalhe, setErroDetalhe] = useState<string | null>(null);
   const [modo, setModo] = useState<Modo>(null);
+  const [moeda, setMoeda] = useState<"sryo" | "s_token">("sryo");
   const [qtd, setQtd] = useState("");
   const [motivo, setMotivo] = useState("");
   const [itemId, setItemId] = useState("");
   const [texto, setTexto] = useState("");
+  const [editandoNotaId, setEditandoNotaId] = useState<number | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, setPendente] = useState<Pendente | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -45,6 +62,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
   const [esBase, setEsBase] = useState("0");
   const [obsInterna, setObsInterna] = useState("");
   const [salvandoExtra, setSalvandoExtra] = useState(false);
+  const [cargoNovo, setCargoNovo] = useState<CargoUsuario>(jogador?.cargo ?? "jogador");
 
   const recarregar = useCallback(async () => {
     if (!jogador) return;
@@ -64,19 +82,39 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
     setPendente(null);
     setErro(null);
     setDetalhe(null);
+    setEditandoNotaId(null);
+    setCargoNovo(jogador?.cargo ?? "jogador");
     void recarregar();
   }, [jogador?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!jogador) return null;
   const pend = jogador.notas.filter((n) => n.status === "pendente").length;
 
-  const abrirModo = (m: Modo) => {
+  const abrirModo = (m: Modo, itemPreSelecionado?: number) => {
     setModo(m);
     setPendente(null);
     setErro(null);
+    setEditandoNotaId(null);
     setQtd("");
-    setMotivo(m === "dar" ? "Recompensa da staff" : m === "retirar" ? "Ajuste removido pela staff" : m === "item" ? "Entregue pela staff" : "");
-    setItemId(itens[0] ? String(itens[0].id) : "");
+    setMoeda("sryo");
+    setMotivo(
+      m === "dar"
+        ? "Recompensa da staff"
+        : m === "retirar"
+          ? "Ajuste removido pela staff"
+          : m === "dar-item"
+            ? "Entregue pela staff"
+            : m === "retirar-item"
+              ? "Removido pela staff"
+              : "",
+    );
+    if (itemPreSelecionado !== undefined) {
+      setItemId(String(itemPreSelecionado));
+    } else if (m === "retirar-item") {
+      setItemId(detalhe?.inventario[0] ? String(detalhe.inventario[0].itemId) : (itens[0] ? String(itens[0].id) : ""));
+    } else {
+      setItemId(itens[0] ? String(itens[0].id) : "");
+    }
     setTexto("");
   };
 
@@ -85,18 +123,27 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
     const n = parseInt(qtd, 10);
     if (!Number.isFinite(n) || n <= 0) return setErro("Digite uma quantidade maior que zero.");
     if (motivo.trim().length < 3) return setErro("Escreva o motivo (mínimo 3 caracteres). Ele vai para a auditoria.");
-    if (modo === "retirar" && n > jogador.ryo) return setErro(`${jogador.nome} tem só ${formatarRyo(jogador.ryo)} S Ryō.`);
-    if (modo === "item") {
+    if (modo === "retirar") {
+      const saldoAtual = moeda === "s_token" ? jogador.stoken : jogador.ryo;
+      const nomeMoeda = moeda === "s_token" ? "S Token" : "S Ryō";
+      if (n > saldoAtual) return setErro(`${jogador.nome} tem só ${formatarRyo(saldoAtual)} ${nomeMoeda}.`);
+    }
+    if (modo === "dar-item" || modo === "retirar-item") {
       if (!itemId) return setErro("Escolha um item.");
-      if (n > 999) return setErro("Dê no máximo 999 de uma vez.");
+      if (n > 999) return setErro("Ajuste no máximo 999 de uma vez.");
+      if (modo === "retirar-item") {
+        const atual = detalhe?.inventario.find((i) => i.itemId === Number(itemId))?.quantidade ?? 0;
+        if (n > atual) return setErro(`${jogador.nome} possui apenas ${atual}× desse item.`);
+      }
     }
     setErro(null);
     setPendente({
-      tipo: modo === "item" ? "item" : "ryo",
-      sinal: modo === "retirar" ? -1 : 1,
+      tipo: modo === "dar-item" || modo === "retirar-item" ? "item" : "moeda",
+      moeda,
+      sinal: modo === "retirar" || modo === "retirar-item" ? -1 : 1,
       quantidade: n,
       motivo: motivo.trim(),
-      itemId: modo === "item" ? Number(itemId) : undefined,
+      itemId: modo === "dar-item" || modo === "retirar-item" ? Number(itemId) : undefined,
     });
   };
 
@@ -104,20 +151,39 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
     if (!pendente) return;
     setEnviando(true);
     try {
-      if (pendente.tipo === "ryo") {
-        const r = await ajustarRyoComDesfazer(jogador.id, pendente.quantidade, pendente.sinal, pendente.motivo);
-        if (!r.ok) return setErro(r.erro ?? "Não foi possível ajustar o saldo.");
-        void recarregar();
+      if (pendente.tipo === "moeda") {
+        if (pendente.moeda === "s_token") {
+          const r = await ajustarRyo({
+            jogadorId: jogador.id,
+            valor: pendente.sinal * pendente.quantidade,
+            motivo: pendente.motivo,
+            moeda: "s_token",
+          });
+          if (!r.ok) return setErro(r.mensagem);
+          mostrarToast(
+            `${pendente.sinal > 0 ? "+" : "−"}${formatarRyo(pendente.quantidade)} S Token para ${jogador.usuario}`,
+          );
+          router.refresh();
+          void recarregar();
+        } else {
+          const r = await ajustarRyoComDesfazer(jogador.id, pendente.quantidade, pendente.sinal, pendente.motivo);
+          if (!r.ok) return setErro(r.erro ?? "Não foi possível ajustar o saldo.");
+          void recarregar();
+        }
       } else {
         const item = itens.find((i) => i.id === pendente.itemId);
         const r = await ajustarItemJogador({
           jogadorId: jogador.id,
           itemId: pendente.itemId,
-          quantidade: pendente.quantidade,
+          quantidade: pendente.sinal * pendente.quantidade,
           motivo: pendente.motivo,
         });
         if (!r.ok) return setErro(r.mensagem);
-        mostrarToast(`Você deu ${pendente.quantidade}× ${item?.nome ?? "item"} para ${jogador.usuario}`);
+        mostrarToast(
+          pendente.sinal > 0
+            ? `Você deu ${pendente.quantidade}× ${item?.nome ?? "item"} para ${jogador.usuario}`
+            : `Você retirou ${pendente.quantidade}× ${item?.nome ?? "item"} de ${jogador.usuario}`,
+        );
         void recarregar();
       }
       setModo(null);
@@ -132,6 +198,15 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
     if (texto.trim().length < 3) return setErro("Escreva uma nota com pelo menos 3 caracteres.");
     setEnviando(true);
     try {
+      if (editandoNotaId !== null) {
+        const r = await alterarNotaStaff({ id: editandoNotaId, texto: texto.trim() });
+        if (!r.ok) return setErro(r.mensagem);
+        mostrarToast("Nota atualizada.");
+        router.refresh();
+        setModo(null);
+        setEditandoNotaId(null);
+        return;
+      }
       const r = await adicionarNotaJogador(jogador.id, texto);
       if (!r.ok) return setErro(r.erro ?? "Não foi possível criar a nota.");
       setModo(null);
@@ -140,8 +215,39 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
     }
   };
 
+  const apagarNota = async (notaDbId: number) => {
+    if (!window.confirm("Apagar esta nota do jogador?")) return;
+    setEnviando(true);
+    try {
+      const r = await alterarNotaStaff({ id: notaDbId, texto: null });
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      mostrarToast("Nota apagada.");
+      router.refresh();
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const salvarCargo = async () => {
+    if (cargoNovo === jogador.cargo) return;
+    if (!window.confirm(`Alterar o cargo de ${jogador.nome} para “${cargoNovo}”?`)) return;
+    setSalvandoExtra(true);
+    try {
+      const r = await definirCargoStaff({ jogadorId: jogador.id, cargo: cargoNovo });
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      mostrarToast(`Cargo de ${jogador.nome} atualizado para ${cargoNovo}.`);
+      router.refresh();
+    } finally {
+      setSalvandoExtra(false);
+    }
+  };
+
   const itemPend = pendente?.itemId ? itens.find((i) => i.id === pendente.itemId) : null;
-  const qtdAtualItem = pendente?.itemId ? (detalhe?.inventario.find((i) => i.itemId === pendente.itemId)?.quantidade ?? 0) : 0;
+  const qtdAtualItem = pendente?.itemId
+    ? (detalhe?.inventario.find((i) => i.itemId === pendente.itemId)?.quantidade ?? 0)
+    : 0;
+  const saldoBaseMoeda = pendente?.moeda === "s_token" ? jogador.stoken : jogador.ryo;
+  const rotuloMoedaPend = pendente?.moeda === "s_token" ? "S Token" : "S Ryō";
 
   return (
     <BottomSheet aberto={Boolean(jogador)} tituloId="pj-titulo" onFechar={onFechar} variante="gaveta">
@@ -174,44 +280,70 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
       </div>
 
       <div className="stf-saldo">
-        <span>Saldo</span>
-        <b className="num">{formatarRyo(jogador.ryo)} S Ryō</b>
+        <span>Saldos</span>
+        <b className="num">
+          {formatarRyo(jogador.ryo)} S Ryō · {formatarRyo(jogador.stoken)} S Token
+        </b>
       </div>
 
       <div className="stf-acoes stf-acoes-rapidas" role="group" aria-label="Ações rápidas">
         <button type="button" className="stf-btn sm" aria-pressed={modo === "dar"} onClick={() => abrirModo("dar")}>
-          Dar S Ryō
+          Dar saldo
         </button>
         <button type="button" className="stf-btn sec sm" aria-pressed={modo === "retirar"} onClick={() => abrirModo("retirar")}>
-          Retirar S Ryō
+          Retirar saldo
+        </button>
+        <button type="button" className="stf-btn sec sm" aria-pressed={modo === "dar-item"} onClick={() => abrirModo("dar-item")}>
+          Dar item
+        </button>
+        <button type="button" className="stf-btn sec sm" aria-pressed={modo === "retirar-item"} onClick={() => abrirModo("retirar-item")}>
+          Retirar item
         </button>
         <button type="button" className="stf-btn sec sm" aria-pressed={modo === "nota"} onClick={() => abrirModo("nota")}>
           Criar nota
         </button>
-        <button type="button" className="stf-btn sec sm" aria-pressed={modo === "item"} onClick={() => abrirModo("item")}>
-          Dar item
-        </button>
         <Link href={`/ninja/${encodeURIComponent(jogador.id)}`} className="stf-btn sec sm" onClick={onFechar}>
-          Ver ficha shinobi
+          Ver / editar ficha
         </Link>
       </div>
 
       {modo && modo !== "nota" && !pendente ? (
         <form className="stf-form stf-caixa" onSubmit={revisar} noValidate>
-          {modo === "item" ? (
+          {modo === "dar" || modo === "retirar" ? (
+            <label htmlFor="pj-moeda">
+              Moeda
+              <select
+                id="pj-moeda"
+                value={moeda}
+                onChange={(e) => setMoeda(e.target.value as "sryo" | "s_token")}
+              >
+                <option value="sryo">S Ryō (atual: {formatarRyo(jogador.ryo)})</option>
+                <option value="s_token">S Token (atual: {formatarRyo(jogador.stoken)})</option>
+              </select>
+            </label>
+          ) : (
             <label htmlFor="pj-item">
               Item
               <select id="pj-item" value={itemId} onChange={(e) => setItemId(e.target.value)}>
-                {itens.map((i) => (
+                {(modo === "retirar-item" && detalhe?.inventario.length
+                  ? detalhe.inventario.map((i) => ({ id: i.itemId, nome: `${i.nome} (${i.quantidade}×)` }))
+                  : itens
+                ).map((i) => (
                   <option key={i.id} value={i.id}>
                     {i.nome}
                   </option>
                 ))}
               </select>
             </label>
-          ) : null}
+          )}
           <label htmlFor="pj-qtd">
-            {modo === "item" ? "Quantidade" : modo === "dar" ? "Quanto dar (S Ryō)" : "Quanto retirar (S Ryō)"}
+            {modo === "dar-item"
+              ? "Quantidade para dar"
+              : modo === "retirar-item"
+                ? "Quantidade para retirar"
+                : modo === "dar"
+                  ? `Quanto dar (${moeda === "s_token" ? "S Token" : "S Ryō"})`
+                  : `Quanto retirar (${moeda === "s_token" ? "S Token" : "S Ryō"})`}
             <input id="pj-qtd" data-focus="" type="number" inputMode="numeric" min={1} value={qtd} onChange={(e) => setQtd(e.target.value)} />
           </label>
           <label htmlFor="pj-motivo">
@@ -237,18 +369,20 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
       {pendente ? (
         <div className="stf-caixa stf-confirma" role="region" aria-label="Confirmar alteração">
           <p className="stf-confirma-t">
-            {pendente.tipo === "ryo"
-              ? `${pendente.sinal > 0 ? "Dar" : "Retirar"} ${formatarRyo(pendente.quantidade)} S Ryō ${pendente.sinal > 0 ? "para" : "de"} ${jogador.nome}`
-              : `Dar ${pendente.quantidade}× ${itemPend?.nome ?? "item"} para ${jogador.nome}`}
+            {pendente.tipo === "moeda"
+              ? `${pendente.sinal > 0 ? "Dar" : "Retirar"} ${formatarRyo(pendente.quantidade)} ${rotuloMoedaPend} ${pendente.sinal > 0 ? "para" : "de"} ${jogador.nome}`
+              : `${pendente.sinal > 0 ? "Dar" : "Retirar"} ${pendente.quantidade}× ${itemPend?.nome ?? "item"} ${pendente.sinal > 0 ? "para" : "de"} ${jogador.nome}`}
           </p>
           <p className="stf-antes-depois num">
-            {pendente.tipo === "ryo" ? (
+            {pendente.tipo === "moeda" ? (
               <>
-                <span>{formatarRyo(jogador.ryo)}</span> → <b>{formatarRyo(jogador.ryo + pendente.sinal * pendente.quantidade)}</b> S Ryō
+                <span>{formatarRyo(saldoBaseMoeda)}</span> →{" "}
+                <b>{formatarRyo(saldoBaseMoeda + pendente.sinal * pendente.quantidade)}</b> {rotuloMoedaPend}
               </>
             ) : (
               <>
-                <span>{qtdAtualItem}</span> → <b>{qtdAtualItem + pendente.quantidade}</b> no inventário
+                <span>{qtdAtualItem}</span> →{" "}
+                <b>{Math.max(0, qtdAtualItem + pendente.sinal * pendente.quantidade)}</b> no inventário
               </>
             )}
           </p>
@@ -272,7 +406,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
       {modo === "nota" ? (
         <form className="stf-form stf-caixa" onSubmit={salvarNota} noValidate>
           <label htmlFor="pj-nota">
-            Nova nota
+            {editandoNotaId !== null ? "Editar nota" : "Nova nota"}
             <input
               id="pj-nota"
               data-focus=""
@@ -288,11 +422,18 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
             </p>
           ) : null}
           <div className="stf-acoes">
-            <button type="button" className="stf-btn sec sm" onClick={() => setModo(null)}>
+            <button
+              type="button"
+              className="stf-btn sec sm"
+              onClick={() => {
+                setModo(null);
+                setEditandoNotaId(null);
+              }}
+            >
               Cancelar
             </button>
             <button type="submit" className="stf-btn sm" disabled={enviando}>
-              Criar nota
+              {editandoNotaId !== null ? "Salvar nota" : "Criar nota"}
             </button>
           </div>
         </form>
@@ -310,7 +451,34 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
         </h3>
         {jogador.notas.length ? (
           jogador.notas.map((n) => (
-            <NotaPlayer key={n.id} nota={n} onAlterarStatus={(id, st) => void alterarStatusNota(jogador.id, id, st)} />
+            <div key={n.id} style={{ display: "grid", gap: 6, marginBottom: 8 }}>
+              <NotaPlayer nota={n} onAlterarStatus={(id, st) => void alterarStatusNota(jogador.id, id, st)} />
+              {n.notaDbId !== undefined ? (
+                <div className="stf-acoes">
+                  <button
+                    type="button"
+                    className="stf-btn sec sm"
+                    disabled={enviando}
+                    onClick={() => {
+                      setModo("nota");
+                      setEditandoNotaId(n.notaDbId ?? null);
+                      setTexto(n.texto);
+                      setErro(null);
+                    }}
+                  >
+                    Editar nota
+                  </button>
+                  <button
+                    type="button"
+                    className="stf-btn perigo sm"
+                    disabled={enviando}
+                    onClick={() => void apagarNota(n.notaDbId!)}
+                  >
+                    Apagar nota
+                  </button>
+                </div>
+              ) : null}
+            </div>
           ))
         ) : (
           <p className="stf-meta">Sem notas. Use “Criar nota” para registrar uma entrega.</p>
@@ -329,6 +497,13 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
               <li key={i.itemId}>
                 <span>{i.nome}</span>
                 <b className="num">{i.quantidade}×</b>
+                <button
+                  type="button"
+                  className="stf-btn sec sm"
+                  onClick={() => abrirModo("retirar-item", i.itemId)}
+                >
+                  Retirar
+                </button>
               </li>
             ))}
           </ul>
@@ -336,6 +511,33 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
           <p className="stf-meta">Inventário vazio.</p>
         )}
       </section>
+
+      {ehDono ? (
+        <section className="stf-sec" aria-labelledby="pj-cargo">
+          <h3 id="pj-cargo" className="stf-h3">
+            Cargo no site (Dono)
+          </h3>
+          <div className="stf-acoes" style={{ marginTop: 8 }}>
+            <select
+              aria-label="Cargo do jogador"
+              value={cargoNovo}
+              onChange={(e) => setCargoNovo(e.target.value as CargoUsuario)}
+            >
+              <option value="jogador">Jogador</option>
+              <option value="admin">Admin / Staff</option>
+              <option value="dono">Dono</option>
+            </select>
+            <button
+              type="button"
+              className="stf-btn sec sm"
+              disabled={salvandoExtra || cargoNovo === jogador.cargo}
+              onClick={() => void salvarCargo()}
+            >
+              Salvar cargo
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       <section className="stf-sec" aria-labelledby="pj-ficha">
         <h3 id="pj-ficha" className="stf-h3">

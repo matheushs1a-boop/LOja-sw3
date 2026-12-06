@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
+import { BottomSheet } from "@/components/BottomSheet";
 import { ThumbItem } from "@/components/ThumbItem";
 import { ModalCompra } from "@/components/ModalCompra";
 import { NarutoText } from "@/components/NarutoText";
 import { WikiEstilo } from "@/components/golpes/WikiEstilo";
+import { EditorItem } from "@/app/admin/itens/EditorItem";
+import { removerTecnicaEstiloItem } from "@/app/loja/staff-actions";
 import {
   calcularPrecoExibicao,
   formatarRyo,
@@ -15,18 +19,25 @@ import {
   RARIDADE_LABEL,
 } from "@/lib/format";
 import { tipoGiroDoItem } from "@/lib/giros";
-import { ASPECTO_LABEL, type Estilo } from "@/lib/golpes";
-import type { CorNotaItem, Raridade } from "@/types";
+import {
+  abasDoEstilo,
+  ASPECTO_LABEL,
+  golpeParaTecnicaImportavel,
+  type Estilo,
+  type Golpe,
+} from "@/lib/golpes";
+import type { AbaTecnica, CorNotaItem, NotaItem, Raridade } from "@/types";
 import { MoedaRyo } from "@/components/MoedaRyo";
 import { SwIcon } from "@/components/Icons";
 import {
+  BotaoEditarNota,
   BotaoRemoverNota,
   EditorDescricaoItem,
-  SheetNovaNota,
+  SheetNotaItem,
   SheetTecnica,
   TecnicasDoBanco,
+  type TecnicaInicialEditor,
 } from "@/components/staff/FerramentasItemStaff";
-import type { AbaTecnica, TecnicaItem } from "@/types";
 
 const COR_NOTA: Record<CorNotaItem, string> = {
   verde: "#177A43",
@@ -134,18 +145,28 @@ export function LojaItemCliente({
   slug: string;
   estiloId: string | null;
 }) {
-  const { itens, saldo, descontoCupom, autenticado, usuarioAtual, isAdmin } = useApp();
+  const router = useRouter();
+  const { itens, saldo, descontoCupom, autenticado, usuarioAtual, isAdmin, mostrarToast } = useApp();
   const [modalAberto, setModalAberto] = useState(false);
-  // Ferramentas do Modo Staff (como no loja-sw3.html)
+  // Ferramentas do Modo Staff
+  const [editandoItem, setEditandoItem] = useState(false);
   const [editandoDesc, setEditandoDesc] = useState(false);
-  const [notaAberta, setNotaAberta] = useState(false);
+  const [notaEditor, setNotaEditor] = useState<{ nota: NotaItem | null; chave: number } | null>(null);
   const [tecAba, setTecAba] = useState<AbaTecnica>("base");
-  const [tecEditor, setTecEditor] = useState<{ tecnica: TecnicaItem | null; chave: number } | null>(null);
+  const [tecEditor, setTecEditor] = useState<{
+    tecnica: TecnicaInicialEditor | null;
+    substituirIndice?: number;
+    chave: number;
+  } | null>(null);
+  const [excluindoGolpeEstilo, setExcluindoGolpeEstilo] = useState<{ golpe: Golpe; indice: number } | null>(null);
+  const [pendenteExclusao, iniciarExclusao] = useTransition();
+
   const [estilo, setEstilo] = useState<Estilo | null>(null);
   const [carregandoEstilo, setCarregandoEstilo] = useState(Boolean(estiloId));
 
   useEffect(() => {
     if (!estiloId || !/^[a-z0-9_-]+$/.test(estiloId)) {
+      setEstilo(null);
       setCarregandoEstilo(false);
       return;
     }
@@ -177,8 +198,29 @@ export function LojaItemCliente({
     param = slug;
   }
   const item =
-    itens.find((x) => itemVisivelNaLoja(x) &&
-      (x.slug === param || x.estiloId === param || String(x.id) === param)) ?? null;
+    itens.find(
+      (x) =>
+        (isAdmin || itemVisivelNaLoja(x)) &&
+        (x.slug === param || x.estiloId === param || String(x.id) === param),
+    ) ?? null;
+
+  const tecnicasEstiloImportaveis = useMemo(
+    () => (estilo ? estilo.golpes.map(golpeParaTecnicaImportavel) : []),
+    [estilo],
+  );
+
+  const abasDisponiveisEditor = useMemo<[string, string][]>(() => {
+    const mapa = new Map<string, string>();
+    for (const t of item?.tecnicas ?? []) {
+      mapa.set(t.aba, t.abaRotulo || t.aba);
+    }
+    if (estilo && !item?.tecnicasGerenciadas) {
+      for (const a of abasDoEstilo(estilo.golpes)) {
+        if (!mapa.has(a.id)) mapa.set(a.id, a.rotulo);
+      }
+    }
+    return Array.from(mapa.entries());
+  }, [estilo, item?.tecnicas, item?.tecnicasGerenciadas]);
 
   if (!item) {
     return (
@@ -202,6 +244,7 @@ export function LojaItemCliente({
   const ilimitado = item.estoque === null;
   const indisponivel = item.ativo === false || precoFinal <= 0;
   const esgotado = !indisponivel && !ilimitado && item.estoque === 0;
+  const usandoEstiloEstatico = Boolean(estilo && !item.tecnicasGerenciadas);
 
   const notasAutomaticas: { rotulo: string; valor: string; cor: CorNotaItem }[] =
     [
@@ -276,15 +319,38 @@ export function LojaItemCliente({
     ];
 
   const notasTodas = [
-    ...notasAutomaticas.map((n, i) => ({ ...n, key: `auto-${i}`, notaId: undefined as number | undefined })),
+    ...notasAutomaticas.map((n, i) => ({
+      ...n,
+      key: `auto-${i}`,
+      notaObj: undefined as NotaItem | undefined,
+    })),
     ...(item.notas ?? []).map((n) => ({
       rotulo: n.rotulo,
       valor: n.valor,
       cor: n.cor,
       key: `nota-${n.id}`,
-      notaId: n.id as number | undefined,
+      notaObj: n as NotaItem | undefined,
     })),
   ];
+
+  const confirmarExcluirGolpeEstilo = () => {
+    const alvo = excluindoGolpeEstilo;
+    if (!alvo) return;
+    iniciarExclusao(async () => {
+      const r = await removerTecnicaEstiloItem({
+        itemId: item.id,
+        tecnicas: tecnicasEstiloImportaveis,
+        removerIndice: alvo.indice,
+      });
+      if (!r.ok) {
+        mostrarToast(r.mensagem, { erro: true });
+        return;
+      }
+      mostrarToast(`Técnica “${alvo.golpe.nome}” excluída.`);
+      setExcluindoGolpeEstilo(null);
+      router.refresh();
+    });
+  };
 
   return (
     <section
@@ -300,11 +366,17 @@ export function LojaItemCliente({
         <span aria-hidden="true">›</span>
         <span aria-current="page">{item.nome}</span>
       </nav>
-      <div className="it-back">
+      <div className="it-back" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <Link href="/loja" className="btn sec sm">
           <SwIcon name="i-back" />
           <NarutoText>Voltar para a loja</NarutoText>
         </Link>
+        {isAdmin ? (
+          <button type="button" className="btn sec sm" onClick={() => setEditandoItem(true)}>
+            <SwIcon name="i-edit" />
+            <NarutoText>Editar item</NarutoText>
+          </button>
+        ) : null}
       </div>
 
       <div className="it-top">
@@ -335,7 +407,7 @@ export function LojaItemCliente({
           </div>
 
           <p className={`sh-desc${item.semDadosZip ? " tec-falha-txt" : ""}`}>
-            {item.semDadosZip ? "Falhando" : item.descricao || "Falhando"}
+            {item.semDadosZip ? "Falhando" : item.descricao || "Sem descrição curta."}
           </p>
 
           <dl className="ledger">
@@ -424,7 +496,7 @@ export function LojaItemCliente({
               <DescricaoMarkdown texto={item.descricaoLonga} />
             ) : (
               <p className="vazio tec-falha-txt">
-                Falhando — descrição indisponível no ZIP.
+                Sem descrição longa cadastrada.
               </p>
             )}
           </section>
@@ -435,7 +507,11 @@ export function LojaItemCliente({
                 <NarutoText>Informações</NarutoText>
               </h2>
               {isAdmin ? (
-                <button type="button" className="btn sec sm" onClick={() => setNotaAberta(true)}>
+                <button
+                  type="button"
+                  className="btn sec sm"
+                  onClick={() => setNotaEditor({ nota: null, chave: Date.now() })}
+                >
                   <NarutoText>Adicionar nota</NarutoText>
                 </button>
               ) : null}
@@ -451,8 +527,14 @@ export function LojaItemCliente({
                     <NarutoText>{n.rotulo}</NarutoText>
                   </span>
                   <span className="nv">{n.valor}</span>
-                  {isAdmin && n.notaId ? (
-                    <BotaoRemoverNota itemId={item.id} notaId={n.notaId} rotulo={n.rotulo} />
+                  {isAdmin && n.notaObj ? (
+                    <>
+                      <BotaoEditarNota
+                        rotulo={n.rotulo}
+                        onClick={() => setNotaEditor({ nota: n.notaObj!, chave: Date.now() })}
+                      />
+                      <BotaoRemoverNota itemId={item.id} notaId={n.notaObj.id} rotulo={n.rotulo} />
+                    </>
                   ) : null}
                 </li>
               ))}
@@ -480,7 +562,8 @@ export function LojaItemCliente({
             </button>
           ) : null}
         </div>
-        {(item.tecnicas?.length ?? 0) > 0 || (isAdmin && !estilo && !carregandoEstilo) ? (
+
+        {item.tecnicasGerenciadas ? (
           <TecnicasDoBanco
             itemId={item.id}
             tecnicas={item.tecnicas ?? []}
@@ -488,39 +571,150 @@ export function LojaItemCliente({
             aba={tecAba}
             onAba={setTecAba}
             onEditar={(t) => setTecEditor({ tecnica: t, chave: Date.now() })}
+            podeRestaurar={Boolean(item.estiloId)}
           />
-        ) : null}
-        {estilo ? (
-          <WikiEstilo estilo={estilo} />
-        ) : carregandoEstilo ? (
-          <div className="tec-panel">
-            <div className="sk-manga" style={{ height: 180 }} />
-          </div>
-        ) : (item.tecnicas?.length ?? 0) > 0 || isAdmin ? null : (
-          <div className="tec-panel">
-            <div className="empty">
-              <b className="tec-falha-txt">
-                <NarutoText>Falhando</NarutoText>
-              </b>
-              Este item está sem comando ou golpes no ZIP.
-            </div>
-          </div>
+        ) : (
+          <>
+            {(item.tecnicas?.length ?? 0) > 0 || (isAdmin && !estilo && !carregandoEstilo) ? (
+              <TecnicasDoBanco
+                itemId={item.id}
+                tecnicas={item.tecnicas ?? []}
+                staff={isAdmin}
+                aba={tecAba}
+                onAba={setTecAba}
+                onEditar={(t) => setTecEditor({ tecnica: t, chave: Date.now() })}
+              />
+            ) : null}
+            {estilo ? (
+              <WikiEstilo
+                estilo={estilo}
+                staff={isAdmin}
+                onEditarGolpe={(golpe, indiceGlobal) => {
+                  const conv = golpeParaTecnicaImportavel(golpe);
+                  setTecEditor({
+                    tecnica: {
+                      aba: conv.aba,
+                      abaRotulo: conv.abaRotulo,
+                      nome: conv.nome,
+                      tipo: conv.tipo,
+                      descricao: conv.descricao,
+                      comando: conv.comando,
+                      condicoes: conv.condicoes,
+                      requisitos: conv.requisitos,
+                      detalhes: conv.detalhes,
+                      midiaUrl: conv.midiaUrl,
+                      midiaTipo: conv.midiaUrl ? "imagem" : null,
+                      tags: conv.tags,
+                      stats: conv.stats,
+                    },
+                    substituirIndice: indiceGlobal,
+                    chave: Date.now(),
+                  });
+                }}
+                onExcluirGolpe={(golpe, indiceGlobal) =>
+                  setExcluindoGolpeEstilo({ golpe, indice: indiceGlobal })
+                }
+              />
+            ) : carregandoEstilo ? (
+              <div className="tec-panel">
+                <div className="sk-manga" style={{ height: 180 }} />
+              </div>
+            ) : (item.tecnicas?.length ?? 0) > 0 || isAdmin ? null : (
+              <div className="tec-panel">
+                <div className="empty">
+                  <b className="tec-falha-txt">
+                    <NarutoText>Falhando</NarutoText>
+                  </b>
+                  Este item está sem comando ou golpes no catálogo.
+                </div>
+              </div>
+            )}
+          </>
         )}
       </section>
 
       {isAdmin ? (
         <>
-          <SheetNovaNota itemId={item.id} aberto={notaAberta} onFechar={() => setNotaAberta(false)} />
+          {editandoItem ? (
+            <EditorItem
+              item={item}
+              fechar={() => setEditandoItem(false)}
+              concluido={(mensagem, excluido) => {
+                setEditandoItem(false);
+                mostrarToast(mensagem);
+                if (excluido) {
+                  router.push("/loja");
+                } else {
+                  router.refresh();
+                }
+              }}
+            />
+          ) : null}
+
+          {notaEditor ? (
+            <SheetNotaItem
+              key={notaEditor.chave}
+              itemId={item.id}
+              nota={notaEditor.nota}
+              aberto
+              onFechar={() => setNotaEditor(null)}
+            />
+          ) : null}
+
           {tecEditor ? (
             <SheetTecnica
               key={tecEditor.chave}
               itemId={item.id}
               tecnica={tecEditor.tecnica}
               abaInicial={tecAba}
+              abasExistentes={abasDisponiveisEditor}
+              importarEstilo={
+                usandoEstiloEstatico && !tecEditor.tecnica?.id
+                  ? {
+                      tecnicas: tecnicasEstiloImportaveis,
+                      ...(tecEditor.substituirIndice !== undefined
+                        ? { substituirIndice: tecEditor.substituirIndice }
+                        : {}),
+                    }
+                  : undefined
+              }
               aberto
               onFechar={() => setTecEditor(null)}
             />
           ) : null}
+
+          <BottomSheet
+            aberto={Boolean(excluindoGolpeEstilo)}
+            tituloId="h-excluir-tec-estilo"
+            onFechar={() => {
+              if (!pendenteExclusao) setExcluindoGolpeEstilo(null);
+            }}
+          >
+            <h2 id="h-excluir-tec-estilo" style={{ fontSize: "1.35rem", marginBottom: 8 }}>
+              <NarutoText>{`Excluir “${excluindoGolpeEstilo?.golpe.nome ?? ""}”?`}</NarutoText>
+            </h2>
+            <p className="sh-desc">
+              A técnica some da página do item para todos os jogadores. Você poderá restaurar o catálogo padrão depois se precisar.
+            </p>
+            <div className="acts" style={{ marginTop: 16 }}>
+              <button
+                type="button"
+                className="btn sec"
+                disabled={pendenteExclusao}
+                onClick={() => setExcluindoGolpeEstilo(null)}
+              >
+                <NarutoText>Cancelar</NarutoText>
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={pendenteExclusao}
+                onClick={confirmarExcluirGolpeEstilo}
+              >
+                <NarutoText>{pendenteExclusao ? "Excluindo..." : "Excluir técnica"}</NarutoText>
+              </button>
+            </div>
+          </BottomSheet>
         </>
       ) : null}
 
