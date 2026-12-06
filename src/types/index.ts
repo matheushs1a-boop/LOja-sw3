@@ -532,3 +532,5 @@ export interface GargantaEstadoInicial {
   itens: GargantaItem[];
   tabelaAusente?: boolean;
 }
+
+export type MoedaCompra = "sryo" | "stoken";

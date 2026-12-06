@@ -3,6 +3,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import type { NextResponse } from "next/server";
 import { createServiceSupabase, supabaseConfigurado } from "@/lib/supabase/server";
 import { deveUsarCookieSeguro } from "./config";
+import type { MoedaCompra } from "@/types";
 import type { UsuarioDiscord } from "./types";
 
 export interface ContaSupabaseVinculada {
@@ -15,6 +16,7 @@ export interface CompraPorDiscordEntrada {
   quantidade: number;
   cupom: string | null;
   chave?: string;
+  moeda?: MoedaCompra;
 }
 
 export interface CompraPorDiscordResultado {
@@ -440,10 +442,22 @@ export async function executarCompraPorDiscord(
 
   const saldoSryo = parseNumeroBot(ps?.sryo);
   const saldoStoken = parseNumeroBot(ps?.s_token);
-  const pagoSryo = Math.min(Math.max(Math.trunc(saldoSryo), 0), total);
+  const pagoSryo = entrada.moeda === "sryo" ? total
+    : entrada.moeda === "stoken" ? 0
+    : Math.min(Math.max(Math.trunc(saldoSryo), 0), total);
   const pagoStoken = total - pagoSryo;
 
-  if (pagoSryo > saldoSryo || pagoStoken > saldoStoken) {
+  if (entrada.moeda) {
+    const usaToken = entrada.moeda === "stoken";
+    const saldoDaMoeda = usaToken ? saldoStoken : saldoSryo;
+    if (saldoDaMoeda < total) {
+      const faltam = total - Math.max(Math.trunc(saldoDaMoeda), 0);
+      return {
+        ok: false,
+        mensagem: `Faltam ${formatarNumeroBot(faltam)} ${usaToken ? "S Token" : "S Ryō"}.`,
+      };
+    }
+  } else if (pagoSryo > saldoSryo || pagoStoken > saldoStoken) {
     const faltam = Math.max(0, total - Math.max(saldoSryo, 0) - Math.max(saldoStoken, 0));
     return {
       ok: false,

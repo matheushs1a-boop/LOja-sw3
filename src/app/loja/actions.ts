@@ -10,13 +10,14 @@ import { LIMITES } from "@/lib/limites";
 import { notificarDiscordStaff } from "@/lib/discord-webhook";
 import { formatarRyo } from "@/lib/format";
 
-// O cliente manda item, quantidade, cupom e chave de idempotência.
+// O cliente manda item, quantidade, cupom, moeda e chave de idempotência.
 // Preço, desconto e saldo são calculados dentro de comprar_item().
 const pedido = z.object({
   item_id: z.number().int().positive().safe(),
   quantidade: z.number().int().min(LIMITES.QUANTIDADE_COMPRA.min).max(LIMITES.QUANTIDADE_COMPRA.max).default(1),
   cupom: z.string().trim().max(LIMITES.CUPOM_CODIGO.max).nullable(),
   chave: z.string().uuid().optional(),
+  moeda: z.enum(["sryo", "stoken"]).optional(),
 }).strict();
 
 export interface CompraConcluida {
@@ -51,6 +52,10 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
       p_quantidade: parsed.data.quantidade,
       p_cupom: parsed.data.cupom || null,
     };
+    if (parsed.data.moeda) {
+      // -1 cobra o total calculado pelo banco em S Token. Zero cobra em S Ryō.
+      rpcArgs.p_pago_stoken = parsed.data.moeda === "stoken" ? -1 : 0;
+    }
     if (parsed.data.chave) {
       rpcArgs.p_chave = parsed.data.chave;
     }
@@ -77,6 +82,7 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
       quantidade: parsed.data.quantidade,
       cupom: parsed.data.cupom || null,
       chave: parsed.data.chave,
+      moeda: parsed.data.moeda,
     });
     if (!compraDiscord.ok) {
       return { ok: false, mensagem: compraDiscord.mensagem };

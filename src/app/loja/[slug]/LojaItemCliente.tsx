@@ -186,14 +186,9 @@ export function LojaItemCliente({
   const tipoGiro = tipoGiroDoItem(item.lethItemId);
   const precoFinal = calcularPrecoExibicao(item, descontoCupom);
   const saldoStoken = Math.max(0, Math.trunc(usuarioAtual?.stoken ?? 0));
-  const saldoRyo = Math.max(0, Math.trunc(saldo));
-  const saldoDepois = saldoRyo + saldoStoken - precoFinal;
-  const ryoDepois = Math.max(0, saldoRyo - precoFinal);
-  const stokenDepois = Math.max(0, saldoStoken - Math.max(0, precoFinal - saldoRyo));
   const ilimitado = item.estoque === null;
   const indisponivel = item.ativo === false || precoFinal <= 0;
   const esgotado = !indisponivel && !ilimitado && item.estoque === 0;
-  const saldoInsuficiente = autenticado && saldoDepois < 0;
 
   const notasAutomaticas: { rotulo: string; valor: string; cor: CorNotaItem }[] =
     [
@@ -348,24 +343,10 @@ export function LojaItemCliente({
               </dd>
             </div>
             {autenticado ? (
-              <>
-                <div>
-                  <dt>Seu saldo</dt>
-                  <dd><MoedaRyo /> {formatarRyo(saldo)} S Ryō · <MoedaRyo token /> {formatarRyo(saldoStoken)} S Token</dd>
-                </div>
-                {!indisponivel ? <div>
-                  <dt>Saldo depois da compra</dt>
-                  <dd className={saldoInsuficiente ? "neg" : "ok"}>
-                    {saldoInsuficiente ? (
-                      "Saldo insuficiente"
-                    ) : (
-                      <>
-                        <MoedaRyo /> {formatarRyo(ryoDepois)} · <MoedaRyo token /> {formatarRyo(stokenDepois)} S Token
-                      </>
-                    )}
-                  </dd>
-                </div> : null}
-              </>
+              <div>
+                <dt>Seu saldo</dt>
+                <dd><MoedaRyo /> {formatarRyo(saldo)} S Ryō · <MoedaRyo token /> {formatarRyo(saldoStoken)} S Token</dd>
+              </div>
             ) : null}
             <div>
               <dt>Estoque</dt>
@@ -383,19 +364,15 @@ export function LojaItemCliente({
             <button
               type="button"
               className="btn full"
-              disabled={indisponivel || esgotado || saldoInsuficiente}
+              disabled={indisponivel || esgotado}
               onClick={() => setModalAberto(true)}
             >
               {indisponivel ? (
                 <NarutoText>Fora de venda</NarutoText>
               ) : esgotado ? (
                 <NarutoText>Esgotado</NarutoText>
-              ) : saldoInsuficiente ? (
-                <>
-                  <NarutoText>Faltam</NarutoText> <MoedaRyo /> {formatarRyo(-saldoDepois)}
-                </>
               ) : (
-                <NarutoText>Escolher quantidade</NarutoText>
+                <NarutoText>Escolher moeda e quantidade</NarutoText>
               )}
             </button>
           )}
@@ -405,11 +382,9 @@ export function LojaItemCliente({
               ? "A disponibilidade vem da loja do Iro."
               : esgotado
               ? "Este item voltará quando a staff repor o estoque."
-              : saldoInsuficiente
-                ? "Ganhe S Ryō em missões e eventos do servidor."
-                : tipoGiro
-                  ? "Use uma unidade deste item no inventário para girar."
-                  : "A staff entrega o item no RP depois da compra."}
+              : tipoGiro
+                ? "Use uma unidade deste item no inventário para girar."
+                : "A staff entrega o item no RP depois da compra."}
           </p>
         </aside>
 

@@ -56,6 +56,7 @@ import type {
   ItemLoja,
   JogadorPerfil,
   ModoTema,
+  MoedaCompra,
   PostMuralItem,
   NivelAdaptacao,
   PreferenciasTema,
@@ -125,6 +126,7 @@ interface AppContextValue {
     item: ItemLoja,
     quantidade?: number,
     chave?: string,
+    moeda?: MoedaCompra,
   ) => Promise<{ ok: boolean; mensagem?: string; compra?: CompraConcluida }>;
 
   // Ações de Mural / Staff (sempre por RPC no Supabase)
@@ -668,12 +670,14 @@ export function AppProvider({
       item: ItemLoja,
       quantidade = 1,
       chave?: string,
+      moeda?: MoedaCompra,
     ): Promise<{ ok: boolean; mensagem?: string; modoPreview?: boolean; compra?: CompraConcluida }> => {
 
       const res = await comprarItemAction({
         item_id: item.id,
         quantidade,
         cupom: cupomAtivo || null,
+        moeda,
         ...(chave ? { chave } : {}),
       });
 

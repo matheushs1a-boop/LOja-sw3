@@ -112,6 +112,14 @@ select pg_temp.ok((select count(*) = 1 and bool_and(tipo = 'compra' and user_id 
 select pg_temp.ok((select count(*) = 1 and bool_and(valor = -400 and moeda = 'sryo' and saldo_apos = 600) from ryo_transacoes where jogador_id = :'A'), 'extrato do site com a moeda');
 select pg_temp.ok((select count(*) from player_notes where jogador_id = :'A' and tipo = 'entrega' and texto like '%código%') = 1, 'nota de entrega para a staff com o código');
 
+-- Com saldo suficiente em ambas as moedas, a escolha de S Token preserva o S Ryō.
+begin; set local role authenticated; set local request.jwt.claim.sub = :'A';
+select pg_temp.ok((select (r ->> 'pago_sryo')::int = 0 and (r ->> 'pago_stoken')::int = 200
+                     and (r ->> 'saldo')::int = 600 and (r ->> 'saldo_stoken')::int = 100
+                   from (select comprar_item((select id from itens where leth_item_id = '005'), 1, null, null, -1) r) x), 'S Token selecionado mesmo com saldo em S Ryō');
+select pg_temp.esperar_erro(format($$select comprar_item(%s, 1, null, null, -1)$$, (select id from itens where leth_item_id = '005')), 'saldo_insuficiente');
+rollback;
+
 -- ---------- 4. Compra que completa com S Token (automático) ----------
 begin; set local role authenticated; set local request.jwt.claim.sub = :'A';
 select pg_temp.ok((select (r ->> 'pago_sryo')::int = 600 and (r ->> 'pago_stoken')::int = 200
