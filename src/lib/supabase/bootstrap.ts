@@ -336,6 +336,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         icone,
         imagemUrl,
         descricao,
+        descricaoCatalogo: row.descricao ?? undefined,
         descricaoLonga: row.descricao_longa ?? zipMatch?.descricaoLonga ?? null,
         descontoEvento: descontoEvento > 0 ? descontoEvento : undefined,
         ativo: Boolean(row.ativo && bot?.aVenda && (!row.evento_id || eventoAtivoAgora)),
@@ -378,30 +379,42 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       };
     });
 
-    // Mapa público de autores (via view perfis_publicos)
-    const autorIds = Array.from(
-      new Set((postsRes.data ?? []).map((p) => p.autor_id).filter(Boolean)),
-    );
+    const loginsMural = new Map<string, string>();
+    const linhasMural = postsRes.data ?? [];
+    if (linhasMural.length > 0) {
+      const { data: autores } = await supabase.rpc("mural_autores_publicados", {
+        p_posts: linhasMural.map((post) => post.id),
+      });
+      for (const autor of autores ?? []) {
+        if (autor.discord_username) {
+          loginsMural.set(String(autor.post_id), `@${autor.discord_username}`);
+        }
+      }
+    }
+
+    // Contas antigas sem login conhecido ainda podem ter um nome de ninja.
+    const autorIds = [...new Set(linhasMural
+      .filter((post) => !loginsMural.has(String(post.id)))
+      .map((post) => post.autor_id)
+      .filter(Boolean))];
     const autoresMap = new Map<string, string>();
-    if (autorIds.length > 0) {
+    if (autorIds.length > 0 && user) {
       const { data: pubPerfis } = await supabase
         .from("perfis_publicos")
         .select("id, nome_ninja, discord_username")
         .in("id", autorIds);
       for (const pf of pubPerfis ?? []) {
-        autoresMap.set(
-          String(pf.id),
-          pf.discord_username ? `@${pf.discord_username}` : String(pf.nome_ninja),
-        );
+        autoresMap.set(String(pf.id), pf.discord_username ? `@${pf.discord_username}` : String(pf.nome_ninja));
       }
     }
 
-    const posts: PostMuralItem[] = (postsRes.data ?? []).map((p) => ({
+    const posts: PostMuralItem[] = linhasMural.map((p) => ({
       id: String(p.id),
       tipo: (p.tipo ?? "venda") as TipoPostMural,
       titulo: String(p.titulo),
       texto: String(p.texto),
-      autor: autoresMap.get(String(p.autor_id)) ?? "Ninja",
+      autor: loginsMural.get(String(p.id)) ?? autoresMap.get(String(p.autor_id)) ?? "Ninja",
+      meu: user?.id === p.autor_id,
       horario: formatarDataBr(p.created_at),
       fixado: Boolean(p.fixado),
     }));

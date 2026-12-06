@@ -12,7 +12,7 @@ import { CampoBusca, CampoSelect, Filtros, Resultado, Selo, Vazio, contemBusca }
 import { formatarDataBrasilia, formatarRyo } from "@/lib/format";
 import { deveExibirContador, LIMITES } from "@/lib/limites";
 import { avaliarMissaoAction } from "@/app/missoes/actions";
-import { salvarMissao } from "@/app/admin/missoes/actions";
+import { excluirMissao, salvarMissao } from "@/app/admin/missoes/actions";
 import { AbrirCombate } from "@/app/admin/combate/AbrirCombate";
 import { useAdminDados } from "@/app/admin/AdminDados";
 import type { MissaoAdmin, MissaoRank, MissaoTipo, RelatoMissaoFila } from "@/types";
@@ -46,6 +46,7 @@ export default function AdminMissoesPage() {
   const [situacao, setSituacao] = useState<"ativas" | "inativas" | "todas">("ativas");
 
   const [editando, setEditando] = useState<Edicao | null>(null);
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false);
   const [erroEd, setErroEd] = useState<string | null>(null);
   const [abrirCombateDe, setAbrirCombateDe] = useState<number | null | undefined>(undefined);
 
@@ -108,12 +109,34 @@ export default function AdminMissoesPage() {
     if (!Number.isInteger(editando.recompensaRyo) || editando.recompensaRyo < 0 || editando.recompensaRyo > 1_000_000)
       return setErroEd("A recompensa precisa ficar entre 0 e 1.000.000 S Ryō.");
     const dados = { ...editando, titulo: t, descricao: d };
-    const r = await salvarMissao(dados);
-    if (!r.ok) return setErroEd(r.mensagem);
-    const final = { ...dados, id: r.data.id };
-    setMissoes((prev) => (prev.some((m) => m.id === final.id) ? prev.map((m) => (m.id === final.id ? final : m)) : [...prev, final]));
-    mostrarToast(editando.id ? "Missão salva" : "Missão criada");
-    setEditando(null);
+    setSalvandoEdicao(true);
+    try {
+      const r = await salvarMissao(dados);
+      if (!r.ok) return setErroEd(r.mensagem);
+      const final = { ...dados, id: r.data.id };
+      setMissoes((prev) => (prev.some((m) => m.id === final.id) ? prev.map((m) => (m.id === final.id ? final : m)) : [...prev, final]));
+      mostrarToast(editando.id ? "Missão salva" : "Missão criada");
+      setEditando(null);
+    } finally {
+      setSalvandoEdicao(false);
+    }
+  };
+
+  const excluir = async () => {
+    const id = editando?.id;
+    if (!id || !window.confirm("Remover esta missão? Se já tiver registros de participação, ela será desativada.")) return;
+    setSalvandoEdicao(true);
+    try {
+      const r = await excluirMissao(id);
+      if (!r.ok) return setErroEd(r.mensagem);
+      setMissoes((prev) => r.data.excluida
+        ? prev.filter((m) => m.id !== id)
+        : prev.map((m) => m.id === id ? { ...m, ativa: false } : m));
+      mostrarToast(r.data.excluida ? "Missão excluída." : "Missão desativada. Participações preservadas.");
+      setEditando(null);
+    } finally {
+      setSalvandoEdicao(false);
+    }
   };
 
   const filtradas = missoes.filter(
@@ -345,7 +368,7 @@ export default function AdminMissoesPage() {
         </div>
       </BottomSheet>
 
-      <BottomSheet aberto={editando !== null} tituloId="h-ed-mis" onFechar={() => setEditando(null)} className="stf-sheet">
+      <BottomSheet aberto={editando !== null} tituloId="h-ed-mis" onFechar={() => { if (!salvandoEdicao) setEditando(null); }} className="stf-sheet">
         {editando ? (
           <form className="stf-form" onSubmit={salvar} noValidate>
             <h2 id="h-ed-mis" className="stf-h2">
@@ -402,10 +425,15 @@ export default function AdminMissoesPage() {
               </p>
             ) : null}
             <div className="stf-acoes">
-              <button type="button" className="stf-btn sec" onClick={() => setEditando(null)}>
+              {editando.id ? (
+                <button type="button" className="stf-btn sec" disabled={salvandoEdicao} onClick={() => void excluir()}>
+                  Excluir missão
+                </button>
+              ) : null}
+              <button type="button" className="stf-btn sec" disabled={salvandoEdicao} onClick={() => setEditando(null)}>
                 Cancelar
               </button>
-              <button type="submit" className="stf-btn">
+              <button type="submit" className="stf-btn" disabled={salvandoEdicao}>
                 {editando.id ? "Salvar missão" : "Criar missão"}
               </button>
             </div>

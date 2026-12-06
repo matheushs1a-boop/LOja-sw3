@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { apagarMural, editarMural } from "./actions";
 import type { CSSProperties, FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -13,13 +15,17 @@ import type { PostMuralItem, TipoPostMural } from "@/types";
 type FiltroMural = "todos" | TipoPostMural;
 
 export default function MuralPage() {
-  const { posts, isAdmin, autenticado, criarPostMural } = useApp();
+  const router = useRouter();
+  const { posts, isAdmin, autenticado, criarPostMural, mostrarToast } = useApp();
   const [tipo, setTipo] = useState<TipoPostMural>(isAdmin ? "aviso" : "venda");
   const [titulo, setTitulo] = useState("");
   const [texto, setTexto] = useState("");
   const [filtro, setFiltro] = useState<FiltroMural>("todos");
   const [formAberto, setFormAberto] = useState(false);
-  const [postAberto, setPostAberto] = useState<PostMuralItem | null>(null);
+  const [postId, setPostId] = useState<string | null>(null);
+  const postAberto = posts.find((post) => post.id === postId);
+  const [edicao, setEdicao] = useState<Pick<PostMuralItem, "tipo" | "titulo" | "texto"> | null>(null);
+  const [ocupado, setOcupado] = useState(false);
   const [imagemZoom, setImagemZoom] = useState<{ nome: string; url: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [erros, setErros] = useState<{
@@ -82,6 +88,36 @@ export default function MuralPage() {
     }
   };
 
+  const excluir = async (post: PostMuralItem) => {
+    if (!window.confirm(`Apagar “${post.titulo}” do mural?`)) return;
+    setOcupado(true);
+    try {
+      const res = await apagarMural({ id: post.id, moderar: isAdmin && !post.meu });
+      if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
+      setPostId(null);
+      setEdicao(null);
+      mostrarToast("Anúncio apagado do mural.");
+      router.refresh();
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const salvarEdicao = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin || !postAberto || !edicao) return;
+    setOcupado(true);
+    try {
+      const res = await editarMural({ id: postAberto.id, ...edicao });
+      if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
+      setEdicao(null);
+      mostrarToast("Anúncio atualizado.");
+      router.refresh();
+    } finally {
+      setOcupado(false);
+    }
+  };
+
   if (postAberto) {
     const meta = TIPOS_MURAL[postAberto.tipo];
     const conteudo = postAberto.textoCompleto || postAberto.texto;
@@ -103,11 +139,26 @@ export default function MuralPage() {
           <button
             type="button"
             className="btn sec sm"
-            onClick={() => setPostAberto(null)}
+            onClick={() => { setPostId(null); setEdicao(null); }}
           >
             <SwIcon name="i-back" />
             <NarutoText>Voltar para o mural</NarutoText>
           </button>
+          <div className="acts">
+            {isAdmin && (
+              <button type="button" className="btn sec sm" disabled={ocupado} onClick={() => {
+                const { tipo, titulo, texto } = postAberto;
+                setEdicao({ tipo, titulo, texto });
+              }}>
+                Editar anúncio
+              </button>
+            )}
+            {(isAdmin || postAberto.meu) && (
+              <button type="button" className="btn sec sm" disabled={ocupado} onClick={() => void excluir(postAberto)}>
+                Apagar anúncio
+              </button>
+            )}
+          </div>
         </div>
 
         <article
@@ -141,6 +192,30 @@ export default function MuralPage() {
           </header>
 
           <div className="mpost-body">
+            {isAdmin && edicao && (
+              <form className="form" onSubmit={salvarEdicao}>
+                <label>
+                  Tipo
+                  <select value={edicao.tipo} onChange={(e) => setEdicao({ ...edicao, tipo: e.target.value as TipoPostMural })}>
+                    {tiposPermitidos.map(([chave, meta]) => <option key={chave} value={chave}>{meta.label}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Título
+                  <input required minLength={3} maxLength={60} value={edicao.titulo}
+                    onChange={(e) => setEdicao({ ...edicao, titulo: e.target.value })} />
+                </label>
+                <label>
+                  Detalhes
+                  <textarea required minLength={3} maxLength={400} value={edicao.texto}
+                    onChange={(e) => setEdicao({ ...edicao, texto: e.target.value })} />
+                </label>
+                <div className="acts">
+                  <button type="submit" className="btn sm" disabled={ocupado}>Salvar anúncio</button>
+                  <button type="button" className="btn sec sm" disabled={ocupado} onClick={() => setEdicao(null)}>Cancelar</button>
+                </div>
+              </form>
+            )}
             <h1 id="mpostTitle">
               <NarutoText>{postAberto.titulo}</NarutoText>
             </h1>
@@ -435,7 +510,7 @@ export default function MuralPage() {
                 <PostMural
                   key={post.id}
                   post={post}
-                  onAbrir={(p) => setPostAberto(p)}
+                  onAbrir={(p) => { setPostId(p.id); setEdicao(null); }}
                 />
               ))
             ) : (

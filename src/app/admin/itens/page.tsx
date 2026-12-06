@@ -1,5 +1,6 @@
 "use client";
 
+import { EditorItem } from "./EditorItem";
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -26,6 +27,7 @@ export default function AdminItensPage() {
   const params = useSearchParams();
   const router = useRouter();
 
+  const [edicao, setEdicao] = useState<{ item: ItemLoja | null } | null>(null);
   const [busca, setBusca] = useState("");
   const [filtroCat, setFiltroCat] = useState<"todas" | Categoria>("todas");
   const [filtroEstoque, setFiltroEstoque] = useState<FiltroEstoque>(() => {
@@ -139,6 +141,16 @@ export default function AdminItensPage() {
         </label>
       ),
     },
+    {
+      chave: "editar",
+      titulo: "Ações",
+      renderizar: (item) => (
+        <button type="button" className="stf-btn sec sm" onClick={(e) => {
+          e.stopPropagation();
+          setEdicao({ item });
+        }}>Editar</button>
+      ),
+    },
   ];
 
   return (
@@ -175,6 +187,7 @@ export default function AdminItensPage() {
             ]}
           />
         </Filtros>
+        <button type="button" className="stf-btn sm" onClick={() => setEdicao({ item: null })}>+ Novo item</button>
       </div>
 
       <Resultado mostrando={filtrados.length} total={itens.length} nome="itens" />
@@ -207,6 +220,11 @@ export default function AdminItensPage() {
         }
       />
 
+      {edicao && <EditorItem item={edicao.item} fechar={() => setEdicao(null)} concluido={(mensagem) => {
+        setEdicao(null);
+        mostrarToast(mensagem);
+        router.refresh();
+      }} />}
     </div>
   );
 }

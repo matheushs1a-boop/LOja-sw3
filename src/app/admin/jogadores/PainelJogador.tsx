@@ -10,6 +10,7 @@ import { Selo } from "@/components/staff/ui";
 import {
   ajustarItemJogador,
   carregarDetalheJogador,
+  ocultarTransacaoStaff,
   salvarAnotacaoJogador,
   salvarFichaCombateJogador,
 } from "@/app/admin/actions";
@@ -445,6 +446,13 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
                   {t.valor > 0 ? "+" : "−"}
                   {formatarRyo(Math.abs(t.valor))}
                 </b>
+                <button type="button" className="stf-btn sec sm" onClick={async () => {
+                  if (!window.confirm("Remover esta linha do extrato? O saldo e a compra serão preservados.")) return;
+                  const r = await ocultarTransacaoStaff(t.id);
+                  if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+                  setDetalhe((prev) => prev && { ...prev, extrato: prev.extrato.filter((linha) => linha.id !== t.id) });
+                  mostrarToast("Linha removida do extrato.");
+                }}>Remover do extrato</button>
               </li>
             ))}
           </ul>

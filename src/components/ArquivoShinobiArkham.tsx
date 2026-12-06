@@ -14,29 +14,11 @@ import {
   type SimboloVilaId,
 } from "@/components/VilaIcone";
 
-export type CategoriaArkham = "aliado" | "renegado" | "lenda";
-export type StatusArkham = "Ativo" | "Procurado" | "Lendário" | "Desaparecido";
+import { listarArquivoShinobi, salvarArquivoShinobi } from "@/app/eventos/arquivo-actions";
+import { fichaArquivo, type PersonagemArkham } from "@/lib/arquivo-shinobi";
 
-export interface PersonagemArkham {
-  id: string;
-  codigo: string;
-  nome: string;
-  codinome: string;
-  categoria: CategoriaArkham;
-  status: StatusArkham;
-  vila: string;
-  simbolo: SimboloVilaId;
-  renegado: boolean;
-  rank: string;
-  afiliacao: string;
-  ameaca: string;
-  cor: string;
-  resumo: string;
-  biografia: string;
-  habilidades: string[];
-  retrato: string | null;
-  playerId: string | null;
-}
+type CategoriaArkham = PersonagemArkham["categoria"];
+type StatusArkham = PersonagemArkham["status"];
 
 const ARKHAM_CATS: [string, string][] = [
   ["todos", "Todos"],
@@ -363,7 +345,20 @@ function DossieConteudo({
 export function ArquivoShinobiArkham() {
   const { isAdmin, mostrarToast } = useApp();
   const [aberto, setAberto] = useState(false);
-  const [registros, setRegistros] = useState<PersonagemArkham[]>(SEED_PERSONAGENS);
+  const [publicados, setPublicados] = useState<Map<string, PersonagemArkham | null>>(new Map());
+  const [locais, setLocais] = useState<PersonagemArkham[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [sincronizado, setSincronizado] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const registros = useMemo(() => {
+    const visiveis = new Map(SEED_PERSONAGENS.map((ficha) => [ficha.id, ficha]));
+    if (isAdmin) for (const ficha of locais) visiveis.set(ficha.id, ficha);
+    for (const [id, ficha] of publicados) {
+      if (ficha) visiveis.set(id, ficha);
+      else visiveis.delete(id);
+    }
+    return [...visiveis.values()];
+  }, [isAdmin, locais, publicados]);
   const [cat, setCat] = useState("todos");
   const [busca, setBusca] = useState("");
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
@@ -392,20 +387,41 @@ export function ArquivoShinobiArkham() {
       if (localStorage.getItem(CHAVE_ABERTO) === "1") setAberto(true);
       const salvo = localStorage.getItem(CHAVE_REGISTROS);
       if (salvo) {
-        const parsed = JSON.parse(salvo) as PersonagemArkham[];
-        if (Array.isArray(parsed) && parsed.length > 0) setRegistros(parsed);
+        const parsed: unknown = JSON.parse(salvo);
+        if (Array.isArray(parsed)) setLocais(parsed.flatMap((linha) => {
+          const ficha = fichaArquivo.safeParse(linha);
+          return ficha.success ? [ficha.data] : [];
+        }));
       }
     } catch {
-      // ignora
+      // Armazenamento local indisponível.
     }
+
+    let cancelado = false;
+    listarArquivoShinobi()
+      .then((resultado) => {
+        if (cancelado || !resultado.ok) return;
+        setPublicados(new Map(resultado.data.map(({ id, ficha }) => [id, ficha])));
+        setSincronizado(true);
+      })
+      .catch(() => {})
+      .finally(() => { if (!cancelado) setCarregando(false); });
+    return () => { cancelado = true; };
   }, []);
 
-  const salvarRegistros = (proximos: PersonagemArkham[]) => {
-    setRegistros(proximos);
+  const persistir = async (id: string, ficha: PersonagemArkham | null) => {
+    if (!isAdmin || !sincronizado || ocupado) return false;
+    setOcupado(true);
     try {
-      localStorage.setItem(CHAVE_REGISTROS, JSON.stringify(proximos));
-    } catch {
-      // ignora quota
+      const r = await salvarArquivoShinobi({ id, ficha });
+      if (!r.ok) {
+        mostrarToast(r.mensagem, { erro: true });
+        return false;
+      }
+      setPublicados((prev) => new Map(prev).set(id, ficha));
+      return true;
+    } finally {
+      setOcupado(false);
     }
   };
 
@@ -440,7 +456,7 @@ export function ArquivoShinobiArkham() {
     setEditorAberto(true);
   };
 
-  const salvarEditor = (e: FormEvent) => {
+  const salvarEditor = async (e: FormEvent) => {
     e.preventDefault();
     if (!fNome.trim()) {
       mostrarToast("Informe o nome do personagem.", { erro: true });
@@ -450,61 +466,37 @@ export function ArquivoShinobiArkham() {
       .split(",")
       .map((x) => x.trim())
       .filter(Boolean);
-    if (editando) {
-      const atualizado: PersonagemArkham = {
-        ...editando,
-        nome: fNome.trim(),
-        codinome: fCodinome.trim() || "Sem codinome",
-        categoria: fCat,
-        status: fStatus,
-        rank: fRank.trim() || "Genin",
-        ameaca: fAmeaca.trim() || `Rank ${fRank.trim() || "C"}`,
-        vila: fVila.trim() || "Folha",
-        afiliacao: fAfiliacao.trim(),
-        simbolo: fSimbolo,
-        renegado: fRenegado,
-        resumo: fResumo.trim() || "Registro em atualização.",
-        biografia: fBio.trim() || "Sem notas adicionais.",
-        habilidades: habs,
-        retrato: fRetrato,
-      };
-      salvarRegistros(
-        registros.map((r) => (r.id === editando.id ? atualizado : r)),
-      );
-      setSelecionadoId(atualizado.id);
-      mostrarToast(`Dossiê de ${atualizado.nome} atualizado.`);
-    } else {
-      const novo: PersonagemArkham = {
-        id: `bio-${Date.now()}`,
-        codigo: `BIO-${String(registros.length + 1).padStart(2, "0")}`,
-        nome: fNome.trim(),
-        codinome: fCodinome.trim() || "Sem codinome",
-        categoria: fCat,
-        status: fStatus,
-        rank: fRank.trim() || "Genin",
-        ameaca: fAmeaca.trim() || "Rank B",
-        vila: fVila.trim() || "Folha",
-        afiliacao: fAfiliacao.trim(),
-        simbolo: fSimbolo,
-        renegado: fRenegado,
-        cor: "#F4641E",
-        resumo: fResumo.trim() || "Registro em atualização.",
-        biografia: fBio.trim() || "Sem notas adicionais.",
-        habilidades: habs,
-        retrato: fRetrato,
-        playerId: null,
-      };
-      salvarRegistros([...registros, novo]);
-      setSelecionadoId(novo.id);
-      if (!aberto) alternarAberto();
-      mostrarToast(`Registro ${novo.codigo} criado no Arquivo Shinobi.`);
-    }
+    const uuid = editando ? null : crypto.randomUUID();
+    const ficha: PersonagemArkham = {
+      id: editando?.id ?? `bio-${uuid}`,
+      codigo: editando?.codigo ?? `BIO-${uuid?.slice(0, 8).toUpperCase()}`,
+      nome: fNome.trim(),
+      codinome: fCodinome.trim() || "Sem codinome",
+      categoria: fCat,
+      status: fStatus,
+      rank: fRank.trim() || "Genin",
+      ameaca: fAmeaca.trim() || `Rank ${fRank.trim() || (editando ? "C" : "B")}`,
+      vila: fVila.trim() || "Folha",
+      afiliacao: fAfiliacao.trim(),
+      simbolo: fSimbolo,
+      renegado: fRenegado,
+      cor: editando?.cor ?? "#F4641E",
+      resumo: fResumo.trim() || "Registro em atualização.",
+      biografia: fBio.trim() || "Sem notas adicionais.",
+      habilidades: habs,
+      retrato: fRetrato,
+      playerId: editando?.playerId ?? null,
+    };
+    if (!await persistir(ficha.id, ficha)) return;
+    setSelecionadoId(ficha.id);
+    if (!aberto) alternarAberto();
+    mostrarToast(editando ? `Dossiê de ${ficha.nome} atualizado.` : `Registro ${ficha.codigo} criado no Arquivo Shinobi.`);
     setEditorAberto(false);
   };
 
-  const excluirEditando = () => {
-    if (!editando) return;
-    salvarRegistros(registros.filter((r) => r.id !== editando.id));
+  const excluirEditando = async () => {
+    if (!editando || !window.confirm(`Apagar o dossiê de ${editando.nome}?`)) return;
+    if (!await persistir(editando.id, null)) return;
     if (selecionadoId === editando.id) setSelecionadoId(null);
     setEditorAberto(false);
     mostrarToast(`Registro de ${editando.nome} removido.`);
@@ -892,12 +884,18 @@ export function ArquivoShinobiArkham() {
             />
           </label>
 
+          {!sincronizado && (
+            <p className="field-err" role="status">
+              {carregando ? "Carregando os dossiês compartilhados…" : "O Arquivo Shinobi está indisponível no banco."}
+            </p>
+          )}
           <div className="acts" style={{ marginTop: 8 }}>
             {editando ? (
               <button
                 type="button"
                 className="btn sec sm"
-                onClick={excluirEditando}
+                disabled={ocupado || !sincronizado}
+                onClick={() => void excluirEditando()}
               >
                 <NarutoText>Excluir</NarutoText>
               </button>
@@ -909,7 +907,7 @@ export function ArquivoShinobiArkham() {
             >
               <NarutoText>Cancelar</NarutoText>
             </button>
-            <button type="submit" className="btn">
+            <button type="submit" disabled={ocupado || !sincronizado} className="btn">
               <NarutoText>Salvar registro</NarutoText>
             </button>
           </div>

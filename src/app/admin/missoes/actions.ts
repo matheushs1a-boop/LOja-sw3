@@ -97,3 +97,15 @@ export async function salvarMissao(entrada: unknown): Promise<Resultado<{ id: nu
   revalidatePath("/missoes");
   return { ok: true, data: { id: Number(res.data.id) } };
 }
+
+export async function excluirMissao(id: unknown): Promise<Resultado<{ excluida: boolean }>> {
+  const parsed = z.number().int().positive().safe().safeParse(id);
+  if (!parsed.success) return { ok: false, mensagem: "Missão inválida." };
+  const { supabase } = await getStaffContext();
+  if (!supabase) return negado;
+  const { data, error } = await supabase.rpc("staff_excluir_missao", { p_id: parsed.data });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível excluir a missão.") };
+  revalidatePath("/admin/missoes");
+  revalidatePath("/missoes");
+  return { ok: true, data: { excluida: data === true } };
+}

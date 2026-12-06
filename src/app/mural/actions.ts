@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { getStaffContext } from "@/lib/supabase/staff";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 
@@ -51,4 +52,41 @@ export async function publicarMural(
 
   revalidatePath("/mural");
   return { ok: true, data: { id: Number(data) } };
+}
+
+const idPost = z.string().regex(/^[1-9][0-9]{0,18}$/);
+
+export async function apagarMural(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = z.object({ id: idPost, moderar: z.boolean() }).strict().safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Anúncio inválido." };
+
+  const { id, moderar } = parsed.data;
+  const supabase = moderar
+    ? (await getStaffContext()).supabase
+    : await createServerSupabase();
+  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
+
+  const { error } = moderar
+    ? await supabase.rpc("mural_moderar", { p_post: id, p_status: "apagado" })
+    : await supabase.rpc("mural_apagar_meu", { p_post: id });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível apagar o anúncio.") };
+
+  revalidatePath("/mural");
+  return { ok: true, data: null };
+}
+
+export async function editarMural(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = postSchema.extend({ id: idPost }).safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Confira o título e os detalhes." };
+  const { supabase } = await getStaffContext();
+  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
+
+  const { id, tipo, titulo, texto } = parsed.data;
+  const { error } = await supabase.rpc("mural_editar_staff", {
+    p_post: id, p_tipo: tipo, p_titulo: titulo, p_texto: texto,
+  });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível editar o anúncio.") };
+
+  revalidatePath("/mural");
+  return { ok: true, data: null };
 }

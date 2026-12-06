@@ -163,6 +163,7 @@ export interface ItemLoja {
   icone: IconeItemId;
   imagemUrl?: string | null;
   descricao: string;
+  descricaoCatalogo?: string;
   descricaoLonga?: string | null;
   descontoEvento?: number;
   novo?: boolean;
@@ -220,6 +221,7 @@ export interface PostMuralItem {
   texto: string;
   textoCompleto?: string;
   autor: string;
+  meu?: boolean;
   horario: string;
   fixado?: boolean;
   imagens?: AnexoImagemMural[];

@@ -262,3 +262,30 @@ export async function ajustarItemJogador(entrada: unknown): Promise<Resultado<{ 
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível ajustar o inventário.") };
   return concluir({ quantidade: Number(data) });
 }
+
+export async function alterarNotaStaff(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = z.object({
+    id: z.number().int().positive().safe(),
+    texto: z.string().trim().min(3).max(300).nullable(),
+  }).strict().safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Confira a nota e seu conteúdo." };
+  const { supabase } = await getStaffContext();
+  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
+  const { error } = await supabase.rpc("staff_alterar_nota", {
+    p_id: parsed.data.id, p_texto: parsed.data.texto,
+  });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível alterar a nota.") };
+  revalidatePath("/admin", "layout");
+  return { ok: true, data: null };
+}
+
+export async function ocultarTransacaoStaff(id: unknown): Promise<Resultado<null>> {
+  const parsed = z.string().regex(/^[1-9][0-9]{0,18}$/).safeParse(id);
+  if (!parsed.success) return { ok: false, mensagem: "Transação inválida." };
+  const { supabase } = await getStaffContext();
+  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
+  const { error } = await supabase.rpc("staff_ocultar_transacao", { p_id: parsed.data });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível remover a linha do extrato.") };
+  revalidatePath("/", "layout");
+  return { ok: true, data: null };
+}

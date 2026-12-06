@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Vazio } from "@/components/staff/ui";
-import { entregarTodasNotasAction } from "@/app/admin/actions";
+import { alterarNotaStaff, entregarTodasNotasAction } from "@/app/admin/actions";
 
 export default function AdminNotasPage() {
   const router = useRouter();
@@ -15,14 +15,27 @@ export default function AdminNotasPage() {
   const [ocupado, setOcupado] = useState(false);
   const [novaAberta, setNovaAberta] = useState(false);
   const [jogadorId, setJogadorId] = useState(() => jogadores[0]?.id ?? "");
+  const [editandoId, setEditandoId] = useState<number | null>(null);
+  const [verEntregues, setVerEntregues] = useState(false);
   const [texto, setTexto] = useState("");
   const [erro, setErro] = useState<string | null>(null);
 
-  const pendentes = jogadores.flatMap((j) =>
-    j.notas
-      .filter((n) => n.status === "pendente")
-      .map((n) => ({ jogador: j, nota: n })),
-  );
+  const notas = jogadores.flatMap((jogador) => jogador.notas.map((nota) => ({ jogador, nota })));
+  const pendentes = notas.filter(({ nota }) => nota.status === "pendente");
+  const visiveis = verEntregues ? notas.filter(({ nota }) => nota.status !== "pendente") : pendentes;
+
+  const excluir = async (id: number) => {
+    if (!window.confirm("Apagar esta nota do jogador?")) return;
+    setOcupado(true);
+    try {
+      const r = await alterarNotaStaff({ id, texto: null });
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      mostrarToast("Nota apagada.");
+      router.refresh();
+    } finally {
+      setOcupado(false);
+    }
+  };
 
   const entregarTodas = async () => {
     if (pendentes.length === 0) return;
@@ -47,6 +60,14 @@ export default function AdminNotasPage() {
     if (texto.trim().length < 3) return setErro("Escreva o conteúdo da nota (mín. 3 caracteres).");
     setOcupado(true);
     try {
+      if (editandoId !== null) {
+        const r = await alterarNotaStaff({ id: editandoId, texto });
+        if (!r.ok) return setErro(r.mensagem);
+        router.refresh();
+        mostrarToast("Nota atualizada.");
+        setNovaAberta(false);
+        return;
+      }
       const r = await adicionarNotaJogador(alvo, texto.trim());
       if (!r.ok) {
         setErro(r.erro ?? "Não foi possível criar a nota.");
@@ -71,6 +92,7 @@ export default function AdminNotasPage() {
             type="button"
             className="stf-btn sec sm"
             onClick={() => {
+              setEditandoId(null);
               setJogadorId(jogadores[0]?.id ?? "");
               setTexto("");
               setErro(null);
@@ -78,6 +100,10 @@ export default function AdminNotasPage() {
             }}
           >
             + Nova nota
+          </button>
+          <button type="button" className="stf-btn sec sm" aria-pressed={verEntregues}
+            onClick={() => setVerEntregues(!verEntregues)}>
+            {verEntregues ? "Ver pendentes" : "Ver finalizadas"}
           </button>
           <button
             type="button"
@@ -90,13 +116,11 @@ export default function AdminNotasPage() {
         </div>
       </div>
 
-      {pendentes.length === 0 ? (
-        <Vazio titulo="Nenhuma entrega pendente">
-          Tudo entregue no Discord. Novas compras na loja aparecem aqui automaticamente.
-        </Vazio>
+      {visiveis.length === 0 ? (
+        <Vazio titulo={verEntregues ? "Nenhuma nota finalizada" : "Nenhuma entrega pendente"} />
       ) : (
         <ul className="stf-fila">
-          {pendentes.map(({ jogador, nota }) => (
+          {visiveis.map(({ jogador, nota }) => (
             <li key={`${jogador.id}-${nota.id}`} className="stf-caixa stf-nota-card">
               <div className="stf-nota-info">
                 <span className="stf-avatar sm" aria-hidden="true">
@@ -119,14 +143,27 @@ export default function AdminNotasPage() {
                 </div>
               </div>
               <div className="stf-acoes">
-                <button
+                {nota.notaDbId !== undefined && (
+                  <>
+                    <button type="button" className="stf-btn sec sm" disabled={ocupado} onClick={() => {
+                      setEditandoId(nota.notaDbId ?? null);
+                      setJogadorId(jogador.id);
+                      setTexto(nota.texto);
+                      setErro(null);
+                      setNovaAberta(true);
+                    }}>Editar</button>
+                    <button type="button" className="stf-btn sec sm" disabled={ocupado}
+                      onClick={() => void excluir(nota.notaDbId!)}>Apagar</button>
+                  </>
+                )}
+                {nota.status === "pendente" && <button
                   type="button"
                   className="stf-btn sucesso sm"
                   disabled={ocupado}
                   onClick={() => void alterarStatusNota(jogador.id, nota.id, "feito")}
                 >
                   Marcar como entregue
-                </button>
+                </button>}
               </div>
             </li>
           ))}
@@ -136,11 +173,11 @@ export default function AdminNotasPage() {
       <BottomSheet aberto={novaAberta} tituloId="h-nova-nota" onFechar={() => setNovaAberta(false)} className="stf-sheet">
         <form className="stf-form" onSubmit={criarNova} noValidate>
           <h2 id="h-nova-nota" className="stf-h2">
-            Nova nota de entrega
+            {editandoId === null ? "Nova nota de entrega" : "Editar nota"}
           </h2>
           <label htmlFor="nn-jog">
             Jogador
-            <select id="nn-jog" value={jogadorId} onChange={(e) => setJogadorId(e.target.value)}>
+            <select id="nn-jog" disabled={editandoId !== null} value={jogadorId} onChange={(e) => setJogadorId(e.target.value)}>
               {jogadores.map((j) => (
                 <option key={j.id} value={j.id}>
                   {j.nome} ({j.usuario})
@@ -173,7 +210,7 @@ export default function AdminNotasPage() {
               Cancelar
             </button>
             <button type="submit" className="stf-btn" disabled={ocupado}>
-              Criar nota
+              {editandoId === null ? "Criar nota" : "Salvar nota"}
             </button>
           </div>
         </form>
