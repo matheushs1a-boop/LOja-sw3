@@ -57,6 +57,7 @@ import type {
   JogadorPerfil,
   ModoTema,
   PostMuralItem,
+  NivelAdaptacao,
   PreferenciasTema,
   RegistroAuditoria,
   StatusNota,
@@ -97,6 +98,7 @@ interface AppContextValue {
   definirModoTema: (mode: ModoTema) => void;
   definirCorTema: (corHex: CorTemaHex, persistirAgora?: boolean) => void;
   definirKana: (ativo: boolean) => void;
+  definirNivelTema: (nivel: NivelAdaptacao) => void;
   restaurarTemaPadrao: () => void;
 
   // Dados da loja / perfil / staff
@@ -606,6 +608,18 @@ export function AppProvider({
     [usuarioChave],
   );
 
+  const definirNivelTema = useCallback(
+    (nivel: NivelAdaptacao) => {
+      setTema((prev) => {
+        const proximo: PreferenciasTema = { ...prev, nivel };
+        aplicarTemaNoDocumento(proximo);
+        salvarTemaUsuario(usuarioChave, proximo);
+        return proximo;
+      });
+    },
+    [usuarioChave],
+  );
+
   const restaurarTemaPadrao = useCallback(() => {
     setTema(TEMA_PADRAO);
     aplicarTemaNoDocumento(TEMA_PADRAO);
@@ -1073,6 +1087,7 @@ export function AppProvider({
       definirModoTema,
       definirCorTema,
       definirKana,
+      definirNivelTema,
       restaurarTemaPadrao,
       itens,
       inventario,
@@ -1131,6 +1146,7 @@ export function AppProvider({
       definirModoTema,
       definirCorTema,
       definirKana,
+      definirNivelTema,
       restaurarTemaPadrao,
       itens,
       inventario,

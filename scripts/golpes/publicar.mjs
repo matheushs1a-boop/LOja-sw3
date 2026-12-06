@@ -493,8 +493,10 @@ const itensLoja = estilos.map((e, idx) => {
   };
 });
 
-fs.writeFileSync(path.join(DIR_DADOS, "estilos.json"), JSON.stringify(estilos));
-fs.writeFileSync(path.join(DIR_DADOS, "catalogo.json"), JSON.stringify(catalogo));
+// Ficha de cada estilo vira um arquivo estático (fora do Worker da Cloudflare, limite de 3 MB).
+fs.rmSync(path.join("public", "estilos"), { recursive: true, force: true });
+fs.mkdirSync(path.join("public", "estilos"), { recursive: true });
+for (const e of estilos) fs.writeFileSync(path.join("public", "estilos", `${e.id}.json`), JSON.stringify(e));
 fs.writeFileSync(path.join(DIR_DADOS, "itens-loja.json"), JSON.stringify(itensLoja));
 fs.writeFileSync(path.join(DIR_DADOS, "hosts.json"), JSON.stringify([...hosts].sort(), null, 1));
 

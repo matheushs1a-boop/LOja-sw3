@@ -1,11 +1,6 @@
-import estilosJson from "@/data/golpes/estilos.json";
 import { itemVisivelNaLoja } from "@/lib/format";
 import { carregarDadosIniciais } from "@/lib/supabase/bootstrap";
-import type { Estilo } from "@/lib/golpes";
 import { LojaItemCliente } from "./LojaItemCliente";
-
-const estilos = estilosJson as Estilo[];
-const porId = new Map(estilos.map((e) => [e.id, e]));
 
 export default async function LojaItemDetalhePage({
   params,
@@ -24,7 +19,9 @@ export default async function LojaItemDetalhePage({
     (i) => itemVisivelNaLoja(i) &&
       (i.slug === chave || i.estiloId === chave || String(i.id) === chave),
   );
-  const estilo = porId.get(item?.estiloId ?? (dados ? "" : chave)) ?? null;
+  // A ficha completa do estilo (golpes e GIFs) fica em /public/estilos/<id>.json,
+  // fora do Worker, e é carregada pelo navegador.
+  const estiloId = item?.estiloId ?? (dados ? null : chave);
 
-  return <LojaItemCliente slug={slug} estilo={estilo} />;
+  return <LojaItemCliente slug={slug} estiloId={estiloId ?? null} />;
 }

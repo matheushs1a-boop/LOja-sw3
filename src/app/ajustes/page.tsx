@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { AjustesTema } from "@/components/AjustesTema";
 import { NarutoText } from "@/components/NarutoText";
+import { UsarComoApp } from "@/components/UsarComoApp";
 
 export default function AjustesPage() {
   const {
@@ -12,6 +13,7 @@ export default function AjustesPage() {
     definirModoTema,
     definirCorTema,
     definirKana,
+    definirNivelTema,
     restaurarTemaPadrao,
   } = useApp();
 
@@ -22,8 +24,8 @@ export default function AjustesPage() {
           <NarutoText>Ajustes</NarutoText>
         </h1>
         <p>
-          Personalize a aparência e o conforto da Loja SW3. As mudanças são
-          aplicadas na hora e salvas para o seu perfil.
+          Personalize a aparência da Loja SW3. As mudanças são aplicadas na hora e
+          salvas neste navegador.
         </p>
       </div>
 
@@ -35,8 +37,12 @@ export default function AjustesPage() {
         onModoChange={definirModoTema}
         onCorChange={definirCorTema}
         onKanaChange={definirKana}
+        nivel={tema.nivel ?? "harmonica"}
+        onNivelChange={definirNivelTema}
         onRestaurar={restaurarTemaPadrao}
       />
+
+      <UsarComoApp />
 
       <div style={{ marginTop: 18 }}>
         <Link href="/loja" className="btn sec sm">

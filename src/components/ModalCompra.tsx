@@ -17,6 +17,7 @@ import { criarChaveIdempotencia } from "@/lib/idempotencia";
 import { LIMITES } from "@/lib/limites";
 import { tipoGiroDoItem } from "@/lib/giros";
 import type { ItemLoja } from "@/types";
+import { MoedaRyo } from "@/components/MoedaRyo";
 
 export interface ModalCompraProps {
   aberto: boolean;
@@ -200,7 +201,7 @@ export function ModalCompra({
           <dl className="ledger recibo" aria-live="polite">
             <div>
               <dt>Preço por unidade</dt>
-              <dd>両 {formatarRyo(precoFinal)}</dd>
+              <dd><MoedaRyo /> {formatarRyo(precoFinal)}</dd>
             </div>
             <div className="recibo-total">
               <dt>Total</dt>
@@ -218,7 +219,7 @@ export function ModalCompra({
                     {formatarRyo(item.preco * quantidade)}
                   </s>
                 ) : null}
-                両 {formatarRyo(total)}
+                <MoedaRyo /> {formatarRyo(total)}
               </dd>
             </div>
             {autenticado ? (
@@ -226,7 +227,7 @@ export function ModalCompra({
                 <div>
                   <dt>Seu saldo</dt>
                   <dd>
-                    両 {formatarRyo(saldo)} S Ryō · {formatarRyo(saldoStoken)} S Token
+                    <MoedaRyo /> {formatarRyo(saldo)} S Ryō · <MoedaRyo token /> {formatarRyo(saldoStoken)} S Token
                   </dd>
                 </div>
                 {pagoStoken > 0 && !saldoInsuficiente ? (

@@ -21,6 +21,7 @@ import {
   iniciarMissaoAction,
 } from "@/app/missoes/actions";
 import type { MissaoPainel, MissaoTipo } from "@/types";
+import { MoedaRyo } from "@/components/MoedaRyo";
 
 const RECARGA_MS: Record<MissaoTipo, number> = {
   diaria: 24 * 3600 * 1000,
@@ -79,10 +80,6 @@ export default function MissoesPage() {
   const [relato, setRelato] = useState("");
 
   const sincronizarServidor = useCallback(async () => {
-    if (!autenticado) {
-      setCarregando(false);
-      return;
-    }
     setCarregando(true);
     try {
       const res = await carregarMinhasMissoes();
@@ -98,6 +95,8 @@ export default function MissoesPage() {
     } finally {
       setCarregando(false);
     }
+    // autenticado: ao entrar ou sair, troca o quadro público pelas missões do jogador.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autenticado, mostrarToast]);
 
   useEffect(() => {
@@ -255,7 +254,7 @@ export default function MissoesPage() {
             </span>
             <span className="mis-rank">Rank {missaoAtual.rank}</span>
             <span className="mis-ryo">
-              両 {formatarRyo(missaoAtual.recompensaRyo)}
+              <MoedaRyo /> {formatarRyo(missaoAtual.recompensaRyo)}
             </span>
           </div>
           <h2 style={{ fontSize: "1.6rem", marginBottom: 6 }}>
@@ -302,7 +301,7 @@ export default function MissoesPage() {
             <div key={n} className="sk-manga" style={{ height: 185 }} />
           ))}
         </div>
-      ) : autenticado && missoesResolvidas.length === 0 ? (
+      ) : missoesResolvidas.length === 0 ? (
         <div className="empty">
           <b>
             <NarutoText>Nenhuma missão no quadro ainda</NarutoText>
@@ -367,7 +366,7 @@ export default function MissoesPage() {
                               <NarutoText>{`Rank ${m.rank}`}</NarutoText>
                             </span>
                             <span className="perg-ryo">
-                              両 {formatarRyo(m.recompensaRyo)}
+                              <MoedaRyo /> {formatarRyo(m.recompensaRyo)}
                             </span>
                           </div>
                           <h3 style={{ fontSize: "1.3rem", margin: "4px 0 0" }}>

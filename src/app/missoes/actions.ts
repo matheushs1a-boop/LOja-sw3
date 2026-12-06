@@ -13,14 +13,38 @@ export async function carregarMinhasMissoes(): Promise<
   Resultado<{ missoes: MissaoPainel[]; servidorAgoraMs: number }>
 > {
   if (!isSupabaseConfigured()) {
-    return { ok: false, mensagem: "modo_local" };
+    return { ok: false, mensagem: "A loja está sem conexão com o banco. Tente de novo em instantes." };
   }
   const supabase = await createServerSupabase();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return { ok: false, mensagem: "Entre com o Discord para ver suas missões." };
+    // Visitante: vê o quadro (só leitura). RPC quadro_missoes, migration 0020.
+    const { data: quadro, error: erroQuadro } = await supabase.rpc("quadro_missoes");
+    if (erroQuadro) return { ok: true, data: { servidorAgoraMs: Date.now(), missoes: [] } };
+    return {
+      ok: true,
+      data: {
+        servidorAgoraMs: Date.now(),
+        missoes: ((quadro ?? []) as {
+          id: number;
+          titulo: string;
+          descricao: string;
+          tipo: MissaoTipo;
+          rank: MissaoRank;
+          recompensa_ryo: number;
+        }[]).map((r) => ({
+          id: r.id,
+          titulo: r.titulo,
+          descricao: r.descricao,
+          tipo: r.tipo,
+          rank: r.rank,
+          recompensaRyo: r.recompensa_ryo,
+          estado: "disponivel" as const,
+        })),
+      },
+    };
   }
 
   const { data, error } = await supabase.rpc("minhas_missoes");
@@ -197,7 +221,7 @@ import type { CombateAbertoJogador, CombateStatus } from "@/types";
 
 /** Só diz se a missão tem combate aberto e se o jogador já está inscrito. */
 export async function combatesAbertosAction(): Promise<Resultado<CombateAbertoJogador[]>> {
-  if (!isSupabaseConfigured()) return { ok: false, mensagem: "modo_local" };
+  if (!isSupabaseConfigured()) return { ok: false, mensagem: "A loja está sem conexão com o banco. Tente de novo em instantes." };
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.rpc("combates_abertos_para_mim");
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível ver os combates.") };

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-// GIFs da wiki de golpes: só os sites de imagem usados pelos golpes (gerado por scripts/golpes/publicar.mjs).
+// GIFs das técnicas na página de cada item: só os sites de imagem usados pelos estilos (gerado por scripts/golpes/publicar.mjs).
 let hostsGolpes = [];
 try {
   hostsGolpes = JSON.parse(readFileSync(new URL("./src/data/golpes/hosts.json", import.meta.url), "utf8"));

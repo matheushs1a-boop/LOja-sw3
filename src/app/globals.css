@@ -12014,3 +12014,362 @@ html[data-garganta="ativo"] .top,
   border-radius: 10px;
   background: var(--surface, transparent);
 }
+
+/* Logo oficial Shinobi World 3 (igual ao protótipo loja-sw3.html) */
+.brand-logo {
+  height: 46px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(2px 2px 0 var(--ol));
+  transition: transform 0.16s ease;
+  flex: none;
+}
+
+.brand:hover .brand-logo {
+  transform: scale(1.04);
+}
+
+.footer-logo {
+  height: 76px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  margin-bottom: 10px;
+  filter: drop-shadow(2px 2px 0 #1a0c03);
+}
+
+.rodape small.rodape-legal a {
+  min-height: 0;
+  color: #e5c79a;
+}
+
+.top-r .proto {
+  position: relative;
+  text-decoration: none;
+}
+
+.top-r .proto .nav-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+@media (max-width: 560px) {
+  .brand-logo { height: 38px; }
+}
+@media (max-width: 430px) {
+  .brand-logo { height: 36px; }
+}
+@media (max-width: 360px) {
+  .brand-logo { height: 34px; }
+}
+
+/* ===== Missões ativas (portado do protótipo loja-sw3.html) ===== */
+.missoes-mural-sec { margin-bottom: 32px; }
+.missoes-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.missoes-head-row .sec-h { flex: 1; margin-bottom: 0; min-width: 220px; }
+.missoes-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: stretch;
+  padding-inline: 12px;
+}
+@media (min-width: 720px) {
+  .missoes-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1060px) {
+  .missoes-grid { grid-template-columns: repeat(3, 1fr); }
+}
+.mscroll-card {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  --rolo-h: 58px;
+  --rolo-baixo-h: 26px;
+  --ponta: 12px;
+  --borda-lat: 22px;
+  --placa-fs: 20px;
+  filter: drop-shadow(5px 6px 0 rgba(43, 21, 5, .35));
+  transition: transform 0.16s ease;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .mscroll-card:hover { transform: translateY(-3px); }
+}
+.mscroll-card .perg-papel { flex: 1; display: flex; flex-direction: column; }
+.mscroll-card .mscroll-inner {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px calc(var(--borda-lat, 22px) + 14px);
+  color: #2B1505;
+}
+.mscroll-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mscroll-rk {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 2px solid #2B1505;
+  font-family: var(--display);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  background: var(--mrk-bg, #4F6D63);
+  color: var(--mrk-t, #FFFFFF);
+}
+.mscroll-ryo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #FEE8B1;
+  border: 2px solid #2B1505;
+  color: #7A4A05;
+  font-weight: 800;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.mscroll-title {
+  font-family: var(--display);
+  font-size: 1.2rem;
+  line-height: 1.26;
+  color: #2B1505;
+  margin-top: 2px;
+}
+.mscroll-desc {
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: #4A2810;
+  font-weight: 600;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mscroll-sub {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #6E4A2C;
+}
+.mscroll-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+}
+.mscroll-btn {
+  flex: 1;
+  min-height: 38px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  border: 2.5px solid #2B1505;
+  box-shadow: 2px 2px 0 #2B1505;
+  background: var(--mbtn-bg, #F4641E);
+  color: var(--mbtn-t, #2B1505);
+  font-family: var(--display);
+  font-size: 0.94rem;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.mscroll-btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #2B1505; }
+.mscroll-btn[aria-pressed="true"] {
+  background: #1E6B43;
+  color: #FFF8E6;
+}
+.mscroll-btn.sec { background: #FFF8E6; color: #2B1505; }
+.mscroll-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: 2px 2px 0 #2B1505; }
+.mis-estado {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #2B1505;
+}
+.mis-estado svg { width: 16px; height: 16px; flex: none; }
+.mis-estado + .mscroll-foot { margin-top: 0; }
+.mis-quando { font-size: 0.72rem; color: #5A3A20; }
+.mscroll-card.mis-recarga .mscroll-inner, .mscroll-card.mis-aguardando .mscroll-inner { filter: saturate(0.55); }
+.mscroll-edit {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 2.5px solid #2B1505;
+  box-shadow: 2px 2px 0 #2B1505;
+  background: #FFF8E6;
+  color: #2B1505;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mscroll-edit svg { width: 18px; height: 18px; }
+.mscroll-ryo .sryo-ic { width: 17px; height: 17px; vertical-align: middle; }
+.nf-box,
+.np-name,
+.np-handle,
+.ark-bio-head h3,
+.ark-fact b,
+.evc h3,
+.note-p h3,
+.mscroll-title,
+.it-buy h1,
+.mpost-title {
+  overflow-wrap: anywhere;
+}
+.it-sh,
+.ph2,
+.tecs-h,
+.ev-head-row,
+.missoes-head-row {
+  flex-wrap: wrap;
+}
+.mscroll-btn,
+.mscroll-edit { min-height: 44px; min-width: 44px; }
+.mscroll-foot { gap: 8px; }
+@media (hover: none) {
+  .ofuda:hover,
+  .feat:hover,
+  .evc.clickable:hover,
+  .note-p:hover,
+  .mscroll-card:hover,
+  .tabs button:hover,
+  .tabs a:hover,
+  .tec-tabs button:hover,
+  .btn:not(:disabled):hover,
+  .icon-btn:hover,
+  .brand:hover .brand-logo,
+  .brand:hover .logo-sw3,
+  .ark-item:hover,
+  .team-m:hover {
+    transform: none !important;
+  }
+}
+@media (max-width: 360px) {
+  .mscroll-inner { padding: 4px 4px 2px; gap: 4px; }
+  .mscroll-title { font-size: 1.02rem; }
+  .mscroll-desc { font-size: 0.78rem; -webkit-line-clamp: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mscroll-card:hover { transform: none !important; }
+}
+@media (max-width: 430px) {
+  .mscroll-card { max-width: 100%; }
+}
+.mscroll-open {
+  all: unset;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+.mscroll-open::after { content: ""; position: absolute; inset: 0; }
+.mscroll-open:focus-visible { outline: 3px solid var(--azul, #2F7BEA); outline-offset: 3px; border-radius: 4px; }
+.mscroll-foot { position: relative; z-index: 1; }
+.mscroll-card { cursor: pointer; }
+.sopen-perg .mscroll-meta { gap: 10px; }
+.sopen-perg .mscroll-rk,
+.sopen-perg .mscroll-ryo { font-size: 15px; padding: 3px 12px; }
+#p-mural .missoes-mural-sec { margin-top: 26px; }
+@media (prefers-reduced-motion: reduce) {
+  .ark-item:hover, .brand:hover .brand-logo, .brand:hover .logo-sw3, .btn:hover, .chip:hover,
+  .evc.clickable:hover, .ev-panel:hover .evlink, .feat:hover, .icon-btn:hover, .mode-opt:hover,
+  .mscroll-btn:hover, .mscroll-card:hover, .note-p:hover, .ofuda:hover, .ofuda.add-tile:hover,
+  .swatch-btn:hover, .tabs a:hover, .tabs button:hover, .team-m:hover, .tec-tabs button:hover { transform: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ofuda:hover, .btn:hover, .mscroll-card:hover, .note-p:hover, .evc:hover { transform: none !important; }
+}
+
+
+/* Como funciona recolhível (protótipo) */
+details.how > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; min-height: 44px; }
+details.how > summary::-webkit-details-marker { display: none; }
+details.how > summary h2 { margin: 0; }
+.how-chev { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--ol); background: var(--surface); transition: transform 0.18s; }
+.how-chev .i { width: 17px; height: 17px; }
+details.how[open] .how-chev { transform: rotate(180deg); }
+details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
+
+/* ===== Ajustes: prévia e amostras (portado do protótipo loja-sw3.html) ===== */
+.accent-grid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+.theme-preview {
+  box-shadow: 4px 4px 0 var(--sombra);
+}
+.preview-logo {
+  height: 48px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(2px 2px 0 var(--ol));
+}
+.pal-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.pal-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--ol);
+  background: var(--paper);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.pal-sw {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 2px solid var(--ol);
+  background: var(--psw);
+  flex: none;
+}
+.pal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 2px solid var(--acc-b);
+  background: var(--acc-soft, color-mix(in srgb, var(--acc) 18%, var(--paper)));
+  color: var(--acc-t);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.app-inst .dica-ios {
+  margin: 6px 0 10px;
+}

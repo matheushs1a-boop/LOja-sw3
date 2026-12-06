@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loja SW3 · Shinobi World 3</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #16233f; color: #e9ecf3; font: 1rem/1.55 system-ui, sans-serif; }
+    main { width: min(70rem, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0; }
+    header { border-bottom: 1px solid #526280; padding-bottom: 1.4rem; margin-bottom: 1.5rem; }
+    h1, h2 { font-family: Georgia, serif; line-height: 1.18; margin: 0; }
+    h1 { font-size: clamp(2.5rem, 7vw, 4rem); }
+    h2 { font-size: 1.45rem; }
+    p { margin: .5rem 0; }
+    header p { color: #bdc8dd; }
+    a { color: #ffbc9b; }
+    .filters { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+    label { display: grid; gap: .3rem; }
+    input, select { width: 100%; padding: .6rem .75rem; border: 1px solid #7282a4; border-radius: .35rem; background: #223456; color: inherit; font: inherit; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+    article { display: flex; flex-direction: column; border: 1px solid #c2ad89; border-top: .25rem solid #b64032; border-radius: .55rem; padding: 1.1rem; background: #ede4d0; color: #27232b; }
+    article[hidden] { display: none; }
+    .raridade { margin-top: 0; font-size: .85rem; font-weight: 700; }
+    .raro { color: #235d8d; }
+    .epico { color: #6c408b; }
+    .lendario { color: #765506; }
+    article img { width: 5rem; height: 5rem; object-fit: contain; margin-bottom: .5rem; }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; margin-top: auto; padding-top: .9rem; }
+    del { font-size: .85rem; font-weight: 400; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Loja SW3</h1>
+      <p>Shinobi World 3 · Catálogo da loja do Iro</p>
+      <a href="http://localhost:3000/loja">Abrir o aplicativo Next.js local</a>
+    </header>
+    <div class="filters">
+      <label>Buscar item <input id="busca" type="search" placeholder="Nome do item"></label>
+      <label>Categoria
+        <select id="categoria">
+          <option value="">Todas</option>
+        </select>
+      </label>
+    </div>
+    <p id="catalogo-data" role="status"></p>
+    <section class="grid" aria-label="Itens da loja"></section>
+    <p id="sem-resultados" role="status" hidden>Nenhum item encontrado.</p>
+  </main>
+  <script src="public/catalogo-iro.js"></script>
+  <script>
+    const busca = document.getElementById('busca');
+    const categoria = document.getElementById('categoria');
+    const catalogo = window.SW3_CATALOGO_IRO;
+    const grade = document.querySelector('.grid');
+    const data = document.getElementById('catalogo-data');
+    data.textContent = catalogo
+      ? 'Preços do Supabase em ' + new Date(catalogo.atualizadoEm).toLocaleString('pt-BR') + '.'
+      : 'Catálogo indisponível. Abra a loja para consultar os preços atuais.';
+    const registros = (catalogo?.itens ?? []).filter(item => item.imagemUrl?.trim() && item.descricao?.trim() && item.descricao.trim().toLowerCase() !== 'falhando');
+    const agora = Date.now();
+    for (const nome of [...new Set(registros.map(item => item.categoria))].sort()) {
+      categoria.add(new Option(nome));
+    }
+    const itens = registros.map(item => {
+      const artigo = document.createElement('article');
+      artigo.dataset.category = item.categoria;
+      const rotulo = document.createElement('p');
+      rotulo.className = 'raridade ' + item.raridade;
+      rotulo.textContent = item.categoria;
+      const miniatura = document.createElement('img');
+      miniatura.src = item.imagemUrl.startsWith('/') ? 'public' + item.imagemUrl : item.imagemUrl;
+      miniatura.alt = '';
+      miniatura.loading = 'lazy';
+      const titulo = document.createElement('h2');
+      titulo.textContent = item.nome;
+      const descricao = document.createElement('p');
+      descricao.textContent = item.descricao ?? '';
+      const rodape = document.createElement('footer');
+      const preco = document.createElement('strong');
+      const evento = item.evento;
+      const eventoAtivo = evento?.ativo && Date.parse(evento.inicio) <= agora && Date.parse(evento.fim) > agora;
+      const desconto = Math.max(item.descontoPct, eventoAtivo ? evento.desconto_pct : 0);
+      const valor = Math.max(1, Math.round(item.preco * (1 - desconto / 100)));
+      preco.textContent = item.preco > 0 ? valor.toLocaleString('pt-BR') + ' S Ryō' : 'Sem preço';
+      const estoque = document.createElement('span');
+      estoque.textContent = !item.ativo || (item.eventoId && !eventoAtivo)
+        ? 'Fora de venda'
+        : item.estoque > 0 ? item.estoque + ' em estoque' : 'Esgotado';
+      rodape.append(preco, estoque);
+      artigo.append(miniatura, rotulo, titulo, descricao, rodape);
+      grade.append(artigo);
+      return artigo;
+    });
+    const semResultados = document.getElementById('sem-resultados');
+
+    function normalizar(texto) {
+      return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    }
+
+    function filtrar() {
+      const termo = normalizar(busca.value.trim());
+      for (const item of itens) {
+        const correspondeCategoria = !categoria.value || item.dataset.category === categoria.value;
+        const correspondeNome = normalizar(item.querySelector('h2').textContent).includes(termo);
+        item.hidden = !(correspondeCategoria && correspondeNome);
+      }
+      semResultados.hidden = itens.some((item) => !item.hidden);
+    }
+
+    busca.addEventListener('input', filtrar);
+    categoria.addEventListener('change', filtrar);
+  </script>
+</body>
+</html>

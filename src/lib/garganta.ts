@@ -13,7 +13,6 @@ export const CHAVE_GARGANTA_DENTRO = "sw3-garganta-dentro-v1";
 export const ABAS_GARGANTA: { valor: GargantaAbaAlvo; rotulo: string; dica: string }[] = [
   { valor: "/loja", rotulo: "Loja", dica: "Escondida entre as prateleiras da vitrine" },
   { valor: "/missoes", rotulo: "Missões", dica: "Rachadura oculta no quadro de missões" },
-  { valor: "/golpes", rotulo: "Golpes", dica: "Oculta nos arquivos de técnicas" },
   { valor: "/eventos", rotulo: "Eventos", dica: "Escondida no calendário de festivais" },
   { valor: "/mural", rotulo: "Mural", dica: "Rasgada atrás dos avisos dos shinobis" },
   { valor: "/perfil", rotulo: "Meu ninja", dica: "Observando silenciosamente na ficha ninja" },

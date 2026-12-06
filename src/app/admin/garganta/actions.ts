@@ -28,7 +28,7 @@ const invalido = { ok: false, mensagem: "Confira os dados enviados." } as const;
 const configSchema = z
   .object({
     ativa: z.boolean(),
-    abaAlvo: z.enum(["/loja", "/missoes", "/golpes", "/eventos", "/mural", "/perfil", "/ajustes"]),
+    abaAlvo: z.enum(["/loja", "/missoes", "/eventos", "/mural", "/perfil", "/ajustes"]),
     posX: z.number().int().min(4).max(94),
     posY: z.number().int().min(14).max(88),
     discrecao: z.enum(["sutil", "media", "visivel"]),

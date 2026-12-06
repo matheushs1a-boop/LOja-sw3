@@ -34,16 +34,23 @@ export type IconeUiId =
   | "i-admin"
   | "i-search"
   | "i-eye"
-  | "i-ajustes";
+  | "i-ajustes"
+  | "i-clock"
+  | "i-down";
 
 export type ModoTema = "escuro" | "claro" | "sistema";
 
 /** Cor escolhida no formato #RRGGBB maiúsculo (conforme migration 0006_tema_livre.sql). */
 export type CorTemaHex = string;
 
+/** Quanto a cor escolhida tinge a loja (como no protótipo loja-sw3.html). */
+export type NivelAdaptacao = "sutil" | "harmonica" | "imersiva";
+
 export interface PreferenciasTema {
   mode: ModoTema;
   cor: CorTemaHex;
+  /** Padrão "harmonica". Fica no cookie sw3-tema (o perfil no banco guarda só modo e cor). */
+  nivel?: NivelAdaptacao;
   /** Letras japonesas sutis no fundo (padrão true; cookie sw3-tema { modo, cor, kana }). */
   kana?: boolean;
 }
@@ -418,7 +425,6 @@ export interface DetalheJogadorStaff {
 export type GargantaAbaAlvo =
   | "/loja"
   | "/missoes"
-  | "/golpes"
   | "/eventos"
   | "/mural"
   | "/perfil"

@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { normalizarCorHex } from "@/lib/tema/paleta";
+import { normalizarCorHex, normalizarNivel } from "@/lib/tema/paleta";
 import { CATEGORIAS } from "@/lib/format";
 import { CATALOGO_ESTILOS } from "@/lib/catalogo-estilos";
 import { GARGANTA_CONFIG_PADRAO, normalizarAbaGarganta } from "@/lib/garganta";
@@ -106,10 +106,12 @@ export async function lerTemaCookieServer(): Promise<PreferenciasTema | undefine
       mode?: string;
       cor?: string;
       kana?: boolean;
+      nivel?: string;
     };
     return {
       mode: normalizarModo(parsed.modo ?? parsed.mode),
       cor: normalizarCorHex(parsed.cor),
+      nivel: normalizarNivel(parsed.nivel),
       kana: parsed.kana !== false,
     };
   } catch {
@@ -463,6 +465,8 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         temaInicial = {
           mode: normalizarModo(meuPerfil.tema_modo),
           cor: normalizarCorHex(meuPerfil.tema_cor),
+          nivel: temaCookie?.nivel,
+          kana: temaCookie?.kana,
         };
 
         const [invRes, txRes] = await Promise.all([

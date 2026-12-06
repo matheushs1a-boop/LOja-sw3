@@ -7,7 +7,7 @@ create table if not exists public.garganta_config (
   id                 boolean primary key default true check (id),
   ativa              boolean not null default false,
   aba_alvo           text not null default '/mural'
-                       check (aba_alvo in ('/loja', '/missoes', '/golpes', '/eventos', '/mural', '/perfil', '/ajustes')),
+                       check (aba_alvo in ('/loja', '/missoes', '/eventos', '/mural', '/perfil', '/ajustes')),
   pos_x              integer not null default 90 check (pos_x between 4 and 94),
   pos_y              integer not null default 74 check (pos_y between 14 and 88),
   discrecao          text not null default 'media' check (discrecao in ('sutil', 'media', 'visivel')),

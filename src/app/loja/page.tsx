@@ -1,21 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { CSSProperties } from "react";
 import { useApp } from "@/context/AppContext";
 import { BannerFestival } from "@/components/BannerFestival";
 import { FiltroCategorias } from "@/components/FiltroCategorias";
 import { ItemCard } from "@/components/ItemCard";
+import { MissoesAtivasLoja } from "@/components/MissoesAtivasLoja";
+import { SwIcon } from "@/components/Icons";
 import { LojaNegraView } from "@/components/garganta/LojaNegraView";
 import { NarutoText } from "@/components/NarutoText";
-import { ThumbItem } from "@/components/ThumbItem";
 import {
   calcularPrecoExibicao,
-  formatarResumoItem,
-  formatarRyo,
   itemVisivelNaLoja,
-  RARIDADE_LABEL,
   RARIDADE_ORDEM,
 } from "@/lib/format";
 import type {
@@ -41,12 +37,6 @@ export default function LojaPage() {
   }, [busca, ordenacao, categoria, raridade]);
 
   const itensVisiveis = useMemo(() => itens.filter(itemVisivelNaLoja), [itens]);
-  const destaques = useMemo(() => {
-    const lendarios = itensVisiveis.filter(
-      (item) => item.descontoEvento || item.raridade === "lendario",
-    );
-    return (lendarios.length ? lendarios : itensVisiveis).slice(0, 3);
-  }, [itensVisiveis]);
 
   const itensFiltrados = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -123,51 +113,8 @@ export default function LojaPage() {
         </div>
       ) : null}
 
-      {destaques.length > 0 ? (
-      <section className="feat-wrap" aria-labelledby="h-feat">
-        <div className="sec-h">
-          <h2 id="h-feat">
-            <NarutoText>{eventoAtivo ? "Destaques do festival" : "Destaques"}</NarutoText>
-          </h2>
-          <span className="brush" aria-hidden="true" />
-        </div>
-        <div className="feats">
-          {destaques.map((item) => {
-            const p = calcularPrecoExibicao(item, descontoCupom);
-            return (
-              <Link
-                key={item.id}
-                href={`/loja/${encodeURIComponent(item.slug)}`}
-                className={`feat r-${item.raridade}`}
-                style={{ "--rc": `var(--${item.raridade})` } as CSSProperties}
-              >
-                {item.descontoEvento ? (
-                  <span className="off">−{item.descontoEvento}%</span>
-                ) : null}
-                <span className="fart">
-                  <ThumbItem src={item.imagemUrl} alt={item.nome} size={78} />
-                </span>
-                <span className="fi">
-                  <span className="rar">
-                    <i aria-hidden="true" />
-                    <NarutoText>{RARIDADE_LABEL[item.raridade]}</NarutoText>
-                  </span>
-                  <h3>
-                    <NarutoText>{item.nome}</NarutoText>
-                  </h3>
-                  <span className="fd">{formatarResumoItem(item)}</span>
-                  <span className="fp">
-                    {p !== item.preco ? <s>{formatarRyo(item.preco)}</s> : null}
-                    {p > 0 ? `両 ${formatarRyo(p)}` : "Sem preço"}
-                  </span>
-                  <span className="cta">Ver item →</span>
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-      ) : null}
+      <MissoesAtivasLoja />
+
 
       <div className="sec-h" style={{ marginTop: 8 }}>
         <h2>
@@ -255,42 +202,39 @@ export default function LojaPage() {
         </div>
       ) : null}
 
-      <section className="how" aria-labelledby="h-how">
-        <h2 id="h-how">
-          <NarutoText>Como funciona</NarutoText>
-        </h2>
+      <details className="how" id="howBox">
+        <summary>
+          <h2 id="h-how">
+            <NarutoText>Como funciona</NarutoText>
+          </h2>
+          <span className="how-chev" aria-hidden="true">
+            <SwIcon name="i-down" />
+          </span>
+        </summary>
         <ol>
           <li>
-            <span className="how-k" aria-hidden="true">
-              選
-            </span>
+            <span className="how-k" aria-hidden="true">一</span>
             <b>
-              <NarutoText>Escolha o item</NarutoText>
+              <NarutoText>Escolha seu equipamento</NarutoText>
             </b>
-            <span>Filtre por categoria e raridade e veja os detalhes.</span>
+            <span>Explore armas, pergaminhos, jutsus e itens exclusivos de evento com preços em S Ryō.</span>
           </li>
           <li>
-            <span className="how-k" aria-hidden="true">
-              両
-            </span>
+            <span className="how-k" aria-hidden="true">二</span>
             <b>
-              <NarutoText>Pague com Ryō</NarutoText>
+              <NarutoText>Confirme com seu saldo</NarutoText>
             </b>
-            <span>
-              O valor sai do seu saldo na hora. Ryō vem de missões e eventos.
-            </span>
+            <span>Use cupons de evento e confira seu saldo final antes de fechar o pedido.</span>
           </li>
           <li>
-            <span className="how-k" aria-hidden="true">
-              渡
-            </span>
+            <span className="how-k" aria-hidden="true">三</span>
             <b>
-              <NarutoText>Receba no RP</NarutoText>
+              <NarutoText>Receba no RP pela staff</NarutoText>
             </b>
-            <span>A staff é avisada e entrega o item na próxima cena.</span>
+            <span>O item vai para o seu inventário e a staff recebe uma nota pendente para entregar no servidor.</span>
           </li>
         </ol>
-      </section>
+      </details>
     </section>
   );
 }

@@ -23,21 +23,21 @@ export interface HeaderProps {
 
 interface NavLinkItem {
   href: string;
-  key: "loja" | "missoes" | "golpes" | "eventos" | "mural" | "perfil" | "admin";
+  key: "loja" | "missoes" | "eventos" | "mural" | "perfil" | "admin";
   label: string;
   icon: IconeUiId;
   /** Só no menu do topo (a barra de baixo do celular já tem 6 itens). */
   soDesktop?: boolean;
+  soMobile?: boolean;
 }
 
 const NAV_ITEMS: NavLinkItem[] = [
   { href: "/loja", key: "loja", label: "Loja", icon: "i-loja" },
-  { href: "/missoes", key: "missoes", label: "Missões", icon: "i-missoes" },
-  { href: "/golpes", key: "golpes", label: "Golpes", icon: "i-search", soDesktop: true },
   { href: "/eventos", key: "eventos", label: "Eventos", icon: "i-eventos" },
   { href: "/mural", key: "mural", label: "Mural", icon: "i-mural" },
   { href: "/perfil", key: "perfil", label: "Meu ninja", icon: "i-perfil" },
-  { href: "/admin", key: "admin", label: "Staff", icon: "i-admin" },
+  // Staff: no topo é o botão "Modo Staff" (como no HTML); a aba fica só na barra do celular.
+  { href: "/admin", key: "admin", label: "Staff", icon: "i-admin", soMobile: true },
 ];
 
 export function Header({
@@ -59,7 +59,7 @@ export function Header({
   );
 
   const estaAtivo = (href: string) =>
-    pathname === href || pathname.startsWith(`${href}/`) || (href === "/golpes" && pathname.startsWith("/wiki/"));
+    pathname === href || pathname.startsWith(`${href}/`);
 
   const bloqueadoNaGarganta = (key: string) =>
     dentroDaGarganta && key !== "loja" && !(key === "admin" && isAdmin);
@@ -69,14 +69,33 @@ export function Header({
     onAbaBloqueada?.(rotulo);
   };
 
+  const botaoAjustes = (
+    <Link
+      href="/ajustes"
+      className={`icon-btn${dentroDaGarganta ? " gg-nav-bloq" : ""}`}
+      aria-label="Ajustes de aparência"
+      aria-disabled={dentroDaGarganta || undefined}
+      aria-current={estaAtivo("/ajustes") ? "page" : undefined}
+      title={dentroDaGarganta ? "Bloqueado pela Garganta" : "Ajustes"}
+      onClick={dentroDaGarganta ? (e) => tentarIrBloqueado(e, "Ajustes") : undefined}
+    >
+      <SwIcon name="i-ajustes" />
+    </Link>
+  );
+
   return (
     <>
       <header className="top">
         <div className="top-in">
           <Link href="/loja" className="brand">
-            <span className="logo-sw3" aria-hidden="true">
-              SW3
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/arte/logo-sw3.webp"
+              alt="Shinobi World 3: Ninja Trinity"
+              className="brand-logo"
+              width={130}
+              height={92}
+            />
             <span className="brand-t">
               <NarutoText>Loja</NarutoText>
               <span className="brand-sub">Shinobi World 3 · Ninja Trinity</span>
@@ -84,7 +103,7 @@ export function Header({
           </Link>
 
           <nav className="dnav" aria-label="Navegação superior">
-            {itensVisiveis.map((item) => {
+            {itensVisiveis.filter((i) => !i.soMobile).map((item) => {
               const bloq = bloqueadoNaGarganta(item.key);
               if (bloq) {
                 return (
@@ -130,17 +149,22 @@ export function Header({
           </nav>
 
           <div className="top-r">
-            <Link
-              href="/ajustes"
-              className={`icon-btn${dentroDaGarganta ? " gg-nav-bloq" : ""}`}
-              aria-label="Ajustes de aparência"
-              aria-disabled={dentroDaGarganta || undefined}
-              aria-current={estaAtivo("/ajustes") ? "page" : undefined}
-              title={dentroDaGarganta ? "Bloqueado pela Garganta" : "Ajustes"}
-              onClick={dentroDaGarganta ? (e) => tentarIrBloqueado(e, "Ajustes") : undefined}
-            >
-              <SwIcon name="i-ajustes" />
-            </Link>
+            {isAdmin ? (
+              <Link
+                href="/admin"
+                className="proto"
+                aria-current={estaAtivo("/admin") ? "page" : undefined}
+                title="Painel da staff"
+              >
+                <SwIcon name="i-admin" />
+                <span>Modo Staff</span>
+                {notasPendentes > 0 ? (
+                  <span className="nav-badge" aria-label={`${notasPendentes} pendências da staff`}>
+                    {notasPendentes}
+                  </span>
+                ) : null}
+              </Link>
+            ) : null}
 
             {autenticado ? (
               <>
@@ -182,6 +206,8 @@ export function Header({
                   <span className="ryo-u">S Token</span>
                 </Link>
 
+                {botaoAjustes}
+
                 <Link
                   href="/perfil"
                   className={`av${dentroDaGarganta ? " gg-nav-bloq" : ""}`}
@@ -203,9 +229,12 @@ export function Header({
                 </Link>
               </>
             ) : (
-              <a href="/auth/login" className="btn sm">
-                <NarutoText>Entrar</NarutoText>
-              </a>
+              <>
+                {botaoAjustes}
+                <a href="/auth/login" className="btn sm">
+                  <NarutoText>Entrar</NarutoText>
+                </a>
+              </>
             )}
           </div>
         </div>

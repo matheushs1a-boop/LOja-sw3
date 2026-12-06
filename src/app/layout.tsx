@@ -53,25 +53,18 @@ export default async function RootLayout({
   const temaInicial =
     initialData?.temaInicial ?? (await lerTemaCookieServer()) ?? TEMA_PADRAO;
   const modoSsr = temaInicial.mode === "escuro" ? "escuro" : "claro";
-  const paleta = gerarPaleta(temaInicial.cor, modoSsr);
+  const paleta = gerarPaleta(temaInicial.cor, modoSsr, temaInicial.nivel);
   const semKana = temaInicial.kana === false;
 
-  const htmlStyle = {
-    "--acc": paleta["--acc"],
-    "--acc-2": paleta["--acc-2"],
-    "--acc-l": paleta["--acc-l"],
-    "--acc-t": paleta["--acc-t"],
-    "--acc-b": paleta["--acc-b"],
-    "--on-acc": paleta["--on-acc"],
-    "--accent": paleta["--accent"],
-    "--accent-2": paleta["--accent-2"],
-    "--accent-rgb": paleta["--accent-rgb"],
-  } as CSSProperties;
+  const htmlStyle = Object.fromEntries(
+    Object.entries(paleta).filter(([k]) => k.startsWith("--")),
+  ) as CSSProperties;
 
   return (
     <html
       lang="pt-BR"
       data-mode={modoSsr}
+      data-adapt={temaInicial.nivel ?? "harmonica"}
       style={htmlStyle}
       suppressHydrationWarning
       className={`${ninjaNaruto.variable} ${zenKaku.variable}${semKana ? " sem-kana" : ""}`}

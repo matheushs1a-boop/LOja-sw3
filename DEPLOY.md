@@ -38,7 +38,7 @@ git push -u origin main
 
 ## 2. Preparar o banco (Supabase → SQL Editor)
 
-O banco `irobrain` já tem as migrations **0001 a 0012**. Faltam as **0013 a 0019**.
+O banco `irobrain` já tem as migrations **0001 a 0012**. Faltam as **0013 a 0020**.
 
 1. **Faça um backup antes:** Supabase → **Database → Backups**, ou peça para eu rodar um `pg_dump`.
 2. Abra **SQL Editor → New query**.
@@ -53,10 +53,11 @@ O banco `irobrain` já tem as migrations **0001 a 0012**. Faltam as **0013 a 001
    | 5 | `20261202000017_importar_item_novo.sql` | Itens novos do bot entram no site sozinhos |
    | 6 | `20261206000018_cadastro_inicial.sql` | Cadastro do ninja no primeiro acesso (jogador escolhe o nome) |
    | 7 | `20261206000019_estilo_de_luta.sql` | Renomeia a categoria "Taijutsu" para "Estilo de Luta", como no bot |
+   | 8 | `20261206000020_quadro_missoes_publico.sql` | Visitantes veem as missões ativas na loja (só leitura) |
 
 4. (Opcional) Rode o `supabase/seed.sql`. Ele só garante que as 8 categorias reais do bot existam e não cria jogador, item, compra, evento nem anúncio.
 
-> **Banco novo, sem o bot:** as migrations precisam rodar de `0001` até `0019`. A `0012` só roda num banco que já tenha as tabelas do bot Iro (ela se recusa de propósito).
+> **Banco novo, sem o bot:** as migrations precisam rodar de `0001` até `0020`. A `0012` só roda num banco que já tenha as tabelas do bot Iro (ela se recusa de propósito).
 
 As migrations já cobrem tudo o que o site usa:
 - perfis e fichas (HP, Chakra, Escudo)
@@ -127,7 +128,7 @@ Você só vai saber o `SEU-LINK` depois do primeiro deploy (passo 4). Volte aqui
 6. Clique em **Save and Deploy**. O endereço `SEU-LINK` aparece na tela do projeto quando o deploy terminar.
 7. Volte ao passo 3 (URL Configuration) e confira se `APP_ORIGIN` e `NEXT_PUBLIC_APP_URL` estão com o link certo. Se mudar alguma variável, use **Deployments → Retry deployment** para publicar de novo.
 
-**Limite de tamanho:** o site gera um Worker de cerca de 3,2 MiB compactado. O plano **Free** aceita até 3 MiB, e o **Workers Paid** (US$ 5/mês) aceita até 10 MiB. Se o deploy no Free falhar com `exceeds the size limit`, assine o Paid ou peça para enxugar o pacote (dá para tirar o `estilos.json` do Worker).
+**Limite de tamanho:** o site gera um Worker de cerca de 2,9 MiB compactado, dentro do limite de 3 MiB do plano **Free**. As fichas dos estilos ficam em `public/estilos/` (fora do Worker). Se um dia passar do limite, o **Workers Paid** (US$ 5/mês) aceita até 10 MiB.
 
 **Domínio próprio (opcional):** em **Settings → Domains & Routes → Add → Custom domain**. Depois troque `SEU-LINK` pelo domínio novo nas variáveis e no Supabase.
 

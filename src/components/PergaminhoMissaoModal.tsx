@@ -12,6 +12,7 @@ import {
 } from "@/components/RoloPergaminho";
 import { formatarRyo } from "@/lib/format";
 import type { MissaoPainel, MissaoTipo } from "@/types";
+import { MoedaRyo } from "@/components/MoedaRyo";
 
 export interface PergaminhoMissaoModalProps {
   missao: MissaoPainel | null;
@@ -258,7 +259,7 @@ export function PergaminhoMissaoModal({
                 <NarutoText>{`Rank ${missao.rank}`}</NarutoText>
               </span>
               <span className="perg-ryo">
-                両 {formatarRyo(missao.recompensaRyo)} Ryō
+                <MoedaRyo /> {formatarRyo(missao.recompensaRyo)} S Ryō
               </span>
             </div>
 

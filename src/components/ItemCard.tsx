@@ -12,6 +12,7 @@ import {
   RARIDADE_LABEL,
 } from "@/lib/format";
 import type { ItemLoja } from "@/types";
+import { MoedaRyo } from "@/components/MoedaRyo";
 
 export interface ItemCardProps {
   item: ItemLoja;
@@ -80,7 +81,7 @@ export function ItemCard({ item, descontoCupom = 0 }: ItemCardProps) {
             {precoFinal !== item.preco ? (
               <s>{formatarRyo(item.preco)}</s>
             ) : null}
-            {precoFinal > 0 ? `両 ${formatarRyo(precoFinal)}` : "Sem preço"}
+            {precoFinal > 0 ? (<><MoedaRyo /> {formatarRyo(precoFinal)}</>) : "Sem preço"}
           </span>
           <span className={`stk${estoqueBaixo || temFalhaGrave ? " low" : ""}`}>
             {indisponivel

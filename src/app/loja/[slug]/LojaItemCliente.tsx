@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useApp } from "@/context/AppContext";
 import { ThumbItem } from "@/components/ThumbItem";
@@ -17,6 +17,7 @@ import {
 import { tipoGiroDoItem } from "@/lib/giros";
 import { ASPECTO_LABEL, type Estilo } from "@/lib/golpes";
 import type { CorNotaItem, Raridade } from "@/types";
+import { MoedaRyo } from "@/components/MoedaRyo";
 
 const COR_NOTA: Record<CorNotaItem, string> = {
   verde: "#177A43",
@@ -109,13 +110,30 @@ function DescricaoMarkdown({ texto }: { texto: string }) {
 
 export function LojaItemCliente({
   slug,
-  estilo,
+  estiloId,
 }: {
   slug: string;
-  estilo: Estilo | null;
+  estiloId: string | null;
 }) {
   const { itens, saldo, descontoCupom, autenticado, usuarioAtual } = useApp();
   const [modalAberto, setModalAberto] = useState(false);
+  const [estilo, setEstilo] = useState<Estilo | null>(null);
+
+  useEffect(() => {
+    if (!estiloId || !/^[a-z0-9_-]+$/.test(estiloId)) return;
+    let vivo = true;
+    fetch(`/estilos/${estiloId}.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<Estilo>) : null))
+      .then((dados) => {
+        if (vivo) setEstilo(dados);
+      })
+      .catch(() => {
+        if (vivo) setEstilo(null);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [estiloId]);
 
   let param = slug;
   try {
@@ -297,14 +315,14 @@ export function LojaItemCliente({
                     {formatarRyo(item.preco)}
                   </s>
                 ) : null}
-                {precoFinal > 0 ? `両 ${formatarRyo(precoFinal)}` : "Sem preço"}
+                {precoFinal > 0 ? (<><MoedaRyo /> {formatarRyo(precoFinal)}</>) : "Sem preço"}
               </dd>
             </div>
             {autenticado ? (
               <>
                 <div>
                   <dt>Seu saldo</dt>
-                  <dd>両 {formatarRyo(saldo)} · {formatarRyo(saldoStoken)} S Token</dd>
+                  <dd><MoedaRyo /> {formatarRyo(saldo)} S Ryō · <MoedaRyo token /> {formatarRyo(saldoStoken)} S Token</dd>
                 </div>
                 {!indisponivel ? <div>
                   <dt>Saldo depois da compra</dt>

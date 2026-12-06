@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
-import { CORES_ATALHO, MODOS_TEMA, resolverModoEfetivo } from "@/lib/tema";
+import { CORES_ATALHO, MODOS_TEMA, NIVEIS_ADAPTACAO, resolverModoEfetivo } from "@/lib/tema";
 import { NarutoText } from "@/components/NarutoText";
 import {
   gerarPaleta,
@@ -11,7 +11,7 @@ import {
   normalizarCorHex,
   rgb2hsl,
 } from "@/lib/tema/paleta";
-import type { CorTemaHex, ModoTema } from "@/types";
+import type { CorTemaHex, ModoTema, NivelAdaptacao } from "@/types";
 
 export interface AjustesTemaProps {
   modo: ModoTema;
@@ -21,6 +21,8 @@ export interface AjustesTemaProps {
   onModoChange: (mode: ModoTema) => void;
   onCorChange: (cor: CorTemaHex, persistirAgora?: boolean) => void;
   onKanaChange?: (ativo: boolean) => void;
+  nivel?: NivelAdaptacao;
+  onNivelChange?: (nivel: NivelAdaptacao) => void;
   onRestaurar: () => void;
 }
 
@@ -35,6 +37,8 @@ export function AjustesTema({
   onModoChange,
   onCorChange,
   onKanaChange,
+  nivel = "harmonica",
+  onNivelChange,
   onRestaurar,
 }: AjustesTemaProps) {
   const corNormalizada = normalizarCorHex(cor);
@@ -57,7 +61,7 @@ export function AjustesTema({
   }, [corNormalizada]);
 
   const paleta = useMemo(
-    () => gerarPaleta(corNormalizada, resolverModoEfetivo(modo)),
+    () => gerarPaleta(corNormalizada, resolverModoEfetivo(modo), nivel),
     [corNormalizada, modo],
   );
 
@@ -124,6 +128,15 @@ export function AjustesTema({
   const knobX = WHEEL_R + Math.cos(rad) * distPx;
   const knobY = WHEEL_R + Math.sin(rad) * distPx;
 
+  const escuroEfetivo = resolverModoEfetivo(modo) === "escuro";
+  const amostras: [string, string][] = [
+    ["Fundo", paleta["--bg"] ?? (escuroEfetivo ? "#1A0C03" : "#FEE8B1")],
+    ["Painel", paleta["--surface"] ?? (escuroEfetivo ? "#2B1505" : "#FFF6DE")],
+    ["Topo", paleta["--top-bg"] ?? (escuroEfetivo ? "#2B1505" : "#F26954")],
+    ["Destaque", paleta["--acc"]],
+    ["Borda", paleta["--outline"] ?? (escuroEfetivo ? "#0B0401" : "#2B1505")],
+  ];
+
   const textoDoBotao =
     paleta["--on-acc"] === "#FFFFFF" ? "branco" : "escuro";
   const corAlteradaPeloContraste = paleta["--acc"] !== corNormalizada;
@@ -135,8 +148,8 @@ export function AjustesTema({
           <NarutoText>Modo de cor</NarutoText>
         </h2>
         <p className="note-s" style={{ marginBottom: 12 }}>
-          Escolha entre claro (creme mangá), escuro (noite quente) ou acompanhar
-          o sistema operacional.
+          Escolha entre claro (mangá luminoso), escuro (obsidiana noturna de alto
+          contraste) ou acompanhar o sistema operacional.
         </p>
 
         <div className="mode-grid" role="group" aria-label="Modo de cor">
@@ -155,13 +168,38 @@ export function AjustesTema({
         </div>
       </div>
 
+      {onNivelChange ? (
+        <div className="panel">
+          <h2>
+            <NarutoText>Adaptação das cores</NarutoText>
+          </h2>
+          <p className="note-s" style={{ marginBottom: 12 }}>
+            Defina o quanto a cor escolhida transforma o visual da loja (topo, títulos, painéis e fundo).
+          </p>
+          <div className="mode-grid" role="group" aria-label="Nível de adaptação das cores">
+            {NIVEIS_ADAPTACAO.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="mode-opt"
+                aria-pressed={nivel === item.id}
+                onClick={() => onNivelChange(item.id)}
+              >
+                <b>{item.label}</b>
+                <small>{item.descricao}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       <div className="panel">
         <h2>
           <NarutoText>Cor do tema</NarutoText>
         </h2>
         <p className="note-s" style={{ marginBottom: 12 }}>
-          Use um atalho ou escolha qualquer cor livre (#RRGGBB). O contraste dos
-          botões e textos é ajustado automaticamente (WCAG AA).
+          Escolha um dos 14 estilos prontos ou qualquer tom em “Personalizada”. O
+          contraste do texto, títulos e bordas é calculado automaticamente (WCAG AA).
         </p>
 
         <div
@@ -329,31 +367,22 @@ export function AjustesTema({
           <h2>
             <NarutoText>Conforto</NarutoText>
           </h2>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 14,
-              flexWrap: "wrap",
-              marginTop: 8,
-            }}
-          >
-            <div style={{ flex: 1, minWidth: 220 }}>
-              <strong style={{ display: "block" }}>Letras no fundo</strong>
-              <p className="note-s">
-                Faixa discreta de kana e kanji atravessando o fundo devagar.
-                Pausa fora de foco e respeita movimento reduzido do aparelho.
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={kanaAtivo}
-              className="btn sec sm"
-              onClick={() => onKanaChange(!kanaAtivo)}
-            >
-              <NarutoText>{kanaAtivo ? "Ligado" : "Desligado"}</NarutoText>
+          <p className="note-s" style={{ marginBottom: 12 }}>
+            Letras japonesas passam bem devagar atrás do conteúdo. Com “reduzir movimento” ligado no
+            aparelho, elas ficam paradas.
+          </p>
+          <div className="mode-grid" role="group" aria-label="Letras no fundo">
+            <button type="button" className="mode-opt" aria-pressed={kanaAtivo} onClick={() => onKanaChange(true)}>
+              <b>
+                <NarutoText>Letras no fundo</NarutoText>
+              </b>
+              <small>Ligadas, discretas</small>
+            </button>
+            <button type="button" className="mode-opt" aria-pressed={!kanaAtivo} onClick={() => onKanaChange(false)}>
+              <b>
+                <NarutoText>Fundo limpo</NarutoText>
+              </b>
+              <small>Sem letras passando</small>
             </button>
           </div>
         </div>
@@ -364,18 +393,29 @@ export function AjustesTema({
           <NarutoText>Prévia imediata</NarutoText>
         </h2>
         <div className="theme-preview">
-          <span className="logo-sw3" aria-hidden="true">
-            SW3
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/arte/logo-sw3.webp" alt="Logo SW3" className="preview-logo" width={68} height={48} />
           <span className="kind live">
             <NarutoText>Destaque</NarutoText>
           </span>
           <button type="button" className="btn sm" tabIndex={-1}>
             <NarutoText>Botão principal</NarutoText>
           </button>
+          <button type="button" className="btn sec sm" tabIndex={-1}>
+            <NarutoText>Secundário</NarutoText>
+          </button>
           <span className="chip" aria-pressed="true">
             <NarutoText>Filtro ativo</NarutoText>
           </span>
+          <span className="pal-badge">Contraste AA {paleta.contrasteBotao.replace(".", ",")}:1</span>
+        </div>
+        <div className="pal-strip">
+          {amostras.map(([rotulo, cor]) => (
+            <div key={rotulo} className="pal-chip">
+              <span className="pal-sw" style={{ "--psw": cor } as CSSProperties} aria-hidden="true" />
+              <span>{rotulo}</span>
+            </div>
+          ))}
         </div>
 
         <div
@@ -389,7 +429,9 @@ export function AjustesTema({
           }}
         >
           <p className="note-s">
-            {`Salvo no cookie sw3-tema e sincronizado com o perfil de ${usuarioHandle}.`}
+            {usuarioHandle === "visitante"
+              ? "Salvo neste navegador. Ao entrar com o Discord, também acompanha o seu perfil."
+              : `Salvo neste navegador e sincronizado com o perfil de ${usuarioHandle}.`}
           </p>
           <button type="button" className="btn sec sm" onClick={onRestaurar}>
             <NarutoText>Restaurar padrão</NarutoText>
