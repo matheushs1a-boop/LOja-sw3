@@ -7,6 +7,7 @@ import type { CSSProperties, FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { CarteirinhaNinja } from "@/components/CarteirinhaNinja";
+import { BottomSheet } from "@/components/BottomSheet";
 import { PerfilCargosDiscord } from "@/components/PerfilCargosDiscord";
 import "@/app/cartao-player.css";
 
@@ -87,6 +88,7 @@ export default function PerfilPage() {
   const [erroCadastro, setErroCadastro] = useState<string | null>(null);
   const [salvandoCadastro, setSalvandoCadastro] = useState(false);
   const [salvandoAvatar, setSalvandoAvatar] = useState(false);
+  const [editorAvatarAberto, setEditorAvatarAberto] = useState(false);
 
 
   if (!autenticado || !usuarioAtual) {
@@ -136,7 +138,7 @@ export default function PerfilPage() {
 
   const perfil = usuarioAtual;
   const avatarPersonalizado = perfil.avatarUrl?.includes(`/object/public/${BUCKET_AVATARES}/`);
-  const salvarAvatar = async (form: FormData, formulario?: HTMLFormElement) => {
+  const salvarAvatar = async (form: FormData) => {
     setSalvandoAvatar(true);
     try {
       const resultado = await salvarAvatarAction(form);
@@ -144,7 +146,7 @@ export default function PerfilPage() {
         mostrarToast(resultado.mensagem, { erro: true });
         return;
       }
-      formulario?.reset();
+      setEditorAvatarAberto(false);
       router.refresh();
       mostrarToast(form.get("acao") === "restaurar" ? "Foto do Discord restaurada." : "Foto de perfil atualizada.");
     } catch {
@@ -231,19 +233,21 @@ export default function PerfilPage() {
           podeEditar={isAdmin}
           cartao={cartao?.jogadorId === perfil.id ? cartao : undefined}
           onSincronizar={() => void sincronizarDiscord()}
+          onEditarAvatar={perfil.id.startsWith("discord:") ? undefined : () => setEditorAvatarAberto(true)}
           sincronizando={sincronizandoDiscord}
         />
 
-        {!perfil.id.startsWith("discord:") ? (
-          <details className="panel cad-ninja">
-            <summary>Alterar foto de perfil</summary>
+        <BottomSheet aberto={editorAvatarAberto} tituloId="h-foto-perfil" onFechar={() => {
+          if (!salvandoAvatar) setEditorAvatarAberto(false);
+        }}>
+          <div className="cad-ninja">
+            <h2 id="h-foto-perfil"><NarutoText>Alterar foto de perfil</NarutoText></h2>
             <form onSubmit={(event) => {
               event.preventDefault();
-              const formulario = event.currentTarget;
-              void salvarAvatar(new FormData(formulario), formulario);
+              void salvarAvatar(new FormData(event.currentTarget));
             }}>
               <label htmlFor="foto-perfil">Escolha uma imagem PNG, JPG ou WebP de até 2 MB</label>
-              <input id="foto-perfil" name="foto" type="file" accept="image/png,image/jpeg,image/webp" required disabled={salvandoAvatar} />
+              <input id="foto-perfil" name="foto" type="file" accept="image/png,image/jpeg,image/webp" data-focus="" required disabled={salvandoAvatar} />
               <button type="submit" className="btn" disabled={salvandoAvatar}>
                 <NarutoText>{salvandoAvatar ? "Salvando..." : "Salvar foto"}</NarutoText>
               </button>
@@ -256,9 +260,12 @@ export default function PerfilPage() {
                   <NarutoText>Usar foto do Discord</NarutoText>
                 </button>
               ) : null}
+              <button type="button" className="btn sec" disabled={salvandoAvatar} onClick={() => setEditorAvatarAberto(false)}>
+                <NarutoText>Cancelar</NarutoText>
+              </button>
             </form>
-          </details>
-        ) : null}
+          </div>
+        </BottomSheet>
 
         <PerfilCargosDiscord
           key={perfil.id}

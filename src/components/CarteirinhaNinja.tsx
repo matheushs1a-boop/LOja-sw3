@@ -208,6 +208,7 @@ export interface CarteirinhaNinjaProps {
   membrosEquipeIniciais?: MembroEquipeResumo[];
   podeEditar?: boolean;
   onSincronizar?: () => void;
+  onEditarAvatar?: () => void;
   sincronizando?: boolean;
 }
 
@@ -221,6 +222,7 @@ export function CarteirinhaNinja({
   membrosEquipeIniciais,
   podeEditar = false,
   onSincronizar,
+  onEditarAvatar,
   sincronizando = false,
 }: CarteirinhaNinjaProps) {
   const router = useRouter();
@@ -239,7 +241,10 @@ export function CarteirinhaNinja({
   const kanjiVila = jogador.vilaKanji || kanjiDaVila(jogador.vila, simbolo);
   const especialidades = jogador.especialidades ?? [];
   const elementos = jogador.elementos ?? [];
-  const retratoBruto = jogador.retratoUrl || jogador.avatarUrl || null;
+  const retratoBruto = onEditarAvatar
+    ? jogador.avatarUrl || jogador.retratoUrl
+    : jogador.retratoUrl || jogador.avatarUrl;
+  const MolduraRetrato = onEditarAvatar ? "button" : "div";
   // Garante resolução nítida (256px) em avatares do Discord sem baixar 512px à toa.
   const retrato = retratoBruto
     ? retratoBruto.replace(
@@ -505,19 +510,26 @@ export function CarteirinhaNinja({
             </div>
 
             <div className="ncard-portrait">
-              <div className="np-frame">
+              <MolduraRetrato
+                className={onEditarAvatar ? "np-frame np-frame-editavel" : "np-frame"}
+                type={onEditarAvatar ? "button" : undefined}
+                onClick={onEditarAvatar}
+                aria-label={onEditarAvatar ? "Alterar foto de perfil" : undefined}
+                aria-haspopup={onEditarAvatar ? "dialog" : undefined}
+              >
                 {retrato ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={retrato} alt={`Retrato de ${nomeExibido}`} width={180} height={180} decoding="async" />
                 ) : (
-                  <div className="np-empty">
+                  <span className="np-empty">
                     <SilhuetaNinjaSVG />
                     <span className="np-init">
                       {nomeExibido.slice(0, 1).toUpperCase()}
                     </span>
-                  </div>
+                  </span>
                 )}
-              </div>
+                {onEditarAvatar ? <SwIcon name="i-edit" className="i np-editar-icone" /> : null}
+              </MolduraRetrato>
               <div className="np-meta">
                 <b className="np-name" title={nomeExibido}>
                   <NarutoText>{nomeExibido}</NarutoText>
