@@ -142,7 +142,16 @@ Você só vai saber o `SEU-LINK` depois do primeiro deploy (passo 4). Volte aqui
 6. Clique em **Save and Deploy**. O endereço `SEU-LINK` aparece na tela do projeto quando o deploy terminar.
 7. Volte ao passo 3 (URL Configuration) e confira se `APP_ORIGIN` e `NEXT_PUBLIC_APP_URL` estão com o link certo. Se mudar alguma variável, use **Deployments → Retry deployment** para publicar de novo.
 
-**Limite de tamanho:** o site gera um Worker de cerca de 2,9 MiB compactado, dentro do limite de 3 MiB do plano **Free**. As fichas dos estilos ficam em `public/estilos/` (fora do Worker). Se um dia passar do limite, o **Workers Paid** (US$ 5/mês) aceita até 10 MiB.
+**Limites da Cloudflare** (documentação oficial, conferida em 06/12/2026):
+
+| | Workers Free | Workers Paid (US$ 5/mês) |
+|---|---|---|
+| CPU por acesso | 10 ms | 30 s (padrão), até 5 min |
+| Acessos por dia | 100.000 | sem limite |
+| Tamanho do Worker | 64 MiB descompactado (o site usa ~12,6 MiB) | 64 MiB |
+| Memória | 128 MB | 128 MB |
+
+O erro **1102** ("Worker exceeded resource limits") aparece quando um acesso passa do limite de CPU ou de memória. No plano Free, os 10 ms de CPU são pouco para montar uma página Next.js, então o erro aparece de vez em quando. O Workers Paid resolve. Não existe limite de tamanho compactado.
 
 **Domínio próprio (opcional):** em **Settings → Domains & Routes → Add → Custom domain**. Depois troque `SEU-LINK` pelo domínio novo nas variáveis e no Supabase.
 
