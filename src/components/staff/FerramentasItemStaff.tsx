@@ -375,7 +375,7 @@ export function SheetTecnica({
       mapa.set(tecnica.aba, rotuloPadraoAba(tecnica.aba, tecnica.abaRotulo));
     }
     return Array.from(mapa.entries());
-  }, [abasExistentes, tecnica?.aba, tecnica?.abaRotulo]);
+  }, [abasExistentes, tecnica]);
 
   const abaPadraoInicial = tecnica?.aba ?? (todasAbas.some(([k]) => k === abaInicial) ? abaInicial : "base");
   const [nome, setNome] = useState(tecnica?.nome ?? "");

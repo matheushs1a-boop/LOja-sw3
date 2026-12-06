@@ -76,8 +76,20 @@ export default function AdminCuponsPage() {
   }, [mostrarToast]);
 
   useEffect(() => {
-    void recarregar();
-  }, [recarregar]);
+    let ativo = true;
+    void listarCuponsStaff().then((r) => {
+      if (!ativo) return;
+      if (!r.ok) {
+        mostrarToast(r.mensagem, { erro: true });
+      } else {
+        setCupons(r.data);
+      }
+      setCarregando(false);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [mostrarToast]);
 
   const abrirEdicao = (c: CupomAdmin) => {
     setErro(null);

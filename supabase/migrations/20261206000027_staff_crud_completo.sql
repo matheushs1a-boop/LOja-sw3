@@ -78,6 +78,17 @@ alter table public.item_tecnicas
   add column if not exists midia_url   text;
 
 alter table public.item_tecnicas
+  drop constraint if exists item_tecnicas_aba_len,
+  drop constraint if exists item_tecnicas_aba_rotulo_len,
+  drop constraint if exists item_tecnicas_nome_len,
+  drop constraint if exists item_tecnicas_descricao_len,
+  drop constraint if exists item_tecnicas_comando_len,
+  drop constraint if exists item_tecnicas_condicoes_len,
+  drop constraint if exists item_tecnicas_detalhes_len,
+  drop constraint if exists item_tecnicas_midia_url_chk,
+  drop constraint if exists item_tecnicas_midia_coerencia;
+
+alter table public.item_tecnicas
   add constraint item_tecnicas_aba_len check (char_length(btrim(aba)) between 1 and 32),
   add constraint item_tecnicas_aba_rotulo_len check (aba_rotulo is null or char_length(btrim(aba_rotulo)) between 1 and 40),
   add constraint item_tecnicas_nome_len check (char_length(btrim(nome)) between 2 and 100),
@@ -140,7 +151,7 @@ begin
         v_tipo := 'especial';
       end if;
       v_nome := left(coalesce(nullif(btrim(v_item ->> 'nome'), ''), 'Técnica'), 100);
-      if char_length(v_nome) < 2 then v_nome := v_nome || ' '; end if;
+      if char_length(btrim(v_nome)) < 2 then v_nome := 'Técnica ' || btrim(v_nome); end if;
       v_desc := left(coalesce(nullif(btrim(v_item ->> 'descricao'), ''), 'Sem descrição.'), 4000);
 
       v_midia_url := nullif(btrim(coalesce(v_item ->> 'midiaUrl', '')), '');
