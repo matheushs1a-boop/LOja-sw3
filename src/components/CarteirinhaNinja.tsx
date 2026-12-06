@@ -207,6 +207,8 @@ export interface CarteirinhaNinjaProps {
   progressaoPublica?: ReturnType<typeof calcularProgressao>;
   membrosEquipeIniciais?: MembroEquipeResumo[];
   podeEditar?: boolean;
+  onSincronizar?: () => void;
+  sincronizando?: boolean;
 }
 
 /**
@@ -218,6 +220,8 @@ export function CarteirinhaNinja({
   progressaoPublica,
   membrosEquipeIniciais,
   podeEditar = false,
+  onSincronizar,
+  sincronizando = false,
 }: CarteirinhaNinjaProps) {
   const router = useRouter();
   const { mostrarToast } = useApp();
@@ -311,10 +315,6 @@ export function CarteirinhaNinja({
       </details>;
     }
     return <span className={classe} key={cargo.id} title={cargo.nome}>{conteudo}</span>;
-  };
-
-  const abrirFichasDesbloqueadas = () => {
-    window.dispatchEvent(new CustomEvent("sw3:ver-fichas", { detail: "desbloqueados" }));
   };
 
   // Campos do editor Staff
@@ -741,9 +741,14 @@ export function CarteirinhaNinja({
           <footer className="ncard-foot">
             <span>Ficha do RP · atributos calculados pelos cargos do Discord.</span>
             <div className="ncard-foot-acts">
-              {cartao ? (
-                <button type="button" className="btn sm" onClick={abrirFichasDesbloqueadas}>
-                  <NarutoText>{`Fichas desbloqueadas (${recursos.length})`}</NarutoText>
+              {onSincronizar ? (
+                <button
+                  type="button"
+                  className="btn sm"
+                  disabled={sincronizando}
+                  onClick={onSincronizar}
+                >
+                  <NarutoText>{sincronizando ? "Sincronizando..." : "Sincronizar Discord"}</NarutoText>
                 </button>
               ) : null}
               {podeEditar ? (

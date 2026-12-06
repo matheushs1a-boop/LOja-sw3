@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
@@ -32,11 +32,39 @@ export default function PerfilPage() {
     extrato,
     autenticado,
     isAdmin,
+    mostrarToast,
   } = useApp();
   const [aba, setAba] = useState<AbaPerfil>("inv");
   const [limiteInv, setLimiteInv] = useState(24);
   const [limiteExtrato, setLimiteExtrato] = useState(20);
   const [cartao, setCartao] = useState<CartaoPlayer | null>(null);
+  const [sincronizandoDiscord, setSincronizandoDiscord] = useState(false);
+
+  const sincronizarDiscord = useCallback(async () => {
+    setSincronizandoDiscord(true);
+    try {
+      const res = await fetch("/api/me/roles/sync", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
+      const body = (await res.json()) as {
+        message?: string;
+        erro?: string;
+        cartao?: CartaoPlayer;
+      };
+      if (body.cartao) setCartao(body.cartao);
+      mostrarToast(
+        body.message ?? body.erro ?? (res.ok ? "Cartão sincronizado com o Discord." : "Falha na sincronização."),
+        { erro: !res.ok },
+      );
+    } catch {
+      mostrarToast("Não foi possível falar com o servidor para sincronizar.", { erro: true });
+    } finally {
+      setSincronizandoDiscord(false);
+    }
+  }, [mostrarToast]);
   const [giro, setGiro] = useState<TipoGiro | null>(null);
   const [kekkeiDespertada, setKekkeiDespertada] = useState<{
     nome: string;
@@ -172,6 +200,8 @@ export default function PerfilPage() {
           jogador={perfil}
           podeEditar={isAdmin}
           cartao={cartao?.jogadorId === perfil.id ? cartao : undefined}
+          onSincronizar={() => void sincronizarDiscord()}
+          sincronizando={sincronizandoDiscord}
         />
 
         <PerfilCargosDiscord
@@ -198,13 +228,13 @@ export default function PerfilPage() {
               </p>
 
               <div className="stats" id="perfilStats">
-                <div className="stat-card gold">
+                <div className="stat-card gold full">
                   <b>
                     <MoedaRyo /> {formatarRyo(saldo)}
                   </b>
                   <small>S Ryō disponíveis</small>
                 </div>
-                <div className="stat-card token">
+                <div className="stat-card token full">
                   <b>
                     <MoedaRyo token /> {formatarRyo(saldoStoken)}
                   </b>
@@ -215,14 +245,14 @@ export default function PerfilPage() {
                   <small>Itens</small>
                 </div>
                 <div className="stat-card">
+                  <b>{formatarRyo(compras.length)}</b>
+                  <small>Compras</small>
+                </div>
+                <div className="stat-card full">
                   <b>
                     <MoedaRyo /> {formatarRyo(totalGasto)}
                   </b>
                   <small>S Ryō gastos</small>
-                </div>
-                <div className="stat-card">
-                  <b>{formatarRyo(compras.length)}</b>
-                  <small>Compras</small>
                 </div>
               </div>
 

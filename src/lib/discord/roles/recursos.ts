@@ -13,6 +13,10 @@ const WIKIS: Record<string, string> = {
   "cla:nara": "nara",
   "cla:akimichi": "akimichi",
   "cla:inuzuka": "inuzuka",
+  "cla:kaguya": "osso",
+  "cla:senju": "mokuton",
+  "cla:hozuki": "onda",
+  "cla:yuki": "hyoton",
   "elemento:fogo": "dobrafogo",
   "elemento:agua": "dobrawater",
   "elemento:terra": "dobrarterra",
@@ -27,6 +31,11 @@ const WIKIS: Record<string, string> = {
   "elemento:papel": "papel",
   "elemento:salmoura": "salmoura",
   "elemento:osso": "osso",
+  "elemento:magnetismo": "magnetismo",
+  "elemento:onda": "onda",
+  "elemento:luz": "koton",
+  "elemento:grama": "nogyo",
+  "elemento:sombras": "nara",
 };
 
 // Partes de uma wiki compartilhada que correspondem a um recurso específico.
@@ -50,5 +59,4 @@ export async function carregarDetalhesRecurso(recurso: UnlockedResourceStatus) {
   const estiloId = Object.hasOwn(WIKIS, recurso.resource_id) ? WIKIS[recurso.resource_id] : null;
   const secao = Object.hasOwn(SECOES, recurso.resource_id) ? SECOES[recurso.resource_id] : null;
   return { notas: [...new Set(notas)], estiloId: secao?.estilo ?? estiloId, filtros: secao };
-
 }

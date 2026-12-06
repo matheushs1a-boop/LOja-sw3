@@ -1,20 +1,12 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useApp } from "@/context/AppContext";
+import { useEffect, useRef, useState } from "react";
 import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 import { NarutoText } from "@/components/NarutoText";
-
-const FichaPorCargo = dynamic(
-  () => import("@/components/FichaPorCargo").then((m) => m.FichaPorCargo),
-  { ssr: false },
-);
 import type {
   CharacterRpgTraits,
   DiscordRoleCatalogItem,
   GuildMembershipStatus,
-  UnlockedResourceStatus,
 } from "@/lib/discord/types";
 
 interface DadosRolesApi {
@@ -22,25 +14,9 @@ interface DadosRolesApi {
   lastRoleSyncAt: string | null;
   roleSyncStale: boolean;
   needsReauth: boolean;
-  syncWarning?: string | null;
   traits: CharacterRpgTraits;
   roles: DiscordRoleCatalogItem[];
   cartao?: CartaoPlayer;
-  resources?: UnlockedResourceStatus[];
-}
-
-function formatarDataHoraSync(iso: string | null): string {
-  if (!iso) return "Nunca sincronizado";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("pt-BR", {
-    timeZone: "America/Sao_Paulo",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(d);
 }
 
 async function carregarEstadoCargos(signal: AbortSignal): Promise<DadosRolesApi | null> {
@@ -49,25 +25,21 @@ async function carregarEstadoCargos(signal: AbortSignal): Promise<DadosRolesApi 
     cache: "no-store",
     signal,
   });
-  return resposta.ok ? await resposta.json() as DadosRolesApi : null;
+  return resposta.ok ? ((await resposta.json()) as DadosRolesApi) : null;
 }
 
-type FiltroFichas = "fichas" | "desbloqueados" | "bloqueados";
-
+/**
+ * Mantém a sincronização silenciosa dos cargos do Discord para alimentar o Cartão do Player,
+ * sem exibir as seções de "Cargos e fichas do Discord" nem "Fichas e recursos por cargo".
+ * Só renderiza um aviso discreto se a conta ainda precisar autorizar leitura de cargos.
+ */
 export function PerfilCargosDiscord({
   onCartaoChange,
 }: {
   onCartaoChange: (cartao: CartaoPlayer | null) => void;
 }) {
-  const { mostrarToast, isAdmin } = useApp();
-  const [carregando, setCarregando] = useState(true);
-  const [sincronizando, setSincronizando] = useState(false);
-  const [rolesData, setRolesData] = useState<DadosRolesApi | null>(null);
-  const [resources, setResources] = useState<UnlockedResourceStatus[]>([]);
-  const [filtroFichas, setFiltroFichas] = useState<FiltroFichas>("fichas");
-  const [recursoAberto, setRecursoAberto] = useState<UnlockedResourceStatus | null>(null);
+  const [needsReauth, setNeedsReauth] = useState(false);
   const atualizando = useRef(false);
-  const gradeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,16 +51,12 @@ export function PerfilCargosDiscord({
       try {
         const r = await carregarEstadoCargos(controller.signal);
         if (!ativo || !r) return;
-        setRolesData(r);
+        setNeedsReauth(Boolean(r.needsReauth));
         onCartaoChange(r.cartao ?? null);
-        setResources(r.resources ?? []);
       } catch {
         // Mantém a última leitura durante falhas temporárias de rede.
       } finally {
-        if (ativo) {
-          atualizando.current = false;
-          setCarregando(false);
-        }
+        if (ativo) atualizando.current = false;
       }
     }
     void atualizar();
@@ -104,265 +72,15 @@ export function PerfilCargosDiscord({
     };
   }, [onCartaoChange]);
 
-  const handleSincronizar = useCallback(async () => {
-    if (atualizando.current) return;
-    atualizando.current = true;
-    setSincronizando(true);
-    try {
-      const res = await fetch("/api/me/roles/sync", {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: { Accept: "application/json" },
-      });
-
-      const body = (await res.json()) as {
-        ok?: boolean;
-        message?: string;
-        erro?: string;
-        needsReauth?: boolean;
-        guildMembershipStatus?: GuildMembershipStatus;
-        lastRoleSyncAt?: string | null;
-        roleSyncStale?: boolean;
-        traits?: CharacterRpgTraits;
-        cartao?: CartaoPlayer;
-        resources?: UnlockedResourceStatus[];
-      };
-
-      if (body.traits) {
-        onCartaoChange(body.cartao ?? null);
-        setRolesData((prev) => ({
-          guildMembershipStatus:
-            body.guildMembershipStatus ?? prev?.guildMembershipStatus ?? "unknown",
-          lastRoleSyncAt: body.lastRoleSyncAt ?? prev?.lastRoleSyncAt ?? null,
-          roleSyncStale: Boolean(body.roleSyncStale),
-          needsReauth: Boolean(body.needsReauth),
-          traits: body.traits!,
-          roles: prev?.roles ?? [],
-        }));
-      }
-      if (Array.isArray(body.resources)) {
-        setResources(body.resources);
-      }
-
-      mostrarToast(
-        body.message ?? body.erro ?? (res.ok ? "Cargos sincronizados." : "Falha na sincronização."),
-        { erro: !res.ok },
-      );
-    } catch {
-      mostrarToast("Não foi possível falar com o servidor para sincronizar.", { erro: true });
-    } finally {
-      atualizando.current = false;
-      setSincronizando(false);
-    }
-  }, [mostrarToast, onCartaoChange]);
-
-  const recursosFiltrados = resources.filter((r) => {
-    if (filtroFichas === "fichas") {
-      return r.resource_type === "ficha" || r.resource_type === "habilidade";
-    }
-    if (filtroFichas === "desbloqueados") return r.unlocked;
-    return !r.unlocked;
-  });
-
-  // O cartão pede para abrir a grade de fichas ("Fichas desbloqueadas").
-  useEffect(() => {
-    const abrir = (e: Event) => {
-      const alvo = (e as CustomEvent<FiltroFichas>).detail;
-      setFiltroFichas(alvo === "bloqueados" || alvo === "fichas" ? alvo : "desbloqueados");
-      requestAnimationFrame(() =>
-        gradeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      );
-    };
-    window.addEventListener("sw3:ver-fichas", abrir);
-    return () => window.removeEventListener("sw3:ver-fichas", abrir);
-  }, []);
+  if (!needsReauth) return null;
 
   return (
-    <div className="drc-sec">
-      <div className="sec-h">
-        <h2>
-          <NarutoText>Cargos e fichas do Discord</NarutoText>
-        </h2>
-        <span className="brush" aria-hidden="true" />
-      </div>
-
-      <div className="panel drc-panel">
-        <div className="drc-top">
-          <div>
-            <h3 className="drc-title">
-              <NarutoText>Sincronização oficial do servidor</NarutoText>
-            </h3>
-            <p className="note-s">
-              Última sincronização:{" "}
-              <strong>{formatarDataHoraSync(rolesData?.lastRoleSyncAt ?? null)}</strong>
-              {rolesData?.guildMembershipStatus === "member" ? " · Membro confirmado" : null}
-              {rolesData?.guildMembershipStatus === "not_member"
-                ? " · Fora do servidor do RPG"
-                : null}
-              {rolesData?.roleSyncStale ? " · Desatualizada" : null}
-            </p>
-          </div>
-
-          <div className="drc-actions">
-            {rolesData?.needsReauth ? (
-              <a href="/auth/discord?next=/perfil&reauth=1" className="btn sm">
-                <NarutoText>Autorizar leitura de cargos</NarutoText>
-              </a>
-            ) : (
-              <button
-                type="button"
-                className="btn sm"
-                disabled={carregando || sincronizando}
-                onClick={() => void handleSincronizar()}
-              >
-                <NarutoText>
-                  {sincronizando ? "Sincronizando..." : "Sincronizar com Discord"}
-                </NarutoText>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {rolesData?.needsReauth ? (
-          <div className="drc-alert" role="status">
-            <strong>Permissão adicional necessária:</strong> sua conta foi autorizada antes apenas
-            com <code>identify</code>. Clique em <b>Autorizar leitura de cargos</b> para liberar o
-            escopo <code>guilds.members.read</code> e carregar automaticamente seu clã, especialidades,
-            elementos, dōjutsus, HP/Chakra máximo e fichas.
-          </div>
-        ) : null}
-
-        {rolesData?.guildMembershipStatus === "not_member" ? (
-          <div className="drc-alert drc-alert-warn" role="status">
-            Você não está atualmente no servidor do Discord do RPG. Seus dados, inventário e saldo
-            permanecem salvos, mas os recursos exclusivos de cargos ficam bloqueados até o retorno.
-          </div>
-        ) : null}
-
-        {rolesData?.roleSyncStale && !rolesData?.needsReauth ? (
-          <div className="drc-alert drc-alert-warn" role="status">
-            A última verificação com o Discord falhou ou expirou. Seus últimos cargos conhecidos
-            foram preservados, mas recursos protegidos exigem uma nova sincronização bem-sucedida.
-          </div>
-        ) : null}
-
-        {carregando ? (
-          <p className="note-s" style={{ marginTop: 12 }}>
-            Verificando seus cargos no servidor...
-          </p>
-        ) : !rolesData?.roles.length && !rolesData?.needsReauth ? (
-          <p className="note-s" style={{ marginTop: 12 }}>
-            Nenhum cargo de personagem detectado ainda. Clique em{" "}
-            <b>Sincronizar com Discord</b> após receber seus cargos no servidor.
-          </p>
-        ) : (
-          <p className="note-s" style={{ marginTop: 12 }}>
-            Clã, patente, atributos, HP/Chakra e características aparecem no seu cartão acima.
-          </p>
-        )}
-        {isAdmin && rolesData?.roles.length ? (
-          <details className="drc-detalhes">
-            <summary>Detalhes da sincronização ({rolesData.roles.length} cargos)</summary>
-            <div className="drc-chip-list">
-              {rolesData.roles.map((cargo) => (
-                <span key={cargo.discord_role_id} className="drc-chip" title={`${cargo.functional_category} · ${cargo.discord_role_id}`}>
-                  {cargo.display_name}
-                </span>
-              ))}
-            </div>
-          </details>
-        ) : null}
-      </div>
-      {resources.length > 0 ? (
-        <div className="panel drc-panel" style={{ marginTop: 16, scrollMarginTop: 90 }} id="fichas-por-cargo" ref={gradeRef}>
-          <div className="drc-top" style={{ marginBottom: 12 }}>
-            <div>
-              <h3 className="drc-title">
-                <NarutoText>Fichas e recursos por cargo</NarutoText>
-              </h3>
-              <p className="note-s">
-                Desbloqueio validado no backend a partir dos seus cargos reais no Discord.
-              </p>
-            </div>
-            <div className="tabs drc-tabs" role="tablist" aria-label="Filtrar recursos">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={filtroFichas === "fichas"}
-                onClick={() => setFiltroFichas("fichas")}
-              >
-                <NarutoText>Fichas</NarutoText>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={filtroFichas === "desbloqueados"}
-                onClick={() => setFiltroFichas("desbloqueados")}
-              >
-                <NarutoText>
-                  {`Desbloqueados (${resources.filter((r) => r.unlocked).length})`}
-                </NarutoText>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={filtroFichas === "bloqueados"}
-                onClick={() => setFiltroFichas("bloqueados")}
-              >
-                <NarutoText>
-                  {`Bloqueados (${resources.filter((r) => !r.unlocked).length})`}
-                </NarutoText>
-              </button>
-            </div>
-          </div>
-
-          {recursosFiltrados.length > 0 ? (
-            <div className="drc-unlocks-grid">
-              {recursosFiltrados.slice(0, 24).map((rec) => (
-                <div
-                  key={`${rec.resource_type}:${rec.resource_id}`}
-                  className={`drc-unlock-card${rec.unlocked ? " is-open" : " is-locked"}`}
-                >
-                  <div className="drc-unlock-head">
-                    <span className="drc-unlock-badge">
-                      {rec.unlocked ? "Desbloqueada" : "Bloqueada"}
-                    </span>
-                    <span className="drc-unlock-type">{rec.resource_type}</span>
-                  </div>
-                  <strong className="drc-unlock-name">{rec.label}</strong>
-                  {rec.unlocked ? (
-                    <p className="drc-unlock-meta">
-                      Atendido por:{" "}
-                      <b>{rec.matchedRoles.map((r) => r.display_name).join(", ")}</b>
-                    </p>
-                  ) : (
-                    <p className="drc-unlock-meta">
-                      {rec.blockedReason ??
-                        `Requer: ${rec.requiredRoles.map((r) => r.display_name).join(" ou ")}`}
-                    </p>
-                  )}
-
-                  {rec.resource_type !== "admin" ? (
-                    <button
-                      type="button"
-                      className={`btn sm${rec.unlocked ? "" : " sec"}`}
-                      onClick={() => setRecursoAberto(rec)}
-                    >
-                      <NarutoText>
-                        {rec.unlocked ? "Acessar recurso" : "Verificar requisito"}
-                      </NarutoText>
-                    </button>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="note-s">Nenhum recurso nesta aba no momento.</p>
-          )}
-        </div>
-      ) : null}
-      {recursoAberto ? <FichaPorCargo key={recursoAberto.resource_id} recurso={recursoAberto} onFechar={() => setRecursoAberto(null)} /> : null}
+    <div className="drc-alert" role="status">
+      <strong>Permissão adicional necessária:</strong> autorize a leitura de cargos para carregar
+      automaticamente seu clã, patente, atributos e HP/Chakra na carteirinha.{" "}
+      <a href="/auth/discord?next=/perfil&reauth=1" className="btn sm" style={{ marginLeft: 8 }}>
+        <NarutoText>Autorizar Discord</NarutoText>
+      </a>
     </div>
   );
 }
