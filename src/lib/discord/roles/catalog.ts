@@ -1,4 +1,5 @@
 import "server-only";
+import { interpretarCargoDeVitais } from "./vitais";
 import catalogoJson from "@/data/discord-roles.json";
 import { createServiceSupabase, supabaseConfigurado } from "@/lib/supabase/server";
 import type {
@@ -117,6 +118,7 @@ export async function carregarConfigSistemaCargos(): Promise<RoleSystemConfig> {
 
 export async function carregarRegrasDesbloqueio(
   apenasAtivas = true,
+  permitirFallback = true,
 ): Promise<RoleUnlockRule[]> {
   if (supabaseConfigurado() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
     try {
@@ -156,7 +158,7 @@ export async function carregarRegrasDesbloqueio(
     }
   }
 
-  return gerarRegrasFallbackLocais();
+  return permitirFallback ? gerarRegrasFallbackLocais() : [];
 }
 
 /**
@@ -198,12 +200,14 @@ export function resolverHpChakra(
   hpRoles: DiscordRoleCatalogItem[],
   policy: HpChakraConflictPolicy = "highest",
 ): HpChakraResolved {
-  const validos = hpRoles.filter(
-    (r) =>
-      !r.is_separator &&
-      typeof r.metadata.max_hp === "number" &&
-      typeof r.metadata.max_chakra === "number",
-  );
+  const validos = hpRoles.flatMap((r) => {
+    if (r.is_separator || !r.is_active) return [];
+    const { max_hp, max_chakra } = r.metadata;
+    if (typeof max_hp === "number" && Number.isSafeInteger(max_hp) && max_hp > 0 &&
+        typeof max_chakra === "number" && Number.isSafeInteger(max_chakra) && max_chakra >= 0) return [r];
+    const valores = interpretarCargoDeVitais(r.display_name) ?? interpretarCargoDeVitais(r.name);
+    return valores ? [{ ...r, metadata: { ...r.metadata, max_hp: valores.hp, max_chakra: valores.chakra } }] : [];
+  });
 
   if (validos.length === 0) {
     return {
@@ -217,14 +221,18 @@ export function resolverHpChakra(
   }
 
   const hasConflict = validos.length > 1;
-  if (hasConflict && policy === "manual") {
+  const datas = validos.map((r) => Date.parse(r.assignedAt ?? ""));
+  const ultimaData = Math.max(...datas);
+  const ultimaDataIndefinida = datas.some((data) => !Number.isFinite(data)) ||
+    datas.filter((data) => data === ultimaData).length > 1;
+  if (hasConflict && (policy === "manual" || (policy === "latest" && ultimaDataIndefinida))) {
     return {
       maxHp: null,
       maxChakra: null,
       selectedRole: null,
       conflictingRoles: validos,
       hasConflict: true,
-      policyApplied: "manual",
+      policyApplied: policy,
     };
   }
 
@@ -232,17 +240,16 @@ export function resolverHpChakra(
     if (policy === "lowest") {
       return (
         (a.metadata.max_hp ?? 0) - (b.metadata.max_hp ?? 0) ||
-        a.source_order - b.source_order
+        (a.metadata.max_chakra ?? 0) - (b.metadata.max_chakra ?? 0)
       );
     }
     if (policy === "latest") {
-      return b.source_order - a.source_order;
+      return Date.parse(b.assignedAt ?? "") - Date.parse(a.assignedAt ?? "");
     }
     // highest (padrão)
     return (
       (b.metadata.max_hp ?? 0) - (a.metadata.max_hp ?? 0) ||
-      (b.metadata.max_chakra ?? 0) - (a.metadata.max_chakra ?? 0) ||
-      b.source_order - a.source_order
+      (b.metadata.max_chakra ?? 0) - (a.metadata.max_chakra ?? 0)
     );
   });
 

@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/context/AppContext";
+import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
+import { FichaPorCargo } from "@/components/FichaPorCargo";
 import { NarutoText } from "@/components/NarutoText";
 import type {
   CharacterRpgTraits,
@@ -18,10 +20,8 @@ interface DadosRolesApi {
   syncWarning?: string | null;
   traits: CharacterRpgTraits;
   roles: DiscordRoleCatalogItem[];
-}
-
-interface DadosUnlocksApi {
-  resources: UnlockedResourceStatus[];
+  cartao?: CartaoPlayer;
+  resources?: UnlockedResourceStatus[];
 }
 
 function formatarDataHoraSync(iso: string | null): string {
@@ -38,65 +38,69 @@ function formatarDataHoraSync(iso: string | null): string {
   }).format(d);
 }
 
-async function carregarEstadoCargos(signal?: AbortSignal): Promise<{
-  rolesData: DadosRolesApi | null;
-  unlocksData: DadosUnlocksApi | null;
-}> {
-  const [resRoles, resUnlocks] = await Promise.all([
-    fetch("/api/me/roles?refresh=auto", {
-      credentials: "same-origin",
-      cache: "no-store",
-      signal,
-    }),
-    fetch("/api/me/unlocks", {
-      credentials: "same-origin",
-      cache: "no-store",
-      signal,
-    }),
-  ]);
-
-  const rolesData = resRoles.ok ? ((await resRoles.json()) as DadosRolesApi) : null;
-  const unlocksData = resUnlocks.ok ? ((await resUnlocks.json()) as DadosUnlocksApi) : null;
-  return { rolesData, unlocksData };
+async function carregarEstadoCargos(signal: AbortSignal): Promise<DadosRolesApi | null> {
+  const resposta = await fetch("/api/me/roles?refresh=auto", {
+    credentials: "same-origin",
+    cache: "no-store",
+    signal,
+  });
+  return resposta.ok ? await resposta.json() as DadosRolesApi : null;
 }
 
 type FiltroFichas = "fichas" | "desbloqueados" | "bloqueados";
 
-export function PerfilCargosDiscord() {
+export function PerfilCargosDiscord({
+  onCartaoChange,
+}: {
+  onCartaoChange: (cartao: CartaoPlayer | null) => void;
+}) {
   const { mostrarToast } = useApp();
   const [carregando, setCarregando] = useState(true);
   const [sincronizando, setSincronizando] = useState(false);
   const [rolesData, setRolesData] = useState<DadosRolesApi | null>(null);
   const [resources, setResources] = useState<UnlockedResourceStatus[]>([]);
   const [filtroFichas, setFiltroFichas] = useState<FiltroFichas>("fichas");
-  const [validandoId, setValidandoId] = useState<string | null>(null);
+  const [recursoAberto, setRecursoAberto] = useState<UnlockedResourceStatus | null>(null);
+  const atualizando = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
     let ativo = true;
 
-    carregarEstadoCargos(controller.signal)
-      .then(({ rolesData: r, unlocksData: u }) => {
-        if (!ativo) return;
+    async function atualizar() {
+      if (atualizando.current || document.hidden) return;
+      atualizando.current = true;
+      try {
+        const r = await carregarEstadoCargos(controller.signal);
+        if (!ativo || !r) return;
         setRolesData(r);
-        setResources(u?.resources ?? []);
-      })
-      .catch((erro: unknown) => {
-        if (!ativo) return;
-        if (erro instanceof DOMException && erro.name === "AbortError") return;
-      })
-      .finally(() => {
-        if (ativo) setCarregando(false);
-      });
-
+        onCartaoChange(r.cartao ?? null);
+        setResources(r.resources ?? []);
+      } catch {
+        // Mantém a última leitura durante falhas temporárias de rede.
+      } finally {
+        if (ativo) {
+          atualizando.current = false;
+          setCarregando(false);
+        }
+      }
+    }
+    void atualizar();
+    const timer = window.setInterval(() => void atualizar(), 60_000);
+    const onVisibilidade = () => void atualizar();
+    document.addEventListener("visibilitychange", onVisibilidade);
     return () => {
       ativo = false;
+      atualizando.current = false;
       controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilidade);
     };
-  }, []);
+  }, [onCartaoChange]);
 
   const handleSincronizar = useCallback(async () => {
-    if (sincronizando) return;
+    if (atualizando.current) return;
+    atualizando.current = true;
     setSincronizando(true);
     try {
       const res = await fetch("/api/me/roles/sync", {
@@ -115,10 +119,12 @@ export function PerfilCargosDiscord() {
         lastRoleSyncAt?: string | null;
         roleSyncStale?: boolean;
         traits?: CharacterRpgTraits;
+        cartao?: CartaoPlayer;
         resources?: UnlockedResourceStatus[];
       };
 
       if (body.traits) {
+        onCartaoChange(body.cartao ?? null);
         setRolesData((prev) => ({
           guildMembershipStatus:
             body.guildMembershipStatus ?? prev?.guildMembershipStatus ?? "unknown",
@@ -140,35 +146,10 @@ export function PerfilCargosDiscord() {
     } catch {
       mostrarToast("Não foi possível falar com o servidor para sincronizar.", { erro: true });
     } finally {
+      atualizando.current = false;
       setSincronizando(false);
     }
-  }, [mostrarToast, sincronizando]);
-
-  const handleValidarAcessoFicha = useCallback(
-    async (resource: UnlockedResourceStatus) => {
-      setValidandoId(resource.resource_id);
-      try {
-        const res = await fetch(
-          `/api/me/fichas/${encodeURIComponent(resource.resource_id)}`,
-          { credentials: "same-origin", cache: "no-store" },
-        );
-        const data = (await res.json()) as { allowed?: boolean; reason?: string | null };
-        if (res.ok && data.allowed) {
-          mostrarToast(`Acesso confirmado pelo backend: ${resource.label}.`);
-        } else {
-          mostrarToast(
-            data.reason ?? `Acesso bloqueado para ${resource.label}.`,
-            { erro: true },
-          );
-        }
-      } catch {
-        mostrarToast("Não foi possível validar o acesso agora.", { erro: true });
-      } finally {
-        setValidandoId(null);
-      }
-    },
-    [mostrarToast],
-  );
+  }, [mostrarToast, onCartaoChange]);
 
   const traits = rolesData?.traits;
 
@@ -243,7 +224,7 @@ export function PerfilCargosDiscord() {
               <button
                 type="button"
                 className="btn sm"
-                disabled={sincronizando}
+                disabled={carregando || sincronizando}
                 onClick={() => void handleSincronizar()}
               >
                 <NarutoText>
@@ -321,7 +302,6 @@ export function PerfilCargosDiscord() {
                         <span
                           key={cargo.discord_role_id}
                           className="drc-chip"
-                          title={cargo.name}
                         >
                           {cargo.display_name}
                         </span>
@@ -409,19 +389,14 @@ export function PerfilCargosDiscord() {
                     </p>
                   )}
 
-                  {rec.resource_type === "ficha" || rec.resource_type === "habilidade" ? (
+                  {rec.resource_type !== "admin" ? (
                     <button
                       type="button"
                       className={`btn sm${rec.unlocked ? "" : " sec"}`}
-                      disabled={validandoId === rec.resource_id}
-                      onClick={() => void handleValidarAcessoFicha(rec)}
+                      onClick={() => setRecursoAberto(rec)}
                     >
                       <NarutoText>
-                        {validandoId === rec.resource_id
-                          ? "Validando..."
-                          : rec.unlocked
-                            ? "Acessar ficha"
-                            : "Verificar requisito"}
+                        {rec.unlocked ? "Acessar recurso" : "Verificar requisito"}
                       </NarutoText>
                     </button>
                   ) : null}
@@ -433,6 +408,7 @@ export function PerfilCargosDiscord() {
           )}
         </div>
       ) : null}
+      {recursoAberto ? <FichaPorCargo key={recursoAberto.resource_id} recurso={recursoAberto} onFechar={() => setRecursoAberto(null)} /> : null}
     </div>
   );
 }

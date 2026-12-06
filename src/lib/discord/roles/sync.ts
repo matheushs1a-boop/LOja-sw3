@@ -1,6 +1,7 @@
 import "server-only";
 import { buscarMembroServidorDiscord, renovarTokenDiscord } from "../api";
 import {
+  ADMIN_ROLE_IDS,
   lerConfigDiscord,
   possuiEscopoLeituraCargos,
   SYNC_COOLDOWN_MANUAL_SEG,
@@ -37,6 +38,23 @@ export interface SyncDiscordRolesResult {
   needsReauth?: boolean;
   retryAfterSec?: number;
   message: string;
+}
+
+type CargoBanco = "jogador" | "admin" | "dono";
+
+/**
+ * Cargo do site a partir dos cargos reais do Discord.
+ * DONO → dono, ADM → admin. Quem perde o ADM volta a jogador.
+ * Um dono nunca é rebaixado automaticamente (evita trancar o dono fora do painel).
+ */
+export function cargoPelosCargosDiscord(
+  atual: CargoBanco,
+  cargosDiscord: readonly string[],
+): CargoBanco {
+  if (cargosDiscord.includes(ADMIN_ROLE_IDS.DONO)) return "dono";
+  if (atual === "dono") return "dono";
+  if (cargosDiscord.includes(ADMIN_ROLE_IDS.ADM)) return "admin";
+  return "jogador";
 }
 
 export function precisaSincronizar(
@@ -175,17 +193,20 @@ export async function syncDiscordRoles(
   const service = createServiceSupabase();
 
   // Carrega estado atual do jogador e catálogo de cargos em paralelo.
-  const [{ data: perfil }, { data: linksAtuais }, { roles: catalogo }] = await Promise.all([
+  const [{ data: perfil, error: erroPerfil }, { data: linksAtuais, error: erroCargos }, { roles: catalogo }] = await Promise.all([
     service
       .from("profiles")
-      .select("id, discord_id, last_role_sync_at, guild_membership_status, role_sync_stale")
+      .select("id, discord_id, cargo, last_role_sync_at, guild_membership_status, role_sync_stale")
       .eq("id", userId)
       .maybeSingle(),
-    service.from("user_roles").select("discord_role_id").eq("user_id", userId),
+    service.from("user_roles").select("discord_role_id, assigned_at").eq("user_id", userId),
     carregarCatalogoCargos(),
   ]);
 
-  if (!perfil) {
+  if (erroPerfil || erroCargos || !perfil) {
+    const esquemaAusente = [erroPerfil, erroCargos].some((erro) =>
+      erro && ["42703", "42P01", "PGRST204", "PGRST205"].includes(erro.code),
+    );
     return {
       ok: false,
       status: "config_error",
@@ -196,7 +217,11 @@ export async function syncDiscordRoles(
       activeRoleIds: [],
       syncedAt: null,
       stale: true,
-      message: "Perfil do jogador não encontrado no banco.",
+      message: esquemaAusente
+        ? "A sincronização de cargos ainda precisa ser configurada no banco. Avise a staff."
+        : erroPerfil || erroCargos
+          ? "Não foi possível consultar o perfil e os cargos no banco. Tente novamente."
+          : "Perfil do jogador não encontrado no banco.",
     };
   }
 
@@ -371,125 +396,91 @@ export async function syncDiscordRoles(
     };
   }
 
-  // Caso 2: Jogador saiu do servidor (404) → remove cargos ativos sem apagar fichas/inventário/progresso.
-  if (memberResult.status === "not_member") {
-    if (cargosAnteriores.length > 0) {
-      await service.from("user_roles").delete().eq("user_id", userId);
-    }
-
-    await Promise.all([
-      service
-        .from("profiles")
-        .update({
-          guild_membership_status: "not_member",
-          last_role_sync_at: agoraIso,
-          role_sync_stale: false,
-          ...(options.source === "login" ? { last_login_at: agoraIso } : {}),
-        })
-        .eq("id", userId),
-      service.from("role_sync_history").insert({
-        user_id: userId,
-        added_role_ids: [],
-        removed_role_ids: cargosAnteriores,
-        unknown_role_ids: [],
-        source: options.source,
-        status: "not_member",
-        guild_membership_status: "not_member",
-        detail: "Jogador não encontrado no servidor do RPG. Cargos removidos preservando progresso.",
-        synced_at: agoraIso,
-      }),
-    ]);
-
-    return {
-      ok: true,
-      status: "not_member",
-      guildMembershipStatus: "not_member",
-      addedRoleIds: [],
-      removedRoleIds: cargosAnteriores,
-      unknownRoleIds: [],
-      activeRoleIds: [],
-      syncedAt: agoraIso,
-      stale: false,
-      message: "Você não está atualmente no servidor do RPG no Discord.",
-    };
-  }
-
-  // Caso 3: Membro ativo (200) → aplica diff em user_roles e registra histórico.
-  const catalogoValidoIds = new Set(
-    catalogo.filter((r) => !r.is_separator && r.is_active).map((r) => r.discord_role_id),
-  );
-  const separadoresIds = new Set(
-    catalogo.filter((r) => r.is_separator).map((r) => r.discord_role_id),
-  );
-
+  const membro = memberResult.status === "member";
+  const status = membro ? "success" : "not_member";
+  const vinculo = membro ? "member" : "not_member";
   const diff = calcularDiffCargos(
     cargosAnteriores,
-    memberResult.roles,
-    catalogoValidoIds,
-    separadoresIds,
+    membro ? memberResult.roles : [],
+    new Set(catalogo.filter((r) => !r.is_separator && r.is_active).map((r) => r.discord_role_id)),
+    new Set(catalogo.filter((r) => r.is_separator).map((r) => r.discord_role_id)),
   );
+  const falha = async (detail: string): Promise<SyncDiscordRolesResult> => {
+    await registrarFalhaPreservandoCargos(service, userId, statusAnterior, options.source, "config_error", detail);
+    return {
+      ok: false, status: "config_error", guildMembershipStatus: statusAnterior,
+      addedRoleIds: [], removedRoleIds: [], unknownRoleIds: [],
+      activeRoleIds: cargosAnteriores, syncedAt: perfil.last_role_sync_at ?? null,
+      stale: true, message: "Não foi possível salvar a sincronização dos cargos no banco. Tente novamente.",
+    };
+  };
+
+  if (diff.added.length || diff.removed.length) {
+    const { error } = await service.from("profiles").update({ role_sync_stale: true })
+      .eq("id", userId);
+    if (error) return falha(`Falha ao iniciar atualização dos cargos: ${error.code}.`);
+  }
 
   if (diff.removed.length > 0) {
-    await service
-      .from("user_roles")
-      .delete()
-      .eq("user_id", userId)
+    const { error } = await service.from("user_roles").delete().eq("user_id", userId)
       .in("discord_role_id", diff.removed);
+    if (error) return falha(`Falha ao remover cargos: ${error.code}.`);
   }
 
   if (diff.validos.length > 0) {
-    const novos = new Set(diff.added);
+    const atribuicoes = new Map((linksAtuais ?? []).map((link) => [String(link.discord_role_id), link.assigned_at]));
     const linhas = diff.validos.map((roleId) => ({
       user_id: userId,
       discord_role_id: roleId,
       last_verified_at: agoraIso,
-      ...(novos.has(roleId) ? { assigned_at: agoraIso } : {}),
+      assigned_at: atribuicoes.get(roleId) ?? agoraIso,
     }));
-    await service
-      .from("user_roles")
+    const { error } = await service.from("user_roles")
       .upsert(linhas, { onConflict: "user_id,discord_role_id" });
+    if (error) return falha(`Falha ao salvar cargos: ${error.code}.`);
   }
 
-  await Promise.all([
-    service
-      .from("profiles")
-      .update({
-        guild_membership_status: "member",
-        last_role_sync_at: agoraIso,
-        role_sync_stale: false,
-        ...(options.source === "login" ? { last_login_at: agoraIso } : {}),
-      })
-      .eq("id", userId),
-    service.from("role_sync_history").insert({
-      user_id: userId,
-      added_role_ids: diff.added,
-      removed_role_ids: diff.removed,
-      unknown_role_ids: diff.unknown,
-      source: options.source,
-      status: "success",
-      guild_membership_status: "member",
-      detail:
-        diff.added.length === 0 && diff.removed.length === 0
-          ? "Sincronização concluída sem alterações."
-          : `+${diff.added.length} cargo(s), -${diff.removed.length} cargo(s).`,
-      synced_at: agoraIso,
-    }),
-  ]);
+  const detalhe = !membro ? "Jogador fora do servidor do RPG." :
+    diff.added.length || diff.removed.length
+      ? `+${diff.added.length} cargo(s), -${diff.removed.length} cargo(s).`
+      : "Sincronização concluída sem alterações.";
+
+  // Cargos DONO/ADM do Discord liberam o Modo Staff: o banco (is_staff) e o site leem profiles.cargo.
+  const cargoAtual = (perfil.cargo ?? "jogador") as CargoBanco;
+  const cargoNovo = cargoPelosCargosDiscord(cargoAtual, membro ? memberResult.roles : []);
+
+  const { error: erroAtualizar } = await service.from("profiles").update({
+    guild_membership_status: vinculo,
+    last_role_sync_at: agoraIso,
+    role_sync_stale: false,
+    ...(cargoNovo !== cargoAtual ? { cargo: cargoNovo } : {}),
+    ...(options.source === "login" ? { last_login_at: agoraIso } : {}),
+  }).eq("id", userId);
+  if (erroAtualizar) return falha(`Falha ao atualizar sincronização: ${erroAtualizar.code}.`);
+
+  if (cargoNovo !== cargoAtual) {
+    await service.from("audit_log").insert({
+      ator_id: null,
+      acao: "cargo",
+      alvo_tabela: "profiles",
+      alvo_id: userId,
+      dados_antes: { cargo: cargoAtual },
+      dados_depois: { cargo: cargoNovo, origem: "discord" },
+    });
+  }
+
+  await service.from("role_sync_history").insert({
+    user_id: userId, added_role_ids: diff.added, removed_role_ids: diff.removed,
+    unknown_role_ids: diff.unknown, source: options.source, status,
+    guild_membership_status: vinculo, detail: detalhe, synced_at: agoraIso,
+  });
 
   return {
-    ok: true,
-    status: "success",
-    guildMembershipStatus: "member",
-    addedRoleIds: diff.added,
-    removedRoleIds: diff.removed,
-    unknownRoleIds: diff.unknown,
-    activeRoleIds: diff.validos,
-    syncedAt: agoraIso,
-    stale: false,
-    message:
-      diff.added.length === 0 && diff.removed.length === 0
-        ? "Cargos sincronizados com o Discord."
-        : `Sincronizado: +${diff.added.length} recebido(s), -${diff.removed.length} removido(s).`,
+    ok: true, status, guildMembershipStatus: vinculo,
+    addedRoleIds: diff.added, removedRoleIds: diff.removed, unknownRoleIds: diff.unknown,
+    activeRoleIds: diff.validos, syncedAt: agoraIso, stale: false,
+    message: !membro ? "Você não está atualmente no servidor do RPG no Discord."
+      : diff.added.length || diff.removed.length ? detalhe : "Cargos sincronizados com o Discord.",
   };
 }
 

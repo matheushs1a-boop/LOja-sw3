@@ -95,6 +95,7 @@ export interface DiscordRoleCatalogItem {
   is_separator: boolean;
   is_active: boolean;
   source_order: number;
+  assignedAt?: string;
   metadata: DiscordRoleMetadata;
 }
 

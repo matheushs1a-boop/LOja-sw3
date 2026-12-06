@@ -11,6 +11,7 @@ import {
   carregarFichaPublicaAction,
   type MembroEquipeResumo,
 } from "@/app/perfil/ficha-actions";
+import type { calcularProgressao } from "@/lib/discord/roles/progressao";
 import type { JogadorPerfil } from "@/types";
 
 export default function FichaPublicaNinjaPage() {
@@ -18,12 +19,13 @@ export default function FichaPublicaNinjaPage() {
   const { isAdmin, autenticado } = useApp();
   const [dados, setDados] = useState<{
     jogador: JogadorPerfil;
+    progressao: ReturnType<typeof calcularProgressao> | null;
     membrosEquipe: MembroEquipeResumo[];
   } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
 
-  const idParam = typeof params?.id === "string" ? decodeURIComponent(params.id) : "";
+  const idParam = typeof params?.id === "string" ? params.id : "";
 
   useEffect(() => {
     if (!idParam) {
@@ -78,6 +80,7 @@ export default function FichaPublicaNinjaPage() {
         <div className="perfil-stack">
           <CarteirinhaNinja
             jogador={dados.jogador}
+            progressaoPublica={dados.progressao ?? undefined}
             membrosEquipeIniciais={dados.membrosEquipe}
             podeEditar={isAdmin}
           />

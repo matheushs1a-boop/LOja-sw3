@@ -236,13 +236,6 @@ export interface NotaJogador {
   alteradoEm: string;
 }
 
-export interface AtributosFicha {
-  taijutsu: number;
-  kenjutsu: number;
-  ninjutsu: number;
-  genjutsu: number;
-}
-
 export interface MissoesPorRank {
   S: number;
   A: number;
@@ -272,7 +265,6 @@ export interface JogadorPerfil {
   notas: NotaJogador[];
   /** Ficha oficial (ninja_fichas). */
   elementos?: string[];
-  atributos?: AtributosFicha;
   missoes?: MissoesPorRank;
   missoesTotal?: number;
   observacao?: string | null;

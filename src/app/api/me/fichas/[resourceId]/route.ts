@@ -4,6 +4,7 @@ import {
   resolverUsuarioAutenticadoServidor,
 } from "@/lib/discord/roles/permissions";
 import { sincronizarSeDesatualizado } from "@/lib/discord/roles/sync";
+import { carregarDetalhesRecurso } from "@/lib/discord/roles/recursos";
 import { getUserRoles } from "@/lib/discord/roles/permissions";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
  * Valida a permissão definitivamente no backend antes de liberar o recurso.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ resourceId: string }> },
 ) {
   const contexto = await resolverUsuarioAutenticadoServidor();
@@ -25,7 +26,7 @@ export async function GET(
   }
 
   const { resourceId: rawId } = await context.params;
-  const resourceId = decodeURIComponent(rawId ?? "").trim();
+  const resourceId = (rawId ?? "").trim();
   if (!resourceId || resourceId.length > 120) {
     return NextResponse.json(
       { allowed: false, erro: "Identificador de recurso inválido." },
@@ -46,9 +47,10 @@ export async function GET(
 
   const check = await canAccessResource(contexto.userId, resourceId, {
     requireFreshSync: true,
+    resourceType: new URL(request.url).searchParams.get("tipo") ?? undefined,
   });
 
-  if (!check.allowed) {
+  if (!check.allowed || !check.resource) {
     return NextResponse.json(
       {
         allowed: false,
@@ -63,6 +65,7 @@ export async function GET(
   return NextResponse.json(
     {
       allowed: true,
+      detalhes: await carregarDetalhesRecurso(check.resource),
       syncStale: check.syncStale,
       resource: check.resource,
     },

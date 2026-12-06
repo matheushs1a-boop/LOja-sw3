@@ -1,8 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  carregarConfigSistemaCargos,
-  extrairCaracteristicasPersonagem,
-} from "@/lib/discord/roles/catalog";
+import { carregarCartaoPlayer } from "@/lib/discord/roles/cartao";
 import {
   getUserRoles,
   resolverUsuarioAutenticadoServidor,
@@ -23,30 +20,25 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const autoRefresh = url.searchParams.get("refresh") !== "none";
 
-  let snapshot = await getUserRoles(contexto.userId);
+  const leituraInicial = autoRefresh ? await getUserRoles(contexto.userId) : null;
   let autoSynced = false;
   let syncWarning: string | null = null;
 
   // Ao acessar o perfil com dados desatualizados, sincroniza respeitando o TTL.
-  if (autoRefresh && !contexto.needsReauth) {
+  if (leituraInicial && !contexto.needsReauth) {
     const syncRes = await sincronizarSeDesatualizado(
       contexto.userId,
-      snapshot.lastRoleSyncAt,
-      snapshot.roleSyncStale,
+      leituraInicial.lastRoleSyncAt,
+      leituraInicial.roleSyncStale,
       "profile_auto",
     );
     if (syncRes) {
       autoSynced = syncRes.ok;
       if (!syncRes.ok) syncWarning = syncRes.message;
-      snapshot = await getUserRoles(contexto.userId);
     }
   }
 
-  const cfg = await carregarConfigSistemaCargos();
-  const traits = extrairCaracteristicasPersonagem(
-    snapshot.roles,
-    cfg.hp_chakra_conflict_policy,
-  );
+  const { cartao, snapshot, traits, resources, adminPolicy } = await carregarCartaoPlayer(contexto.userId);
 
   // Retorna apenas cargos reais não-separadores, mantendo dados técnicos filtrados em `traits`.
   const characterRoles = snapshot.roles.filter(
@@ -67,6 +59,8 @@ export async function GET(request: Request) {
       roleIds: snapshot.roleIds,
       roles: characterRoles,
       traits,
+      cartao,
+      resources: resources.filter((r) => r.resource_type !== "admin" || adminPolicy.isStaff),
     },
     {
       status: 200,

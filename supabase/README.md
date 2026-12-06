@@ -103,3 +103,12 @@ for t in tests/0[1-7]_*.sql; do psql -d sw3_legado -v ON_ERROR_STOP=1 -f "$t"; d
 
 Falhas já conhecidas na rodada 2 (vêm da 0010, não da ponte): `perfis_publicos` e `fichas_publicas` só mostram o
 próprio perfil ao jogador (01 e 04), e o limite de cupom do 06 (corrigido na 0012 e testado no 08).
+
+### Cartão do Player
+
+O Cartão consulta os cargos verificados em `user_roles` e usa `role_unlocks` para abrir recursos. Os sete atributos são calculados no servidor e compartilhados com a ficha pública. O histórico de giros usa `giros_jogador` e `giro_opcoes`, criadas pela migração 0014. Um resultado de giro segue o fluxo de registro da staff.
+
+- Configure `discord_roles.metadata.natural_points` com a equivalência oficial de patentes especiais. Sem equivalência, os atributos sem especialização aparecem como indefinidos.
+- Configure `discord_roles.metadata.character_priority` com prioridades distintas para resolver conflitos de patente, clã, vila ou raça. Entre as patentes comuns, vale a sequência oficial da academia até Jounnin de elite.
+- O Unlimited usa o nível configurado em `src/lib/discord/roles/progressao.ts`, com teto de 5. As políticas de HP e Chakra vêm de `role_system_config`.
+- As associações das fichas de técnicas já publicadas ficam em `src/lib/discord/roles/recursos.ts`. Os dados de técnicas continuam nas fichas originais em `public/estilos`.

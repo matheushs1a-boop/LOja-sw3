@@ -5,6 +5,8 @@ import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
+import { getUserRoles } from "@/lib/discord/roles/permissions";
+import { calcularProgressao } from "@/lib/discord/roles/progressao";
 import type { JogadorPerfil } from "@/types";
 
 const RANKS_VALIDOS = [
@@ -27,12 +29,6 @@ const ESPECIALIDADES_VALIDAS = [
 
 const ELEMENTOS_VALIDOS = ["fogo", "agua", "terra", "vento", "raio"] as const;
 
-const passoMeio = z
-  .number()
-  .min(0)
-  .max(5)
-  .refine((v) => Math.round(v * 2) === v * 2, "Use passos de 0,5.");
-
 const fichaSchema = z.object({
   jogadorId: z.string().uuid(),
   vila: z.string().trim().min(2).max(30),
@@ -43,10 +39,6 @@ const fichaSchema = z.object({
   elementos: z.array(z.enum(ELEMENTOS_VALIDOS)).max(5),
   equipe: z.string().trim().max(40).nullable().optional(),
   observacao: z.string().trim().max(120).nullable().optional(),
-  taijutsu: passoMeio,
-  kenjutsu: passoMeio,
-  ninjutsu: passoMeio,
-  genjutsu: passoMeio,
   missoesS: z.number().int().min(0).max(9999),
   missoesA: z.number().int().min(0).max(9999),
   missoesB: z.number().int().min(0).max(9999),
@@ -88,7 +80,7 @@ export async function carregarMembrosEquipeAction(
 
 export async function carregarFichaPublicaAction(
   idOuUsuario: string,
-): Promise<Resultado<{ jogador: JogadorPerfil; membrosEquipe: MembroEquipeResumo[] }>> {
+): Promise<Resultado<{ jogador: JogadorPerfil; membrosEquipe: MembroEquipeResumo[]; progressao: ReturnType<typeof calcularProgressao> | null }>> {
   if (!isSupabaseConfigured()) {
     return { ok: false, mensagem: "Banco de dados não configurado." };
   }
@@ -100,7 +92,7 @@ export async function carregarFichaPublicaAction(
   const query = supabase
     .from("fichas_publicas")
     .select(
-      "jogador_id, nome_ninja, discord_username, avatar_url, vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, taijutsu, kenjutsu, ninjutsu, genjutsu, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, retrato_path, missoes_total",
+      "jogador_id, nome_ninja, discord_username, avatar_url, vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, retrato_path, missoes_total",
     );
 
   const { data: row, error } = ehUuid
@@ -126,7 +118,7 @@ export async function carregarFichaPublicaAction(
       ? `@${String(row.discord_username).replace(/^@/, "")}`
       : "@ninja",
     avatarUrl: row.avatar_url ?? null,
-    vila: String(row.vila ?? "Folha"),
+    vila: String(row.vila ?? "—"),
     vilaKanji: row.kanji_vila ?? null,
     cla: row.cla ?? null,
     rank: String(row.rank ?? "Genin"),
@@ -138,12 +130,6 @@ export async function carregarFichaPublicaAction(
     especialidades: row.especialidade ? [String(row.especialidade)] : [],
     elementos: Array.isArray(row.elementos) ? (row.elementos as string[]) : [],
     observacao: row.observacao ?? null,
-    atributos: {
-      taijutsu: Number(row.taijutsu ?? 1),
-      kenjutsu: Number(row.kenjutsu ?? 1),
-      ninjutsu: Number(row.ninjutsu ?? 1),
-      genjutsu: Number(row.genjutsu ?? 1),
-    },
     missoes: ms,
     missoesTotal: Number(row.missoes_total ?? ms.S + ms.A + ms.B + ms.C + ms.D),
     retratoUrl:
@@ -158,7 +144,11 @@ export async function carregarFichaPublicaAction(
     if (eqRes.ok) membrosEquipe = eqRes.data;
   }
 
-  return { ok: true, data: { jogador, membrosEquipe } };
+  const snapshot = await getUserRoles(jogador.id);
+  const progressao = snapshot.lastRoleSyncAt
+    ? calcularProgressao(snapshot.guildMembershipStatus === "member" ? snapshot.roles : [])
+    : null;
+  return { ok: true, data: { jogador, membrosEquipe, progressao } };
 }
 
 export async function salvarFichaNinjaAction(
@@ -186,10 +176,6 @@ export async function salvarFichaNinjaAction(
       elementos: d.elementos,
       equipe: equipeLimpa,
       observacao: d.observacao || null,
-      taijutsu: d.taijutsu,
-      kenjutsu: d.kenjutsu,
-      ninjutsu: d.ninjutsu,
-      genjutsu: d.genjutsu,
       missoes_s: d.missoesS,
       missoes_a: d.missoesA,
       missoes_b: d.missoesB,

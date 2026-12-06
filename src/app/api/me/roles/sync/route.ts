@@ -3,14 +3,8 @@ import {
   resolverOrigemApp,
   validarOrigemRequisicao,
 } from "@/lib/discord/config";
-import {
-  carregarConfigSistemaCargos,
-  extrairCaracteristicasPersonagem,
-} from "@/lib/discord/roles/catalog";
-import {
-  getUnlockedResources,
-  resolverUsuarioAutenticadoServidor,
-} from "@/lib/discord/roles/permissions";
+import { carregarCartaoPlayer } from "@/lib/discord/roles/cartao";
+import { resolverUsuarioAutenticadoServidor } from "@/lib/discord/roles/permissions";
 import { syncDiscordRoles } from "@/lib/discord/roles/sync";
 
 export const dynamic = "force-dynamic";
@@ -33,15 +27,7 @@ export async function POST(request: Request) {
   }
 
   const resultado = await syncDiscordRoles(contexto.userId, { source: "manual" });
-  const [{ snapshot, resources, adminPolicy }, cfg] = await Promise.all([
-    getUnlockedResources(contexto.userId, { requireFreshSync: false }),
-    carregarConfigSistemaCargos(),
-  ]);
-
-  const traits = extrairCaracteristicasPersonagem(
-    snapshot.roles,
-    cfg.hp_chakra_conflict_policy,
-  );
+  const { cartao, snapshot, traits, resources, adminPolicy } = await carregarCartaoPlayer(contexto.userId);
 
   const statusHttp = resultado.ok
     ? 200
@@ -65,6 +51,7 @@ export async function POST(request: Request) {
       lastRoleSyncAt: snapshot.lastRoleSyncAt,
       roleSyncStale: snapshot.roleSyncStale,
       traits,
+      cartao,
       resources: resources.filter((r) => r.resource_type !== "admin" || adminPolicy.isStaff),
     },
     {

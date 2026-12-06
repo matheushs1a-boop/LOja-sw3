@@ -105,9 +105,9 @@ export function avaliarDesbloqueios(
   },
 ): UnlockedResourceStatus[] {
   const roleSet = new Set(userRoleIds);
-  const bloqueadoPorSync =
-    Boolean(opcoes?.requireFreshSync) &&
-    (Boolean(opcoes?.syncStale) || opcoes?.guildMembershipStatus === "not_member");
+  const bloqueadoPorSync = opcoes?.guildMembershipStatus === "not_member" ||
+    (Boolean(opcoes?.requireFreshSync) && (Boolean(opcoes?.syncStale) ||
+      (opcoes?.guildMembershipStatus !== undefined && opcoes.guildMembershipStatus !== "member")));
 
   // Agrupa regras ativas por (resource_type, resource_id) e por requirement_group
   const porRecurso = new Map<
@@ -122,7 +122,7 @@ export function avaliarDesbloqueios(
   for (const rule of rules) {
     if (!rule.is_active) continue;
     const cat = catalogMap.get(rule.discord_role_id);
-    if (cat?.is_separator) continue;
+    if (!cat?.is_active || cat.is_separator) continue;
 
     const chave = `${rule.resource_type}::${rule.resource_id}`;
     let entry = porRecurso.get(chave);
@@ -168,9 +168,9 @@ export function avaliarDesbloqueios(
           name: cat?.name ?? r.discord_role_id,
         };
         requiredMap.set(r.discord_role_id, info);
-        if (roleSet.has(r.discord_role_id)) {
+        if (grupoAtendido && roleSet.has(r.discord_role_id)) {
           matchedMap.set(r.discord_role_id, info);
-          if (grupoAtendido) permsSet.add(r.permission_type);
+          permsSet.add(r.permission_type);
         }
       }
 
@@ -256,9 +256,11 @@ export async function resolverUsuarioAutenticadoServidor(): Promise<ContextoUsua
   if (supabaseBridgeDisponivel()) {
     const service = createServiceSupabase();
 
-    if (!userId && sessaoDiscord) {
-      const conta = await garantirContaSupabasePorDiscord(sessaoDiscord.user);
-      userId = conta?.userId ?? null;
+    if (sessaoDiscord) {
+      const { data: vinculo, error } = await service.from("profiles").select("id")
+        .eq("discord_id", sessaoDiscord.user.id).maybeSingle();
+      userId = error ? null : vinculo?.id ??
+        (await garantirContaSupabasePorDiscord(sessaoDiscord.user))?.userId ?? null;
     }
 
     if (userId) {
@@ -334,7 +336,7 @@ export async function getUserRoles(userId: string): Promise<UserRolesSnapshot> {
 
   try {
     const service = createServiceSupabase();
-    const [{ data: perfil }, { data: links }] = await Promise.all([
+    const [{ data: perfil, error: erroPerfil }, { data: links, error: erroCargos }] = await Promise.all([
       service
         .from("profiles")
         .select("cargo, last_role_sync_at, guild_membership_status, role_sync_stale")
@@ -342,15 +344,21 @@ export async function getUserRoles(userId: string): Promise<UserRolesSnapshot> {
         .maybeSingle(),
       service
         .from("user_roles")
-        .select("discord_role_id")
+        .select("discord_role_id, assigned_at")
         .eq("user_id", userId),
     ]);
 
-    const roleIds = (links ?? []).map((r) => String(r.discord_role_id));
-    const roles: DiscordRoleCatalogItem[] = roleIds
-      .map((id) => catalogMap.get(id))
-      .filter((r): r is DiscordRoleCatalogItem => Boolean(r))
+    if (erroPerfil || erroCargos || !perfil) throw new Error("Falha ao consultar o perfil e seus cargos.");
+
+    const roles: DiscordRoleCatalogItem[] = (links ?? [])
+      .flatMap((link) => {
+        const role = catalogMap.get(String(link.discord_role_id));
+        return role?.is_active && !role.is_separator
+          ? [{ ...role, assignedAt: String(link.assigned_at) }]
+          : [];
+      })
       .sort((a, b) => a.source_order - b.source_order);
+    const roleIds = roles.map((role) => role.discord_role_id);
 
     const statusBruto = perfil?.guild_membership_status;
     const guildMembershipStatus: GuildMembershipStatus =
@@ -390,22 +398,31 @@ export async function getUnlockedResources(
   resources: UnlockedResourceStatus[];
   adminPolicy: AdminPolicy;
 }> {
-  const [snapshot, { roles: catalogo }, rules] = await Promise.all([
+  const [snapshot, { roles: catalogo, fromDatabase }, rules, config] = await Promise.all([
     getUserRoles(userId),
     carregarCatalogoCargos(),
-    carregarRegrasDesbloqueio(true),
+    carregarRegrasDesbloqueio(true, !opcoes?.requireFreshSync),
+    opcoes?.requireFreshSync ? carregarConfigSistemaCargos() : null,
   ]);
 
   const catalogMap = new Map(catalogo.map((r) => [r.discord_role_id, r]));
-  const resources = avaliarDesbloqueios(snapshot.roleIds, rules, catalogMap, {
-    syncStale: snapshot.roleSyncStale,
-    guildMembershipStatus: snapshot.guildMembershipStatus,
-    requireFreshSync: opcoes?.requireFreshSync,
-  });
+  const lastSync = Date.parse(snapshot.lastRoleSyncAt ?? "");
+  const syncStale = snapshot.roleSyncStale || Boolean(config &&
+    (!Number.isFinite(lastSync) || Date.now() - lastSync >= config.sync_ttl_seconds * 1000));
+  const resources = avaliarDesbloqueios(
+    opcoes?.requireFreshSync && !fromDatabase ? [] : snapshot.roleIds,
+    rules,
+    catalogMap,
+    {
+      syncStale,
+      guildMembershipStatus: snapshot.guildMembershipStatus,
+      requireFreshSync: opcoes?.requireFreshSync,
+    },
+  );
 
   const adminPolicy = getAdminPolicy(snapshot.roleIds, snapshot.dbCargo);
 
-  return { snapshot, resources, adminPolicy };
+  return { snapshot: { ...snapshot, roleSyncStale: syncStale }, resources, adminPolicy };
 }
 
 /**
@@ -414,7 +431,7 @@ export async function getUnlockedResources(
 export async function canAccessResource(
   userId: string,
   resourceId: string,
-  opcoes?: { requireFreshSync?: boolean },
+  opcoes?: { requireFreshSync?: boolean; resourceType?: string },
 ): Promise<{
   allowed: boolean;
   reason: string | null;
@@ -425,7 +442,8 @@ export async function canAccessResource(
     requireFreshSync: opcoes?.requireFreshSync ?? true,
   });
 
-  const alvo = resources.find((r) => r.resource_id === resourceId) ?? null;
+  const alvo = resources.find((r) => r.resource_id === resourceId &&
+    (!opcoes?.resourceType || r.resource_type === opcoes.resourceType)) ?? null;
   if (!alvo) {
     return {
       allowed: false,

@@ -14,6 +14,7 @@ import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import { formatarRyo, RARIDADE_LABEL } from "@/lib/format";
 import { completarCadastroAction } from "@/app/perfil/cadastro-actions";
+import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 
 type AbaPerfil = "inv" | "hist";
 
@@ -28,6 +29,7 @@ export default function PerfilPage() {
     isAdmin,
   } = useApp();
   const [aba, setAba] = useState<AbaPerfil>("inv");
+  const [cartao, setCartao] = useState<CartaoPlayer | null>(null);
   const [giro, setGiro] = useState<TipoGiro | null>(null);
   const [kekkeiDespertada, setKekkeiDespertada] = useState<{
     nome: string;
@@ -38,6 +40,7 @@ export default function PerfilPage() {
   const [nomeCadastro, setNomeCadastro] = useState(usuarioAtual?.nome ?? "");
   const [erroCadastro, setErroCadastro] = useState<string | null>(null);
   const [salvandoCadastro, setSalvandoCadastro] = useState(false);
+
 
   if (!autenticado || !usuarioAtual) {
     return (
@@ -158,9 +161,16 @@ export default function PerfilPage() {
       ) : null}
 
       <div className="perfil-stack">
-        <CarteirinhaNinja jogador={perfil} podeEditar={isAdmin} />
+        <CarteirinhaNinja
+          jogador={perfil}
+          podeEditar={isAdmin}
+          cartao={cartao?.jogadorId === perfil.id ? cartao : undefined}
+        />
 
-        <PerfilCargosDiscord />
+        <PerfilCargosDiscord
+          key={perfil.id}
+          onCartaoChange={setCartao}
+        />
 
         <div>
           <div className="sec-h">

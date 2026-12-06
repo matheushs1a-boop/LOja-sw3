@@ -451,7 +451,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           supabase
             .from("ninja_fichas")
             .select(
-              "vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, taijutsu, kenjutsu, ninjutsu, genjutsu, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, retrato_path",
+              "vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, retrato_path",
             )
             .eq("jogador_id", user.id)
             .maybeSingle(),
@@ -467,12 +467,6 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           usuarioAtual.especialidades = ficha.especialidade ? [String(ficha.especialidade)] : [];
           usuarioAtual.observacao = ficha.observacao ?? null;
           usuarioAtual.elementos = Array.isArray(ficha.elementos) ? (ficha.elementos as string[]) : [];
-          usuarioAtual.atributos = {
-            taijutsu: Number(ficha.taijutsu ?? 1),
-            kenjutsu: Number(ficha.kenjutsu ?? 1),
-            ninjutsu: Number(ficha.ninjutsu ?? 1),
-            genjutsu: Number(ficha.genjutsu ?? 1),
-          };
           const ms = {
             S: Number(ficha.missoes_s ?? 0),
             A: Number(ficha.missoes_a ?? 0),
@@ -656,7 +650,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
             service
               .from("ninja_fichas")
               .select(
-                "vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, taijutsu, kenjutsu, ninjutsu, genjutsu, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, retrato_path",
+                "vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, retrato_path",
               )
               .eq("jogador_id", conta.userId)
               .maybeSingle(),
@@ -706,12 +700,6 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               usuarioAtual.elementos = Array.isArray(ficha.elementos)
                 ? (ficha.elementos as string[])
                 : [];
-              usuarioAtual.atributos = {
-                taijutsu: Number(ficha.taijutsu ?? 1),
-                kenjutsu: Number(ficha.kenjutsu ?? 1),
-                ninjutsu: Number(ficha.ninjutsu ?? 1),
-                genjutsu: Number(ficha.genjutsu ?? 1),
-              };
               const ms = {
                 S: Number(ficha.missoes_s ?? 0),
                 A: Number(ficha.missoes_a ?? 0),
