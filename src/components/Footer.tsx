@@ -9,6 +9,8 @@ export function Footer() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/arte/logo-sw3.webp"
+            srcSet="/arte/logo-sw3-200.webp 200w, /arte/logo-sw3.webp 460w"
+            sizes="108px"
             alt="Shinobi World 3: Ninja Trinity"
             className="footer-logo"
             width={107}
