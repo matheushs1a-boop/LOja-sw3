@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
+import { useDiscordAuth } from "@/hooks/useDiscordAuth";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Toast } from "@/components/Toast";
@@ -33,10 +34,53 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     sairDaGarganta,
     notificarBloqueioGarganta,
     toast,
+    mostrarToast,
     pausarToast,
     retomarToast,
     fecharToast,
   } = useApp();
+
+  const {
+    usuarioDiscord,
+    carregandoDiscord,
+    saindoDiscord,
+    sairDiscord,
+  } = useDiscordAuth();
+
+  const handleSairConta = useCallback(async () => {
+    const ok = await sairDiscord();
+    if (ok) {
+      mostrarToast("Você saiu da sua conta.");
+      router.refresh();
+    } else {
+      mostrarToast("Não foi possível sair da conta agora. Tente novamente.", { erro: true });
+    }
+  }, [mostrarToast, router, sairDiscord]);
+
+  // Exibe aviso amigável em caso de erro/cancelamento no retorno do Discord OAuth2 e limpa a URL
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    const erroAuth = url.searchParams.get("auth_erro");
+    if (!erroAuth) return;
+
+    const mensagens: Record<string, string> = {
+      acesso_negado: "Autorização no Discord cancelada. Você pode entrar novamente quando quiser.",
+      estado_invalido: "A sessão de login expirou ou ficou inválida. Tente entrar novamente.",
+      codigo_ausente: "Retorno incompleto do Discord. Tente entrar novamente.",
+      configuracao: "Login com Discord temporariamente indisponível.",
+      discord_falha: "Não foi possível comunicar com o Discord agora. Tente novamente em instantes.",
+    };
+
+    mostrarToast(
+      mensagens[erroAuth] ?? "Não foi possível concluir o login com o Discord.",
+      { erro: true },
+    );
+
+    url.searchParams.delete("auth_erro");
+    const proximaUrl = `${url.pathname}${url.search}${url.hash}`;
+    window.history.replaceState(window.history.state, "", proximaUrl);
+  }, [mostrarToast, pathname]);
 
   // Aplica o atributo DOM nativo `inert` no fundo quando um BottomSheet está aberto
   useEffect(() => {
@@ -80,6 +124,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           saldoStoken={saldoStoken}
           isAdmin={isAdmin}
           autenticado={autenticado}
+          usuarioDiscord={usuarioDiscord}
+          carregandoDiscord={carregandoDiscord}
+          saindoDiscord={saindoDiscord}
+          onSairDiscord={handleSairConta}
           notasPendentes={totalPendenciasStaff}
           temMissaoAtiva={temMissaoAtiva}
           avatarUrl={usuarioAtual?.avatarUrl ?? null}

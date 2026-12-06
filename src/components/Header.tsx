@@ -1,17 +1,25 @@
 "use client";
 
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import { formatarRyo } from "@/lib/format";
+import type { UsuarioDiscord } from "@/lib/discord/types";
 import type { IconeUiId } from "@/types";
+
+const DISCORD_AVATAR_PADRAO = "https://cdn.discordapp.com/embed/avatars/0.png";
 
 export interface HeaderProps {
   saldo: number;
   saldoStoken?: number;
   isAdmin: boolean;
   autenticado?: boolean;
+  usuarioDiscord?: UsuarioDiscord | null;
+  carregandoDiscord?: boolean;
+  saindoDiscord?: boolean;
+  onSairDiscord?: () => void | Promise<void>;
   notasPendentes: number;
   temMissaoAtiva?: boolean;
   avatarUrl?: string | null;
@@ -45,6 +53,10 @@ export function Header({
   saldoStoken = 0,
   isAdmin,
   autenticado = true,
+  usuarioDiscord = null,
+  carregandoDiscord = false,
+  saindoDiscord = false,
+  onSairDiscord,
   notasPendentes,
   temMissaoAtiva = false,
   avatarUrl = null,
@@ -54,6 +66,40 @@ export function Header({
   onAbaBloqueada,
 }: HeaderProps) {
   const pathname = usePathname();
+  const menuId = useId();
+  const menuWrapRef = useRef<HTMLDivElement | null>(null);
+  const [menuAbertoEmRota, setMenuAbertoEmRota] = useState<string | null>(null);
+  const [avatarFalhouUrl, setAvatarFalhouUrl] = useState<string | null>(null);
+
+  const menuAberto = menuAbertoEmRota !== null && menuAbertoEmRota === pathname;
+  const fecharMenu = () => setMenuAbertoEmRota(null);
+  const alternarMenu = () =>
+    setMenuAbertoEmRota((atual) => (atual === pathname ? null : pathname));
+
+  useEffect(() => {
+    if (!menuAberto) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!menuWrapRef.current) return;
+      if (!menuWrapRef.current.contains(event.target as Node)) {
+        setMenuAbertoEmRota(null);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuAbertoEmRota(null);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuAberto]);
+
   const itensVisiveis = NAV_ITEMS.filter(
     (item) => item.key !== "admin" || isAdmin,
   );
@@ -68,6 +114,130 @@ export function Header({
     e.preventDefault();
     onAbaBloqueada?.(rotulo);
   };
+
+  const destinoPosLogin =
+    pathname && pathname.startsWith("/") && !pathname.startsWith("/auth/") && pathname !== "/loja"
+      ? `/auth/discord?next=${encodeURIComponent(pathname)}`
+      : "/auth/discord";
+
+  const avatarDiscordBruto = usuarioDiscord?.avatarUrl ?? avatarUrl ?? null;
+  const avatarMenuSrc =
+    avatarDiscordBruto && avatarFalhouUrl !== avatarDiscordBruto
+      ? avatarDiscordBruto
+      : usuarioDiscord
+        ? DISCORD_AVATAR_PADRAO
+        : null;
+  const nomeMenuExibido = usuarioDiscord?.displayName ?? nomeAvatar;
+  const handleMenuDiscord = usuarioDiscord ? `@${usuarioDiscord.username}` : null;
+
+  const blocoMenuPerfil = (
+    <div className="auth-user-wrap" ref={menuWrapRef}>
+      <button
+        type="button"
+        className="auth-user-btn"
+        aria-haspopup="menu"
+        aria-expanded={menuAberto}
+        aria-controls={menuAberto ? menuId : undefined}
+        aria-label={`Conta de ${nomeMenuExibido}`}
+        onClick={alternarMenu}
+      >
+        <span className="auth-user-av" aria-hidden="true">
+          {avatarMenuSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={avatarMenuSrc}
+              alt=""
+              width={32}
+              height={32}
+              referrerPolicy="no-referrer"
+              onError={() => {
+                if (avatarDiscordBruto) setAvatarFalhouUrl(avatarDiscordBruto);
+              }}
+            />
+          ) : (
+            <span className="auth-user-ini">{inicialAvatar}</span>
+          )}
+        </span>
+        <span className="auth-user-name">{nomeMenuExibido}</span>
+        <span className={`auth-user-chev${menuAberto ? " open" : ""}`} aria-hidden="true">
+          ▾
+        </span>
+      </button>
+
+      {menuAberto ? (
+        <div id={menuId} className="auth-menu" role="menu" aria-label="Menu da conta">
+          <div className="auth-menu-head">
+            <span className="auth-menu-av" aria-hidden="true">
+              {avatarMenuSrc ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={avatarMenuSrc}
+                  alt=""
+                  width={36}
+                  height={36}
+                  referrerPolicy="no-referrer"
+                  onError={() => {
+                    if (avatarDiscordBruto) setAvatarFalhouUrl(avatarDiscordBruto);
+                  }}
+                />
+              ) : (
+                <span className="auth-user-ini">{inicialAvatar}</span>
+              )}
+            </span>
+            <div className="auth-menu-id">
+              <strong className="auth-menu-nome">{nomeMenuExibido}</strong>
+              {handleMenuDiscord ? (
+                <span className="auth-menu-tag">{handleMenuDiscord}</span>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="auth-menu-sep" role="separator" />
+
+          <Link
+            href="/perfil"
+            className={`auth-menu-item${dentroDaGarganta ? " gg-nav-bloq" : ""}`}
+            role="menuitem"
+            onClick={(e) => {
+              fecharMenu();
+              if (dentroDaGarganta) tentarIrBloqueado(e, "Meu ninja");
+            }}
+          >
+            <SwIcon name="i-perfil" />
+            <span>Meu ninja</span>
+          </Link>
+
+          <Link
+            href="/ajustes"
+            className={`auth-menu-item${dentroDaGarganta ? " gg-nav-bloq" : ""}`}
+            role="menuitem"
+            onClick={(e) => {
+              fecharMenu();
+              if (dentroDaGarganta) tentarIrBloqueado(e, "Ajustes");
+            }}
+          >
+            <SwIcon name="i-ajustes" />
+            <span>Ajustes</span>
+          </Link>
+
+          <div className="auth-menu-sep" role="separator" />
+
+          <button
+            type="button"
+            className="auth-menu-item auth-menu-sair"
+            role="menuitem"
+            disabled={saindoDiscord}
+            onClick={() => {
+              fecharMenu();
+              void onSairDiscord?.();
+            }}
+          >
+            <span>{saindoDiscord ? "Saindo..." : "Sair da conta"}</span>
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
 
   const botaoAjustes = (
     <Link
@@ -212,32 +382,28 @@ export function Header({
 
                 {botaoAjustes}
 
-                <Link
-                  href="/perfil"
-                  className={`av${dentroDaGarganta ? " gg-nav-bloq" : ""}`}
-                  aria-label={`Perfil de ${nomeAvatar}`}
-                  onClick={dentroDaGarganta ? (e) => tentarIrBloqueado(e, "Meu ninja") : undefined}
-                >
-                  {avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={avatarUrl}
-                      alt=""
-                      className="av-img"
-                      width={44}
-                      height={44}
-                    />
-                  ) : (
-                    inicialAvatar
-                  )}
-                </Link>
+                {blocoMenuPerfil}
               </>
             ) : (
               <>
                 {botaoAjustes}
-                <a href="/auth/login" className="btn sm">
-                  <NarutoText>Entrar</NarutoText>
-                </a>
+                {usuarioDiscord ? (
+                  blocoMenuPerfil
+                ) : carregandoDiscord ? (
+                  <span
+                    className="auth-loading"
+                    role="status"
+                    aria-live="polite"
+                    aria-label="Verificando sessão"
+                  >
+                    <span className="auth-loading-dot" aria-hidden="true" />
+                    <span className="auth-loading-txt">Conta</span>
+                  </span>
+                ) : (
+                  <a href={destinoPosLogin} className="btn sm">
+                    <NarutoText>Entrar</NarutoText>
+                  </a>
+                )}
               </>
             )}
           </div>
