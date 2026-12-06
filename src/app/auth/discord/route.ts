@@ -24,8 +24,11 @@ export async function GET(request: Request) {
 
   const urlRequisicao = new URL(request.url);
   const nextPath = sanitizarDestinoInterno(urlRequisicao.searchParams.get("next"));
+  const forcarConsentimento = urlRequisicao.searchParams.get("reauth") === "1";
   const state = gerarTokenAleatorio(32);
-  const urlAutorizacao = montarUrlAutorizacaoDiscord(config, state);
+  const urlAutorizacao = montarUrlAutorizacaoDiscord(config, state, {
+    forcarConsentimento,
+  });
 
   const response = NextResponse.redirect(urlAutorizacao, {
     status: 302,

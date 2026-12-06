@@ -14,7 +14,14 @@ import {
   limparCookieEstadoOAuth,
   validarEConsumirEstadoOAuth,
 } from "@/lib/discord/sessao";
-import { vincularSessaoSupabase } from "@/lib/discord/supabase-bridge";
+import {
+  garantirContaSupabasePorDiscord,
+  vincularSessaoSupabase,
+} from "@/lib/discord/supabase-bridge";
+import {
+  salvarTokensOAuthCifrados,
+  syncDiscordRoles,
+} from "@/lib/discord/roles/sync";
 import type { CodigoErroAuthDiscord } from "@/lib/discord/types";
 
 export const dynamic = "force-dynamic";
@@ -59,9 +66,9 @@ export async function GET(request: Request) {
   }
 
   try {
-    // Troca o código pelo token e busca /users/@me apenas no backend; o token é descartado em seguida.
-    const accessToken = await trocarCodigoPorToken(config, code);
-    const usuario = await buscarUsuarioDiscord(accessToken);
+    // 1. Troca o código por tokens exclusivamente no backend e busca /users/@me.
+    const tokenBundle = await trocarCodigoPorToken(config, code);
+    const usuario = await buscarUsuarioDiscord(tokenBundle.accessToken);
 
     const destinoSeguro = sanitizarDestinoInterno(validacaoEstado.next);
     const response = NextResponse.redirect(new URL(destinoSeguro, origem), {
@@ -70,8 +77,27 @@ export async function GET(request: Request) {
     });
 
     limparCookieEstadoOAuth(response, origem);
-    await gravarCookieSessaoDiscord(response, usuario, origem, config.sessionSecret);
+    await gravarCookieSessaoDiscord(
+      response,
+      usuario,
+      origem,
+      config.sessionSecret,
+      tokenBundle.scope,
+    );
+
+    // 2. Vincula conta no Supabase + armazena tokens cifrados no backend + sincroniza cargos do servidor.
+    const conta = await garantirContaSupabasePorDiscord(usuario);
     await vincularSessaoSupabase(usuario, response, origem);
+
+    if (conta) {
+      await salvarTokensOAuthCifrados(conta.userId, usuario.id, tokenBundle);
+      await syncDiscordRoles(conta.userId, {
+        source: "login",
+        directAccessToken: tokenBundle.accessToken,
+        force: true,
+      });
+    }
+
     return response;
   } catch (erro) {
     if (erro instanceof DiscordApiError) {

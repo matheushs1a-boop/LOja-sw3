@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { resolverOrigemApp } from "@/lib/discord/config";
+import { possuiEscopoLeituraCargos, resolverOrigemApp } from "@/lib/discord/config";
 import {
   lerSessaoDiscordComStatus,
   limparCookieSessaoDiscord,
@@ -8,6 +8,10 @@ import {
   supabaseBridgeDisponivel,
   vincularSessaoSupabase,
 } from "@/lib/discord/supabase-bridge";
+import {
+  getUserRoles,
+  resolverUsuarioAutenticadoServidor,
+} from "@/lib/discord/roles/permissions";
 import type { RespostaApiMe } from "@/lib/discord/types";
 import { createServerSupabase, supabaseConfigurado } from "@/lib/supabase/server";
 
@@ -23,6 +27,7 @@ export async function GET(request: Request) {
       user: null,
       supabaseLinked: false,
       supabaseJustLinked: false,
+      needsReauth: false,
     };
     const response = NextResponse.json(corpo, {
       status: 200,
@@ -52,7 +57,19 @@ export async function GET(request: Request) {
     }
   }
 
-  // Prepara resposta temporária para capturar cookies caso precisemos vincular agora.
+  const contexto = await resolverUsuarioAutenticadoServidor();
+  const snapshot = contexto ? await getUserRoles(contexto.userId) : null;
+  const needsReauth = contexto
+    ? contexto.needsReauth
+    : !possuiEscopoLeituraCargos(sessao.scopes);
+
+  const metaCargos = {
+    needsReauth,
+    guildMembershipStatus: snapshot?.guildMembershipStatus ?? ("unknown" as const),
+    lastRoleSyncAt: snapshot?.lastRoleSyncAt ?? null,
+    roleSyncStale: snapshot?.roleSyncStale ?? false,
+  };
+
   if (!supabaseLinked && supabaseBridgeDisponivel()) {
     const bridgeResponse = NextResponse.json(
       {
@@ -60,6 +77,7 @@ export async function GET(request: Request) {
         user: sessao.user,
         supabaseLinked: true,
         supabaseJustLinked: true,
+        ...metaCargos,
       } satisfies RespostaApiMe,
       {
         status: 200,
@@ -82,6 +100,7 @@ export async function GET(request: Request) {
     user: sessao.user,
     supabaseLinked,
     supabaseJustLinked,
+    ...metaCargos,
   };
 
   return NextResponse.json(corpo, {

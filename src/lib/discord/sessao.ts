@@ -185,11 +185,30 @@ export function limparCookieEstadoOAuth(response: NextResponse, origem: string):
   });
 }
 
+export async function cifrarSegredoBackend(
+  valor: string,
+  segredo: string,
+  dominio = "sw3:oauth-token:v1",
+): Promise<string> {
+  return selarPayload({ v: 1, s: valor }, segredo, dominio);
+}
+
+export async function decifrarSegredoBackend(
+  cifrado: string,
+  segredo: string,
+  dominio = "sw3:oauth-token:v1",
+): Promise<string | null> {
+  const aberto = await abrirPayload<{ v?: number; s?: string }>(cifrado, segredo, dominio);
+  if (!aberto || aberto.v !== 1 || typeof aberto.s !== "string") return null;
+  return aberto.s;
+}
+
 export async function gravarCookieSessaoDiscord(
   response: NextResponse,
   user: UsuarioDiscord,
   origem: string,
   segredo: string,
+  scopes?: string,
 ): Promise<void> {
   const agora = Math.floor(Date.now() / 1000);
   const payload: SessaoDiscordPayload = {
@@ -198,6 +217,7 @@ export async function gravarCookieSessaoDiscord(
     sid: gerarTokenAleatorio(16),
     iat: agora,
     exp: agora + DURACAO_SESSAO_SEG,
+    ...(scopes ? { scopes } : {}),
     user,
   };
   const valor = await selarPayload(payload, segredo, "sw3:discord-session:v1");

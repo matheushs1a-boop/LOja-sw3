@@ -1,47 +1,35 @@
 import "server-only";
-import { lerSessaoDiscord } from "@/lib/discord/sessao";
+import { verificarPermissaoAdminServidor } from "@/lib/discord/roles/permissions";
 import { supabaseBridgeDisponivel } from "@/lib/discord/supabase-bridge";
 import { createServerSupabase, createServiceSupabase } from "./server";
 
 export async function getStaffContext() {
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { autorizado, contexto, policy } = await verificarPermissaoAdminServidor();
 
-  if (user) {
-    const { data: profile, error } = await supabase
-      .from("profiles")
-      .select("cargo")
-      .eq("id", user.id)
-      .maybeSingle();
+  if (!contexto) {
+    return { supabase: null, authenticated: false, policy } as const;
+  }
 
-    if (error || (profile?.cargo !== "admin" && profile?.cargo !== "dono")) {
-      return { supabase: null, authenticated: true } as const;
+  if (!autorizado) {
+    return { supabase: null, authenticated: true, policy } as const;
+  }
+
+  // Usa cliente SSR autenticado quando existe sessão Supabase; senão usa service_role validado pela política.
+  try {
+    const supabase = await createServerSupabase();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user && (contexto.dbCargo === "admin" || contexto.dbCargo === "dono")) {
+      return { supabase, authenticated: true, policy } as const;
     }
-
-    return { supabase, authenticated: true } as const;
+  } catch {
+    // Fallback para service_role abaixo
   }
 
-  const sessaoDiscord = await lerSessaoDiscord();
-  if (!sessaoDiscord) {
-    return { supabase: null, authenticated: false } as const;
+  if (supabaseBridgeDisponivel()) {
+    return { supabase: createServiceSupabase(), authenticated: true, policy } as const;
   }
 
-  if (!supabaseBridgeDisponivel()) {
-    return { supabase: null, authenticated: true } as const;
-  }
-
-  const service = createServiceSupabase();
-  const { data: profile, error } = await service
-    .from("profiles")
-    .select("cargo")
-    .eq("discord_id", sessaoDiscord.user.id)
-    .maybeSingle();
-
-  if (error || (profile?.cargo !== "admin" && profile?.cargo !== "dono")) {
-    return { supabase: null, authenticated: true } as const;
-  }
-
-  return { supabase: service, authenticated: true } as const;
+  return { supabase: null, authenticated: true, policy } as const;
 }

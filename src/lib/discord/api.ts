@@ -1,6 +1,10 @@
 import "server-only";
 import { DISCORD_OAUTH_SCOPES, type DiscordOAuthConfig } from "./config";
-import type { UsuarioDiscord } from "./types";
+import type {
+  DiscordGuildMemberResult,
+  DiscordTokenBundle,
+  UsuarioDiscord,
+} from "./types";
 
 const DISCORD_API_BASE = "https://discord.com/api/v10";
 const DISCORD_AUTHORIZE_URL = "https://discord.com/oauth2/authorize";
@@ -8,6 +12,7 @@ const TIMEOUT_MS = 10_000;
 
 interface DiscordTokenResponse {
   access_token?: string;
+  refresh_token?: string;
   token_type?: string;
   expires_in?: number;
   scope?: string;
@@ -22,6 +27,12 @@ interface DiscordUserResponse {
   avatar?: string | null;
 }
 
+interface DiscordMemberResponse {
+  roles?: unknown;
+  nick?: string | null;
+  joined_at?: string | null;
+}
+
 export class DiscordApiError extends Error {
   readonly status: number;
 
@@ -33,11 +44,13 @@ export class DiscordApiError extends Error {
 }
 
 /**
- * Monta a URL oficial de autorização OAuth2 (Authorization Code Grant) com escopo `identify`.
+ * Monta a URL oficial de autorização OAuth2 (Authorization Code Grant)
+ * com os escopos `identify guilds.members.read` (nunca `bot`).
  */
 export function montarUrlAutorizacaoDiscord(
   config: DiscordOAuthConfig,
   state: string,
+  opcoes?: { forcarConsentimento?: boolean },
 ): string {
   const url = new URL(DISCORD_AUTHORIZE_URL);
   url.searchParams.set("client_id", config.clientId);
@@ -45,6 +58,9 @@ export function montarUrlAutorizacaoDiscord(
   url.searchParams.set("response_type", "code");
   url.searchParams.set("scope", DISCORD_OAUTH_SCOPES.join(" "));
   url.searchParams.set("state", state);
+  if (opcoes?.forcarConsentimento) {
+    url.searchParams.set("prompt", "consent");
+  }
   return url.toString();
 }
 
@@ -77,13 +93,13 @@ export function montarAvatarDiscord(params: {
 }
 
 /**
- * Troca o `code` do Discord OAuth2 por um token de acesso diretamente no backend.
- * O token nunca é enviado ao navegador.
+ * Troca o `code` do Discord OAuth2 por tokens de acesso/renovação diretamente no backend.
+ * Os tokens nunca são enviados ao navegador.
  */
 export async function trocarCodigoPorToken(
   config: DiscordOAuthConfig,
   code: string,
-): Promise<string> {
+): Promise<DiscordTokenBundle> {
   const body = new URLSearchParams({
     client_id: config.clientId,
     client_secret: config.clientSecret,
@@ -117,7 +133,65 @@ export async function trocarCodigoPorToken(
     throw new DiscordApiError("Resposta de token inválida do Discord.", 502);
   }
 
-  return dados.access_token;
+  return {
+    accessToken: dados.access_token,
+    refreshToken:
+      typeof dados.refresh_token === "string" && dados.refresh_token.length > 0
+        ? dados.refresh_token
+        : null,
+    expiresIn:
+      typeof dados.expires_in === "number" && Number.isFinite(dados.expires_in)
+        ? Math.max(60, Math.floor(dados.expires_in))
+        : 604_800,
+    scope: typeof dados.scope === "string" ? dados.scope : DISCORD_OAUTH_SCOPES.join(" "),
+  };
+}
+
+/**
+ * Renova o access_token do jogador diretamente no backend usando o refresh_token cifrado.
+ */
+export async function renovarTokenDiscord(
+  config: DiscordOAuthConfig,
+  refreshToken: string,
+): Promise<DiscordTokenBundle | null> {
+  const body = new URLSearchParams({
+    client_id: config.clientId,
+    client_secret: config.clientSecret,
+    grant_type: "refresh_token",
+    refresh_token: refreshToken,
+  });
+
+  try {
+    const response = await fetch(`${DISCORD_API_BASE}/oauth2/token`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Accept: "application/json",
+      },
+      body: body.toString(),
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+
+    const dados = (await response.json()) as DiscordTokenResponse;
+    if (!dados.access_token || typeof dados.access_token !== "string") return null;
+
+    return {
+      accessToken: dados.access_token,
+      refreshToken:
+        typeof dados.refresh_token === "string" && dados.refresh_token.length > 0
+          ? dados.refresh_token
+          : refreshToken,
+      expiresIn:
+        typeof dados.expires_in === "number" && Number.isFinite(dados.expires_in)
+          ? Math.max(60, Math.floor(dados.expires_in))
+          : 604_800,
+      scope: typeof dados.scope === "string" ? dados.scope : DISCORD_OAUTH_SCOPES.join(" "),
+    };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -166,4 +240,92 @@ export async function buscarUsuarioDiscord(accessToken: string): Promise<Usuario
     avatar,
     avatarUrl: montarAvatarDiscord({ id, avatar, discriminator }),
   };
+}
+
+/**
+ * Consulta a participação e os IDs reais de cargos do usuário no servidor do RPG via
+ * `GET /users/@me/guilds/{guild_id}/member` usando o Bearer token do usuário.
+ *
+ * Distingue claramente: membro ativo (200), fora do servidor (404),
+ * token expirado / escopo ausente (401/403), rate limit (429) e falha temporária (5xx/rede).
+ */
+export async function buscarMembroServidorDiscord(
+  accessToken: string,
+  guildId: string,
+): Promise<DiscordGuildMemberResult> {
+  if (!/^\d{15,25}$/.test(guildId)) {
+    return { status: "discord_error", detail: "DISCORD_GUILD_ID inválido." };
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${DISCORD_API_BASE}/users/@me/guilds/${encodeURIComponent(guildId)}/member`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: "application/json",
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      },
+    );
+  } catch {
+    return {
+      status: "discord_error",
+      detail: "Falha temporária de rede ao consultar cargos no Discord.",
+    };
+  }
+
+  if (response.status === 404) {
+    return { status: "not_member", roles: [] };
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    return {
+      status: "token_expired",
+      detail: "Autorização expirada ou sem permissão guilds.members.read.",
+    };
+  }
+
+  if (response.status === 429) {
+    const retryHeader = Number(response.headers.get("retry-after") ?? "15");
+    return {
+      status: "rate_limited",
+      retryAfterSec: Number.isFinite(retryHeader) && retryHeader > 0 ? Math.ceil(retryHeader) : 15,
+    };
+  }
+
+  if (!response.ok) {
+    return {
+      status: "discord_error",
+      detail: `API do Discord respondeu com status ${response.status}.`,
+    };
+  }
+
+  try {
+    const dados = (await response.json()) as DiscordMemberResponse;
+    const roles = Array.isArray(dados.roles)
+      ? Array.from(
+          new Set(
+            dados.roles
+              .map((r) => String(r).trim())
+              .filter((r) => /^\d{15,25}$/.test(r)),
+          ),
+        )
+      : [];
+
+    return {
+      status: "member",
+      roles,
+      nick: typeof dados.nick === "string" && dados.nick.trim() ? dados.nick.trim() : null,
+      joinedAt: typeof dados.joined_at === "string" ? dados.joined_at : null,
+    };
+  } catch {
+    return {
+      status: "discord_error",
+      detail: "Resposta inesperada ao ler cargos do membro no Discord.",
+    };
+  }
 }

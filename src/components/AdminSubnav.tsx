@@ -11,6 +11,7 @@ export interface AdminSubnavProps {
 
 const LINKS_ADMIN = [
   { href: "/admin/combate", label: "Combate" },
+  { href: "/admin/cargos", label: "Cargos" },
   { href: "/admin/garganta", label: "Garganta" },
   { href: "/admin/auditoria", label: "Auditoria" },
 ] as const;

@@ -1,0 +1,2980 @@
+[
+  {
+    "discord_role_id": "1134284885595537422",
+    "name": "Xenon",
+    "display_name": "Xenon",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 1,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1579115580345159822",
+    "name": "Iro",
+    "display_name": "Iro",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 2,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285162738372731",
+    "name": "《DONO》",
+    "display_name": "DONO",
+    "category": "Administração e Staff",
+    "functional_category": "administracao",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 3,
+    "metadata": {
+      "admin_tier": "dono",
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285163463983177",
+    "name": "《ADM》",
+    "display_name": "ADM",
+    "category": "Administração e Staff",
+    "functional_category": "administracao",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 4,
+    "metadata": {
+      "admin_tier": "adm",
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285166848790569",
+    "name": "《Mod》",
+    "display_name": "Mod",
+    "category": "Administração e Staff",
+    "functional_category": "administracao",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 5,
+    "metadata": {
+      "admin_tier": "mod",
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285397757792286",
+    "name": "《:pensive:Doguinho da Staff:ok_hand:》",
+    "display_name": "Doguinho da Staff",
+    "category": "Administração e Staff",
+    "functional_category": "nao_classificado",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 6,
+    "metadata": {
+      "ambiguous": true
+    }
+  },
+  {
+    "discord_role_id": "1134285167947698237",
+    "name": "《:robot:Bot:robot:》",
+    "display_name": "Bot",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 7,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285168903987311",
+    "name": "《Branco》",
+    "display_name": "Branco",
+    "category": "Cores",
+    "functional_category": "cosmetico",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 8,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285169768022106",
+    "name": "《Vermelho》",
+    "display_name": "Vermelho",
+    "category": "Cores",
+    "functional_category": "cosmetico",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 9,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285170581721260",
+    "name": "《azul》",
+    "display_name": "azul",
+    "category": "Cores",
+    "functional_category": "cosmetico",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 10,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1145441627389820989",
+    "name": "《azul clarinho》",
+    "display_name": "azul clarinho",
+    "category": "Cores",
+    "functional_category": "cosmetico",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 11,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285171370233987",
+    "name": "《Amarelo》",
+    "display_name": "Amarelo",
+    "category": "Cores",
+    "functional_category": "cosmetico",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 12,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285173039575171",
+    "name": "《Verde》",
+    "display_name": "Verde",
+    "category": "Cores",
+    "functional_category": "cosmetico",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 13,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285174327214100",
+    "name": "《Marrom》",
+    "display_name": "Marrom",
+    "category": "Cores",
+    "functional_category": "cosmetico",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 14,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285175451303936",
+    "name": "《Roxo》",
+    "display_name": "Roxo",
+    "category": "Cores",
+    "functional_category": "cosmetico",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 15,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285177024151682",
+    "name": "《Laranja》",
+    "display_name": "Laranja",
+    "category": "Cores",
+    "functional_category": "cosmetico",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 16,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285178127274185",
+    "name": "《Preto》",
+    "display_name": "Preto",
+    "category": "Cores",
+    "functional_category": "cosmetico",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 17,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285179310059520",
+    "name": "━━━━▣━━◤Kage◢━━▣━━━━━",
+    "display_name": "Kage",
+    "category": "Kage",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 18,
+    "metadata": {
+      "separator_for": "Kage"
+    }
+  },
+  {
+    "discord_role_id": "1134285180576747591",
+    "name": "《:fire:Hokage》",
+    "display_name": "Hokage",
+    "category": "Kage",
+    "functional_category": "kage",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 19,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285181973446696",
+    "name": "《:hourglass_flowing_sand:Kazekage》",
+    "display_name": "Kazekage",
+    "category": "Kage",
+    "functional_category": "kage",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 20,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285182879399948",
+    "name": "《:partly_sunny:Mizukage》",
+    "display_name": "Mizukage",
+    "category": "Kage",
+    "functional_category": "kage",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 21,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285183449837589",
+    "name": "《:cloud:Raikage》",
+    "display_name": "Raikage",
+    "category": "Kage",
+    "functional_category": "kage",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 22,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285184938811432",
+    "name": "《⛰Tsuchikage》",
+    "display_name": "Tsuchikage",
+    "category": "Kage",
+    "functional_category": "kage",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 23,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285186192916520",
+    "name": "━━━━▣━━◤Clã◢━━▣━━━━━",
+    "display_name": "Clã",
+    "category": "Clã",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 24,
+    "metadata": {
+      "separator_for": "Clã"
+    }
+  },
+  {
+    "discord_role_id": "1134285187014987777",
+    "name": "《:crown:Otsutsuki:crown:》",
+    "display_name": "Otsutsuki",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 25,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285189342838898",
+    "name": "《:cloud:Uzumaki:cloud:》",
+    "display_name": "Uzumaki",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 26,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285190458511491",
+    "name": "《:fire:Uchiha:fire:》",
+    "display_name": "Uchiha",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 27,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285199014899884",
+    "name": "《:zap:Namikaze:zap:》",
+    "display_name": "Namikaze",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 28,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285191335137381",
+    "name": "《:cyclone:Hyuuga:cyclone:》",
+    "display_name": "Hyuuga",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 29,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285192157204560",
+    "name": "《:grinning:Haruno:rage:》",
+    "display_name": "Haruno",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 30,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285193142866041",
+    "name": "《:dromedary_camel:Kazekage:dromedary_camel:》",
+    "display_name": "Kazekage",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 31,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285193881067654",
+    "name": "《:seedling:Senju:seedling:》",
+    "display_name": "Senju",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 32,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285195030315138",
+    "name": "《:punch_tone1:might/maito:punch_tone1:》",
+    "display_name": "might/maito",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 33,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285196137607238",
+    "name": "《⚔Hatake⚔》",
+    "display_name": "Hatake",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 34,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285197085515809",
+    "name": "《:punch:Lee:punch:》",
+    "display_name": "Lee",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 35,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285199916671068",
+    "name": "《:snake:hebi:snake:》",
+    "display_name": "hebi",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 36,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285200784900116",
+    "name": "《:bee:Kamizuru:bee:》",
+    "display_name": "Kamizuru",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 37,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285201858637874",
+    "name": "《:lady_beetle:Aburame:lady_beetle:》",
+    "display_name": "Aburame",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 38,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285203154677770",
+    "name": "《:dolls:Terumi:dolls:》",
+    "display_name": "Terumi",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 39,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285204010320032",
+    "name": "《:meat_on_bone:Akimichi:meat_on_bone:》",
+    "display_name": "Akimichi",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 40,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285204844974183",
+    "name": "《:dog:inuzuka:dog:》",
+    "display_name": "inuzuka",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 41,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285205943898234",
+    "name": "《:gorilla:Sarutobi:gorilla:》",
+    "display_name": "Sarutobi",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 42,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285207126675528",
+    "name": "《:hole:Nara:hole:》",
+    "display_name": "Nara",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 43,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285208301076520",
+    "name": "《☠Kaguya☠》",
+    "display_name": "Kaguya",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 44,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285209118982255",
+    "name": "《:cross:Seguidor de Jashin:cross:》",
+    "display_name": "Seguidor de Jashin",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 45,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285210146590740",
+    "name": "《:boom:Bakurei:boom:》",
+    "display_name": "Bakurei",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 46,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285211090305054",
+    "name": "《:blossom:yamanaka:blossom:》",
+    "display_name": "yamanaka",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 47,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285212193407048",
+    "name": "《:shark:Hoshigaki:shark:》",
+    "display_name": "Hoshigaki",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 48,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285213971775488",
+    "name": "《:scorpion:akasuna:scorpion:》",
+    "display_name": "akasuna",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 49,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285214730965104",
+    "name": "《:dash:kamaitachi:dash:》",
+    "display_name": "kamaitachi",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 50,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285215855038495",
+    "name": "《:syringe:Chinoike:syringe:》",
+    "display_name": "Chinoike",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 51,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285216899412080",
+    "name": "《❄Yuki❄》",
+    "display_name": "Yuki",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 52,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285218900082739",
+    "name": "《:droplet:hozuki:droplet:》",
+    "display_name": "hozuki",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 53,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285219868987392",
+    "name": "《:bow_and_arrow:mitsash:bow_and_arrow:i》",
+    "display_name": "mitsashi",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 54,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285220724617366",
+    "name": "《:dagger:Momoshi:dagger:》",
+    "display_name": "Momoshi",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 55,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1138581674754584636",
+    "name": "《:eye:kurama:eye:》",
+    "display_name": "kurama",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 56,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285221735448638",
+    "name": "《:japanese_ogre:Clã de Jūgo:japanese_ogre:》",
+    "display_name": "Clã de Jūgo",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 57,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285223706755083",
+    "name": "《:gem:fuuma:gem:》",
+    "display_name": "fuuma",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 58,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285224902144060",
+    "name": "《☦shiin☦》",
+    "display_name": "shiin",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 59,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285226789584916",
+    "name": "《:fish:suikazan:fish:》",
+    "display_name": "suikazan",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 60,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285227649404948",
+    "name": "《:head_bandage:shimura:head_bandage:》",
+    "display_name": "shimura",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 61,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285228559577108",
+    "name": "《:man_supervillain:watari ninja:man_supervillain:》",
+    "display_name": "watari ninja",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 62,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285229415215155",
+    "name": "《:boom:tsuchigumo:boom:》",
+    "display_name": "tsuchigumo",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 63,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1162164771181830235",
+    "name": "《:dragon_face: Kenichi :dragon_face:》",
+    "display_name": "Kenichi",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 64,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285230010798132",
+    "name": "《:test_tube:Amagiri:test_tube:》",
+    "display_name": "Amagiri",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 65,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285233009737879",
+    "name": "《⛈otenki⛈》",
+    "display_name": "otenki",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 66,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285409124364329",
+    "name": "《:diamond_shape_with_a_dot_inside: Gura :diamond_shape_with_a_dot_inside: 》",
+    "display_name": "Gura",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 67,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285235069145218",
+    "name": "《:dragon_face:clã ryu:dragon_face:》",
+    "display_name": "clã ryu",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 68,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285235857662136",
+    "name": "《:man_health_worker:rinha :man_health_worker:》",
+    "display_name": "rinha",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 69,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285237019488408",
+    "name": "《:teddy_bear:shirogane:teddy_bear:》",
+    "display_name": "shirogane",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 70,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285238059663490",
+    "name": "《:wolf:tenro:wolf:》",
+    "display_name": "tenro",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 71,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285198142476339",
+    "name": "《:herb:Nōgyō:herb:》",
+    "display_name": "Nōgyō",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 72,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285238726574151",
+    "name": "《:fire:Takibi:fire:》",
+    "display_name": "Takibi",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 73,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285240060354580",
+    "name": "《:notes: Chinjao :notes:》",
+    "display_name": "Chinjao",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 74,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285241058590810",
+    "name": "《:spades: Isao :spades:》",
+    "display_name": "Isao",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 75,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285408268718140",
+    "name": "《:wheel_of_dharma: Dharma :wheel_of_dharma:》",
+    "display_name": "Dharma",
+    "category": "Clã",
+    "functional_category": "cla",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 76,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285242090389675",
+    "name": "━━━━▣━━◤Cargos ninja◢━━▣━━━━━",
+    "display_name": "Cargos ninja",
+    "category": "Cargos ninja",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 77,
+    "metadata": {
+      "separator_for": "Cargos ninja"
+    }
+  },
+  {
+    "discord_role_id": "1134285243331903538",
+    "name": "《Estudante da academia》",
+    "display_name": "Estudante da academia",
+    "category": "Cargos ninja",
+    "functional_category": "patente",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 78,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285244346929233",
+    "name": "《Gennin》",
+    "display_name": "Gennin",
+    "category": "Cargos ninja",
+    "functional_category": "patente",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 79,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285245114499073",
+    "name": "《Chunnin》",
+    "display_name": "Chunnin",
+    "category": "Cargos ninja",
+    "functional_category": "patente",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 80,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285247027085454",
+    "name": "《Jounnin》",
+    "display_name": "Jounnin",
+    "category": "Cargos ninja",
+    "functional_category": "patente",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 81,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285247962423356",
+    "name": "《Jounnin de elite》",
+    "display_name": "Jounnin de elite",
+    "category": "Cargos ninja",
+    "functional_category": "patente",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 82,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285249862443048",
+    "name": "《Anbu》",
+    "display_name": "Anbu",
+    "category": "Cargos ninja",
+    "functional_category": "patente",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 83,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285250516750388",
+    "name": "《Capitão Anbu》",
+    "display_name": "Capitão Anbu",
+    "category": "Cargos ninja",
+    "functional_category": "patente",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 84,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285251846352906",
+    "name": "《Nukenin Procurado》",
+    "display_name": "Nukenin Procurado",
+    "category": "Cargos ninja",
+    "functional_category": "patente",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 85,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285252957847672",
+    "name": "《Renegado》",
+    "display_name": "Renegado",
+    "category": "Cargos ninja",
+    "functional_category": "patente",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 86,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285254035767326",
+    "name": "━━━━▣━━◤Afiliação◢━━▣━━━━━",
+    "display_name": "Afiliação",
+    "category": "Afiliação",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 87,
+    "metadata": {
+      "separator_for": "Afiliação"
+    }
+  },
+  {
+    "discord_role_id": "1134285256523001877",
+    "name": "《:eye:Kamakuri:eye:》",
+    "display_name": "Kamakuri",
+    "category": "Afiliação",
+    "functional_category": "afiliacao",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 88,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1162522116797780098",
+    "name": "《:cloud:Akatsuki:cloud:》",
+    "display_name": "Akatsuki",
+    "category": "Afiliação",
+    "functional_category": "afiliacao",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 89,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285257827430400",
+    "name": "━━━━▣━━◤Especialidade◢━━▣━━━━━",
+    "display_name": "Especialidade",
+    "category": "Especialidade",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 90,
+    "metadata": {
+      "separator_for": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285258888589323",
+    "name": "《Taijutsu》",
+    "display_name": "Taijutsu",
+    "category": "Especialidade",
+    "functional_category": "especialidade",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 91,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285260486615050",
+    "name": "《Ninjutsu》",
+    "display_name": "Ninjutsu",
+    "category": "Especialidade",
+    "functional_category": "especialidade",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 92,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285261069635605",
+    "name": "《Genjutsu》",
+    "display_name": "Genjutsu",
+    "category": "Especialidade",
+    "functional_category": "especialidade",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 93,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285262726385795",
+    "name": "《Kinjutsu》",
+    "display_name": "Kinjutsu",
+    "category": "Especialidade",
+    "functional_category": "especialidade",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 94,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285264269881506",
+    "name": "《Jutsu médico》",
+    "display_name": "Jutsu médico",
+    "category": "Especialidade",
+    "functional_category": "especialidade",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 95,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285265305870458",
+    "name": "《Marionetes》",
+    "display_name": "Marionetes",
+    "category": "Especialidade",
+    "functional_category": "especialidade",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 96,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1137782250818261053",
+    "name": "《Kenjutsu》",
+    "display_name": "Kenjutsu",
+    "category": "Especialidade",
+    "functional_category": "especialidade",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 97,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285266610298950",
+    "name": "《Sharingan 1》",
+    "display_name": "Sharingan 1",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 98,
+    "metadata": {
+      "family": "sharingan",
+      "stage": 1,
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285267658887269",
+    "name": "《Sharingan 2》",
+    "display_name": "Sharingan 2",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 99,
+    "metadata": {
+      "family": "sharingan",
+      "stage": 2,
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285268858458112",
+    "name": "《Sharingan 3》",
+    "display_name": "Sharingan 3",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 100,
+    "metadata": {
+      "family": "sharingan",
+      "stage": 3,
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285269953167360",
+    "name": "《Mangekyou》",
+    "display_name": "Mangekyou",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 101,
+    "metadata": {
+      "family": "mangekyou",
+      "stage": 4,
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285270922051664",
+    "name": "《Mangekyou Eterno》",
+    "display_name": "Mangekyou Eterno",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 102,
+    "metadata": {
+      "family": "mangekyou_eterno",
+      "stage": 5,
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285271903510640",
+    "name": "《Byakugan》",
+    "display_name": "Byakugan",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 103,
+    "metadata": {
+      "family": "byakugan",
+      "stage": 1,
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285273841283164",
+    "name": "《Rinnegan》",
+    "display_name": "Rinnegan",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 104,
+    "metadata": {
+      "family": "rinnegan",
+      "stage": 1,
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285274898239658",
+    "name": "《Rinnegan 6 tomoes》",
+    "display_name": "Rinnegan 6 tomoes",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 105,
+    "metadata": {
+      "family": "rinnegan_6_tomoes",
+      "stage": 2,
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285275779043359",
+    "name": "《Jogan》",
+    "display_name": "Jogan",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 106,
+    "metadata": {
+      "family": "jogan",
+      "stage": 1,
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285276806656051",
+    "name": "《Tenseigan》",
+    "display_name": "Tenseigan",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 107,
+    "metadata": {
+      "family": "tenseigan",
+      "stage": 1,
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285278601826397",
+    "name": "《Ketsuryugan》",
+    "display_name": "Ketsuryugan",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 108,
+    "metadata": {
+      "family": "ketsuryugan",
+      "stage": 1,
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285279486820402",
+    "name": "《Tsukuyomi》",
+    "display_name": "Tsukuyomi",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 109,
+    "metadata": {
+      "family": "mangekyou_habilidade",
+      "technique": "tsukuyomi",
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285280417951836",
+    "name": "《Kagutsuchi》",
+    "display_name": "Kagutsuchi",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 110,
+    "metadata": {
+      "family": "mangekyou_habilidade",
+      "technique": "kagutsuchi",
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285281273597992",
+    "name": "《Kamui》",
+    "display_name": "Kamui",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 111,
+    "metadata": {
+      "family": "mangekyou_habilidade",
+      "technique": "kamui",
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1134285282116644924",
+    "name": "《Kotoamatsukami》",
+    "display_name": "Kotoamatsukami",
+    "category": "Dōjutsus",
+    "functional_category": "dojutsu",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 112,
+    "metadata": {
+      "family": "mangekyou_habilidade",
+      "technique": "kotoamatsukami",
+      "original_section": "Especialidade"
+    }
+  },
+  {
+    "discord_role_id": "1398510506809102346",
+    "name": "《Ki》",
+    "display_name": "Ki",
+    "category": "Especialidade",
+    "functional_category": "tecnica_especial",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 113,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1398510888524189696",
+    "name": "《8 Portões Internos》",
+    "display_name": "8 Portões Internos",
+    "category": "Especialidade",
+    "functional_category": "tecnica_especial",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 114,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1398511189465632809",
+    "name": "《7 Portões Celestiais》",
+    "display_name": "7 Portões Celestiais",
+    "category": "Especialidade",
+    "functional_category": "tecnica_especial",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 115,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285283458818078",
+    "name": "━━━━▣━━◤Sennin◢━━▣━━━━━",
+    "display_name": "Sennin",
+    "category": "Sennin",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 116,
+    "metadata": {
+      "separator_for": "Sennin"
+    }
+  },
+  {
+    "discord_role_id": "1134285285656641586",
+    "name": "《:evergreen_tree:Sannin da Madeira:evergreen_tree:》",
+    "display_name": "Sannin da Madeira",
+    "category": "Sennin",
+    "functional_category": "sennin",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 117,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285286281584742",
+    "name": "《:snail:Sannin da lesma:snail:》",
+    "display_name": "Sannin da lesma",
+    "category": "Sennin",
+    "functional_category": "sennin",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 118,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285287476965416",
+    "name": "《:frog:Sannin do sapo:frog:》",
+    "display_name": "Sannin do sapo",
+    "category": "Sennin",
+    "functional_category": "sennin",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 119,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285288194183209",
+    "name": "《:snake:Sannin da cobra:snake:》",
+    "display_name": "Sannin da cobra",
+    "category": "Sennin",
+    "functional_category": "sennin",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 120,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1144031689505513492",
+    "name": "《:monkey: sennin de macacos :monkey_face:》",
+    "display_name": "sennin de macacos",
+    "category": "Sennin",
+    "functional_category": "sennin",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 121,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285293374148698",
+    "name": "━━━━▣━━◤Jinchuurik◢━━▣━━━━━",
+    "display_name": "Jinchuurik",
+    "category": "Jinchuuriki",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 122,
+    "metadata": {
+      "separator_for": "Jinchuuriki"
+    }
+  },
+  {
+    "discord_role_id": "1134285294351425646",
+    "name": "《:rabbit:Tsusagi 0 caudas:rabbit:》",
+    "display_name": "Tsusagi 0 caudas",
+    "category": "Jinchuuriki",
+    "functional_category": "jinchuuriki",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 123,
+    "metadata": {
+      "bijuu": "Tsusagi",
+      "tails": 0
+    }
+  },
+  {
+    "discord_role_id": "1134285295978815568",
+    "name": "《⌛️Shukaku 1 cauda⌛️》",
+    "display_name": "Shukaku 1 cauda",
+    "category": "Jinchuuriki",
+    "functional_category": "jinchuuriki",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 124,
+    "metadata": {
+      "bijuu": "Shukaku",
+      "tails": 1
+    }
+  },
+  {
+    "discord_role_id": "1134285297622974525",
+    "name": "《:blue_circle:Matatabi 2 caudas:blue_circle:》",
+    "display_name": "Matatabi 2 caudas",
+    "category": "Jinchuuriki",
+    "functional_category": "jinchuuriki",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 125,
+    "metadata": {
+      "bijuu": "Matatabi",
+      "tails": 2
+    }
+  },
+  {
+    "discord_role_id": "1134285299002916925",
+    "name": "《:turtle:Isobu 3 caudas:turtle:》",
+    "display_name": "Isobu 3 caudas",
+    "category": "Jinchuuriki",
+    "functional_category": "jinchuuriki",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 126,
+    "metadata": {
+      "bijuu": "Isobu",
+      "tails": 3
+    }
+  },
+  {
+    "discord_role_id": "1134285299854360647",
+    "name": "《:gorilla:Son Goku 4 caudas:gorilla:》",
+    "display_name": "Son Goku 4 caudas",
+    "category": "Jinchuuriki",
+    "functional_category": "jinchuuriki",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 127,
+    "metadata": {
+      "bijuu": "Son Goku",
+      "tails": 4
+    }
+  },
+  {
+    "discord_role_id": "1134285300621901886",
+    "name": "《:horse:Kokuo 5 caudas:horse:》",
+    "display_name": "Kokuo 5 caudas",
+    "category": "Jinchuuriki",
+    "functional_category": "jinchuuriki",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 128,
+    "metadata": {
+      "bijuu": "Kokuo",
+      "tails": 5
+    }
+  },
+  {
+    "discord_role_id": "1134285302257696778",
+    "name": "《:snail:Saiken 6 caudas:snail:》",
+    "display_name": "Saiken 6 caudas",
+    "category": "Jinchuuriki",
+    "functional_category": "jinchuuriki",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 129,
+    "metadata": {
+      "bijuu": "Saiken",
+      "tails": 6
+    }
+  },
+  {
+    "discord_role_id": "1134285303583080589",
+    "name": "《:butterfly:Chomei 7 caudas:butterfly:》",
+    "display_name": "Chomei 7 caudas",
+    "category": "Jinchuuriki",
+    "functional_category": "jinchuuriki",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 130,
+    "metadata": {
+      "bijuu": "Chomei",
+      "tails": 7
+    }
+  },
+  {
+    "discord_role_id": "1134285304627470336",
+    "name": "《:cow:Gyūki 8 Caudas:octopus:》",
+    "display_name": "Gyūki 8 Caudas",
+    "category": "Jinchuuriki",
+    "functional_category": "jinchuuriki",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 131,
+    "metadata": {
+      "bijuu": "Gyūki",
+      "tails": 8
+    }
+  },
+  {
+    "discord_role_id": "1134285305571184640",
+    "name": "《:fox:Kurama 9 caudas:fox:》",
+    "display_name": "Kurama 9 caudas",
+    "category": "Jinchuuriki",
+    "functional_category": "jinchuuriki",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 132,
+    "metadata": {
+      "bijuu": "Kurama",
+      "tails": 9
+    }
+  },
+  {
+    "discord_role_id": "1134285306313580666",
+    "name": "━━━━▣━━◤Elementos◢━━▣━━━━━",
+    "display_name": "Elementos",
+    "category": "Elementos",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 133,
+    "metadata": {
+      "separator_for": "Elementos"
+    }
+  },
+  {
+    "discord_role_id": "1134285307810955436",
+    "name": "《:fire:Fogo:fire:》",
+    "display_name": "Fogo",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 134,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285308893073460",
+    "name": "《:droplet:Água:droplet:》",
+    "display_name": "Água",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 135,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285310042316890",
+    "name": "《⛰Terra⛰》",
+    "display_name": "Terra",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 136,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285310881185863",
+    "name": "《:zap:Raio:zap:》",
+    "display_name": "Raio",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 137,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285311971700736",
+    "name": "《:cloud:Vento:cloud:》",
+    "display_name": "Vento",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 138,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285313234190437",
+    "name": "《:yin_yang:yin:yin_yang:》",
+    "display_name": "yin",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 139,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285313968181259",
+    "name": "《:yin_yang:yang:yin_yang:》",
+    "display_name": "yang",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 140,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285315377483816",
+    "name": "《:yin_yang:yin e yang:yin_yang:》",
+    "display_name": "yin e yang",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 141,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285316644147291",
+    "name": "《❄Gelo❄》",
+    "display_name": "Gelo",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 142,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285317311041648",
+    "name": "《:evergreen_tree:Madeira:evergreen_tree:》",
+    "display_name": "Madeira",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 143,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285318535778404",
+    "name": "《:sunny:Calor:sunny:》",
+    "display_name": "Calor",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 144,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285319647273010",
+    "name": "《:desert:Areia Branca:desert:》",
+    "display_name": "Areia Branca",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 145,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285320876212254",
+    "name": "《:bulb:luz:bulb:》",
+    "display_name": "luz",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 146,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285321908015214",
+    "name": "《:volcano:lava:volcano:》",
+    "display_name": "lava",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 147,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285322826567680",
+    "name": "《:dash:vapor:dash:》",
+    "display_name": "vapor",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 148,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285323631874120",
+    "name": "《:shamrock:Grama:shamrock:》",
+    "display_name": "Grama",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 149,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285324848205834",
+    "name": "《:hole:Sombras:hole:》",
+    "display_name": "Sombras",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 150,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285325791920248",
+    "name": "《:test_tube:ácido:test_tube:》",
+    "display_name": "ácido",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 151,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285326949548092",
+    "name": "《:cherry_blossom:Dupla Personalidade:cherry_blossom:》",
+    "display_name": "Dupla Personalidade",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 152,
+    "metadata": {
+      "ambiguous": true
+    }
+  },
+  {
+    "discord_role_id": "1134285327905853541",
+    "name": "《:man_running:velocidade:man_running:》",
+    "display_name": "velocidade",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 153,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285329088643153",
+    "name": "《:bomb:explosão:bomb:》",
+    "display_name": "explosão",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 154,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285330179182623",
+    "name": "《:desert:areia:desert:》",
+    "display_name": "areia",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 155,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285331164827759",
+    "name": "《:cloud_lightning:tempestade:cloud_lightning:》",
+    "display_name": "tempestade",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 156,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285332091772948",
+    "name": "《:fire:chama infernal:fire:》",
+    "display_name": "chama infernal",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 157,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285333182300190",
+    "name": "《:roll_of_paper:Papel:roll_of_paper:》",
+    "display_name": "Papel",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 158,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285334537052180",
+    "name": "《:syringe:sangue:syringe:》",
+    "display_name": "sangue",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 159,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285335484964874",
+    "name": "《☢radiação☢》",
+    "display_name": "radiação",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 160,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285336302866442",
+    "name": "《:musical_note:som:musical_note:》",
+    "display_name": "som",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 161,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285337418547240",
+    "name": "《:cloud:tufão:cloud:》",
+    "display_name": "tufão",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 162,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1163559669428666378",
+    "name": "《:ocean:Salmoura:ocean:》",
+    "display_name": "Salmoura",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 163,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285338597150870",
+    "name": "《:new_moon:escuridão:new_moon:》",
+    "display_name": "escuridão",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 164,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285339494727771",
+    "name": "《:magnet:magnetismo:magnet:》",
+    "display_name": "magnetismo",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 165,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285340518125608",
+    "name": "《:gem:cristal:gem:》",
+    "display_name": "cristal",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 166,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285341059203133",
+    "name": "《:spider_web:poeira:spider_web:》",
+    "display_name": "poeira",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 167,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285342699180092",
+    "name": "《:mount_fuji:pedra:mount_fuji:》",
+    "display_name": "pedra",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 168,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285343722582086",
+    "name": "《:ocean:onda:ocean:》",
+    "display_name": "onda",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 169,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285344813109248",
+    "name": "《:bone:osso:bone:》",
+    "display_name": "osso",
+    "category": "Elementos",
+    "functional_category": "elemento",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 170,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285346792804352",
+    "name": "━━━━━━▣━━◤Vila◢━━▣━━━━━━",
+    "display_name": "Vila",
+    "category": "Vila",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 171,
+    "metadata": {
+      "separator_for": "Vila"
+    }
+  },
+  {
+    "discord_role_id": "1134285347753295932",
+    "name": "《:leaves:vila da folha:leaves:》",
+    "display_name": "vila da folha",
+    "category": "Vila",
+    "functional_category": "vila",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 172,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1157452981722169467",
+    "name": "《:drop_of_blood:vila do sangue:drop_of_blood:》",
+    "display_name": "vila do sangue",
+    "category": "Vila",
+    "functional_category": "vila",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 173,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285348848025672",
+    "name": "《:desert:Vila da Areia:desert:》",
+    "display_name": "Vila da Areia",
+    "category": "Vila",
+    "functional_category": "vila",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 174,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285350014029926",
+    "name": "《:mount_fuji:vila da pedra:mount_fuji:》",
+    "display_name": "vila da pedra",
+    "category": "Vila",
+    "functional_category": "vila",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 175,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285350861287504",
+    "name": "《:fog:Vila da névoa:fog:》",
+    "display_name": "Vila da névoa",
+    "category": "Vila",
+    "functional_category": "vila",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 176,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285351708532766",
+    "name": "《:cloud_rain:Vila da Chuva:cloud_rain:》",
+    "display_name": "Vila da Chuva",
+    "category": "Vila",
+    "functional_category": "vila",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 177,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285352971014264",
+    "name": "《:cloud:vila da nuvem:cloud:》",
+    "display_name": "vila da nuvem",
+    "category": "Vila",
+    "functional_category": "vila",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 178,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285356313870478",
+    "name": "《:homes:Sem vila fixa:homes:》",
+    "display_name": "Sem vila fixa",
+    "category": "Vila",
+    "functional_category": "vila",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 179,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285366510223420",
+    "name": "━━━━▣━━◤Hp e chakra◢━━▣━━━━━",
+    "display_name": "Hp e chakra",
+    "category": "HP e Chakra",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 180,
+    "metadata": {
+      "separator_for": "HP e Chakra"
+    }
+  },
+  {
+    "discord_role_id": "1134501072505929778",
+    "name": "2000 :heart: / 1000 :cyclone:",
+    "display_name": "2.000 HP / 1.000 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 181,
+    "metadata": {
+      "max_hp": 2000,
+      "max_chakra": 1000
+    }
+  },
+  {
+    "discord_role_id": "1134636706398740540",
+    "name": "3200 :heart: / 1600 :cyclone:",
+    "display_name": "3.200 HP / 1.600 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 182,
+    "metadata": {
+      "max_hp": 3200,
+      "max_chakra": 1600
+    }
+  },
+  {
+    "discord_role_id": "1134636800854458539",
+    "name": "4000 :heart: / 2000 :cyclone:",
+    "display_name": "4.000 HP / 2.000 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 183,
+    "metadata": {
+      "max_hp": 4000,
+      "max_chakra": 2000
+    }
+  },
+  {
+    "discord_role_id": "1134636876234510447",
+    "name": "7200 :heart: / 3600 :cyclone:",
+    "display_name": "7.200 HP / 3.600 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 184,
+    "metadata": {
+      "max_hp": 7200,
+      "max_chakra": 3600
+    }
+  },
+  {
+    "discord_role_id": "1134830504043090053",
+    "name": "8000 :heart: / 4000 :cyclone:",
+    "display_name": "8.000 HP / 4.000 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 185,
+    "metadata": {
+      "max_hp": 8000,
+      "max_chakra": 4000
+    }
+  },
+  {
+    "discord_role_id": "1134830590034718730",
+    "name": "11200 :heart: / 5600 :cyclone:",
+    "display_name": "11.200 HP / 5.600 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 186,
+    "metadata": {
+      "max_hp": 11200,
+      "max_chakra": 5600
+    }
+  },
+  {
+    "discord_role_id": "1134830704199471255",
+    "name": "12000 :heart:/ 6000 :cyclone:",
+    "display_name": "12.000 HP / 6.000 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 187,
+    "metadata": {
+      "max_hp": 12000,
+      "max_chakra": 6000
+    }
+  },
+  {
+    "discord_role_id": "1134830754266894396",
+    "name": "12000 :heart:/ 6000 :cyclone:",
+    "display_name": "12.000 HP / 6.000 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 188,
+    "metadata": {
+      "max_hp": 12000,
+      "max_chakra": 6000
+    }
+  },
+  {
+    "discord_role_id": "1134830801700257802",
+    "name": "12000 :heart:/ 6000 :cyclone:",
+    "display_name": "12.000 HP / 6.000 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 189,
+    "metadata": {
+      "max_hp": 12000,
+      "max_chakra": 6000
+    }
+  },
+  {
+    "discord_role_id": "1134830850731679875",
+    "name": "19200 :heart:/ 9600 :cyclone:",
+    "display_name": "19.200 HP / 9.600 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 190,
+    "metadata": {
+      "max_hp": 19200,
+      "max_chakra": 9600
+    }
+  },
+  {
+    "discord_role_id": "1134830882566443028",
+    "name": "20K :heart:/ 10K :cyclone:",
+    "display_name": "20.000 HP / 10.000 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 191,
+    "metadata": {
+      "max_hp": 20000,
+      "max_chakra": 10000
+    }
+  },
+  {
+    "discord_role_id": "1134831068088914000",
+    "name": "23.2K :heart: / 11.6K :cyclone:",
+    "display_name": "23.200 HP / 11.600 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 192,
+    "metadata": {
+      "max_hp": 23200,
+      "max_chakra": 11600
+    }
+  },
+  {
+    "discord_role_id": "1134831143271809045",
+    "name": "24K :heart:/ 12K :cyclone:",
+    "display_name": "24.000 HP / 12.000 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 193,
+    "metadata": {
+      "max_hp": 24000,
+      "max_chakra": 12000
+    }
+  },
+  {
+    "discord_role_id": "1134831170627059723",
+    "name": "27.2K :heart:/ 13.6K :cyclone:",
+    "display_name": "27.200 HP / 13.600 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 194,
+    "metadata": {
+      "max_hp": 27200,
+      "max_chakra": 13600
+    }
+  },
+  {
+    "discord_role_id": "1134831240051179602",
+    "name": "28K :heart:/ 14K :cyclone:",
+    "display_name": "28.000 HP / 14.000 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 195,
+    "metadata": {
+      "max_hp": 28000,
+      "max_chakra": 14000
+    }
+  },
+  {
+    "discord_role_id": "1134831298775625778",
+    "name": "31.2K :heart:/ 15.6K :cyclone:",
+    "display_name": "31.200 HP / 15.600 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 196,
+    "metadata": {
+      "max_hp": 31200,
+      "max_chakra": 15600
+    }
+  },
+  {
+    "discord_role_id": "1134831342559965235",
+    "name": "32K :heart:/ 16K :cyclone:",
+    "display_name": "32.000 HP / 16.000 Chakra",
+    "category": "HP e Chakra",
+    "functional_category": "hp_chakra",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 197,
+    "metadata": {
+      "max_hp": 32000,
+      "max_chakra": 16000
+    }
+  },
+  {
+    "discord_role_id": "1134285391319547976",
+    "name": "━━━━▣━━◤Reencarnações◢━━▣━━━━━",
+    "display_name": "Reencarnações",
+    "category": "Reencarnações",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 198,
+    "metadata": {
+      "separator_for": "Reencarnações"
+    }
+  },
+  {
+    "discord_role_id": "1134285392347136131",
+    "name": "《:sunny:Reencarnação de Ashura:sunny: 》",
+    "display_name": "Reencarnação de Ashura",
+    "category": "Reencarnações",
+    "functional_category": "reencarnacao",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 199,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285393328607393",
+    "name": "《:crescent_moon:Reencarnação de Indra:crescent_moon:》",
+    "display_name": "Reencarnação de Indra",
+    "category": "Reencarnações",
+    "functional_category": "reencarnacao",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 200,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1476211894426796112",
+    "name": "━━━━━━▣━━◤Raça◢━━▣━━━━━━",
+    "display_name": "Raça",
+    "category": "Raça",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 201,
+    "metadata": {
+      "separator_for": "Raça"
+    }
+  },
+  {
+    "discord_role_id": "1476212093781938217",
+    "name": "《 :adult: Humano / Shinobi :ninja: 》",
+    "display_name": "Humano / Shinobi",
+    "category": "Raça",
+    "functional_category": "raca",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 202,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1476212301257244772",
+    "name": "《 :snake: Humano Cobra 》",
+    "display_name": "Humano Cobra",
+    "category": "Raça",
+    "functional_category": "raca",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 203,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1476213406888366212",
+    "name": "《 :crescent_moon: Raça Otsutsuki 》",
+    "display_name": "Raça Otsutsuki",
+    "category": "Raça",
+    "functional_category": "raca",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 204,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1476213325850349618",
+    "name": "《 :fish: Humano Peixe 》",
+    "display_name": "Humano Peixe",
+    "category": "Raça",
+    "functional_category": "raca",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 205,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1476213125484380180",
+    "name": "《 :gear: Mecha 》",
+    "display_name": "Mecha",
+    "category": "Raça",
+    "functional_category": "raca",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 206,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1476213585267920980",
+    "name": "《 :drop_of_blood: Wendigo 》",
+    "display_name": "Wendigo",
+    "category": "Raça",
+    "functional_category": "raca",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 207,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1476213982183428106",
+    "name": "《 :bust_in_silhouette: Marionete 》",
+    "display_name": "Marionete",
+    "category": "Raça",
+    "functional_category": "raca",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 208,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1468269950266376203",
+    "name": "━━━▣━━◤Limit Break◢━━▣━━━",
+    "display_name": "Limit Break",
+    "category": "Limit Break",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 209,
+    "metadata": {
+      "separator_for": "Limit Break"
+    }
+  },
+  {
+    "discord_role_id": "1468270291523211365",
+    "name": "《 :star: Limit Broken I :star: 》",
+    "display_name": "Limit Broken I",
+    "category": "Limit Break",
+    "functional_category": "limit_break",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 210,
+    "metadata": {
+      "tier": 1
+    }
+  },
+  {
+    "discord_role_id": "1468270462235840635",
+    "name": "《 :star: Limit Broken II :star: 》",
+    "display_name": "Limit Broken II",
+    "category": "Limit Break",
+    "functional_category": "limit_break",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 211,
+    "metadata": {
+      "tier": 2
+    }
+  },
+  {
+    "discord_role_id": "1468270663138807838",
+    "name": "《 :star2: Unlimited :star2: 》",
+    "display_name": "Unlimited",
+    "category": "Limit Break",
+    "functional_category": "limit_break",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 212,
+    "metadata": {
+      "tier": 3
+    }
+  },
+  {
+    "discord_role_id": "1134285394310078536",
+    "name": "━━━━▣━━◤Cargos extra◢━━▣━━━━━",
+    "display_name": "Cargos extra",
+    "category": "Cargos extras",
+    "functional_category": "separador",
+    "is_separator": true,
+    "is_active": true,
+    "source_order": 213,
+    "metadata": {
+      "separator_for": "Cargos extras"
+    }
+  },
+  {
+    "discord_role_id": "1134285395698405477",
+    "name": "《:white_check_mark:Registrado:white_check_mark:》",
+    "display_name": "Registrado",
+    "category": "Cargos extras",
+    "functional_category": "status",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 214,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285399733321859",
+    "name": "《:bellhop:Notificados de Mudanças:bellhop:》",
+    "display_name": "Notificados de Mudanças",
+    "category": "Cargos extras",
+    "functional_category": "notificacao",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 215,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285401536872448",
+    "name": "《:joystick:Chamar pro Rp :joystick:》",
+    "display_name": "Chamar pro Rp",
+    "category": "Cargos extras",
+    "functional_category": "notificacao",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 216,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1398512179631882300",
+    "name": "[ Vejam essa Cena incrível ]",
+    "display_name": "[ Vejam essa Cena incrível ]",
+    "category": "Cargos extras",
+    "functional_category": "nao_classificado",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 217,
+    "metadata": {
+      "ambiguous": true
+    }
+  },
+  {
+    "discord_role_id": "1134285403021643836",
+    "name": "《:top:boost de 80% XP:top:》",
+    "display_name": "boost de 80% XP",
+    "category": "Cargos extras",
+    "functional_category": "beneficio",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 218,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1134285404028293230",
+    "name": "《:video_game:Chamar Pra Jooja:video_game:》",
+    "display_name": "Chamar Pra Jooja",
+    "category": "Cargos extras",
+    "functional_category": "notificacao",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 219,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285345823928441",
+    "name": "《 :eyes: Notificados de Sneak 》",
+    "display_name": "Notificados de Sneak",
+    "category": "Cargos extras",
+    "functional_category": "notificacao",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 220,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1507026116723081236",
+    "name": "Testers",
+    "display_name": "Testers",
+    "category": "Cargos extras",
+    "functional_category": "status",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 221,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285406188343306",
+    "name": "Silenciado",
+    "display_name": "Silenciado",
+    "category": "Cargos extras",
+    "functional_category": "moderacao",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 222,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134285407278874705",
+    "name": "Muted",
+    "display_name": "Muted",
+    "category": "Cargos extras",
+    "functional_category": "moderacao",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 223,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134495404231249943",
+    "name": "Loritta",
+    "display_name": "Loritta",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 224,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134500794574581842",
+    "name": "Zira",
+    "display_name": "Zira",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 225,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134500588349038635",
+    "name": "UnbelievaBoat",
+    "display_name": "UnbelievaBoat",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 226,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134501187761217739",
+    "name": "GiveawayBot",
+    "display_name": "GiveawayBot",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 227,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1134546377444171829",
+    "name": "Vortex Bot",
+    "display_name": "Vortex Bot",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 228,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1137041767691198525",
+    "name": "《Marcado Pelo Hiraishin》",
+    "display_name": "Marcado Pelo Hiraishin",
+    "category": "Cargos extras",
+    "functional_category": "nao_classificado",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 229,
+    "metadata": {
+      "ambiguous": true
+    }
+  },
+  {
+    "discord_role_id": "1182425648854224897",
+    "name": "the boys. :moyai:",
+    "display_name": "the boys.",
+    "category": "Cargos extras",
+    "functional_category": "nao_classificado",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 230,
+    "metadata": {
+      "ambiguous": true
+    }
+  },
+  {
+    "discord_role_id": "1138984626535276676",
+    "name": "rollem",
+    "display_name": "rollem",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 231,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1142473752043597826",
+    "name": "Jockie Music",
+    "display_name": "Jockie Music",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 232,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1149896493302558763",
+    "name": "QuickVids",
+    "display_name": "QuickVids",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 233,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1150521144768733335",
+    "name": "Server Booster",
+    "display_name": "Server Booster",
+    "category": "Cargos extras",
+    "functional_category": "beneficio",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 234,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1153080526253588510",
+    "name": "Mudae",
+    "display_name": "Mudae",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 235,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1181313205222523040",
+    "name": "Jockie Music (1)",
+    "display_name": "Jockie Music (1)",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 236,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1188948394182447144",
+    "name": "Sea Coyotes :fox:",
+    "display_name": "Sea Coyotes",
+    "category": "Cargos extras",
+    "functional_category": "nao_classificado",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 237,
+    "metadata": {
+      "ambiguous": true
+    }
+  },
+  {
+    "discord_role_id": "1429820296113688748",
+    "name": "Lava chicken :poultry_leg::fire::fire:",
+    "display_name": "Lava chicken",
+    "category": "Cargos extras",
+    "functional_category": "nao_classificado",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 238,
+    "metadata": {
+      "ambiguous": true
+    }
+  },
+  {
+    "discord_role_id": "1442699067607220365",
+    "name": "[ Vencedor do 1⁰ Torneio Shinobi ]",
+    "display_name": "[ Vencedor do 1⁰ Torneio Shinobi ]",
+    "category": "Eventos e conquistas",
+    "functional_category": "conquista",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 239,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1483223943308513532",
+    "name": "[ Vencedor do 2⁰ Torneio Shinobi ]",
+    "display_name": "[ Vencedor do 2⁰ Torneio Shinobi ]",
+    "category": "Eventos e conquistas",
+    "functional_category": "conquista",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 240,
+    "metadata": {}
+  },
+  {
+    "discord_role_id": "1444000952825938075",
+    "name": "Tupperbox",
+    "display_name": "Tupperbox",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 241,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1477120734336647370",
+    "name": "Make it a Quote",
+    "display_name": "Make it a Quote",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 242,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1480083518779293801",
+    "name": "Medal",
+    "display_name": "Medal",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 243,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1505939659832954894",
+    "name": "Hakuja",
+    "display_name": "Hakuja",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 244,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1532396274194841800",
+    "name": "Visualizador de Cargo",
+    "display_name": "Visualizador de Cargo",
+    "category": "Bots",
+    "functional_category": "bot",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 245,
+    "metadata": {
+      "hide_from_character_profile": true
+    }
+  },
+  {
+    "discord_role_id": "1579175757366952169",
+    "name": "Receita Federal",
+    "display_name": "Receita Federal",
+    "category": "Cargos extras",
+    "functional_category": "nao_classificado",
+    "is_separator": false,
+    "is_active": true,
+    "source_order": 246,
+    "metadata": {
+      "ambiguous": true
+    }
+  }
+]

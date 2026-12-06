@@ -4605,3 +4605,353 @@ html[data-mode="escuro"] .auth-menu-sair:focus-visible {
     max-width: 60px;
   }
 }
+
+/* ==========================================================================
+   SISTEMA DE CARGOS DO DISCORD, FICHAS BLOQUEADAS/DESBLOQUEADAS E PAINEL ADMIN
+   ========================================================================== */
+.drc-sec {
+  margin-top: 8px;
+}
+
+.drc-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drc-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.drc-title {
+  margin: 0 0 2px;
+  font-size: 1.12rem;
+}
+
+.drc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.drc-alert {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 2px solid var(--ol);
+  background: color-mix(in srgb, var(--acc) 12%, var(--paper));
+  color: var(--text);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.drc-alert-warn {
+  background: color-mix(in srgb, var(--bad, #c8281c) 12%, var(--paper));
+  border-color: color-mix(in srgb, var(--bad, #c8281c) 55%, var(--ol));
+}
+
+.drc-vitals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.drc-vital-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ol);
+  box-shadow: 3px 3px 0 var(--sombra);
+  background: var(--surface-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drc-vital-card small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.drc-vital-card strong {
+  font-family: var(--display);
+  font-size: 1.45rem;
+  letter-spacing: 0.03em;
+  color: var(--text);
+}
+
+.drc-vital-hp {
+  border-left: 6px solid #d9342a;
+}
+
+.drc-vital-ck {
+  border-left: 6px solid #1f6fd1;
+}
+
+.drc-vital-note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.drc-traits-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 10px;
+}
+
+.drc-trait-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--ol);
+  background: var(--surface-3);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drc-trait-lbl {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-2);
+}
+
+.drc-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.drc-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ol);
+  background: var(--paper);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.drc-tabs {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.drc-unlocks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 12px;
+}
+
+.drc-unlock-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ol);
+  box-shadow: 3px 3px 0 var(--sombra);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drc-unlock-card.is-open {
+  border-left: 6px solid #1f8a4c;
+}
+
+.drc-unlock-card.is-locked {
+  opacity: 0.92;
+  background: var(--surface-3);
+}
+
+.drc-unlock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.drc-unlock-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ol);
+  background: var(--surface-3);
+}
+
+.drc-unlock-card.is-open .drc-unlock-badge {
+  background: #177a43;
+  color: #ffffff;
+}
+
+.drc-unlock-type {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.drc-unlock-name {
+  font-size: 0.98rem;
+  color: var(--text);
+}
+
+.drc-unlock-meta {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+/* Painel administrativo de cargos (/admin/cargos) */
+.adm-roles-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.adm-roles-head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.adm-roles-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 10px;
+}
+
+.adm-roles-policy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adm-policy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  align-items: center;
+}
+
+.adm-policy-grid label,
+.adm-map-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.adm-policy-grid .adm-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.adm-filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) minmax(150px, 1fr) minmax(150px, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 720px) {
+  .adm-filters,
+  .drc-vitals {
+    grid-template-columns: 1fr;
+  }
+}
+
+.adm-map-form {
+  padding: 14px;
+  border-radius: 12px;
+  border: 2px solid var(--ol);
+  background: var(--surface-3);
+}
+
+.adm-map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.adm-roles-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.adm-roles-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.adm-roles-table th,
+.adm-roles-table td {
+  padding: 9px 10px;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--ol) 20%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
+
+.adm-roles-table th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+
+.adm-roles-table tr.is-sep {
+  background: color-mix(in srgb, var(--acc) 8%, transparent);
+}
+
+.adm-role-raw {
+  font-size: 0.74rem;
+  color: var(--text-2);
+  word-break: break-word;
+}
+
+.adm-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ol);
+  background: var(--surface-3);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.adm-pill-ok {
+  background: #177a43;
+  color: #ffffff;
+}
+
+.adm-pill-warn {
+  background: #fee8b1;
+  color: #7a2b23;
+}
+
+.adm-cell-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}

@@ -6,6 +6,7 @@ import type { CSSProperties, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { CarteirinhaNinja } from "@/components/CarteirinhaNinja";
+import { PerfilCargosDiscord } from "@/components/PerfilCargosDiscord";
 import { ModalGiro } from "@/components/ModalGiro";
 import { MoedaRyo } from "@/components/MoedaRyo";
 import { GIROS, tipoGiroDoItem, type TipoGiro } from "@/lib/giros";
@@ -158,6 +159,8 @@ export default function PerfilPage() {
 
       <div className="perfil-stack">
         <CarteirinhaNinja jogador={perfil} podeEditar={isAdmin} />
+
+        <PerfilCargosDiscord />
 
         <div>
           <div className="sec-h">

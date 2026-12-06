@@ -1,10 +1,25 @@
 import "server-only";
 
-export const DISCORD_OAUTH_SCOPES = ["identify"] as const;
+export const DISCORD_OAUTH_SCOPES = ["identify", "guilds.members.read"] as const;
 export const COOKIE_SESSAO_DISCORD = "sw3_discord_session";
 export const COOKIE_OAUTH_ESTADO = "sw3_discord_oauth";
 export const DURACAO_SESSAO_SEG = 60 * 60 * 24 * 7; // 7 dias
 export const DURACAO_ESTADO_OAUTH_SEG = 60 * 10; // 10 minutos
+export const SYNC_COOLDOWN_MANUAL_SEG = 15; // respeita rate limit do Discord
+export const SYNC_TTL_PADRAO_SEG = 60 * 5; // 5 minutos
+
+/** IDs oficiais dos cargos administrativos no servidor SW3. */
+export const ADMIN_ROLE_IDS = {
+  DONO: "1134285162738372731",
+  ADM: "1134285163463983177",
+  MOD: "1134285166848790569",
+} as const;
+
+export function possuiEscopoLeituraCargos(scopes?: string | null): boolean {
+  if (!scopes) return false;
+  const lista = scopes.trim().split(/\s+/);
+  return lista.includes("identify") && lista.includes("guilds.members.read");
+}
 
 export interface DiscordOAuthConfig {
   clientId: string;
