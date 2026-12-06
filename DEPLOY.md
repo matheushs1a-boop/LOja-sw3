@@ -38,7 +38,7 @@ git push -u origin main
 
 ## 2. Preparar o banco (Supabase → SQL Editor)
 
-No banco `irobrain`, confira quais migrations já foram aplicadas e execute as pendentes em ordem até a **0023**.
+No banco `irobrain`, confira quais migrations já foram aplicadas e execute as pendentes em ordem até a **0024**.
 
 1. **Faça um backup antes:** Supabase → **Database → Backups**, ou peça para eu rodar um `pg_dump`.
 2. Abra **SQL Editor → New query**.
@@ -57,10 +57,11 @@ No banco `irobrain`, confira quais migrations já foram aplicadas e execute as p
    | 9 | `20261206000021_discord_roles_sistema.sql` | Integração de cargos do Discord |
    | 10 | `20261206000022_moeda_compra.sql` | Atualiza `comprar_item` para calcular e cobrar o total em S Token quando essa moeda é selecionada |
    | 11 | `20261206000023_nome_no_cartao.sql` | Guarda o apelido do servidor e o nome do Discord para o nome no Cartão do Player |
+   | 12 | `20261206000024_rls_desempenho.sql` | Deixa duas regras de acesso (RLS) mais rápidas, sem mudar o que cada pessoa pode ver |
 
 4. (Opcional) Rode o `supabase/seed.sql`. Ele só garante que as 8 categorias reais do bot existam e não cria jogador, item, compra, evento nem anúncio.
 
-> **Banco novo:** aplique as migrations de `0001` até `0023`. A `0012` exige as tabelas do bot Iro.
+> **Banco novo:** aplique as migrations de `0001` até `0024`. A `0012` exige as tabelas do bot Iro.
 
 As migrations já cobrem tudo o que o site usa:
 - perfis e fichas (HP, Chakra, Escudo)
@@ -76,15 +77,21 @@ O navegador nunca altera saldo direto.
 
 ---
 
-## 3. Login com Discord (Supabase → Authentication)
+## 3. Login com Discord (Discord Developer Portal)
 
-1. **Authentication → Providers → Discord**: ative e cole o **Client ID** e o **Client Secret** do seu app em <https://discord.com/developers/applications> (aba **OAuth2**).
-2. No portal do Discord, em **OAuth2 → Redirects**, adicione o endereço que o Supabase mostra na tela do provedor. Ele tem este formato: `https://chpdmevgnkjihwbaajkl.supabase.co/auth/v1/callback`.
-3. **Authentication → URL Configuration**:
-   - **Site URL:** `SEU-LINK` (ex.: `https://loja-sw3.seu-usuario.workers.dev`)
-   - **Redirect URLs** (adicione as duas):
-     - `SEU-LINK/auth/callback`
-     - `http://localhost:3000/auth/callback` (para testar no seu PC)
+Os botões "Entrar" usam o login próprio do site com o Discord (`/auth/discord`), que também lê os seus cargos no servidor do RPG.
+
+1. Abra <https://discord.com/developers/applications>, escolha o app da loja e vá em **OAuth2**.
+2. Copie o **Client ID** e o **Client Secret**. Eles entram como `DISCORD_CLIENT_ID` e `DISCORD_CLIENT_SECRET` no passo 4.
+3. Em **Redirects**, adicione:
+   - `SEU-LINK/auth/discord/callback` (produção)
+   - `http://localhost:3000/auth/discord/callback` (para testar no seu PC)
+   - o link de cada preview que você for testar, com o mesmo `/auth/discord/callback` no fim
+4. O ID do servidor do RPG (botão direito no servidor → **Copiar ID**, com o modo desenvolvedor ligado) entra como `DISCORD_GUILD_ID`.
+
+**Supabase → Authentication → URL Configuration** (usado pelo login antigo, `/auth/login`, que continua no código):
+- **Site URL:** `SEU-LINK`
+- **Redirect URLs:** `SEU-LINK/auth/callback` e `http://localhost:3000/auth/callback`
 
 Você só vai saber o `SEU-LINK` depois do primeiro deploy (passo 4). Volte aqui e preencha quando tiver o endereço.
 
@@ -123,6 +130,10 @@ Você só vai saber o `SEU-LINK` depois do primeiro deploy (passo 4). Volte aqui
    | `APP_ORIGIN` | Text | `SEU-LINK`, sem barra no fim |
    | `NEXT_PUBLIC_APP_URL` | Text | `SEU-LINK` |
    | `SUPABASE_SERVICE_ROLE_KEY` | **Secret** | Supabase → API → `service_role` |
+   | `DISCORD_CLIENT_ID` | Text | Discord Developer Portal → OAuth2 |
+   | `DISCORD_CLIENT_SECRET` | **Secret** | Discord Developer Portal → OAuth2 |
+   | `DISCORD_GUILD_ID` | Text | ID do servidor do RPG |
+   | `SESSION_SECRET` | **Secret** | texto aleatório com 32 caracteres ou mais (ex.: `openssl rand -base64 48`) |
    | `BOT_API_SECRET` | **Secret** | o mesmo segredo configurado no bot Iro |
    | `DISCORD_STAFF_WEBHOOK_URL` | **Secret** (opcional) | webhook do canal da staff |
 
