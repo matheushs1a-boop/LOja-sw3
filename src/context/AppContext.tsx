@@ -234,6 +234,9 @@ export function AppProvider({
     let pendente = false;
     let ultima = Date.now();
     let agendado: ReturnType<typeof setTimeout> | null = null;
+    // ETag da última leitura aplicada; só vale enquanto o Next não trouxer dados novos.
+    let etag: string | null = null;
+    let versaoEtag = -1;
 
     const buscar = async () => {
       if (!ativo || ocupado || document.visibilityState !== "visible") return;
@@ -244,8 +247,11 @@ export function AppProvider({
       try {
         const r = await fetch("/api/sincronizar", {
           cache: "no-store",
+          headers: etag && versaoEtag === versao ? { "If-None-Match": etag } : undefined,
           signal: AbortSignal.timeout(INTERVALO_SYNC_MS),
         });
+        // 304: nada mudou desde a última leitura; a tela já está certa.
+        if (r.status === 304) return;
         if (!r.ok) return;
         const novo = (await r.json()) as InitialAppData;
         if (!ativo) return;
@@ -255,6 +261,8 @@ export function AppProvider({
           return;
         }
         setInitialData((atual) => (atual ? mesclarDados(atual, novo) : atual));
+        etag = r.headers.get("ETag");
+        versaoEtag = versao;
       } catch {
         // Sem rede: mantém o que está na tela e tenta no próximo ciclo.
       } finally {
