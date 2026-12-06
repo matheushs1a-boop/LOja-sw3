@@ -80,7 +80,10 @@ export async function garantirContaSupabasePorDiscord(
       .select("id")
       .eq("discord_id", usuario.id)
       .maybeSingle();
-    if (erroPerfil) return null;
+    if (erroPerfil) {
+      console.error("[vinculo-discord] falha ao buscar perfil:", erroPerfil.code, erroPerfil.message);
+      return null;
+    }
 
     let userId: string | null = perfilExistente?.id ? String(perfilExistente.id) : null;
     let email: string | null = null;
@@ -135,19 +138,36 @@ export async function garantirContaSupabasePorDiscord(
       }
     }
 
-    if (!userId || !email) return null;
+    if (!userId || !email) {
+      console.error("[vinculo-discord] conta de autenticação não encontrada nem criada.");
+      return null;
+    }
 
-    const { error: erroVinculo } = await service.from("profiles").upsert(
-      {
-        id: userId,
-        discord_id: usuario.id,
-        discord_username: usuario.username,
-        nome_ninja: nomeNinjaSeguro(usuario),
-        avatar_url: usuario.avatarUrl,
-      },
-      { onConflict: "id", ignoreDuplicates: true },
-    );
-    if (erroVinculo) return null;
+    // Só cria o perfil quando ele não existe. Com o perfil já vinculado, um upsert aqui
+    // fazia o banco validar nome_ninja (o nome do Discord) antes de ver o conflito: um
+    // nome com símbolos/emoji derrubava o vínculo inteiro (sem saldo, cargo nem sessão).
+    if (!perfilExistente) {
+      const criarPerfil = (nome: string) =>
+        service.from("profiles").upsert(
+          {
+            id: userId,
+            discord_id: usuario.id,
+            discord_username: usuario.username,
+            nome_ninja: nome,
+            avatar_url: usuario.avatarUrl,
+          },
+          { onConflict: "id", ignoreDuplicates: true },
+        );
+      let { error: erroVinculo } = await criarPerfil(nomeNinjaSeguro(usuario));
+      if (erroVinculo?.code === "23514") {
+        // Nome do Discord reprovado por nome_ninja_valido: o jogador escolhe o nome no cadastro.
+        ({ error: erroVinculo } = await criarPerfil("Ninja sem nome"));
+      }
+      if (erroVinculo) {
+        console.error("[vinculo-discord] falha ao criar perfil:", erroVinculo.code, erroVinculo.message);
+        return null;
+      }
+    }
     // Nome de exibição para o Cartão do Player (coluna da migration 0023; falha é ignorada).
     await service
       .from("profiles")
@@ -160,11 +180,15 @@ export async function garantirContaSupabasePorDiscord(
       .select("id")
       .eq("discord_id", usuario.id)
       .maybeSingle();
-    if (erroConsultaVinculo || vinculo?.id !== userId) return null;
+    if (erroConsultaVinculo || vinculo?.id !== userId) {
+      console.error("[vinculo-discord] vínculo não confirmado:", erroConsultaVinculo?.code ?? "id diferente");
+      return null;
+    }
 
     await garantirLinhasBotIro(service, usuario.id);
     return { userId, email };
-  } catch {
+  } catch (erro) {
+    console.error("[vinculo-discord] erro inesperado:", erro instanceof Error ? erro.message : erro);
     return null;
   }
 }
