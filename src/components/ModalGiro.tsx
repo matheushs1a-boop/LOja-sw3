@@ -11,10 +11,13 @@ import { criarChaveIdempotencia } from "@/lib/idempotencia";
 import { GIROS, type OpcaoGiro, type TipoGiro } from "@/lib/giros";
 import { NarutoText } from "./NarutoText";
 import { ThumbItem } from "./ThumbItem";
+import "./giro-animacao.css";
 
 const PASSOS = 38;
 const ALTURA_CELULA = 76;
 const DURACAO_ANIMACAO = 4200;
+/** Com "reduzir animações" no sistema a roleta ainda gira, só que mais curta. */
+const DURACAO_ANIMACAO_REDUZIDA = 1800;
 
 const KICKER_TIPO: Record<TipoGiro, string> = {
   kekkei: "血継限界 · Linhagem",
@@ -55,6 +58,7 @@ export function ModalGiro({
   const [fitaAnimacao, setFitaAnimacao] = useState<OpcaoGiro[]>(() => opcoes.slice(0, 3));
   const [offsetY, setOffsetY] = useState(0);
   const [transicaoAtiva, setTransicaoAtiva] = useState(false);
+  const [duracaoGiro, setDuracaoGiro] = useState(DURACAO_ANIMACAO);
   const [erro, setErro] = useState("");
   const [quantidadeLocal, setQuantidadeLocal] = useState(quantidade);
   // O inventário chega depois (ex.: giro aberto direto da compra): acompanha o valor novo
@@ -117,11 +121,13 @@ export function ModalGiro({
   async function girar() {
     if (trava.current || quantidadeLocal <= 0) return;
     trava.current = true;
-    setFase("enviando");
     setErro("");
     setPremio(null);
     setTransicaoAtiva(false);
     setOffsetY(0);
+    // A roleta começa a girar já no clique (laço contínuo) enquanto o servidor sorteia.
+    setFitaAnimacao([...opcoes, ...opcoes]);
+    setFase("enviando");
 
     try {
       let resultado: OpcaoGiro | undefined;
@@ -139,6 +145,7 @@ export function ModalGiro({
       resultado = opcoes.find((opcao) => opcao.id === resposta.codigo);
       if (!resultado) {
         setErro(resposta.erro ?? "O resultado ainda não está disponível nesta versão da loja.");
+        setFitaAnimacao(opcoes.slice(0, 3));
         setFase("pronto");
         trava.current = false;
         return;
@@ -171,21 +178,21 @@ export function ModalGiro({
         requestAnimationFrame(() => fecharRef.current?.focus());
       };
 
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        setOffsetY((PASSOS - 1) * ALTURA_CELULA);
-        revelar();
-      } else {
-        setFase("animando");
+      const duracao = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? DURACAO_ANIMACAO_REDUZIDA
+        : DURACAO_ANIMACAO;
+      setDuracaoGiro(duracao);
+      setFase("animando");
+      requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            setTransicaoAtiva(true);
-            setOffsetY((PASSOS - 1) * ALTURA_CELULA);
-          });
+          setTransicaoAtiva(true);
+          setOffsetY((PASSOS - 1) * ALTURA_CELULA);
         });
-        timer.current = setTimeout(revelar, DURACAO_ANIMACAO);
-      }
+      });
+      timer.current = setTimeout(revelar, duracao);
     } catch {
       setErro("A conexão caiu. Tente novamente para confirmar o mesmo giro.");
+      setFitaAnimacao(opcoes.slice(0, 3));
       setFase("pronto");
       trava.current = false;
     }
@@ -233,13 +240,14 @@ export function ModalGiro({
 
           <div className="kg-janela" aria-hidden="true">
             <ul
-              className="kg-reel"
-              style={{
-                transform: `translate3d(0, -${offsetY}px, 0)`,
-                transition: transicaoAtiva
-                  ? `transform ${DURACAO_ANIMACAO}ms cubic-bezier(.12, .75, .16, 1)`
-                  : "none",
-              }}
+              className={`kg-reel${fase === "enviando" ? " girando" : ""}${transicaoAtiva ? " anima" : ""}`}
+              style={
+                {
+                  transform: `translate3d(0, -${offsetY}px, 0)`,
+                  "--kg-dur": `${duracaoGiro}ms`,
+                  "--kg-loop": opcoes.length,
+                } as CSSProperties
+              }
             >
               {fitaAnimacao.map((opcao, indice) => (
                 <li

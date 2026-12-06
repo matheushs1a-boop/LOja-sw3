@@ -17,7 +17,11 @@ export async function girarAction(tipo: TipoGiro, chave: string) {
     if (error.code === "PGRST202") {
       return { erro: "O sorteio ainda não foi ativado no Supabase. Nenhum item foi consumido." };
     }
-    return { erro: error.code === "P0001" ? error.details || "Não foi possível girar." : "Não foi possível confirmar o giro. Tente novamente." };
+    // Registra o motivo real no log do servidor (Cloudflare) para a staff conseguir investigar.
+    console.error("executar_giro falhou", { tipo, code: error.code, message: error.message, details: error.details });
+    if (error.code === "P0001") return { erro: error.details || "Não foi possível girar." };
+    if (error.code === "42501") return { erro: "Sua sessão expirou. Saia e entre de novo com o Discord para girar. Nenhum item foi gasto." };
+    return { erro: `Não foi possível confirmar o giro (${error.code ?? "erro"}). Tente novamente; nenhum item foi gasto.` };
   }
   revalidatePath("/perfil");
   revalidatePath("/admin/notas");
