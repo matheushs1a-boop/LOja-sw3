@@ -242,9 +242,9 @@ export function CarteirinhaNinja({
   const kanjiVila = jogador.vilaKanji || kanjiDaVila(jogador.vila, simbolo);
   const especialidades = jogador.especialidades ?? [];
   const elementos = jogador.elementos ?? [];
-  const retratoBruto = onEditarAvatar
-    ? jogador.avatarUrl || jogador.retratoUrl
-    : jogador.retratoUrl || jogador.avatarUrl;
+  // O RG usa a foto de perfil (a mesma do topo e da troca de foto) em todas as telas;
+  // o retrato antigo da ficha só aparece se o jogador não tiver foto de perfil.
+  const retratoBruto = jogador.avatarUrl || jogador.retratoUrl;
   const MolduraRetrato = onEditarAvatar ? "button" : "div";
   // Garante resolução nítida (256px) em avatares do Discord sem baixar 512px à toa.
   const retrato = retratoBruto
