@@ -42,10 +42,13 @@ const lerCargoDaSessao = cache(async () => {
   }
 });
 
-/** Painel /admin (Garganta, missões, auditoria, cupons, combate…): DONO, ADM ou staff (MOD). */
+/**
+ * Painel /admin, a área "STAFF" do menu (Garganta, missões, auditoria, cupons, combate…):
+ * só DONO e ADM. O MOD (cargo staff) edita o site pelo Modo Staff, mas não entra aqui.
+ */
 export const getStaffContext = cache(async () => {
   const { supabase, authenticated, cargo } = await lerCargoDaSessao();
-  const cargoStaff = cargo === "admin" || cargo === "dono" || cargo === "staff";
+  const cargoStaff = cargo === "admin" || cargo === "dono";
   return { supabase: cargoStaff ? supabase : null, authenticated } as const;
 });
 

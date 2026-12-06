@@ -516,12 +516,10 @@ export function AppProvider({
   }, [usuarioServer]);
 
   // Cargos DONO/ADM/MOD do Discord (o servidor grava em profiles.cargo na sincronização).
-  // O cargo staff (MOD) tem as mesmas capacidades do ADM, inclusive o painel /admin.
-  const podeAcessarPainel =
-    usuarioAtual?.cargo === "admin" ||
-    usuarioAtual?.cargo === "dono" ||
-    usuarioAtual?.cargo === "staff";
-  const podeUsarStaff = podeAcessarPainel;
+  // MOD (cargo staff) usa o Modo Staff para criar, editar e apagar no site,
+  // mas a área STAFF (/admin) é só de DONO e ADM.
+  const podeAcessarPainel = usuarioAtual?.cargo === "admin" || usuarioAtual?.cargo === "dono";
+  const podeUsarStaff = podeAcessarPainel || usuarioAtual?.cargo === "staff";
 
   // Como no loja-sw3.html: o Modo Staff começa desligado e é alternado no botão do topo.
   // Dentro de /admin ele fica sempre ligado. Vale só para esta aba (sessionStorage).
