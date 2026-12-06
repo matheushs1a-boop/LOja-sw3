@@ -176,10 +176,10 @@ export function Header({
       ? `/auth/discord?next=${encodeURIComponent(pathname)}`
       : "/auth/discord";
 
-  const avatarDiscordBruto = usuarioDiscord?.avatarUrl ?? avatarUrl ?? null;
+  const avatarPerfil = avatarUrl ?? usuarioDiscord?.avatarUrl ?? null;
   const avatarMenuSrc =
-    avatarDiscordBruto && avatarFalhouUrl !== avatarDiscordBruto
-      ? avatarDiscordBruto
+    avatarPerfil && avatarFalhouUrl !== avatarPerfil
+      ? avatarPerfil
       : usuarioDiscord
         ? DISCORD_AVATAR_PADRAO
         : null;
@@ -207,7 +207,7 @@ export function Header({
               height={32}
               referrerPolicy="no-referrer"
               onError={() => {
-                if (avatarDiscordBruto) setAvatarFalhouUrl(avatarDiscordBruto);
+                if (avatarPerfil) setAvatarFalhouUrl(avatarPerfil);
               }}
             />
           ) : (
@@ -233,7 +233,7 @@ export function Header({
                   height={36}
                   referrerPolicy="no-referrer"
                   onError={() => {
-                    if (avatarDiscordBruto) setAvatarFalhouUrl(avatarDiscordBruto);
+                    if (avatarPerfil) setAvatarFalhouUrl(avatarPerfil);
                   }}
                 />
               ) : (

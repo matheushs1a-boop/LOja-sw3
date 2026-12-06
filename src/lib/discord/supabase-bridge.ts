@@ -2,6 +2,7 @@ import "server-only";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import type { NextResponse } from "next/server";
 import { createServiceSupabase, supabaseConfigurado } from "@/lib/supabase/server";
+import { FILTRO_AVATAR_DISCORD } from "@/lib/avatar-perfil";
 import { deveUsarCookieSeguro } from "./config";
 import type { UsuarioDiscord } from "./types";
 
@@ -102,11 +103,13 @@ export async function garantirContaSupabasePorDiscord(
 
       await service
         .from("profiles")
-        .update({
-          discord_username: usuario.username,
-          avatar_url: usuario.avatarUrl,
-        })
+        .update({ discord_username: usuario.username })
         .eq("id", userId);
+
+      await service.from("profiles")
+        .update({ avatar_url: usuario.avatarUrl })
+        .eq("id", userId)
+        .or(FILTRO_AVATAR_DISCORD);
     } else {
       email = emailSinteticoDiscord(usuario.id);
       const { data: criado, error: erroCriar } = await service.auth.admin.createUser({

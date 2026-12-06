@@ -19,6 +19,8 @@ import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import { formatarRyo, RARIDADE_LABEL } from "@/lib/format";
 import { completarCadastroAction } from "@/app/perfil/cadastro-actions";
+import { salvarAvatarAction } from "@/app/perfil/avatar-actions";
+import { BUCKET_AVATARES } from "@/lib/avatar-perfil";
 import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 
 type AbaPerfil = "inv" | "hist";
@@ -84,6 +86,7 @@ export default function PerfilPage() {
   const [nomeCadastro, setNomeCadastro] = useState(usuarioAtual?.nome ?? "");
   const [erroCadastro, setErroCadastro] = useState<string | null>(null);
   const [salvandoCadastro, setSalvandoCadastro] = useState(false);
+  const [salvandoAvatar, setSalvandoAvatar] = useState(false);
 
 
   if (!autenticado || !usuarioAtual) {
@@ -132,6 +135,24 @@ export default function PerfilPage() {
   };
 
   const perfil = usuarioAtual;
+  const avatarPersonalizado = perfil.avatarUrl?.includes(`/object/public/${BUCKET_AVATARES}/`);
+  const salvarAvatar = async (form: FormData, formulario?: HTMLFormElement) => {
+    setSalvandoAvatar(true);
+    try {
+      const resultado = await salvarAvatarAction(form);
+      if (!resultado.ok) {
+        mostrarToast(resultado.mensagem, { erro: true });
+        return;
+      }
+      formulario?.reset();
+      router.refresh();
+      mostrarToast(form.get("acao") === "restaurar" ? "Foto do Discord restaurada." : "Foto de perfil atualizada.");
+    } catch {
+      mostrarToast("Não foi possível atualizar sua foto. Tente novamente.", { erro: true });
+    } finally {
+      setSalvandoAvatar(false);
+    }
+  };
   const compras = extrato.filter((h) => h.valor < 0);
   const totalGasto = compras.reduce(
     (acc, h) => acc + (h.moeda === "token" ? 0 : Math.abs(h.valor)),
@@ -212,6 +233,32 @@ export default function PerfilPage() {
           onSincronizar={() => void sincronizarDiscord()}
           sincronizando={sincronizandoDiscord}
         />
+
+        {!perfil.id.startsWith("discord:") ? (
+          <details className="panel cad-ninja">
+            <summary>Alterar foto de perfil</summary>
+            <form onSubmit={(event) => {
+              event.preventDefault();
+              const formulario = event.currentTarget;
+              void salvarAvatar(new FormData(formulario), formulario);
+            }}>
+              <label htmlFor="foto-perfil">Escolha uma imagem PNG, JPG ou WebP de até 2 MB</label>
+              <input id="foto-perfil" name="foto" type="file" accept="image/png,image/jpeg,image/webp" required disabled={salvandoAvatar} />
+              <button type="submit" className="btn" disabled={salvandoAvatar}>
+                <NarutoText>{salvandoAvatar ? "Salvando..." : "Salvar foto"}</NarutoText>
+              </button>
+              {avatarPersonalizado ? (
+                <button type="button" className="btn sec" disabled={salvandoAvatar} onClick={() => {
+                  const form = new FormData();
+                  form.set("acao", "restaurar");
+                  void salvarAvatar(form);
+                }}>
+                  <NarutoText>Usar foto do Discord</NarutoText>
+                </button>
+              ) : null}
+            </form>
+          </details>
+        ) : null}
 
         <PerfilCargosDiscord
           key={perfil.id}

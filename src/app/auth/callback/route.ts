@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { appUrl } from "@/lib/supabase/origin";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { FILTRO_AVATAR_DISCORD } from "@/lib/avatar-perfil";
 
 export const dynamic = "force-dynamic";
 
@@ -43,13 +44,16 @@ export async function GET(request: Request) {
           : null;
     const avatarUrl = typeof meta.avatar_url === "string" ? meta.avatar_url : null;
 
-    if (discordUsername || avatarUrl) {
+    if (discordUsername) {
       await supabase
         .from("profiles")
-        .update({
-          ...(discordUsername ? { discord_username: discordUsername } : {}),
-          ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
-        })
+        .update({ discord_username: discordUsername })
+        .eq("id", user.id);
+    }
+    if (avatarUrl) {
+      await supabase.from("profiles")
+        .update({ avatar_url: avatarUrl })
+        .or(FILTRO_AVATAR_DISCORD)
         .eq("id", user.id);
     }
   }
