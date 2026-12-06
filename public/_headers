@@ -7,3 +7,21 @@
 
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Arquivos públicos sem hash no nome: cache de 1 dia e revalidação em segundo
+# plano por 1 semana (uma troca de arquivo aparece em até 1 dia).
+/arte/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/golpes/thumbs/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/fontes/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/icon-*.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# Fichas dos estilos (geradas pelo scripts/golpes/publicar.mjs).
+/estilos/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400

@@ -21,6 +21,9 @@
       "service": "loja-sw3"
     }
   ],
+  // Smart Placement: a Cloudflare move o Worker para perto do Supabase quando
+  // isso reduz o tempo total (o site faz várias consultas por página).
+  "placement": { "mode": "smart" },
   "observability": {
     "enabled": true
   }
