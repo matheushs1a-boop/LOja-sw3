@@ -6,6 +6,10 @@ export async function proxy(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   let response = NextResponse.next({ request });
   if (!url || !key) return response;
+  // Visitante sem sessão: não há token para renovar, então não consulta o
+  // Supabase Auth (economiza uma chamada de rede e CPU em cada página).
+  const temSessao = request.cookies.getAll().some(({ name }) => name.startsWith("sb-") && name.includes("-auth-token"));
+  if (!temSessao) return response;
 
   const supabase = createServerClient(url, key, {
     cookies: {
