@@ -15,11 +15,21 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const destino = sanitizarDestinoInterno(url.searchParams.get("next"));
-  if (!code) return new Response("Código de login ausente.", { status: 400 });
+  if (!code) {
+    return new Response("Código de login ausente.", {
+      status: 400,
+      headers: { "Cache-Control": "no-store, private", Vary: "Cookie" },
+    });
+  }
 
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) return new Response("Não foi possível concluir o login.", { status: 401 });
+  if (error) {
+    return new Response("Não foi possível concluir o login.", {
+      status: 401,
+      headers: { "Cache-Control": "no-store, private", Vary: "Cookie" },
+    });
+  }
 
   // Atualiza discord_username e avatar_url a cada login (§1.8 PROMPT_MELHORIA_GERAL)
   const user = data.user;
@@ -44,5 +54,7 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(appUrl(destino));
+  return NextResponse.redirect(appUrl(destino), {
+    headers: { "Cache-Control": "no-store, private", Vary: "Cookie" },
+  });
 }

@@ -23,8 +23,13 @@ export async function GET(request: Request) {
   });
 
   if (error || !data.url) {
-    return new Response("Não foi possível iniciar o login com Discord.", { status: 502 });
+    return new Response("Não foi possível iniciar o login com Discord.", {
+      status: 502,
+      headers: { "Cache-Control": "no-store, private", Vary: "Cookie" },
+    });
   }
 
-  return NextResponse.redirect(data.url);
+  return NextResponse.redirect(data.url, {
+    headers: { "Cache-Control": "no-store, private", Vary: "Cookie" },
+  });
 }

@@ -28,7 +28,8 @@ function carregarArquivo(arquivo, substituicoes) {
 const carregar = (modulo, substituicoes = {}) =>
   carregarArquivo(`../src/lib/discord/roles/${modulo}.ts`, substituicoes);
 
-const progressao = carregar("progressao");
+const nomes = carregar("nomes");
+const progressao = carregar("progressao", { "./nomes": nomes });
 const vitais = carregar("vitais");
 const regras = carregar("catalog", {
   "server-only": {},
@@ -199,6 +200,7 @@ test("sessão Discord resolve o perfil correto e a leitura repetida reflete os c
     "@/lib/supabase/server": db,
     "../supabase-bridge": bridge,
     "./catalog": regras,
+    "./nomes": nomes,
     "./permissions": permissoesComDb,
     "./progressao": progressao,
   });
@@ -234,18 +236,20 @@ test("o cartão renderiza o radar proporcional e as sete pontuações do servido
     "react": React,
     "react/jsx-runtime": jsxRuntime,
     "next/link": vazio,
+    "next/dynamic": () => vazio,
     "next/navigation": { useRouter: () => ({}) },
     "@/context/AppContext": { useApp: () => ({}) },
     "@/components/BottomSheet": { BottomSheet: vazio },
-    "@/components/FichaPorCargo": { FichaPorCargo: vazio },
     "@/components/Icons": { SwIcon: vazio },
     "@/components/NarutoText": { NarutoText: ({ children }) => children },
     "@/components/VilaIcone": {
       inferirSimboloVila: () => "folha", kanjiDaVila: () => "忍", tituloVila: (vila) => vila,
+      simboloVilaConhecido: () => "folha",
       VilaIcone: vazio, SilhuetaNinjaSVG: vazio, VILAS_INFO: [],
     },
     "@/app/perfil/ficha-actions": {},
     "@/lib/format": { formatarRyo: (valor) => String(valor) },
+    "@/lib/discord/roles/nomes": nomes,
   });
   const jogador = {
     id: "a", nome: "Ninja A", usuario: "@ninja", vila: "Folha", rank: "Genin", cla: null,
@@ -253,9 +257,9 @@ test("o cartão renderiza o radar proporcional e as sete pontuações do servido
   const renderizar = (props) => renderToStaticMarkup(React.createElement(CarteirinhaNinja, { jogador, ...props }));
   const calculado = calcular(idsPatente[3][0], idsEspecialidade[0], idsEspecialidade[2], idsLimite[1]);
   const html = renderizar({ progressaoPublica: calculado });
-  assert.match(html, /points="130.0,42.0 170.8,110.0 130.0,178.0 89.2,110.0"/);
-  assert.match(html, /aria-label="Atributos: Taijutsu 5, Kenjutsu 3, Ninjutsu 5, Genjutsu 3 de 5"/);
-  assert.deepEqual([...html.matchAll(/<meter[^>]*value="(\d)"/g)].map(([, valor]) => Number(valor)), [5, 3, 5, 3, 3, 3, 3]);
+  assert.match(html, /class="radar-svg radar-7"/);
+  assert.match(html, /aria-label="Atributos: Taijutsu 5, Ninjutsu 5, Genjutsu 3, Kenjutsu 3, Kinjutsu 3, Jutsu médico 3, Marionetes 3 de 5"/);
+  assert.deepEqual([...html.matchAll(/<meter[^>]*value="(\d)"/g)].map(([, valor]) => Number(valor)), [5, 5, 3, 3, 3, 3, 3]);
   assert.doesNotMatch(renderizar({}), /class="radar-svg"|<meter/);
   assert.doesNotMatch(renderizar({ progressaoPublica: calcular(idsPatente[5][0]) }), /class="radar-svg"|<meter/);
 });
