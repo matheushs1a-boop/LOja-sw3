@@ -372,6 +372,9 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
             : "Encerrado",
         ativo: acontecendo,
         fimIso: ev.fim ?? null,
+        inicioIso: ev.inicio ?? null,
+        descontoPct: Number(ev.desconto_pct ?? 0),
+        habilitado: Boolean(ev.ativo),
       };
     });
 

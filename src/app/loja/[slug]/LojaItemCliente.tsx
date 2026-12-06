@@ -19,6 +19,14 @@ import { ASPECTO_LABEL, type Estilo } from "@/lib/golpes";
 import type { CorNotaItem, Raridade } from "@/types";
 import { MoedaRyo } from "@/components/MoedaRyo";
 import { SwIcon } from "@/components/Icons";
+import {
+  BotaoRemoverNota,
+  EditorDescricaoItem,
+  SheetNovaNota,
+  SheetTecnica,
+  TecnicasDoBanco,
+} from "@/components/staff/FerramentasItemStaff";
+import type { AbaTecnica, TecnicaItem } from "@/types";
 
 const COR_NOTA: Record<CorNotaItem, string> = {
   verde: "#177A43",
@@ -126,8 +134,13 @@ export function LojaItemCliente({
   slug: string;
   estiloId: string | null;
 }) {
-  const { itens, saldo, descontoCupom, autenticado, usuarioAtual } = useApp();
+  const { itens, saldo, descontoCupom, autenticado, usuarioAtual, isAdmin } = useApp();
   const [modalAberto, setModalAberto] = useState(false);
+  // Ferramentas do Modo Staff (como no loja-sw3.html)
+  const [editandoDesc, setEditandoDesc] = useState(false);
+  const [notaAberta, setNotaAberta] = useState(false);
+  const [tecAba, setTecAba] = useState<AbaTecnica>("base");
+  const [tecEditor, setTecEditor] = useState<{ tecnica: TecnicaItem | null; chave: number } | null>(null);
   const [estilo, setEstilo] = useState<Estilo | null>(null);
   const [carregandoEstilo, setCarregandoEstilo] = useState(Boolean(estiloId));
 
@@ -263,12 +276,13 @@ export function LojaItemCliente({
     ];
 
   const notasTodas = [
-    ...notasAutomaticas.map((n, i) => ({ ...n, key: `auto-${i}` })),
+    ...notasAutomaticas.map((n, i) => ({ ...n, key: `auto-${i}`, notaId: undefined as number | undefined })),
     ...(item.notas ?? []).map((n) => ({
       rotulo: n.rotulo,
       valor: n.valor,
       cor: n.cor,
       key: `nota-${n.id}`,
+      notaId: n.id as number | undefined,
     })),
   ];
 
@@ -394,8 +408,19 @@ export function LojaItemCliente({
               <h2 id="h-desc">
                 <NarutoText>Sobre o item</NarutoText>
               </h2>
+              {isAdmin && !editandoDesc ? (
+                <button type="button" className="btn sec sm" onClick={() => setEditandoDesc(true)}>
+                  <NarutoText>Editar descrição</NarutoText>
+                </button>
+              ) : null}
             </div>
-            {item.descricaoLonga ? (
+            {isAdmin && editandoDesc ? (
+              <EditorDescricaoItem
+                itemId={item.id}
+                textoAtual={item.descricaoLonga ?? ""}
+                onFechar={() => setEditandoDesc(false)}
+              />
+            ) : item.descricaoLonga ? (
               <DescricaoMarkdown texto={item.descricaoLonga} />
             ) : (
               <p className="vazio tec-falha-txt">
@@ -409,6 +434,11 @@ export function LojaItemCliente({
               <h2 id="h-notas">
                 <NarutoText>Informações</NarutoText>
               </h2>
+              {isAdmin ? (
+                <button type="button" className="btn sec sm" onClick={() => setNotaAberta(true)}>
+                  <NarutoText>Adicionar nota</NarutoText>
+                </button>
+              ) : null}
             </div>
             <ul className="nchips">
               {notasTodas.map((n) => (
@@ -421,6 +451,9 @@ export function LojaItemCliente({
                     <NarutoText>{n.rotulo}</NarutoText>
                   </span>
                   <span className="nv">{n.valor}</span>
+                  {isAdmin && n.notaId ? (
+                    <BotaoRemoverNota itemId={item.id} notaId={n.notaId} rotulo={n.rotulo} />
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -436,14 +469,34 @@ export function LojaItemCliente({
             </h2>
             <span className="brush" aria-hidden="true" />
           </div>
+          {isAdmin ? (
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => setTecEditor({ tecnica: null, chave: Date.now() })}
+            >
+              <SwIcon name="i-plus" />
+              <NarutoText>Nova técnica</NarutoText>
+            </button>
+          ) : null}
         </div>
+        {(item.tecnicas?.length ?? 0) > 0 || (isAdmin && !estilo && !carregandoEstilo) ? (
+          <TecnicasDoBanco
+            itemId={item.id}
+            tecnicas={item.tecnicas ?? []}
+            staff={isAdmin}
+            aba={tecAba}
+            onAba={setTecAba}
+            onEditar={(t) => setTecEditor({ tecnica: t, chave: Date.now() })}
+          />
+        ) : null}
         {estilo ? (
           <WikiEstilo estilo={estilo} />
         ) : carregandoEstilo ? (
           <div className="tec-panel">
             <div className="sk-manga" style={{ height: 180 }} />
           </div>
-        ) : (
+        ) : (item.tecnicas?.length ?? 0) > 0 || isAdmin ? null : (
           <div className="tec-panel">
             <div className="empty">
               <b className="tec-falha-txt">
@@ -454,6 +507,22 @@ export function LojaItemCliente({
           </div>
         )}
       </section>
+
+      {isAdmin ? (
+        <>
+          <SheetNovaNota itemId={item.id} aberto={notaAberta} onFechar={() => setNotaAberta(false)} />
+          {tecEditor ? (
+            <SheetTecnica
+              key={tecEditor.chave}
+              itemId={item.id}
+              tecnica={tecEditor.tecnica}
+              abaInicial={tecAba}
+              aberto
+              onFechar={() => setTecEditor(null)}
+            />
+          ) : null}
+        </>
+      ) : null}
 
       <ModalCompra
         aberto={modalAberto}

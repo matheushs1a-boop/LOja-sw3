@@ -9,6 +9,8 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { Countdown } from "@/components/Countdown";
 import { NarutoText } from "@/components/NarutoText";
 import { RaidEventosScroll } from "@/components/RaidEventosScroll";
+import { EditorEventoStaff } from "@/components/staff/EditorEventoStaff";
+import { SwIcon } from "@/components/Icons";
 import type { EventoAgenda } from "@/types";
 
 const THUMB_CLASSE: Record<string, string> = {
@@ -58,8 +60,10 @@ function estiloStatus(st: "live" | "soon" | "ended"): CSSProperties | undefined 
 }
 
 export default function EventosPage() {
-  const { eventos } = useApp();
+  const { eventos, isAdmin } = useApp();
   const [eventoAberto, setEventoAberto] = useState<EventoAgenda | null>(null);
+  // Modo Staff: null = fechado; { evento: null } = novo evento.
+  const [editor, setEditor] = useState<{ evento: EventoAgenda | null; chave: number } | null>(null);
 
   const abrirPorTeclado = (e: KeyboardEvent, ev: EventoAgenda) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -82,6 +86,16 @@ export default function EventosPage() {
             qualquer anúncio para abrir a janela com todos os detalhes.
           </p>
         </div>
+        {isAdmin ? (
+          <button
+            type="button"
+            className="btn sm"
+            onClick={() => setEditor({ evento: null, chave: Date.now() })}
+          >
+            <SwIcon name="i-plus" />
+            <NarutoText>Novo evento</NarutoText>
+          </button>
+        ) : null}
       </div>
 
       {eventos.length === 0 ? (
@@ -121,6 +135,20 @@ export default function EventosPage() {
                   <span className="k" aria-hidden="true">
                     {kanjiDoEvento(ev)}
                   </span>
+                  {isAdmin ? (
+                    <button
+                      type="button"
+                      className="band-edit-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditor({ evento: ev, chave: Date.now() });
+                      }}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
+                      <SwIcon name="i-edit" />
+                      <NarutoText>Editar</NarutoText>
+                    </button>
+                  ) : null}
                 </div>
                 <div className="bd">
                   <div className="who">
@@ -161,6 +189,14 @@ export default function EventosPage() {
       <RaidEventosScroll temEventoAtivo={eventos.some((ev) => ev.ativo)} />
 
       <ArquivoShinobiArkham />
+
+      {isAdmin && editor ? (
+        <EditorEventoStaff
+          key={editor.chave}
+          evento={editor.evento}
+          onFechar={() => setEditor(null)}
+        />
+      ) : null}
 
       <BottomSheet
         aberto={Boolean(eventoAberto)}

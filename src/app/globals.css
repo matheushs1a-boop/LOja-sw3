@@ -3071,7 +3071,7 @@ html[data-mode="escuro"] .ticket label {
 
 .accent-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr));
   gap: 10px;
 }
 
@@ -3087,7 +3087,9 @@ html[data-mode="escuro"] .ticket label {
   gap: 9px;
   font-weight: 700;
   font-size: 0.88rem;
-  white-space: nowrap;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .swatch-btn[aria-pressed="true"] {
@@ -12352,9 +12354,6 @@ details.how[open] .how-chev { transform: rotate(180deg); }
 details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
 
 /* ===== Ajustes: prévia e amostras (portado do protótipo loja-sw3.html) ===== */
-.accent-grid {
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-}
 .theme-preview {
   box-shadow: 4px 4px 0 var(--sombra);
 }

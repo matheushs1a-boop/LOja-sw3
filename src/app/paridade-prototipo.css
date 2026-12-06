@@ -5034,3 +5034,48 @@ html[data-mode="escuro"] .auth-menu-sair:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .radar-data { animation: none; }
 }
+
+/* ===== Ferramentas do Modo Staff na página do item (copiado do loja-sw3.html) ===== */
+.md-edit { display: grid; gap: 10px; }
+.md-edit textarea { min-height: 150px; resize: vertical; }
+.md-help {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-3);
+}
+
+.nchip .nx {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  padding: 0 8px;
+  border-left: 2px dashed var(--line);
+  color: var(--text-2);
+}
+.nchip .nx:hover { background: color-mix(in srgb, var(--neg) 16%, transparent); color: var(--neg); }
+.tec-adm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 2px dashed var(--line);
+  background: var(--surface-3);
+}
+
+.tagnova { display: flex; gap: 8px; margin-top: 10px; }
+.statrows { display: grid; gap: 8px; }
+.statrow { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
+.cor-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--nc);
+  border: 1.5px solid var(--ol);
+  vertical-align: middle;
+  margin-right: 6px;
+}

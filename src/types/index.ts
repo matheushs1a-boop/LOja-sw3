@@ -296,6 +296,10 @@ export interface EventoAgenda {
   ativo: boolean;
   status?: "live" | "soon" | "ended";
   fimIso?: string | null;
+  /** Dados crus do banco, usados pelo editor da staff. */
+  inicioIso?: string | null;
+  descontoPct?: number;
+  habilitado?: boolean;
   kanji?: string | null;
   thumb?: string | null;
   thumbImg?: string | null;
