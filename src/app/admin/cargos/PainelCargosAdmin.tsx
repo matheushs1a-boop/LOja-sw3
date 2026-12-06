@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { NarutoText } from "@/components/NarutoText";
+import { CampoBusca, CampoSelect, Filtros } from "@/components/staff/ui";
 import type {
   AdminPolicy,
   DiscordRoleCatalogItem,
@@ -442,42 +443,37 @@ export function PainelCargosAdmin() {
 
       {aba === "catalogo" ? (
         <div className="panel">
-          <div className="adm-filters">
-            <input
-              type="search"
+          <Filtros rotulo="Filtrar catálogo de cargos">
+            <CampoBusca
+              id="busca-cargos"
+              rotulo="Buscar cargo"
               placeholder="Pesquisar por nome, categoria ou ID do Discord..."
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
+              valor={busca}
+              aoMudar={setBusca}
             />
-            <select
-              value={categoriaFiltro}
-              onChange={(e) => setCategoriaFiltro(e.target.value)}
-              aria-label="Filtrar por categoria"
-            >
-              {categorias.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-            <select
-              value={statusFiltro}
-              onChange={(e) =>
-                setStatusFiltro(
-                  e.target.value as "all" | "unmapped" | "mapped" | "ambiguous" | "separators",
-                )
-              }
-              aria-label="Filtrar por situação"
-            >
-              <option value="all">Todos</option>
-              <option value="unmapped">Sem associação</option>
-              <option value="mapped">Com associação</option>
-              <option value="ambiguous">Ambíguos (revisar)</option>
-              <option value="separators">Separadores</option>
-            </select>
-          </div>
+            <CampoSelect
+              id="categoria-cargo"
+              rotulo="Categoria"
+              valor={categoriaFiltro}
+              aoMudar={setCategoriaFiltro}
+              opcoes={categorias.map((valor) => ({ valor, rotulo: valor }))}
+            />
+            <CampoSelect
+              id="situacao-cargo"
+              rotulo="Situação"
+              valor={statusFiltro}
+              aoMudar={setStatusFiltro}
+              opcoes={[
+                { valor: "all", rotulo: "Todos" },
+                { valor: "unmapped", rotulo: "Sem associação" },
+                { valor: "mapped", rotulo: "Com associação" },
+                { valor: "ambiguous", rotulo: "Ambíguos (revisar)" },
+                { valor: "separators", rotulo: "Separadores" },
+              ]}
+            />
+          </Filtros>
 
-          <p className="note-s" style={{ marginBottom: 10 }}>
+          <p className="note-s adm-roles-result">
             Exibindo <b>{cargosFiltrados.length}</b> de <b>{dados.stats.totalRoles}</b> cargos.
           </p>
 

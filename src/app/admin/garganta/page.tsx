@@ -730,7 +730,7 @@ export default function AdminGargantaPage() {
             </label>
           </div>
 
-          <label className="gg-adm-check">
+          <label className="stf-check">
             <input
               type="checkbox"
               checked={itemAtivo}

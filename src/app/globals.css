@@ -415,7 +415,7 @@ html[data-mode="escuro"] .top {
   display: none;
   gap: 2px;
   margin-left: 8px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   min-width: 0;
 }
 
@@ -2068,14 +2068,9 @@ html[data-mode="escuro"] .ticket label {
 
 .seg {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
   padding: 2px 2px 6px;
-}
-
-.seg::-webkit-scrollbar {
-  display: none;
 }
 
 .board {
@@ -3198,8 +3193,8 @@ html[data-mode="escuro"] .ticket label {
 .rodape {
   position: relative;
   z-index: 1;
-  margin-top: 64px;
-  padding: 40px 16px calc(28px + var(--tabbar));
+  margin-top: 48px;
+  padding: 40px 16px 28px;
   background: var(--torii);
   color: var(--creme);
   border-top: 3px solid var(--ol);
@@ -4290,7 +4285,9 @@ html.kana-pausa .kana-row {
   font-variant-numeric: tabular-nums;
 }
 
-.stf {
+.stf,
+.stf-sheet,
+.stf-gaveta {
   --stf-hp: #d9342a;
   --stf-chakra: #1f6fd1;
   --stf-escudo: #d9a21b;
@@ -4298,6 +4295,7 @@ html.kana-pausa .kana-row {
   --stf-r: 12px;
   --stf-rs: 8px;
   --stf-sombra: 0 3px 0 var(--sombra);
+  overflow-wrap: anywhere;
 }
 
 .stf-cab {
@@ -4486,11 +4484,27 @@ html.kana-pausa .kana-row {
   flex-wrap: wrap;
 }
 
+.stf-sec-cab > .stf-h2 {
+  margin: 0;
+}
+
+.stf-sec-cab + :is(.stf-filtros, .stf-fila, .stf-vazio) {
+  margin-top: 12px;
+}
+
+.stf-sec-cab:has(> .stf-filtros) {
+  align-items: end;
+}
+
 .stf-acoes {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.stf-acoes.fim {
+  justify-content: flex-end;
 }
 
 /* ---------- Botões staff ---------- */
@@ -4811,19 +4825,27 @@ html.kana-pausa .kana-row {
   flex-wrap: wrap;
   gap: 10px;
   align-items: flex-end;
-  flex: 1;
+  flex: 1 1 32rem;
+  min-width: 0;
 }
 
 .stf-campo {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-width: 130px;
+  min-width: 0;
 }
 
-.stf-busca {
-  flex: 1;
-  min-width: 200px;
+.stf-filtros > .stf-campo {
+  flex: 1 1 9rem;
+}
+
+.stf-filtros > .stf-busca {
+  flex: 2 1 14rem;
+}
+
+.stf-filtros > .stf-check {
+  min-height: 44px;
 }
 
 .stf-campo-r {
@@ -4832,14 +4854,20 @@ html.kana-pausa .kana-row {
   color: var(--text-2);
 }
 
-.stf-campo input,
-.stf-campo select {
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 2px solid var(--ol);
-  border-radius: var(--stf-rs);
-  background: var(--surface);
-  font-size: 14px;
+.stf-campo > :is(input, select, textarea),
+.stf-form label > :is(input, select, textarea),
+.stf-form-linha > label > :is(input, select, textarea) {
+  min-width: 0;
+}
+
+.stf-campo > :is(input, select) {
+  padding-block: 8px;
+  line-height: 1.25;
+}
+
+.stf-campo > textarea,
+.stf-form textarea {
+  resize: vertical;
 }
 
 .stf-check {
@@ -4858,17 +4886,23 @@ html.kana-pausa .kana-row {
   height: 18px;
   min-height: 18px;
   padding: 0;
+  flex: none;
   accent-color: var(--acc);
 }
 
 .stf-resultado {
   font-size: 13px;
   color: var(--text-2);
-  margin: -8px 0 0;
+  margin: 0;
+}
+
+.stf-filtros + .stf-resultado {
+  margin-block: 8px;
 }
 
 .stf-tabela-wrap {
   width: 100%;
+  min-width: 0;
   overflow-x: auto;
 }
 
@@ -4912,6 +4946,14 @@ html.kana-pausa .kana-row {
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
   font-size: 14px;
+}
+
+.stf-tabela :is(th, td):first-child {
+  min-width: 9rem;
+}
+
+.stf-tabela .stf-btn {
+  white-space: nowrap;
 }
 
 .stf-tabela tbody tr:last-child td {
@@ -5169,11 +5211,19 @@ html[data-mode="escuro"] .stf-selo.info {
   color: var(--text);
 }
 
+.stf-form label.stf-check {
+  flex-direction: row;
+}
+
 .stf-form-linha {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   gap: 10px;
   align-items: end;
+}
+
+.stf-form-linha > label {
+  min-width: 0;
 }
 
 .stf-caixa {
@@ -5235,7 +5285,7 @@ html[data-mode="escuro"] .stf-selo.info {
   gap: 12px;
 }
 
-.stf-fila > li {
+.stf-fila > li:not(.stf-nota-card) {
   padding: 14px 16px;
   background: var(--surface);
   border: 2px solid var(--ol);
@@ -5251,6 +5301,10 @@ html[data-mode="escuro"] .stf-selo.info {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.stf-meta + :is(.stf-fila, .stf-vazio) {
+  margin-top: 10px;
 }
 
 .stf-relato {
@@ -5269,6 +5323,10 @@ html[data-mode="escuro"] .stf-selo.info {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.stf-cmb-topo > .stf-campo {
+  flex: 1 1 16rem;
 }
 
 .stf-boss {
@@ -5419,7 +5477,7 @@ html[data-mode="escuro"] .stf-selo.info {
 /* Fichas de combate */
 .stf-fichas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: 12px;
 }
 
@@ -6051,14 +6109,6 @@ html[data-mode="escuro"] .stf-selo.info {
     height: 32px;
   }
 }
-.stf-filtros + .stf-resultado,
-.stf-resultado {
-  margin: 4px 0 0;
-}
-.stf-filtros {
-  margin-bottom: 8px;
-}
-
 /* =====================================================================
    PACOTE SW3 — Staff, Carrossel de Turnos, Passivas, Visão Jogador e Laterais
    Usa as variáveis dinâmicas do tema Ninja Trinity (claro, escuro e cor livre)
@@ -6202,7 +6252,7 @@ html[data-mode="escuro"] .stf-selo.info {
   align-items: center;
   gap: 12px;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 16rem;
 }
 .stf-inline-rec {
   display: inline-flex;
@@ -6212,6 +6262,7 @@ html[data-mode="escuro"] .stf-selo.info {
 .stf-inline-num {
   width: 96px;
   height: 32px;
+  min-height: 32px;
   padding: 0 8px;
   border: 2px solid var(--ol);
   border-radius: 7px;
@@ -10551,8 +10602,9 @@ html[data-garganta="ativo"] .sw-shell {
 
 .gg-adm-controles-spawn {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 12px;
+  align-items: end;
 }
 
 .gg-adm-btn-spawn {
@@ -10579,6 +10631,7 @@ html[data-garganta="ativo"] .sw-shell {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  align-items: end;
 }
 
 @media (max-width: 720px) {
@@ -10672,14 +10725,6 @@ html[data-garganta="ativo"] .sw-shell {
   font-weight: 900;
   color: #ffffff;
   min-height: 30px;
-}
-
-.gg-adm-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -51,12 +51,16 @@ export function TabelaStaff<T>({
   if (linhas.length === 0) return <>{vazio}</>;
 
   return (
-    <div className="stf-tabela-wrap">
+    <div className="stf-tabela-wrap" role="region" aria-label={legenda} tabIndex={0}>
       <table className="stf-tabela">
         <caption className="sr">{legenda}</caption>
         <colgroup>
           {colunas.map((c) => (
-            <col key={c.chave} style={c.largura ? { width: c.largura } : undefined} />
+            <col
+              key={c.chave}
+              className={c.ocultarNoCelular ? "so-largo" : undefined}
+              style={c.largura ? { width: c.largura } : undefined}
+            />
           ))}
         </colgroup>
         <thead>
