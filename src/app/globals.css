@@ -8869,17 +8869,26 @@ html[data-mode="escuro"] .ofuda .glyph .ofuda-thumb-img {
 
 .pg-saldos {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 6px;
   margin: -4px 0 10px;
 }
 
-.pg-saldos > span {
+.pg-saldos .pg-saldos-label {
+  margin: 0 2px 0 0;
+  color: var(--text-2);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.pg-saldos > button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
+  min-height: 36px;
   border-radius: 999px;
   border: 2px solid var(--line);
   background: var(--surface);
@@ -8887,14 +8896,23 @@ html[data-mode="escuro"] .ofuda .glyph .ofuda-thumb-img {
   font-size: 0.86rem;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
 }
 
-.pg-saldos > span small {
+.pg-saldos > button:disabled {
+  cursor: default;
+}
+
+.pg-saldos > button:not(:disabled):hover {
+  border-color: var(--ol);
+}
+
+.pg-saldos > button small {
   font-weight: 700;
   font-size: 0.72rem;
 }
 
-.pg-saldos > span.on {
+.pg-saldos > button[aria-pressed="true"] {
   border-color: var(--ol);
   background: var(--paper);
   color: var(--text);

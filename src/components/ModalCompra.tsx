@@ -81,6 +81,13 @@ export function ModalCompra({
   const bloqueado = !compraPendente && (indisponivel || quantidadeInvalida || saldoInsuficiente);
   const fechar = () => { if (!enviando.current && !compraPendente) onFechar(); };
 
+  const escolherMoeda = (novaMoeda: MoedaCompra) => {
+    if (novaMoeda === moeda || enviando.current || compraPendente) return;
+    setMoeda(novaMoeda);
+    setErroCompra(null);
+    chaveIdempotenciaRef.current = undefined;
+  };
+
   const handleConfirmar = async () => {
     if (enviando.current || bloqueado) return;
     enviando.current = true;
@@ -145,19 +152,26 @@ export function ModalCompra({
       ) : (
         <>
           {autenticado ? (
-            <div className="pg-saldos" aria-label="Seus saldos disponíveis">
-              <span className={!usaToken ? "on" : undefined}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/arte/s-ryo.webp" alt="" aria-hidden="true" className="sryo-ic" width={18} height={18} />
-                <span>{formatarRyo(saldo)}</span>
-                <small>S Ryō</small>
-              </span>
-              <span className={usaToken ? "on" : undefined}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/arte/s-token.webp" alt="" aria-hidden="true" className="sryo-ic" width={18} height={18} />
-                <span>{formatarRyo(saldoStoken)}</span>
-                <small>S Token</small>
-              </span>
+            <div className="pg-saldos" role="group" aria-labelledby="compraMoeda">
+              <p id="compraMoeda" className="pg-saldos-label">Pagar com</p>
+              <button
+                type="button"
+                aria-pressed={!usaToken}
+                disabled={comprando || compraPendente}
+                onClick={() => escolherMoeda("sryo")}
+              >
+                <MoedaRyo />
+                <span>{formatarRyo(saldo)} <small>S Ryō</small></span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={usaToken}
+                disabled={comprando || compraPendente}
+                onClick={() => escolherMoeda("stoken")}
+              >
+                <MoedaRyo token />
+                <span>{formatarRyo(saldoStoken)} <small>S Token</small></span>
+              </button>
             </div>
           ) : null}
 
@@ -201,23 +215,6 @@ export function ModalCompra({
                   {indice + 1}
                 </option>
               ))}
-            </select>
-          </div>
-
-          <div className="compra-quantidade">
-            <label htmlFor="compraMoeda">Moeda de pagamento</label>
-            <select
-              id="compraMoeda"
-              value={moeda}
-              disabled={comprando || compraPendente}
-              onChange={(event) => {
-                setMoeda(event.target.value === "stoken" ? "stoken" : "sryo");
-                setErroCompra(null);
-                chaveIdempotenciaRef.current = undefined;
-              }}
-            >
-              <option value="sryo">S Ryō</option>
-              <option value="stoken">S Token</option>
             </select>
           </div>
 
