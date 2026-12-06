@@ -144,7 +144,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           saldoStoken={saldoStoken}
           isAdmin={isAdmin}
           isAdminPainel={isAdminPainel}
-          podeUsarStaff={podeUsarStaff}
+          // Botão "Modo Staff / Sair da Staff" só para DONO e ADM; o Mod (cargo staff) não vê.
+          podeUsarStaff={podeUsarStaff && (usuarioAtual?.cargo === "admin" || usuarioAtual?.cargo === "dono")}
           onAlternarStaff={alternarModoStaff}
           autenticado={autenticado}
           usuarioDiscord={usuarioDiscord}
