@@ -4094,50 +4094,38 @@ html[data-mode="escuro"] .stf-centro .ciclo-pos { color: var(--acc-l); }
    PONTES NEXT.JS (equivalência de seletores sem alterar o protótipo)
    ========================================================================== */
 
-/* Container e colunas do grid da Loja (.sw-grid espelha .grid) */
+/* Container idêntico ao loja-sw3.html (1180px padrão, 1360px em 1440p, 1560px em 4K).
+   .sw-grid permanece exatamente como no loja-sw3.html: 2 colunas no mobile e 3 colunas no desktop. */
 .top-in,
 main.sw-main,
 .rodape-in {
   max-width: 1180px;
 }
-
-@media (max-width: 519px) {
+@media (min-width: 1600px) {
+  .top-in,
+  main.sw-main,
+  .rodape-in {
+    max-width: 1360px;
+  }
+}
+@media (min-width: 2200px) {
+  .top-in,
+  main.sw-main,
+  .rodape-in {
+    max-width: 1560px;
+  }
+}
+@media (max-width: 360px) {
   .sw-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 }
-@media (min-width: 520px) and (max-width: 699px) {
-  .sw-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
+.ofuda {
+  min-width: 0;
 }
-@media (min-width: 700px) and (max-width: 899px) {
-  .sw-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-  }
-}
-@media (min-width: 900px) and (max-width: 1199px) {
-  .sw-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1200px) and (max-width: 1599px) {
-  .sw-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1600px) {
-  .sw-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-@media (min-width: 2200px) {
-  .sw-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
+.ofuda h3 {
+  overflow-wrap: anywhere;
 }
 
 /* Botão Modo Staff no desktop + badge sempre visível */
