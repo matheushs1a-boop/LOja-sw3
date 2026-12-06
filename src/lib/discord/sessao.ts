@@ -127,6 +127,7 @@ export async function gravarCookieEstadoOAuth(
   nextPath: string,
   origem: string,
   segredo: string,
+  expectedDiscordId?: string,
 ): Promise<void> {
   const agora = Math.floor(Date.now() / 1000);
   const payload: EstadoOAuthDiscordPayload = {
@@ -135,6 +136,7 @@ export async function gravarCookieEstadoOAuth(
     next: nextPath,
     iat: agora,
     exp: agora + DURACAO_ESTADO_OAUTH_SEG,
+    ...(expectedDiscordId ? { expectedDiscordId } : {}),
   };
   const valor = await selarPayload(payload, segredo, "sw3:oauth-state:v1");
   response.cookies.set(COOKIE_OAUTH_ESTADO, valor, {
@@ -149,7 +151,7 @@ export async function gravarCookieEstadoOAuth(
 export async function validarEConsumirEstadoOAuth(
   stateRecebido: string | null,
   segredo: string,
-): Promise<{ valido: true; next: string } | { valido: false }> {
+): Promise<{ valido: true; next: string; expectedDiscordId?: string } | { valido: false }> {
   if (!stateRecebido || stateRecebido.length < 16) {
     return { valido: false };
   }
@@ -172,7 +174,11 @@ export async function validarEConsumirEstadoOAuth(
     return { valido: false };
   }
 
-  return { valido: true, next: payload.next };
+  return {
+    valido: true,
+    next: payload.next,
+    ...(payload.expectedDiscordId ? { expectedDiscordId: payload.expectedDiscordId } : {}),
+  };
 }
 
 export function limparCookieEstadoOAuth(response: NextResponse, origem: string): void {

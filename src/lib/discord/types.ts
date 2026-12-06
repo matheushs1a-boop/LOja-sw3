@@ -211,6 +211,7 @@ export interface EstadoOAuthDiscordPayload {
   next: string;
   iat: number;
   exp: number;
+  expectedDiscordId?: string;
 }
 
 export interface RespostaApiMe {

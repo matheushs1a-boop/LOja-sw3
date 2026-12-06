@@ -25,6 +25,12 @@ export async function GET(request: Request) {
   const urlRequisicao = new URL(request.url);
   const nextPath = sanitizarDestinoInterno(urlRequisicao.searchParams.get("next"));
   const forcarConsentimento = urlRequisicao.searchParams.get("reauth") === "1";
+  const expectedDiscordId = urlRequisicao.searchParams.get("account") ?? undefined;
+  if (expectedDiscordId && !/^\d{17,20}$/.test(expectedDiscordId)) {
+    const destinoErro = new URL(nextPath, origem);
+    destinoErro.searchParams.set("auth_erro", "discord_falha");
+    return NextResponse.redirect(destinoErro, { status: 302, headers: { "Cache-Control": "no-store, private" } });
+  }
   const state = gerarTokenAleatorio(32);
   const urlAutorizacao = montarUrlAutorizacaoDiscord(config, state, {
     forcarConsentimento,
@@ -35,6 +41,6 @@ export async function GET(request: Request) {
     headers: { "Cache-Control": "no-store, private" },
   });
 
-  await gravarCookieEstadoOAuth(response, state, nextPath, origem, config.sessionSecret);
+  await gravarCookieEstadoOAuth(response, state, nextPath, origem, config.sessionSecret, expectedDiscordId);
   return response;
 }

@@ -70,6 +70,17 @@ export async function GET(request: Request) {
     const tokenBundle = await trocarCodigoPorToken(config, code);
     const usuario = await buscarUsuarioDiscord(tokenBundle.accessToken);
 
+    if (validacaoEstado.expectedDiscordId && validacaoEstado.expectedDiscordId !== usuario.id) {
+      const destinoErro = new URL(validacaoEstado.next, origem);
+      destinoErro.searchParams.set("auth_erro", "discord_falha");
+      const response = NextResponse.redirect(destinoErro, {
+        status: 302,
+        headers: { "Cache-Control": "no-store, private" },
+      });
+      limparCookieEstadoOAuth(response, origem);
+      return response;
+    }
+
     const destinoSeguro = sanitizarDestinoInterno(validacaoEstado.next);
     const response = NextResponse.redirect(new URL(destinoSeguro, origem), {
       status: 302,

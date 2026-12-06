@@ -10,6 +10,14 @@ import type { UsuarioDiscord } from "@/lib/discord/types";
 import type { IconeUiId } from "@/types";
 
 const DISCORD_AVATAR_PADRAO = "https://cdn.discordapp.com/embed/avatars/0.png";
+const CHAVE_CONTAS_DISCORD = "sw3-contas-discord-v1";
+
+interface ContaDiscordLembrada {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string;
+}
 
 export interface HeaderProps {
   saldo: number;
@@ -76,6 +84,48 @@ export function Header({
   const menuWrapRef = useRef<HTMLDivElement | null>(null);
   const [menuAbertoEmRota, setMenuAbertoEmRota] = useState<string | null>(null);
   const [avatarFalhouUrl, setAvatarFalhouUrl] = useState<string | null>(null);
+  const [contasLembradas, setContasLembradas] = useState<ContaDiscordLembrada[]>([]);
+  const usuarioId = usuarioDiscord?.id;
+  const usuarioNome = usuarioDiscord?.displayName;
+  const usuarioUsername = usuarioDiscord?.username;
+  const usuarioAvatar = usuarioDiscord?.avatarUrl;
+
+  useEffect(() => {
+    let contas: ContaDiscordLembrada[] = [];
+    try {
+      const salvo: unknown = JSON.parse(localStorage.getItem(CHAVE_CONTAS_DISCORD) ?? "[]");
+      if (Array.isArray(salvo)) {
+        contas = salvo.filter((conta): conta is ContaDiscordLembrada =>
+          conta && typeof conta.id === "string" && /^\d{17,20}$/.test(conta.id) &&
+          typeof conta.username === "string" && typeof conta.displayName === "string" &&
+          typeof conta.avatarUrl === "string",
+        ).slice(0, 5);
+      }
+    } catch {
+      contas = [];
+    }
+
+    if (usuarioId && usuarioNome && usuarioUsername && usuarioAvatar) {
+      const atual: ContaDiscordLembrada = {
+        id: usuarioId,
+        username: usuarioUsername,
+        displayName: usuarioNome,
+        avatarUrl: usuarioAvatar,
+      };
+      contas = [atual, ...contas.filter((conta) => conta.id !== atual.id)].slice(0, 5);
+      try {
+        localStorage.setItem(CHAVE_CONTAS_DISCORD, JSON.stringify(contas));
+      } catch {
+        // Slots opcionais não afetam o login quando o armazenamento local está indisponível.
+      }
+    }
+    setContasLembradas((anteriores) =>
+      anteriores.length === contas.length && anteriores.every((conta, index) =>
+        conta.id === contas[index]?.id && conta.username === contas[index]?.username &&
+        conta.displayName === contas[index]?.displayName && conta.avatarUrl === contas[index]?.avatarUrl,
+      ) ? anteriores : contas,
+    );
+  }, [usuarioAvatar, usuarioId, usuarioNome, usuarioUsername]);
 
   const menuAberto = menuAbertoEmRota !== null && menuAbertoEmRota === pathname;
   const fecharMenu = () => setMenuAbertoEmRota(null);
@@ -226,15 +276,43 @@ export function Header({
             <span>Ajustes</span>
           </Link>
 
-          <a
-            href={`/auth/discord?reauth=1&next=${encodeURIComponent(pathname || "/loja")}`}
-            className="auth-menu-item"
-            role="menuitem"
-            onClick={fecharMenu}
-          >
-            <SwIcon name="i-perfil" />
-            <span>Mudar de conta</span>
-          </a>
+          {contasLembradas.length > 1 ? (
+            <>
+              <div className="auth-menu-sep" role="separator" />
+              <div className="auth-menu-tag" style={{ padding: "4px 12px" }}>Contas lembradas</div>
+              {contasLembradas.map((conta) => (
+                conta.id === usuarioDiscord?.id ? (
+                  <div key={conta.id} className="auth-menu-item" role="menuitem" aria-current="true">
+                    <SwIcon name="i-perfil" />
+                    <span>{conta.displayName} · atual</span>
+                  </div>
+                ) : (
+                  <a
+                    key={conta.id}
+                    href={`/auth/discord?reauth=1&account=${encodeURIComponent(conta.id)}&next=${encodeURIComponent(pathname || "/loja")}`}
+                    className="auth-menu-item"
+                    role="menuitem"
+                    onClick={fecharMenu}
+                  >
+                    <SwIcon name="i-perfil" />
+                    <span>{conta.displayName}</span>
+                  </a>
+                )
+              ))}
+            </>
+          ) : null}
+
+          {contasLembradas.length < 5 ? (
+            <a
+              href={`/auth/discord?reauth=1&next=${encodeURIComponent(pathname || "/loja")}`}
+              className="auth-menu-item"
+              role="menuitem"
+              onClick={fecharMenu}
+            >
+              <SwIcon name="i-plus" />
+              <span>Adicionar outra conta</span>
+            </a>
+          ) : null}
 
           <div className="auth-menu-sep" role="separator" />
 
