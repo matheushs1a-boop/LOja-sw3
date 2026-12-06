@@ -12,14 +12,39 @@ import {
   ajustarItemJogador,
   ajustarRyo,
   alterarNotaStaff,
+  cancelarMissaoJogador,
   carregarDetalheJogador,
   definirCargoStaff,
+  definirTimerMissaoJogador,
   ocultarTransacaoStaff,
   salvarAnotacaoJogador,
   salvarFichaCombateJogador,
 } from "@/app/admin/actions";
-import { formatarRyo } from "@/lib/format";
-import type { CargoUsuario, DetalheJogadorStaff, JogadorPerfil } from "@/types";
+import { formatarDataBrasilia, formatarRyo } from "@/lib/format";
+import type { CargoUsuario, DetalheJogadorStaff, JogadorPerfil, MissaoTipo, TimerMissaoJogador } from "@/types";
+
+const TIPO_MISSAO_LABEL: Record<MissaoTipo, string> = {
+  diaria: "Diária",
+  intermediaria: "Tridiária",
+  avancada: "Semanal",
+};
+
+function isoParaCampoLocal(iso: string | null, padraoMs: number): string {
+  const ms = iso ? Date.parse(iso) : NaN;
+  const d = new Date(Number.isFinite(ms) ? ms : padraoMs);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function formatarRestante(iso: string): string {
+  const ms = Math.max(0, Date.parse(iso) - Date.now());
+  const d = Math.floor(ms / 86_400_000);
+  const h = Math.floor((ms % 86_400_000) / 3_600_000);
+  const m = Math.floor((ms % 3_600_000) / 60_000);
+  if (d > 0) return `${d}d ${String(h).padStart(2, "0")}h`;
+  if (h > 0) return `${h}h ${String(m).padStart(2, "0")}min`;
+  return `${Math.max(1, m)}min`;
+}
 
 type Modo = null | "dar" | "retirar" | "nota" | "dar-item" | "retirar-item";
 
@@ -63,6 +88,8 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
   const [obsInterna, setObsInterna] = useState("");
   const [salvandoExtra, setSalvandoExtra] = useState(false);
   const [cargoNovo, setCargoNovo] = useState<CargoUsuario>(jogador?.cargo ?? "jogador");
+  const [timerEditando, setTimerEditando] = useState<{ missaoId: number; local: string } | null>(null);
+  const [salvandoTimer, setSalvandoTimer] = useState(false);
 
   const recarregar = useCallback(async () => {
     if (!jogador) return;
@@ -83,6 +110,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
     setErro(null);
     setDetalhe(null);
     setEditandoNotaId(null);
+    setTimerEditando(null);
     setCargoNovo(jogador?.cargo ?? "jogador");
     void recarregar();
   }, [jogador?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -239,6 +267,43 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
       router.refresh();
     } finally {
       setSalvandoExtra(false);
+    }
+  };
+
+  const aplicarTimerMissao = async (missao: TimerMissaoJogador, disponivelEmIso: string | null) => {
+    setSalvandoTimer(true);
+    try {
+      const r = await definirTimerMissaoJogador({
+        jogadorId: jogador.id,
+        missaoId: missao.missaoId,
+        disponivelEmIso,
+      });
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      mostrarToast(
+        disponivelEmIso
+          ? `Timer individual de “${missao.titulo}” definido para ${jogador.nome}.`
+          : `Timer de “${missao.titulo}” zerado para ${jogador.nome}.`,
+      );
+      setTimerEditando(null);
+      await recarregar();
+    } finally {
+      setSalvandoTimer(false);
+    }
+  };
+
+  const cancelarEmAndamento = async (comRecarga: boolean) => {
+    setSalvandoTimer(true);
+    try {
+      const r = await cancelarMissaoJogador({ jogadorId: jogador.id, comRecarga });
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      mostrarToast(
+        comRecarga
+          ? `Missão em andamento de ${jogador.nome} cancelada com recarga.`
+          : `Missão em andamento de ${jogador.nome} liberada sem recarga.`,
+      );
+      await recarregar();
+    } finally {
+      setSalvandoTimer(false);
     }
   };
 
@@ -482,6 +547,151 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
           ))
         ) : (
           <p className="stf-meta">Sem notas. Use “Criar nota” para registrar uma entrega.</p>
+        )}
+      </section>
+
+      <section className="stf-sec" aria-labelledby="pj-timers">
+        <h3 id="pj-timers" className="stf-h3">
+          Timers de missões (individual)
+        </h3>
+        <p className="stf-meta" style={{ marginTop: 2 }}>
+          Cada jogador tem o próprio timer independente. Ajuste ou zere abaixo apenas para {jogador.nome}.
+        </p>
+        {!detalhe ? (
+          <p className="stf-meta">Carregando…</p>
+        ) : detalhe.timersMissoes && detalhe.timersMissoes.length > 0 ? (
+          <ul className="stf-lista" style={{ marginTop: 8 }}>
+            {detalhe.timersMissoes.map((tm) => {
+              const aberto = timerEditando?.missaoId === tm.missaoId;
+              return (
+                <li key={tm.missaoId} style={{ display: "grid", gap: 6, alignItems: "stretch" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <span>
+                      <b>{tm.titulo}</b>{" "}
+                      <small>
+                        ({TIPO_MISSAO_LABEL[tm.tipo]} · Rank {tm.rank})
+                      </small>
+                      <small style={{ display: "block" }}>
+                        {tm.estado === "em_andamento"
+                          ? "Em andamento agora"
+                          : tm.disponivelEm
+                            ? `${tm.estado === "aguardando" ? "Aguardando avaliação · " : ""}Volta em ${formatarRestante(tm.disponivelEm)} (${formatarDataBrasilia(tm.disponivelEm)})`
+                            : "Disponível agora"}
+                      </small>
+                    </span>
+                    <span className="stf-acoes">
+                      {tm.estado === "em_andamento" ? (
+                        <>
+                          <button
+                            type="button"
+                            className="stf-btn sec sm"
+                            disabled={salvandoTimer}
+                            onClick={() => void cancelarEmAndamento(false)}
+                          >
+                            Destravar
+                          </button>
+                          <button
+                            type="button"
+                            className="stf-btn sec sm"
+                            disabled={salvandoTimer}
+                            onClick={() => void cancelarEmAndamento(true)}
+                          >
+                            Cancelar c/ recarga
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {tm.disponivelEm ? (
+                            <button
+                              type="button"
+                              className="stf-btn sucesso sm"
+                              disabled={salvandoTimer}
+                              onClick={() => void aplicarTimerMissao(tm, null)}
+                            >
+                              Zerar timer
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            className="stf-btn sec sm"
+                            disabled={salvandoTimer}
+                            onClick={() =>
+                              setTimerEditando(
+                                aberto
+                                  ? null
+                                  : {
+                                      missaoId: tm.missaoId,
+                                      local: isoParaCampoLocal(tm.disponivelEm, Date.now() + 24 * 3_600_000),
+                                    },
+                              )
+                            }
+                          >
+                            {aberto ? "Fechar" : tm.disponivelEm ? "Ajustar" : "Definir timer"}
+                          </button>
+                        </>
+                      )}
+                    </span>
+                  </div>
+
+                  {aberto && timerEditando ? (
+                    <div className="stf-caixa" style={{ display: "grid", gap: 8 }}>
+                      <div className="stf-acoes">
+                        {[
+                          { rotulo: "+1h", horas: 1 },
+                          { rotulo: "+6h", horas: 6 },
+                          { rotulo: "+24h", horas: 24 },
+                          { rotulo: "+3d", horas: 72 },
+                          { rotulo: "+7d", horas: 168 },
+                        ].map((p) => (
+                          <button
+                            key={p.rotulo}
+                            type="button"
+                            className="stf-btn sec sm"
+                            disabled={salvandoTimer}
+                            onClick={() =>
+                              void aplicarTimerMissao(
+                                tm,
+                                new Date(Date.now() + p.horas * 3_600_000).toISOString(),
+                              )
+                            }
+                          >
+                            {p.rotulo}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="stf-acoes">
+                        <input
+                          type="datetime-local"
+                          aria-label={`Novo prazo de ${tm.titulo}`}
+                          value={timerEditando.local}
+                          onChange={(e) =>
+                            setTimerEditando({ missaoId: tm.missaoId, local: e.target.value })
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="stf-btn sm"
+                          disabled={salvandoTimer}
+                          onClick={() => {
+                            const ms = Date.parse(timerEditando.local);
+                            if (!Number.isFinite(ms)) {
+                              mostrarToast("Escolha uma data e hora válidas.", { erro: true });
+                              return;
+                            }
+                            void aplicarTimerMissao(tm, new Date(ms).toISOString());
+                          }}
+                        >
+                          Salvar prazo
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="stf-meta">Nenhuma missão ativa cadastrada.</p>
         )}
       </section>
 

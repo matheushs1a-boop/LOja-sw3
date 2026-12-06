@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useApp } from "@/context/AppContext";
@@ -8,9 +9,13 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { MoedaRyo } from "@/components/MoedaRyo";
 import { NarutoText } from "@/components/NarutoText";
 import { ParticiparCombate, useCombatesAbertos } from "@/components/ParticiparCombate";
-import { PergaminhoMissaoModal } from "@/components/PergaminhoMissaoModal";
 import { SwIcon } from "@/components/Icons";
 import { classeTipoPergaminho, RoloPergaminho } from "@/components/RoloPergaminho";
+
+const PergaminhoMissaoModal = dynamic(
+  () => import("@/components/PergaminhoMissaoModal").then((m) => m.PergaminhoMissaoModal),
+  { ssr: false },
+);
 import {
   carregarMinhasMissoes,
   desistirMissaoAction,
@@ -63,7 +68,8 @@ function quandoMis(iso: string): string {
 
 /** Seção "Missões ativas" da loja, igual ao protótipo, com dados reais do Supabase. */
 export function MissoesAtivasLoja() {
-  const { autenticado, isAdmin, mostrarToast, setTemMissaoAtiva } = useApp();
+  const { autenticado, usuarioAtual, isAdmin, mostrarToast, setTemMissaoAtiva } = useApp();
+  const usuarioId = usuarioAtual?.id ?? null;
   const [missoes, setMissoes] = useState<MissaoPainel[] | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [agoraMs, setAgoraMs] = useState(() => Date.now());
@@ -87,21 +93,31 @@ export function MissoesAtivasLoja() {
     } catch {
       setMissoes([]);
     }
-    // autenticado: ao entrar ou sair, troca o quadro público pelas missões do jogador.
+    // usuarioId/autenticado: garante que cada player sempre carregue o próprio timer individual.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autenticado]);
+  }, [autenticado, usuarioId]);
 
   useEffect(() => {
     void carregar();
   }, [carregar]);
 
-  // Relógio de 1s só com a aba visível (como o protótipo).
+  const temRelogioAtivo = useMemo(
+    () =>
+      (missoes ?? []).some(
+        (m) => m.estado === "em_andamento" || m.estado === "recarga" || m.estado === "aguardando",
+      ),
+    [missoes],
+  );
+
+  // Relógio de 1s só quando existe missão em andamento ou em recarga e a aba está visível.
   useEffect(() => {
+    if (!temRelogioAtivo) return;
     let timer: ReturnType<typeof setInterval> | null = null;
     const ligar = () => {
       if (timer) clearInterval(timer);
       timer = null;
       if (!document.hidden) {
+        setAgoraMs(Date.now() + difServidor.current);
         timer = setInterval(() => setAgoraMs(Date.now() + difServidor.current), 1000);
       }
     };
@@ -111,7 +127,7 @@ export function MissoesAtivasLoja() {
       if (timer) clearInterval(timer);
       document.removeEventListener("visibilitychange", ligar);
     };
-  }, []);
+  }, [temRelogioAtivo]);
 
   const lista = useMemo(
     () =>
@@ -343,15 +359,15 @@ export function MissoesAtivasLoja() {
         </div>
       )}
 
-      {(() => {
+      {missaoAbertaId !== null && (() => {
         const aberta = lista.find((m) => m.id === missaoAbertaId) ?? null;
-        const contagem = aberta
-          ? aberta.estado === "em_andamento" && aberta.iniciadaEm
+        if (!aberta) return null;
+        const contagem =
+          aberta.estado === "em_andamento" && aberta.iniciadaEm
             ? durMis(agoraMs - new Date(aberta.iniciadaEm).getTime())
             : aberta.disponivelEm
               ? `${durMis(new Date(aberta.disponivelEm).getTime() - agoraMs)} (${quandoMis(aberta.disponivelEm)})`
-              : null
-          : null;
+              : null;
         return (
           <PergaminhoMissaoModal
             missao={aberta}
@@ -369,14 +385,12 @@ export function MissoesAtivasLoja() {
             onAbrirEntrega={() => setEntregaAberta(true)}
             onAbrirDesistir={() => setDesistirAberto(true)}
             extra={
-              aberta ? (
-                <ParticiparCombate
-                  missaoId={aberta.id}
-                  combates={combatesAbertos.lista}
-                  ocupado={combatesAbertos.ocupado}
-                  aoParticipar={(id) => void combatesAbertos.participar(id)}
-                />
-              ) : null
+              <ParticiparCombate
+                missaoId={aberta.id}
+                combates={combatesAbertos.lista}
+                ocupado={combatesAbertos.ocupado}
+                aoParticipar={(id) => void combatesAbertos.participar(id)}
+              />
             }
           />
         );

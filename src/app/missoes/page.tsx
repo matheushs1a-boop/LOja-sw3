@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { NarutoText } from "@/components/NarutoText";
-import { PergaminhoMissaoModal } from "@/components/PergaminhoMissaoModal";
 import { ParticiparCombate, useCombatesAbertos } from "@/components/ParticiparCombate";
+
+const PergaminhoMissaoModal = dynamic(
+  () => import("@/components/PergaminhoMissaoModal").then((m) => m.PergaminhoMissaoModal),
+  { ssr: false },
+);
 import {
   classeTipoPergaminho,
   COR_RANK_MISSAO,
@@ -63,11 +68,13 @@ function formatarDecorrido(ms: number): string {
 export default function MissoesPage() {
   const {
     autenticado,
+    usuarioAtual,
     isAdmin,
     mostrarToast,
     setTemMissaoAtiva,
     setRelatosPendentesCount,
   } = useApp();
+  const usuarioId = usuarioAtual?.id ?? null;
 
   const [missoes, setMissoes] = useState<MissaoPainel[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -97,15 +104,23 @@ export default function MissoesPage() {
     } finally {
       setCarregando(false);
     }
-    // autenticado: ao entrar ou sair, troca o quadro público pelas missões do jogador.
+    // usuarioId/autenticado: garante recarga do timer individual ao trocar de conta.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autenticado, mostrarToast]);
+  }, [autenticado, usuarioId, mostrarToast]);
 
   useEffect(() => {
     void sincronizarServidor();
   }, [sincronizarServidor]);
 
-  // Atualiza contador a cada 1s só com a aba visível; ao voltar, busca de novo do servidor (§3.3)
+  const temRelogioAtivo = useMemo(
+    () =>
+      missoes.some(
+        (m) => m.estado === "em_andamento" || m.estado === "recarga" || m.estado === "aguardando",
+      ),
+    [missoes],
+  );
+
+  // Atualiza contador a cada 1s só quando há missão ativa/recarga e a aba está visível; ao voltar, busca de novo do servidor (§3.3)
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | null = null;
     const ligar = () => {
@@ -113,7 +128,7 @@ export default function MissoesPage() {
         clearInterval(timer);
         timer = null;
       }
-      if (!document.hidden) {
+      if (!document.hidden && temRelogioAtivo) {
         setAgoraMs(Date.now() + diferencaServidorRef.current);
         timer = setInterval(() => {
           setAgoraMs(Date.now() + diferencaServidorRef.current);
@@ -130,7 +145,7 @@ export default function MissoesPage() {
       if (timer) clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [sincronizarServidor]);
+  }, [sincronizarServidor, temRelogioAtivo]);
 
   const missoesResolvidas = useMemo(() => {
     return missoes.map((m) => {
@@ -527,38 +542,31 @@ export default function MissoesPage() {
           </button>
         </div>
       </BottomSheet>
-      <PergaminhoMissaoModal
-        missao={
-          missaoAbertaId !== null
-            ? (missoesResolvidas.find((x) => x.id === missaoAbertaId) ?? null)
-            : null
-        }
-        temMissaoAtiva={Boolean(missaoAtual)}
-        ocupado={ocupadoId !== null}
-        contagemRecarga={(() => {
-          const m =
-            missaoAbertaId !== null
-              ? missoesResolvidas.find((x) => x.id === missaoAbertaId)
-              : null;
-          if (!m?.disponivelEm) return null;
-          const falta = Math.max(0, new Date(m.disponivelEm).getTime() - agoraMs);
-          return formatarContagem(falta);
-        })()}
-        onFechar={() => setMissaoAbertaId(null)}
-        onAceitar={(m) => void aceitarMissao(m)}
-        onAbrirEntrega={() => setModalEntregaAberto(true)}
-        onAbrirDesistir={() => setModalDesistirAberto(true)}
-        extra={
-          missaoAbertaId !== null ? (
+      {missaoAbertaId !== null ? (
+        <PergaminhoMissaoModal
+          missao={missoesResolvidas.find((x) => x.id === missaoAbertaId) ?? null}
+          temMissaoAtiva={Boolean(missaoAtual)}
+          ocupado={ocupadoId !== null}
+          contagemRecarga={(() => {
+            const m = missoesResolvidas.find((x) => x.id === missaoAbertaId) ?? null;
+            if (!m?.disponivelEm) return null;
+            const falta = Math.max(0, new Date(m.disponivelEm).getTime() - agoraMs);
+            return formatarContagem(falta);
+          })()}
+          onFechar={() => setMissaoAbertaId(null)}
+          onAceitar={(m) => void aceitarMissao(m)}
+          onAbrirEntrega={() => setModalEntregaAberto(true)}
+          onAbrirDesistir={() => setModalDesistirAberto(true)}
+          extra={
             <ParticiparCombate
               missaoId={missaoAbertaId}
               combates={combatesAbertos.lista}
               ocupado={combatesAbertos.ocupado}
               aoParticipar={(id) => void combatesAbertos.participar(id)}
             />
-          ) : null
-        }
-      />
+          }
+        />
+      ) : null}
     </section>
   );
 }

@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
-import { FichaPorCargo } from "@/components/FichaPorCargo";
 import { BottomSheet } from "@/components/BottomSheet";
+
+const FichaPorCargo = dynamic(
+  () => import("@/components/FichaPorCargo").then((m) => m.FichaPorCargo),
+  { ssr: false },
+);
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import {
@@ -87,7 +92,7 @@ interface EixoRadar {
   especializado: boolean;
 }
 
-function RadarAtributosSVG({ eixos }: { eixos: EixoRadar[] }) {
+const RadarAtributosSVG = memo(function RadarAtributosSVG({ eixos }: { eixos: EixoRadar[] }) {
   const cx = 170;
   const cy = 118;
   const R = 74;
@@ -164,7 +169,7 @@ function RadarAtributosSVG({ eixos }: { eixos: EixoRadar[] }) {
       })}
     </svg>
   );
-}
+});
 
 const CLASSE_ELEMENTO: Array<[RegExp, string]> = [
   [/fogo|katon/, "fogo"],
@@ -230,18 +235,29 @@ export function CarteirinhaNinja({
   const kanjiVila = jogador.vilaKanji || kanjiDaVila(jogador.vila, simbolo);
   const especialidades = jogador.especialidades ?? [];
   const elementos = jogador.elementos ?? [];
-  const retrato = jogador.retratoUrl || jogador.avatarUrl || null;
+  const retratoBruto = jogador.retratoUrl || jogador.avatarUrl || null;
+  // Garante resolução nítida (256px) em avatares do Discord sem baixar 512px à toa.
+  const retrato = retratoBruto
+    ? retratoBruto.replace(
+        /^(https:\/\/cdn\.discordapp\.com\/avatars\/[^?]+)(?:\?size=\d+)?$/,
+        "$1?size=256",
+      )
+    : null;
 
   const [recursoAberto, setRecursoAberto] = useState<UnlockedResourceStatus | null>(null);
   const [atributoAberto, setAtributoAberto] = useState<string | null>(null);
   const [todosElementos, setTodosElementos] = useState(false);
   const [todasHonras, setTodasHonras] = useState(false);
   const progresso = cartao?.fonteConfirmada ? cartao.progresso : progressaoPublica;
-  // Só reordena para o gráfico; os valores vêm prontos do backend.
-  const atributos = EIXOS_RADAR.flatMap((eixo) => {
-    const a = progresso?.atributos.find((x) => x.id === eixo.id);
-    return a ? [{ ...a, kanji: eixo.kanji }] : [];
-  });
+  // Só reordena para o gráfico; os valores vêm prontos do backend e só redesenham quando mudam.
+  const atributos = useMemo(
+    () =>
+      EIXOS_RADAR.flatMap((eixo) => {
+        const a = progresso?.atributos.find((x) => x.id === eixo.id);
+        return a ? [{ ...a, kanji: eixo.kanji }] : [];
+      }),
+    [progresso?.atributos],
+  );
   const patente = progresso
     ? progresso.patente ?? (progresso.patentes.join(" · ") || "Sem patente")
     : jogador.rank;
@@ -492,7 +508,7 @@ export function CarteirinhaNinja({
               <div className="np-frame">
                 {retrato ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={retrato} alt={`Retrato de ${nomeExibido}`} />
+                  <img src={retrato} alt={`Retrato de ${nomeExibido}`} width={180} height={180} decoding="async" />
                 ) : (
                   <div className="np-empty">
                     <SilhuetaNinjaSVG />
@@ -674,7 +690,7 @@ export function CarteirinhaNinja({
                         <span className="team-av" aria-hidden="true">
                           {m.avatarUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={m.avatarUrl} alt="" />
+                            <img src={m.avatarUrl} alt="" width={32} height={32} loading="lazy" decoding="async" />
                           ) : (
                             primeiro.slice(0, 1).toUpperCase()
                           )}

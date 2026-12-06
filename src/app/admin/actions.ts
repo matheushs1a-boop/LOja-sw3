@@ -86,7 +86,13 @@ export async function ajustarRyo(entrada: unknown): Promise<Resultado<{ saldo: n
 }
 
 // ---------------- Painel lateral do jogador ----------------
-import type { DetalheJogadorStaff } from "@/types";
+import type {
+  DetalheJogadorStaff,
+  MissaoEstado,
+  MissaoRank,
+  MissaoTipo,
+  TimerMissaoJogador,
+} from "@/types";
 
 function dataBr(iso?: string | null): string {
   if (!iso) return "—";
@@ -104,7 +110,7 @@ export async function carregarDetalheJogador(jogadorId: unknown): Promise<Result
   if (!supabase) return negado;
   const parsed = z.string().uuid().safeParse(jogadorId);
   if (!parsed.success) return invalido;
-  const [invRes, txRes, fichaRes, baseRes, obsRes] = await Promise.all([
+  const [invRes, txRes, fichaRes, baseRes, obsRes, timersRpcRes] = await Promise.all([
     supabase
       .from("inventario")
       .select("item_id, quantidade, nome")
@@ -128,9 +134,98 @@ export async function carregarDetalheJogador(jogadorId: unknown): Promise<Result
       .select("texto")
       .eq("jogador_id", parsed.data)
       .maybeSingle(),
+    supabase.rpc("staff_timers_missoes_jogador", { p_jogador: parsed.data }),
   ]);
   const erro = invRes.error ?? txRes.error ?? fichaRes.error;
   if (erro) return { ok: false, mensagem: mensagemDoErro(erro, "Não foi possível carregar o jogador.") };
+
+  let timersMissoes: TimerMissaoJogador[] = [];
+  if (!timersRpcRes.error && Array.isArray(timersRpcRes.data)) {
+    timersMissoes = (
+      timersRpcRes.data as {
+        missao_id: number;
+        titulo: string;
+        tipo: MissaoTipo;
+        rank: MissaoRank;
+        estado: MissaoEstado;
+        disponivel_em: string | null;
+        iniciada_em: string | null;
+        registro_id: number | null;
+      }[]
+    ).map((r) => ({
+      missaoId: Number(r.missao_id),
+      titulo: String(r.titulo),
+      tipo: r.tipo,
+      rank: r.rank,
+      estado: r.estado,
+      disponivelEm: r.disponivel_em ? String(r.disponivel_em) : null,
+      iniciadaEm: r.iniciada_em ? String(r.iniciada_em) : null,
+      registroId: r.registro_id === null ? null : Number(r.registro_id),
+    }));
+  } else {
+    // Fallback de leitura direta (RLS já permite staff ler missoes e missoes_jogador) antes da migration 0028.
+    const [mRes, rRes] = await Promise.all([
+      supabase
+        .from("missoes")
+        .select("id, titulo, tipo, rank, ordem")
+        .eq("ativa", true)
+        .order("tipo", { ascending: true })
+        .order("ordem", { ascending: true })
+        .order("id", { ascending: true }),
+      supabase
+        .from("missoes_jogador")
+        .select("id, missao_id, status, iniciada_em, disponivel_em")
+        .eq("jogador_id", parsed.data)
+        .order("iniciada_em", { ascending: false })
+        .order("id", { ascending: false }),
+    ]);
+    if (!mRes.error && !rRes.error) {
+      const agoraMs = Date.now();
+      const ultimos = new Map<number, { id: number; status: string; iniciada_em: string | null; disponivel_em: string | null }>();
+      const maxDisp = new Map<number, string>();
+      for (const reg of rRes.data ?? []) {
+        const mid = Number(reg.missao_id);
+        if (!ultimos.has(mid)) {
+          ultimos.set(mid, {
+            id: Number(reg.id),
+            status: String(reg.status),
+            iniciada_em: reg.iniciada_em ? String(reg.iniciada_em) : null,
+            disponivel_em: reg.disponivel_em ? String(reg.disponivel_em) : null,
+          });
+        }
+        if (reg.disponivel_em && (reg.status === "aguardando" || reg.status === "concluida" || reg.status === "abandonada")) {
+          const cur = maxDisp.get(mid);
+          const cand = String(reg.disponivel_em);
+          if (!cur || Date.parse(cand) > Date.parse(cur)) maxDisp.set(mid, cand);
+        }
+      }
+      timersMissoes = (mRes.data ?? []).map((m) => {
+        const mid = Number(m.id);
+        const u = ultimos.get(mid);
+        const disp = maxDisp.get(mid) ?? u?.disponivel_em ?? null;
+        const dispFuturo = disp && Date.parse(disp) > agoraMs ? disp : null;
+        const estado: MissaoEstado =
+          u?.status === "em_andamento"
+            ? "em_andamento"
+            : u?.status === "aguardando" && dispFuturo
+              ? "aguardando"
+              : dispFuturo
+                ? "recarga"
+                : "disponivel";
+        return {
+          missaoId: mid,
+          titulo: String(m.titulo),
+          tipo: m.tipo as MissaoTipo,
+          rank: m.rank as MissaoRank,
+          estado,
+          disponivelEm: dispFuturo,
+          iniciadaEm: u?.iniciada_em ?? null,
+          registroId: u?.id ?? null,
+        };
+      });
+    }
+  }
+
   return {
     ok: true,
     data: {
@@ -157,6 +252,7 @@ export async function carregarDetalheJogador(jogadorId: unknown): Promise<Result
           }
         : { hpMax: 100, chakraMax: 100, escudoMax: 0 },
       anotacaoInterna: String((obsRes.data as { texto?: string } | null)?.texto ?? ""),
+      timersMissoes,
     },
   };
 }
@@ -306,5 +402,61 @@ export async function definirCargoStaff(entrada: unknown): Promise<Resultado<nul
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível alterar o cargo.") };
   revalidatePath("/admin", "layout");
+  return { ok: true, data: null };
+}
+
+export async function definirTimerMissaoJogador(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = z.object({
+    jogadorId: z.string().uuid(),
+    missaoId: z.number().int().positive().safe(),
+    disponivelEmIso: z.string().datetime({ offset: true }).nullable(),
+  }).strict().safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Dados inválidos para o timer da missão." };
+  const { supabase } = await getStaffContext();
+  if (!supabase) return negado;
+  const { error } = await supabase.rpc("staff_definir_timer_missao", {
+    p_jogador: parsed.data.jogadorId,
+    p_missao: parsed.data.missaoId,
+    p_disponivel_em: parsed.data.disponivelEmIso,
+  });
+  if (error) {
+    return {
+      ok: false,
+      mensagem: mensagemDoErro(
+        error,
+        "Não foi possível ajustar o timer. Aplique a migration 0028 no Supabase.",
+      ),
+    };
+  }
+  revalidatePath("/missoes");
+  revalidatePath("/loja");
+  revalidatePath("/admin/jogadores");
+  return { ok: true, data: null };
+}
+
+export async function cancelarMissaoJogador(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = z.object({
+    jogadorId: z.string().uuid(),
+    comRecarga: z.boolean(),
+  }).strict().safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Dados inválidos." };
+  const { supabase } = await getStaffContext();
+  if (!supabase) return negado;
+  const { error } = await supabase.rpc("staff_cancelar_missao_jogador", {
+    p_jogador: parsed.data.jogadorId,
+    p_com_recarga: parsed.data.comRecarga,
+  });
+  if (error) {
+    return {
+      ok: false,
+      mensagem: mensagemDoErro(
+        error,
+        "Não foi possível cancelar a missão. Aplique a migration 0028 no Supabase.",
+      ),
+    };
+  }
+  revalidatePath("/missoes");
+  revalidatePath("/loja");
+  revalidatePath("/admin/jogadores");
   return { ok: true, data: null };
 }

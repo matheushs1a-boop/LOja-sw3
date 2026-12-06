@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, createServiceSupabase } from "@/lib/supabase/server";
+import { lerSessaoDiscord } from "@/lib/discord/sessao";
+import {
+  garantirContaSupabasePorDiscord,
+  supabaseBridgeDisponivel,
+} from "@/lib/discord/supabase-bridge";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 import { LIMITES } from "@/lib/limites";
@@ -20,6 +25,93 @@ export async function carregarMinhasMissoes(): Promise<
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
+    // Se o jogador entrou via sessão Discord sem cookie Supabase Auth, lê o timer individual dele.
+    const sessaoDiscord = await lerSessaoDiscord();
+    if (sessaoDiscord && supabaseBridgeDisponivel()) {
+      const conta = await garantirContaSupabasePorDiscord(sessaoDiscord.user);
+      if (conta) {
+        const service = createServiceSupabase();
+        const [misRes, regRes] = await Promise.all([
+          service
+            .from("missoes")
+            .select("id, titulo, descricao, tipo, rank, recompensa_ryo, ordem")
+            .eq("ativa", true)
+            .order("tipo", { ascending: true })
+            .order("ordem", { ascending: true })
+            .order("id", { ascending: true }),
+          service
+            .from("missoes_jogador")
+            .select("id, missao_id, status, iniciada_em, disponivel_em")
+            .eq("jogador_id", conta.userId)
+            .order("iniciada_em", { ascending: false })
+            .order("id", { ascending: false }),
+        ]);
+        if (!misRes.error && !regRes.error) {
+          const agoraMs = Date.now();
+          const ultimoPorMissao = new Map<number, {
+            id: number;
+            status: string;
+            iniciada_em: string | null;
+            disponivel_em: string | null;
+          }>();
+          const maxDispPorMissao = new Map<number, string>();
+          for (const reg of regRes.data ?? []) {
+            const mid = Number(reg.missao_id);
+            if (!ultimoPorMissao.has(mid)) {
+              ultimoPorMissao.set(mid, {
+                id: Number(reg.id),
+                status: String(reg.status),
+                iniciada_em: reg.iniciada_em ? String(reg.iniciada_em) : null,
+                disponivel_em: reg.disponivel_em ? String(reg.disponivel_em) : null,
+              });
+            }
+            if (
+              reg.disponivel_em &&
+              (reg.status === "aguardando" || reg.status === "concluida" || reg.status === "abandonada")
+            ) {
+              const atualMax = maxDispPorMissao.get(mid);
+              const cand = String(reg.disponivel_em);
+              if (!atualMax || Date.parse(cand) > Date.parse(atualMax)) {
+                maxDispPorMissao.set(mid, cand);
+              }
+            }
+          }
+          return {
+            ok: true,
+            data: {
+              servidorAgoraMs: agoraMs,
+              missoes: (misRes.data ?? []).map((m) => {
+                const mid = Number(m.id);
+                const u = ultimoPorMissao.get(mid);
+                const maxDisp = maxDispPorMissao.get(mid) ?? u?.disponivel_em ?? null;
+                const dispFuturo = maxDisp && Date.parse(maxDisp) > agoraMs ? maxDisp : null;
+                const estado: MissaoPainel["estado"] =
+                  u?.status === "em_andamento"
+                    ? "em_andamento"
+                    : u?.status === "aguardando" && dispFuturo
+                      ? "aguardando"
+                      : dispFuturo
+                        ? "recarga"
+                        : "disponivel";
+                return {
+                  id: mid,
+                  titulo: String(m.titulo),
+                  descricao: String(m.descricao),
+                  tipo: m.tipo as MissaoTipo,
+                  rank: m.rank as MissaoRank,
+                  recompensaRyo: Number(m.recompensa_ryo ?? 0),
+                  estado,
+                  disponivelEm: dispFuturo,
+                  iniciadaEm: u?.iniciada_em ?? null,
+                  registroId: u?.id ?? null,
+                };
+              }),
+            },
+          };
+        }
+      }
+    }
+
     // Visitante: vê o quadro (só leitura). RPC quadro_missoes, migration 0020.
     const { data: quadro, error: erroQuadro } = await supabase.rpc("quadro_missoes");
     if (erroQuadro) return { ok: true, data: { servidorAgoraMs: Date.now(), missoes: [] } };
@@ -106,6 +198,7 @@ export async function iniciarMissaoAction(
   }
 
   revalidatePath("/missoes");
+  revalidatePath("/loja");
   return { ok: true, data: { registroId: Number(data) } };
 }
 
@@ -145,6 +238,7 @@ export async function entregarMissaoAction(
   });
 
   revalidatePath("/missoes");
+  revalidatePath("/loja");
   revalidatePath("/admin/missoes");
   return { ok: true, data: { disponivelEm: String(data) } };
 }
@@ -162,6 +256,7 @@ export async function desistirMissaoAction(): Promise<
   }
 
   revalidatePath("/missoes");
+  revalidatePath("/loja");
   return { ok: true, data: { disponivelEm: String(data) } };
 }
 
@@ -212,6 +307,7 @@ export async function avaliarMissaoAction(
 
   revalidatePath("/admin/missoes");
   revalidatePath("/missoes");
+  revalidatePath("/loja");
   revalidatePath("/perfil");
   return { ok: true, data: null };
 }

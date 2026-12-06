@@ -76,7 +76,7 @@ export function montarAvatarDiscord(params: {
   const { id, avatar, discriminator } = params;
   if (avatar && /^[a-zA-Z0-9_]+$/.test(avatar)) {
     const ext = avatar.startsWith("a_") ? "gif" : "png";
-    return `https://cdn.discordapp.com/avatars/${encodeURIComponent(id)}/${encodeURIComponent(avatar)}.${ext}?size=128`;
+    return `https://cdn.discordapp.com/avatars/${encodeURIComponent(id)}/${encodeURIComponent(avatar)}.${ext}?size=512`;
   }
 
   let indicePadrao = 0;

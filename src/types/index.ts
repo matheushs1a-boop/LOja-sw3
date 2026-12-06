@@ -477,6 +477,17 @@ export interface CombateAbertoJogador {
   jaInscrito: boolean;
 }
 
+export interface TimerMissaoJogador {
+  missaoId: number;
+  titulo: string;
+  tipo: MissaoTipo;
+  rank: MissaoRank;
+  estado: MissaoEstado;
+  disponivelEm: string | null;
+  iniciadaEm: string | null;
+  registroId: number | null;
+}
+
 export interface DetalheJogadorStaff {
   inventario: { itemId: number; nome: string; quantidade: number }[];
   extrato: TransacaoRyo[];
@@ -484,6 +495,7 @@ export interface DetalheJogadorStaff {
   maximos: { hpMax: number | null; chakraMax: number | null; escudoMax: number | null } | null;
   fichaBase?: { hpMax: number; chakraMax: number; escudoMax: number };
   anotacaoInterna?: string;
+  timersMissoes?: TimerMissaoJogador[];
 }
 
 /* ===================== Garganta — Mercado Negro (0015) ===================== */
