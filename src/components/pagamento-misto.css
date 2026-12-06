@@ -1,0 +1,46 @@
+/* Pagamento misto (S Ryō + S Token) no ModalCompra. */
+.pg-misto {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.pg-misto > label {
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.pg-misto > label small {
+  font-weight: 600;
+}
+
+.pg-misto-linha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pg-misto-linha input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--acc);
+}
+
+.pg-misto-linha input[type="number"] {
+  width: 7.5rem;
+  min-height: 40px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.pg-misto-divisao {
+  margin: 0;
+  font-weight: 800;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}

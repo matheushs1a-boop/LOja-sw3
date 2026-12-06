@@ -581,7 +581,8 @@ export interface GargantaEstadoInicial {
   tabelaAusente?: boolean;
 }
 
-export type MoedaCompra = "sryo" | "stoken";
+/** "misto" = parte em S Token (escolhida pelo jogador) e o resto em S Ryō. */
+export type MoedaCompra = "sryo" | "stoken" | "misto";
 
 export interface CupomAdmin {
   id: number;

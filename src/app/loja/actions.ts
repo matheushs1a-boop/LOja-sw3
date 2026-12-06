@@ -16,8 +16,10 @@ const pedido = z.object({
   quantidade: z.number().int().min(LIMITES.QUANTIDADE_COMPRA.min).max(LIMITES.QUANTIDADE_COMPRA.max).default(1),
   cupom: z.string().trim().max(LIMITES.CUPOM_CODIGO.max).nullable(),
   chave: z.string().uuid().optional(),
-  moeda: z.enum(["sryo", "stoken"]).optional(),
-}).strict();
+  moeda: z.enum(["sryo", "stoken", "misto"]).optional(),
+  /** Só com moeda "misto": quanto do total sai em S Token (o resto em S Ryō). */
+  pago_stoken: z.number().int().min(0).max(1_000_000_000).optional(),
+}).strict().refine((p) => p.moeda !== "misto" || p.pago_stoken !== undefined);
 
 export interface CompraConcluida {
   compra_id: number;
@@ -53,7 +55,9 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
     };
     if (parsed.data.moeda) {
       // -1 cobra o total calculado pelo banco em S Token. Zero cobra em S Ryō.
-      rpcArgs.p_pago_stoken = parsed.data.moeda === "stoken" ? -1 : 0;
+      // Misto: N em S Token e o resto em S Ryō; o banco confere a divisão e os dois saldos.
+      rpcArgs.p_pago_stoken =
+        parsed.data.moeda === "stoken" ? -1 : parsed.data.moeda === "misto" ? parsed.data.pago_stoken : 0;
     }
     if (parsed.data.chave) {
       rpcArgs.p_chave = parsed.data.chave;

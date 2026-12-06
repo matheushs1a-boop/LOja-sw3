@@ -17,6 +17,7 @@ import { criarChaveIdempotencia } from "@/lib/idempotencia";
 import { LIMITES } from "@/lib/limites";
 import { tipoGiroDoItem } from "@/lib/giros";
 import type { ItemLoja, MoedaCompra } from "@/types";
+import "./pagamento-misto.css";
 import { MoedaRyo } from "@/components/MoedaRyo";
 
 export interface ModalCompraProps {
@@ -37,8 +38,10 @@ export function ModalCompra({
   onConfirmarCompra,
 }: ModalCompraProps) {
   const { autenticado, cupomAtivo, executarCompra, usuarioAtual } = useApp();
-  const [confirmado, setConfirmado] = useState<{ quantidade: number; total: number; moeda: MoedaCompra } | null>(null);
+  const [confirmado, setConfirmado] = useState<{ quantidade: number; pagoSryo: number; pagoStoken: number } | null>(null);
   const [moeda, setMoeda] = useState<MoedaCompra>("sryo");
+  // Pagamento misto: parte do total em S Token; o resto sai em S Ryō.
+  const [parteToken, setParteToken] = useState(0);
   const [quantidade, setQuantidade] = useState(1);
   const [comprando, setComprando] = useState(false);
   const [compraPendente, setCompraPendente] = useState(false);
@@ -51,6 +54,7 @@ export function ModalCompra({
       setConfirmado(null);
       setQuantidade(1);
       setMoeda("sryo");
+      setParteToken(0);
       setComprando(false);
       setCompraPendente(false);
       setErroCompra(null);
@@ -69,20 +73,46 @@ export function ModalCompra({
   const indisponivel = item.ativo === false || precoFinal <= 0;
   const saldoStoken = usuarioAtual?.stoken ?? 0;
   const usaToken = moeda === "stoken";
-  const moedaLabel = usaToken ? "S Token" : "S Ryō";
-  const pagoSryo = usaToken ? 0 : total;
-  const pagoStoken = usaToken ? total : 0;
+  const misto = moeda === "misto";
+  const moedaLabel = misto ? "S Ryō ou S Token" : usaToken ? "S Token" : "S Ryō";
+  const saldoSryoUtil = Math.max(Math.trunc(saldo), 0);
+  const saldoStokenUtil = Math.max(Math.trunc(saldoStoken), 0);
+  // Teto do controle: não passa do total nem do S Token disponível.
+  const maxToken = Math.min(total, saldoStokenUtil);
+  const pagoStoken = usaToken ? total : misto ? Math.min(Math.max(0, Math.trunc(parteToken)), maxToken) : 0;
+  const pagoSryo = total - pagoStoken;
   const saldoDepois = saldo - pagoSryo;
   const stokenDepois = saldoStoken - pagoStoken;
   const ilimitado = item.estoque === null;
   const esgotado = item.estoque === 0;
-  const faltam = Math.max(0, total - Math.max(Math.trunc(usaToken ? saldoStoken : saldo), 0));
-  const saldoInsuficiente = autenticado && faltam > 0;
+  const faltaSryo = Math.max(0, pagoSryo - saldoSryoUtil);
+  const faltaStoken = Math.max(0, pagoStoken - saldoStokenUtil);
+  const saldoInsuficiente = autenticado && (faltaSryo > 0 || faltaStoken > 0);
+  /** "100 S Ryō + 50 S Token", só a parte que tem valor. */
+  const valores = (sryo: number, stoken: number) =>
+    sryo > 0 && stoken > 0 ? (
+      <>
+        <MoedaRyo /> {formatarRyo(sryo)} S Ryō + <MoedaRyo token /> {formatarRyo(stoken)} S Token
+      </>
+    ) : stoken > 0 ? (
+      <>
+        <MoedaRyo token /> {formatarRyo(stoken)} S Token
+      </>
+    ) : (
+      <>
+        <MoedaRyo /> {formatarRyo(sryo)} S Ryō
+      </>
+    );
   const bloqueado = !compraPendente && (indisponivel || quantidadeInvalida || saldoInsuficiente);
   const fechar = () => { if (!enviando.current && !compraPendente) onFechar(); };
 
   const escolherMoeda = (novaMoeda: MoedaCompra) => {
     if (novaMoeda === moeda || enviando.current || compraPendente) return;
+    if (novaMoeda === "misto") {
+      // Começa usando o S Ryō e completa com S Token; se o S Ryō já cobre, divide ao meio.
+      const complemento = Math.min(Math.max(0, total - saldoSryoUtil), maxToken);
+      setParteToken(complemento > 0 ? complemento : Math.min(maxToken, Math.floor(total / 2)));
+    }
     setMoeda(novaMoeda);
     setErroCompra(null);
     chaveIdempotenciaRef.current = undefined;
@@ -106,7 +136,7 @@ export function ModalCompra({
     try {
       chaveIdempotenciaRef.current ??= criarChaveIdempotencia();
       onConfirmarCompra?.(item);
-      const res = await executarCompra(item, quantidade, chaveIdempotenciaRef.current, moeda);
+      const res = await executarCompra(item, quantidade, chaveIdempotenciaRef.current, moeda, pagoStoken);
       setCompraPendente(false);
       if (!res.ok) {
         setErroCompra(res.mensagem ?? "Não foi possível concluir a compra.");
@@ -114,8 +144,8 @@ export function ModalCompra({
       }
       setConfirmado({
         quantidade,
-        total: res.compra?.total ?? total,
-        moeda: res.compra ? (res.compra.pago_stoken > 0 ? "stoken" : "sryo") : moeda,
+        pagoSryo: res.compra ? Number(res.compra.pago_sryo) : pagoSryo,
+        pagoStoken: res.compra ? Number(res.compra.pago_stoken) : pagoStoken,
       });
     } catch {
       setCompraPendente(Boolean(chaveIdempotenciaRef.current));
@@ -142,7 +172,7 @@ export function ModalCompra({
           </h2>
           <p>
             <strong>{confirmado.quantidade} × {item.nome}</strong> no inventário.
-            {" "}Total pago: <MoedaRyo token={confirmado.moeda === "stoken"} /> {formatarRyo(confirmado.total)} {confirmado.moeda === "stoken" ? "S Token" : "S Ryō"}.
+            {" "}Total pago: {valores(confirmado.pagoSryo, confirmado.pagoStoken)}.
             {" "}{tipoGiro ? "Gostaria de girar agora ou guardar no inventário?" : "A staff recebeu a nota de entrega no RP."}
           </p>
           <div className="acts">
@@ -166,7 +196,7 @@ export function ModalCompra({
               <p id="compraMoeda" className="pg-saldos-label">Pagar com</p>
               <button
                 type="button"
-                aria-pressed={!usaToken}
+                aria-pressed={moeda === "sryo"}
                 disabled={comprando || compraPendente}
                 onClick={() => escolherMoeda("sryo")}
               >
@@ -182,6 +212,54 @@ export function ModalCompra({
                 <MoedaRyo token />
                 <span>{formatarRyo(saldoStoken)} <small>S Token</small></span>
               </button>
+              <button
+                type="button"
+                aria-pressed={misto}
+                disabled={comprando || compraPendente}
+                onClick={() => escolherMoeda("misto")}
+              >
+                <MoedaRyo />+<MoedaRyo token />
+                <span>Juntar</span>
+              </button>
+            </div>
+          ) : null}
+
+          {autenticado && misto ? (
+            <div className="pg-misto">
+              <label htmlFor="pgMistoToken">
+                Quanto pagar em S Token <small>(o resto sai em S Ryō)</small>
+              </label>
+              <div className="pg-misto-linha">
+                <input
+                  type="range"
+                  min={0}
+                  max={maxToken}
+                  step={1}
+                  value={pagoStoken}
+                  disabled={comprando || compraPendente || maxToken === 0}
+                  aria-label="Parte em S Token"
+                  onChange={(e) => {
+                    setParteToken(Number(e.target.value));
+                    setErroCompra(null);
+                    chaveIdempotenciaRef.current = undefined;
+                  }}
+                />
+                <input
+                  id="pgMistoToken"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={maxToken}
+                  value={pagoStoken}
+                  disabled={comprando || compraPendente}
+                  onChange={(e) => {
+                    setParteToken(Number(e.target.value) || 0);
+                    setErroCompra(null);
+                    chaveIdempotenciaRef.current = undefined;
+                  }}
+                />
+              </div>
+              <p className="pg-misto-divisao">{valores(pagoSryo, pagoStoken)}</p>
             </div>
           ) : null}
 
@@ -269,7 +347,7 @@ export function ModalCompra({
                     {formatarRyo(item.preco * quantidade)}
                   </s>
                 ) : null}
-                <MoedaRyo token={usaToken} /> {formatarRyo(total)} {moedaLabel}
+                {misto ? valores(pagoSryo, pagoStoken) : <><MoedaRyo token={usaToken} /> {formatarRyo(total)} {moedaLabel}</>}
               </dd>
             </div>
             {autenticado ? (
@@ -285,7 +363,7 @@ export function ModalCompra({
                   <dd className={saldoInsuficiente ? "neg" : "ok"}>
                     {saldoInsuficiente ? (
                       <>
-                        Faltam <MoedaRyo token={usaToken} /> {formatarRyo(faltam)} {moedaLabel}
+                        Faltam {valores(faltaSryo, faltaStoken)}
                       </>
                     ) : (
                       <>
@@ -351,13 +429,13 @@ export function ModalCompra({
                   <NarutoText>Esgotado</NarutoText>
                 ) : saldoInsuficiente ? (
                   <>
-                    <NarutoText>Faltam</NarutoText> <MoedaRyo token={usaToken} /> {formatarRyo(faltam)} {moedaLabel}
+                    <NarutoText>Faltam</NarutoText> {valores(faltaSryo, faltaStoken)}
                   </>
                 ) : quantidadeInvalida ? (
                   <NarutoText>Ajuste a quantidade</NarutoText>
                 ) : (
                   <>
-                    <NarutoText>Comprar por</NarutoText> <MoedaRyo token={usaToken} /> {formatarRyo(total)} {moedaLabel}
+                    <NarutoText>Comprar por</NarutoText> {valores(pagoSryo, pagoStoken)}
                   </>
                 )}
               </button>
@@ -368,7 +446,7 @@ export function ModalCompra({
             {esgotado
               ? "Este item voltará quando a staff repor o estoque."
               : saldoInsuficiente
-                ? "Escolha outra moeda se você tiver saldo suficiente."
+                ? "Escolha outra moeda ou use \"Juntar\" para pagar com S Ryō e S Token."
                 : tipoGiro ? "Use os giros no inventário." : "A staff entrega o item no RP depois da compra."}
           </p>
 

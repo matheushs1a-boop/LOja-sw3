@@ -145,6 +145,8 @@ interface AppContextValue {
     quantidade?: number,
     chave?: string,
     moeda?: MoedaCompra,
+    /** Só com moeda "misto": parte do total paga em S Token. */
+    pagoStoken?: number,
   ) => Promise<{ ok: boolean; mensagem?: string; compra?: CompraConcluida }>;
 
   // Ações de Mural / Staff (sempre por RPC no Supabase)
@@ -748,6 +750,7 @@ export function AppProvider({
       quantidade = 1,
       chave?: string,
       moeda?: MoedaCompra,
+      pagoStoken?: number,
     ): Promise<{ ok: boolean; mensagem?: string; modoPreview?: boolean; compra?: CompraConcluida }> => {
 
       const res = await comprarItemAction({
@@ -755,6 +758,7 @@ export function AppProvider({
         quantidade,
         cupom: cupomAtivo || null,
         moeda,
+        ...(moeda === "misto" ? { pago_stoken: pagoStoken ?? 0 } : {}),
         ...(chave ? { chave } : {}),
       });
 
