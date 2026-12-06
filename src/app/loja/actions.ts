@@ -61,6 +61,10 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
     }
 
     const { data, error } = await supabase.rpc("comprar_item", rpcArgs);
+    if (parsed.data.moeda === "stoken" && error?.message === "pagamento_invalido") {
+      console.error("A função comprar_item rejeitou o pagamento integral em S Token. Verifique a migration 20261206000022.");
+      return { ok: false, mensagem: "O pagamento em S Token está indisponível. Informe a staff." };
+    }
     if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível concluir a compra.") };
 
     resultado = data as CompraConcluida;

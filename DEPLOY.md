@@ -38,7 +38,7 @@ git push -u origin main
 
 ## 2. Preparar o banco (Supabase → SQL Editor)
 
-O banco `irobrain` já tem as migrations **0001 a 0012**. Faltam as **0013 a 0020**.
+No banco `irobrain`, confira quais migrations já foram aplicadas e execute as pendentes em ordem até a **0022**.
 
 1. **Faça um backup antes:** Supabase → **Database → Backups**, ou peça para eu rodar um `pg_dump`.
 2. Abra **SQL Editor → New query**.
@@ -54,10 +54,12 @@ O banco `irobrain` já tem as migrations **0001 a 0012**. Faltam as **0013 a 002
    | 6 | `20261206000018_cadastro_inicial.sql` | Cadastro do ninja no primeiro acesso (jogador escolhe o nome) |
    | 7 | `20261206000019_estilo_de_luta.sql` | Renomeia a categoria "Taijutsu" para "Estilo de Luta", como no bot |
    | 8 | `20261206000020_quadro_missoes_publico.sql` | Visitantes veem as missões ativas na loja (só leitura) |
+   | 9 | `20261206000021_discord_roles_sistema.sql` | Integração de cargos do Discord |
+   | 10 | `20261206000022_moeda_compra.sql` | Atualiza `comprar_item` para calcular e cobrar o total em S Token quando essa moeda é selecionada |
 
 4. (Opcional) Rode o `supabase/seed.sql`. Ele só garante que as 8 categorias reais do bot existam e não cria jogador, item, compra, evento nem anúncio.
 
-> **Banco novo, sem o bot:** as migrations precisam rodar de `0001` até `0020`. A `0012` só roda num banco que já tenha as tabelas do bot Iro (ela se recusa de propósito).
+> **Banco novo:** aplique as migrations de `0001` até `0022`. A `0012` exige as tabelas do bot Iro.
 
 As migrations já cobrem tudo o que o site usa:
 - perfis e fichas (HP, Chakra, Escudo)
