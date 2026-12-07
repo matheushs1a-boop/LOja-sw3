@@ -6619,6 +6619,11 @@ div.sw3-carta {
 .sw3-carta.boss-c {
   border-color: #1e0f08;
 }
+/* "Boss" escrito no retrato: menor que as iniciais para caber no card (antes vazava como "DOSS"). */
+.sw3-carta.boss-c .retrato {
+  font-size: 26px;
+  box-shadow: inset 0 0 0 2px #ffd27a, inset 0 0 18px rgba(255, 140, 40, 0.45);
+}
 .sw3-carta.boss-c .rotulo {
   background: #3a1d12;
   color: #ffd27a;
@@ -7187,10 +7192,19 @@ html[data-mode="claro"] .sw3-efeito {
     margin: 0 8px;
     height: 204px;
   }
+  /* No celular as setas ficam nos cantos de baixo (antes cobriam os cards laterais), com 44px para o dedo. */
   .sw3-seta-palco {
-    top: 40%;
-    width: 36px;
-    height: 36px;
+    top: auto;
+    bottom: 2px;
+    transform: none;
+    width: 44px;
+    height: 44px;
+  }
+  .sw3-seta-palco:active {
+    transform: translateY(2px);
+  }
+  .sw3-carta.boss-c .retrato {
+    font-size: 20px;
   }
   .sw3-seta-palco.esq {
     left: 4px;
