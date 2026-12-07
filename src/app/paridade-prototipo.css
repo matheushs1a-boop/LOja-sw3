@@ -69,6 +69,53 @@
   margin: 8px 0 22px;
 }
 
+.hero-paineis {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.hero-paineis > .ev-panel {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+}
+.hero-cupons {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  text-align: start;
+  cursor: pointer;
+}
+.hero-cupons-titulo {
+  color: var(--heading);
+  font-size: 2rem;
+  line-height: 1;
+  -webkit-text-stroke: 1.2px var(--heading-stroke);
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 var(--sombra);
+}
+.cupom-loja-form {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 600px) {
+  .hero-paineis { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 900px) {
+  .hero-paineis {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    width: min(760px, calc(100% - 40px));
+    margin: 0;
+  }
+}
+
 /* ---- Cards da loja e destaques: zero rotação torta, desconto sem sobrepor texto ---- */
 .ofuda:hover {
   transform: translate(-2px, -2px) !important;
