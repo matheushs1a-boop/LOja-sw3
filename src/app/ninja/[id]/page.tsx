@@ -1,11 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { CarteirinhaNinja } from "@/components/CarteirinhaNinja";
-import { RecompensaJogadorStaff } from "@/components/staff/RecompensaJogadorStaff";
 import "@/app/cartao-player.css";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
@@ -16,6 +16,12 @@ import {
 import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 import type { calcularProgressao } from "@/lib/discord/roles/progressao";
 import type { JogadorPerfil } from "@/types";
+
+// Só a staff vê o painel de recompensa: o código não vai para o navegador do jogador.
+const RecompensaJogadorStaff = dynamic(
+  () => import("@/components/staff/RecompensaJogadorStaff").then((m) => m.RecompensaJogadorStaff),
+  { ssr: false },
+);
 
 export default function FichaPublicaNinjaPage() {
   const params = useParams<{ id: string }>();
