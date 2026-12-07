@@ -99,7 +99,7 @@ insert into public.spin_clas (id, nome, cor, icone) values
   (50, 'Onikuma', '#5c2fc6', 'O'),
   (51, 'Yuuih', '#c6882f', 'Y'),
   (52, 'Taketori', '#2fc6b4', 'T'),
-  (53, 'Izun', '#c62fac', '/giros/cla-izuno.webp')
+  (53, 'Izunu', '#c62fac', '/giros/cla-izuno.webp')
 on conflict (nome) do nothing;
 select setval(pg_get_serial_sequence('public.spin_clas', 'id'), (select max(id) from public.spin_clas));
 
