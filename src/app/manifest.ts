@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Loja SW3 — Shinobi World 3: Ninja Trinity",
     short_name: "Loja SW3",
     description:
-      "Loja do RPG de ninjas no Discord — armas, pergaminhos, jutsus e missões com Ryō.",
+      "Loja do RPG de ninjas no Discord — armas, pergaminhos, jutsus e missões com S Ryō.",
     start_url: "/loja",
     display: "standalone",
     background_color: "#FEE8B1",

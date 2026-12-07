@@ -1,6 +1,32 @@
+import type { Metadata } from "next";
 import { itemVisivelNaLoja } from "@/lib/format";
 import { carregarDadosIniciais } from "@/lib/supabase/bootstrap";
 import { LojaItemCliente } from "./LojaItemCliente";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  let chave = slug;
+  try {
+    chave = decodeURIComponent(slug);
+  } catch {
+    chave = slug;
+  }
+  // carregarDadosIniciais usa cache(): a página reaproveita a mesma leitura.
+  const dados = await carregarDadosIniciais();
+  const item = dados?.itens.find(
+    (i) => itemVisivelNaLoja(i) && (i.slug === chave || i.estiloId === chave || String(i.id) === chave),
+  );
+  if (!item) return { title: "Item da loja" };
+  const descricao = (item.descricaoCatalogo || item.descricao || "").replace(/\s+/g, " ").trim().slice(0, 160);
+  return {
+    title: item.nome,
+    ...(descricao ? { description: descricao } : {}),
+  };
+}
 
 export default async function LojaItemDetalhePage({
   params,

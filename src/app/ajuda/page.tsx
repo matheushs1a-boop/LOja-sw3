@@ -5,7 +5,7 @@ import { NarutoText } from "@/components/NarutoText";
 export const metadata: Metadata = {
   title: "Ajuda e FAQ",
   description:
-    "Como funciona o Ryō, missões com recarga, entrega no RP e acessibilidade.",
+    "Como funciona o S Ryō, missões com recarga, entrega no RP e acessibilidade.",
 };
 
 export default function AjudaPage() {
@@ -24,10 +24,11 @@ export default function AjudaPage() {
       <div style={{ display: "grid", gap: 16, maxWidth: 820 }}>
         <article className="panel">
           <h2>
-            <NarutoText>1. O que é Ryō e como ganhar?</NarutoText>
+            <NarutoText>1. O que é S Ryō e como ganhar?</NarutoText>
           </h2>
           <p style={{ marginTop: 6, color: "var(--text-2)" }}>
-            Ryō é a moeda fictícia do RPG. Você ganha Ryō concluindo{" "}
+            S Ryō é a moeda fictícia do RPG (o S Token é a moeda especial).
+            Você ganha S Ryō concluindo{" "}
             <Link href="/missoes" style={{ textDecoration: "underline" }}>
               missões
             </Link>
@@ -41,11 +42,11 @@ export default function AjudaPage() {
             <NarutoText>2. Como funcionam as missões?</NarutoText>
           </h2>
           <p style={{ marginTop: 6, color: "var(--text-2)" }}>
-            Você pode fazer uma missão por vez. Ao entregar o relato (ou
-            desistir), a recarga começa na hora: diária volta em 1 dia,
-            intermediária em 3 dias e avançada em 7 dias. Se a staff aprovar, o
-            Ryō cai no seu extrato e soma +1 na ficha ninja; se rejeitar, o
-            motivo aparece e a missão volta disponível imediatamente.
+            Você pode fazer uma missão por vez. Depois de cumprir a missão no
+            RP, a staff te passa um código de 5 dígitos: digite-o na página de
+            missões e a recompensa (S Ryō, S Token, XP ou itens) cai na hora.
+            Ao concluir ou desistir, a recarga começa: diária volta em 1 dia,
+            intermediária em 3 dias e avançada em 7 dias.
           </p>
         </article>
 
