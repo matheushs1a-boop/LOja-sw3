@@ -28,7 +28,6 @@ class GargantaAudioEngine {
   private clickerTimer: ReturnType<typeof setTimeout> | null = null;
   private suspenderTimer: ReturnType<typeof setTimeout> | null = null;
   private ultimoUsoCtxMs = 0;
-  private mutado = false;
   private ativo = false;
   private intensidade: GargantaIntensidade = "pesadelo";
 
@@ -45,7 +44,7 @@ class GargantaAudioEngine {
     if (!this.ctx) {
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.mutado ? 0 : this.volumeMasterAtual;
+      this.masterGain.gain.value = this.volumeMasterAtual;
       this.masterGain.connect(this.ctx.destination);
 
       // Buffer de ruído branco reutilizável (2s)
@@ -64,24 +63,9 @@ class GargantaAudioEngine {
     return this.ctx;
   }
 
-  public estaMutado(): boolean {
-    return this.mutado;
-  }
-
-  public definirMutado(mudo: boolean): void {
-    this.mutado = mudo;
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(
-        mudo ? 0 : this.volumeMasterAtual,
-        this.ctx.currentTime,
-        0.06,
-      );
-    }
-  }
-
   public definirVolumeMaster(vol: number): void {
     this.volumeMasterAtual = Math.max(0, Math.min(1, vol));
-    if (this.masterGain && this.ctx && !this.mutado) {
+    if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(
         this.volumeMasterAtual,
         this.ctx.currentTime,
@@ -93,7 +77,7 @@ class GargantaAudioEngine {
   /** Sussurro breve sintetizado (easter egg do rosto na lanterna). */
   public tocarSussurroFantasma(): void {
     const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain || !this.noiseBuf || this.mutado) return;
+    if (!ctx || !this.masterGain || !this.noiseBuf) return;
     const now = ctx.currentTime;
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBuf;
@@ -115,7 +99,7 @@ class GargantaAudioEngine {
   /** Som de captura quando tentáculos puxam o item na compra. */
   public tocarCapturaAbismo(): void {
     const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain || !this.noiseBuf || this.mutado) return;
+    if (!ctx || !this.masterGain || !this.noiseBuf) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     osc.type = "sawtooth";
@@ -137,18 +121,13 @@ class GargantaAudioEngine {
     this.tocarSussurroFantasma();
   }
 
-  public alternarMudo(): boolean {
-    this.definirMutado(!this.mutado);
-    return this.mutado;
-  }
-
   /**
    * Dispara uma rajada orgânica de Estalador (The Last of Us Clicker):
    * estalos secos de garganta/osso + chiado gutural + pan estéreo esquerdo/direito.
    */
   public tocarEstalador(opcoes?: { pan?: number; agressivo?: boolean; volume?: number }): void {
     const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain || !this.noiseBuf || this.mutado) return;
+    if (!ctx || !this.masterGain || !this.noiseBuf) return;
 
     const now = ctx.currentTime;
     const agressivo = Boolean(opcoes?.agressivo);
@@ -314,7 +293,7 @@ class GargantaAudioEngine {
   /** Sussurro gravado que passa de um ouvido para o centro. */
   public tocarSussurro(opcoes?: { pan?: number; volume?: number }): void {
     const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain || this.mutado || !this.ativo) return;
+    if (!ctx || !this.masterGain || !this.ativo) return;
     // Várias criaturas juntas não viram uma massa de vozes.
     const agora = performance.now();
     if (agora - this.ultimoSussurroMs < 2200 || this.sussurrosTocando.size >= 2) return;
@@ -326,7 +305,7 @@ class GargantaAudioEngine {
     const sessao = this.sessao;
 
     void this.carregarGravacao(url).then((buf) => {
-      if (!buf || !this.ativo || sessao !== this.sessao || this.mutado || !this.masterGain) return;
+      if (!buf || !this.ativo || sessao !== this.sessao || !this.masterGain) return;
       const t = ctx.currentTime;
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -359,7 +338,7 @@ class GargantaAudioEngine {
   /** Som dramático quando a fenda da Garganta se rasga */
   public tocarAbertura(): void {
     const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain || !this.noiseBuf || this.mutado) return;
+    if (!ctx || !this.masterGain || !this.noiseBuf) return;
     const now = ctx.currentTime;
 
     // Sub-drop abissal
@@ -406,7 +385,7 @@ class GargantaAudioEngine {
   /** Som ao tentar clicar em aba bloqueada (Eventos, Mural, etc.) */
   public tocarBloqueio(): void {
     const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain || this.mutado) return;
+    if (!ctx || !this.masterGain) return;
     const now = ctx.currentTime;
 
     // Pancada seca de porta trancada no abismo
@@ -429,7 +408,7 @@ class GargantaAudioEngine {
   /** Estalo seco curto ao passar o mouse em item corrompido */
   public tocarHoverItem(frenetico: boolean): void {
     const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain || !this.noiseBuf || this.mutado) return;
+    if (!ctx || !this.masterGain || !this.noiseBuf) return;
     const now = ctx.currentTime;
     const cliques = frenetico ? 3 : 1;
     for (let i = 0; i < cliques; i++) {
@@ -454,7 +433,7 @@ class GargantaAudioEngine {
   /** Som úmido/viscoso de tinta viva quando os tentáculos emergem do card */
   public tocarTentaculoUmido(): void {
     const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain || !this.noiseBuf || this.mutado) return;
+    if (!ctx || !this.masterGain || !this.noiseBuf) return;
     const now = ctx.currentTime;
     const vol = GARGANTA_ABISMO_CFG.audio.volumeTentaculo;
 
@@ -496,7 +475,7 @@ class GargantaAudioEngine {
   /** Som ritualístico ao concluir compra na Garganta */
   public tocarPacto(): void {
     const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain || this.mutado) return;
+    if (!ctx || !this.masterGain) return;
     const now = ctx.currentTime;
     [55, 77.78, 116.54].forEach((freq, i) => {
       const o = ctx.createOscillator();
@@ -518,7 +497,7 @@ class GargantaAudioEngine {
   /** Som breve ao sair da Garganta */
   public tocarSaida(): void {
     const ctx = this.garantirContexto();
-    if (ctx && this.masterGain && !this.mutado) {
+    if (ctx && this.masterGain) {
       const now = ctx.currentTime;
       const o = ctx.createOscillator();
       o.type = "sine";

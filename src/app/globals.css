@@ -10137,7 +10137,7 @@ html[data-garganta="ativo"] .sw-shell {
 
 .gg-hero-in {
   position: relative;
-  z-index: 2;
+  z-index: 4;
   padding: 20px 24px 26px;
   display: grid;
   gap: 14px;
@@ -11011,7 +11011,7 @@ html[data-garganta="ativo"] footer a {
   gap: 8px;
 }
 
-.gg-btn-som {
+.gg-btn-abismo {
   padding: 7px 12px;
   background: #0d0d0d;
   color: #ffffff;
@@ -11023,7 +11023,7 @@ html[data-garganta="ativo"] footer a {
   cursor: pointer;
 }
 
-.gg-btn-som:hover {
+.gg-btn-abismo:hover {
   background: #ffffff;
   color: #000000;
 }
@@ -11318,15 +11318,15 @@ html[data-garganta="ativo"] footer a {
 
 /* Esconde cursor padrão no abismo (mantém visível em links, botões, inputs e cards) */
 @media (pointer: fine) {
-  html[data-garganta="ativo"]:not([data-garganta-luz="acesa"]),
-  html[data-garganta="ativo"]:not([data-garganta-luz="acesa"]) body {
+  html[data-garganta="ativo"],
+  html[data-garganta="ativo"] body {
     cursor: none !important;
   }
-  html[data-garganta="ativo"]:not([data-garganta-luz="acesa"]) a,
-  html[data-garganta="ativo"]:not([data-garganta-luz="acesa"]) button,
-  html[data-garganta="ativo"]:not([data-garganta-luz="acesa"]) input,
-  html[data-garganta="ativo"]:not([data-garganta-luz="acesa"]) select,
-  html[data-garganta="ativo"]:not([data-garganta-luz="acesa"]) .gg-card {
+  html[data-garganta="ativo"] a,
+  html[data-garganta="ativo"] button,
+  html[data-garganta="ativo"] input,
+  html[data-garganta="ativo"] select,
+  html[data-garganta="ativo"] .gg-card {
     cursor: pointer !important;
   }
 }
@@ -11364,10 +11364,6 @@ html[data-garganta="ativo"] footer a {
   opacity: 0.22;
 }
 
-html[data-garganta-luz="acesa"] .gg-cursor-brasa {
-  display: none;
-}
-
 @media (pointer: coarse) {
   .gg-cursor-brasa {
     display: none;
@@ -11390,10 +11386,6 @@ html[data-garganta-luz="acesa"] .gg-cursor-brasa {
   z-index: 41;
   pointer-events: none;
   box-shadow: inset 0 0 140px rgba(0, 0, 0, 0.95), inset 0 0 42px rgba(0, 0, 0, 0.98);
-}
-
-html[data-garganta-luz="acesa"] .gg-vinheta-pesada {
-  opacity: 0.3;
 }
 
 /* Segunda camada secreta: revelada SOMENTE onde o círculo da lanterna passa */
@@ -13190,10 +13182,7 @@ html[data-mode] .sh-art.tbs {
 
 /* ---------- Performance de renderização: listas longas & movimento reduzido ---------- */
 .ofuda,
-.gg-card {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 240px;
-}
+/* .gg-card usa overflow: visible para os tentáculos saírem da borda; não usar content-visibility: auto aqui (implica contain: paint). */
 
 .post {
   content-visibility: auto;

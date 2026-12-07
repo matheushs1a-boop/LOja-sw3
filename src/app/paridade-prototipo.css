@@ -4046,31 +4046,6 @@ html[data-mode="escuro"] .stf-centro .ciclo-pos { color: var(--acc-l); }
   animation: gg-ponto-piscar 0.85s steps(2) infinite;
 }
 
-/* Botão de acessibilidade "Acender a luz" */
-.gg-btn-luz {
-  padding: 6px 12px;
-  border: 1.5px solid rgba(255, 255, 255, 0.45);
-  background: #0a0a0a;
-  color: #e4e0d8;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.gg-btn-luz:hover,
-.gg-btn-luz:focus-visible {
-  background: #ede9e0;
-  color: #050505;
-  border-color: #ede9e0;
-}
-.gg-btn-luz[aria-pressed="true"] {
-  background: #ede9e0;
-  color: #050505;
-  border-color: #ffffff;
-}
-
 /* Cards + Tentáculos de Abismo (Hollow Knight Void) */
 .gg-grid {
   overflow: visible;
