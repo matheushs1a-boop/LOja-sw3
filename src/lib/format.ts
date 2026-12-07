@@ -9,8 +9,9 @@ import type {
 } from "@/types";
 
 export function itemVisivelNaLoja(item: ItemLoja): boolean {
-  // O catálogo base do Iro também inclui itens que ainda aguardam mídia.
-  if (/^(00[1-9]|0[1-8][0-9]|09[0-3])$/.test(item.lethItemId ?? "")) {
+  // Todo item com código Iro (001 a 999) existe no bot: aparece mesmo aguardando mídia.
+  // Inclui os itens que a staff cria pelo editor, que recebem o próximo código livre.
+  if (/^(?!000)[0-9]{3}$/.test(item.lethItemId ?? "")) {
     return true;
   }
 
