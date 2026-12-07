@@ -371,14 +371,18 @@ function Lootboxes({ lootboxes }: { lootboxes: LootboxComPremios[] }) {
                 <span className="rcp-lb-orbe" aria-hidden="true" />
                 <div className="rcp-lb-txt">
                   <p className="rcp-lb-n">{l.nome}</p>
-                  <p className="stf-meta">
-                    {ROTULO_RARIDADE[l.raridade]} · {l.esferas} esfera(s) · {l.premios.length} prêmio(s)
+                  <p className="stf-meta rcp-lb-meta">
+                    <span>{ROTULO_RARIDADE[l.raridade]}</span>
+                    <span>{l.esferas} {l.esferas === 1 ? "esfera" : "esferas"}</span>
+                    <span>{l.premios.length} {l.premios.length === 1 ? "prêmio" : "prêmios"}</span>
                   </p>
-                  <p className="rcp-lb-selos">
+                </div>
+                <div className="rcp-lb-resumo">
+                  <div className="rcp-lb-selos">
                     {l.ativa && !vencida ? <Selo tom="ok">Ativa</Selo> : <Selo tom="alerta">{vencida ? "Vencida" : "Inativa"}</Selo>}
                     {l.limitePorJogador ? <Selo>{l.limitePorJogador} por jogador</Selo> : null}
                     {l.limiteGlobal ? <Selo>{l.limiteGlobal} jogadores no total</Selo> : null}
-                  </p>
+                  </div>
                   {total > 0 ? (
                     <p className="stf-meta rcp-lb-top">
                       Mais raro: {(() => {
@@ -388,7 +392,7 @@ function Lootboxes({ lootboxes }: { lootboxes: LootboxComPremios[] }) {
                     </p>
                   ) : null}
                 </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                <div className="rcp-lb-acoes">
                   <button
                     type="button"
                     className={`stf-btn sm ${l.ativa ? "fantasma" : "sucesso"}`}
