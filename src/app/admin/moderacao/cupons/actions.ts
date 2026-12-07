@@ -117,7 +117,7 @@ export async function salvarCupomStaff(entrada: unknown): Promise<Resultado<{ id
             : mensagemDoErro(error, "Não foi possível atualizar o cupom."),
       };
     }
-    revalidatePath("/admin/cupons");
+    revalidatePath("/admin/moderacao/cupons");
     revalidatePath("/loja");
     return { ok: true, data: { id: d.id } };
   }
@@ -133,7 +133,7 @@ export async function salvarCupomStaff(entrada: unknown): Promise<Resultado<{ id
           : mensagemDoErro(error ?? {}, "Não foi possível criar o cupom."),
     };
   }
-  revalidatePath("/admin/cupons");
+  revalidatePath("/admin/moderacao/cupons");
   revalidatePath("/loja");
   return { ok: true, data: { id: Number(data.id) } };
 }
@@ -153,7 +153,7 @@ export async function alternarCupomStaff(entrada: unknown): Promise<Resultado<nu
   if ((data ?? []).length === 0) {
     return { ok: false, mensagem: "Cupom não encontrado (pode ter sido excluído). Recarregue a página." };
   }
-  revalidatePath("/admin/cupons");
+  revalidatePath("/admin/moderacao/cupons");
   revalidatePath("/loja");
   return { ok: true, data: null };
 }
@@ -176,19 +176,19 @@ export async function excluirCupomStaff(id: unknown): Promise<Resultado<{ exclui
             mensagem: mensagemDoErro(desat.error, "O cupom tem compras registradas e não foi possível desativá-lo."),
           };
         }
-        revalidatePath("/admin/cupons");
+        revalidatePath("/admin/moderacao/cupons");
         revalidatePath("/loja");
         return { ok: true, data: { excluido: false } };
       }
       return { ok: false, mensagem: mensagemDoErro(del.error, "Não foi possível excluir o cupom.") };
     }
-    revalidatePath("/admin/cupons");
+    revalidatePath("/admin/moderacao/cupons");
     revalidatePath("/loja");
     return { ok: true, data: { excluido: true } };
   }
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível excluir o cupom.") };
 
-  revalidatePath("/admin/cupons");
+  revalidatePath("/admin/moderacao/cupons");
   revalidatePath("/loja");
   return { ok: true, data: { excluido: Boolean(data) } };
 }

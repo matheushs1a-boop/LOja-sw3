@@ -6,7 +6,7 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { Countdown } from "@/components/Countdown";
 import { NarutoText } from "@/components/NarutoText";
 import { useApp } from "@/context/AppContext";
-import { salvarCupomStaff } from "@/app/admin/cupons/actions";
+import { salvarCupomStaff } from "@/app/admin/moderacao/cupons/actions";
 import { LIMITES } from "@/lib/limites";
 
 import type { EventoAgenda } from "@/types";
@@ -298,7 +298,7 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
                 <button type="submit" className="btn sm" disabled={criandoCupom}>
                   {criandoCupom ? "Criando..." : "Criar cupom"}
                 </button>
-                <Link href="/admin/cupons" className="btn sec sm" onClick={() => setCuponsAberto(false)}>
+                <Link href="/admin/moderacao/cupons" className="btn sec sm" onClick={() => setCuponsAberto(false)}>
                   Gerenciar todos os cupons
                 </Link>
               </div>

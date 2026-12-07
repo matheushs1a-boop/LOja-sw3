@@ -1,0 +1,51 @@
+/* Formulário de cupom: blocos claros (o que dá, limites, validade). */
+.cpf-codigo { font-family: var(--mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; }
+.cpf-bloco {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.cpf-bloco > legend { padding: 0 6px; font-weight: 800; font-size: 0.95rem; }
+.cpf-opc { font-weight: 600; font-size: 0.75rem; color: var(--text-3); }
+.cpf-dica { margin: -4px 0 0; font-size: 0.8rem; color: var(--text-3); }
+.cpf-modos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 2px solid var(--ol);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.cpf-modo {
+  min-height: 40px;
+  border: 0;
+  background: var(--surface);
+  color: var(--text-2);
+  font-family: var(--ui);
+  font-weight: 700;
+  cursor: pointer;
+}
+.cpf-modo + .cpf-modo { border-left: 2px solid var(--ol); }
+.cpf-modo[aria-checked="true"] { background: var(--acc); color: var(--on-acc); }
+.cpf-desconto { max-width: 160px; }
+.cpf-sufixo { display: flex; align-items: center; gap: 6px; font-weight: 800; }
+.cpf-sufixo input { flex: 1; min-width: 0; }
+.cpf-campo { display: grid; gap: 4px; }
+.cpf-rot { font-size: 13px; font-weight: 700; }
+.cpf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cpf-chip {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 2px solid var(--ol);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--ui);
+  font-weight: 700;
+  cursor: pointer;
+}
+.cpf-chip[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
+.cpf-bloco .rex { margin: 0; }
