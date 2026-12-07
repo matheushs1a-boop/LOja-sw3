@@ -22,9 +22,9 @@ export function itemVisivelNaLoja(item: ItemLoja): boolean {
 
 /** Limpa marcas de embed do Discord (#, bordas ╭──╮, :emoji:, ) na prévia dos cards. */
 export function formatarResumoItem(item: ItemLoja): string {
-  if (item.semDadosZip) return "Falhando";
+  if (item.semDadosZip) return "Descrição em breve.";
   const bruto = (item.descricao ?? "").trim();
-  if (!bruto) return "Falhando";
+  if (!bruto) return "Descrição em breve.";
 
   let limpo = bruto
     .replace(/[╭╮╰╯─━═✦◆◇]+/g, " ")

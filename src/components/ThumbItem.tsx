@@ -25,20 +25,23 @@ export const ThumbItem = memo(function ThumbItem({
   moldura = false,
   priority = false,
 }: ThumbItemProps) {
-  const [falhou, setFalhou] = useState(false);
+  // Guarda qual src falhou: se a imagem for trocada (sincronização), tenta de novo.
+  const [srcFalhou, setSrcFalhou] = useState<string | null>(null);
+  const falhou = srcFalhou !== null && srcFalhou === src;
+  const setFalhou = (v: boolean) => setSrcFalhou(v ? (src ?? null) : null);
 
   const miolo =
     !src || falhou ? (
       <span
         className={`thumb-falha ${className}`.trim()}
         role="img"
-        aria-label={alt ? `${alt}: imagem falhando` : "Imagem falhando"}
-        title="Thumb falhando"
+        aria-label={alt ? `${alt}: imagem indisponível` : "Imagem indisponível"}
+        title="Imagem indisponível"
       >
         <span className="thumb-falha-k" aria-hidden="true">
           !
         </span>
-        <small>Falhando</small>
+        <small>Sem imagem</small>
       </span>
     ) : (
       // eslint-disable-next-line @next/next/no-img-element

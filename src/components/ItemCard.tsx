@@ -13,6 +13,7 @@ import {
 } from "@/lib/format";
 import type { ItemLoja } from "@/types";
 import { MoedaRyo } from "@/components/MoedaRyo";
+import { useApp } from "@/context/AppContext";
 
 export interface ItemCardProps {
   item: ItemLoja;
@@ -30,13 +31,16 @@ export const ItemCard = memo(function ItemCard({ item, descontoCupom = 0, priori
   const estoqueBaixo = !ilimitado && !esgotado && (item.estoque ?? 0) <= 3;
   const gatilhoPrincipal = item.gatilhos?.[0] ?? null;
   const temFalhaGrave = Boolean(item.semDadosZip || !item.imagemUrl);
+  // "Falhando" é o aviso interno para a staff; o jogador vê "Em breve".
+  const { isAdmin } = useApp();
+  const rotuloFalha = isAdmin ? "Falhando" : "Em breve";
 
   return (
     <Link
       href={`/loja/${encodeURIComponent(item.slug)}`}
       className={`ofuda r-${item.raridade}${esgotado ? " out" : ""}${item.semDadosZip ? " is-falhando" : ""}`}
       style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
-      aria-label={`${item.nome}, ${RARIDADE_LABEL[item.raridade]}, ${precoFinal > 0 ? `${formatarRyo(precoFinal)} S Ryō` : "sem preço"}${indisponivel ? ", fora de venda" : ""}${esgotado ? ", esgotado" : ""}${item.semDadosZip ? ", falhando" : ""}`}
+      aria-label={`${item.nome}, ${RARIDADE_LABEL[item.raridade]}, ${precoFinal > 0 ? `${formatarRyo(precoFinal)} S Ryō` : "sem preço"}${indisponivel ? ", fora de venda" : ""}${esgotado ? ", esgotado" : ""}${item.semDadosZip ? `, ${rotuloFalha.toLowerCase()}` : ""}`}
     >
       {esgotado ? (
         <span className="hanko-out" aria-hidden="true">
@@ -45,7 +49,7 @@ export const ItemCard = memo(function ItemCard({ item, descontoCupom = 0, priori
       ) : null}
       {!esgotado && item.semDadosZip ? (
         <span className="tag-falha" aria-hidden="true">
-          Falhando
+          {rotuloFalha}
         </span>
       ) : !esgotado && item.novo ? (
         <span className="tag-novo" aria-hidden="true">
@@ -88,7 +92,7 @@ export const ItemCard = memo(function ItemCard({ item, descontoCupom = 0, priori
             {indisponivel
               ? "Fora de venda"
               : item.semDadosZip
-              ? "Falhando"
+              ? rotuloFalha
               : typeof item.totalGolpes === "number" && item.totalGolpes > 0
                 ? `${item.totalGolpes} ${item.totalGolpes === 1 ? "golpe" : "golpes"}`
                 : ilimitado
