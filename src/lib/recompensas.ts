@@ -25,7 +25,9 @@ export function normalizarExtras(bruto: unknown, max = 10): RecompensaExtra[] {
     } else if (o.tipo === "lootbox") {
       const lootboxId = Math.trunc(Number(o.lootbox_id ?? o.lootboxId));
       if (!Number.isFinite(lootboxId) || lootboxId <= 0) continue;
-      lista.push({ tipo: "lootbox", valor, lootboxId, nome });
+      const esfBruto = Math.trunc(Number(o.esferas));
+      const esferas = Number.isFinite(esfBruto) && esfBruto >= 1 && esfBruto <= 8 ? esfBruto : undefined;
+      lista.push({ tipo: "lootbox", valor, lootboxId, nome, ...(esferas ? { esferas } : {}) });
     } else if (o.tipo === "rp" && nome && nome.trim().length >= 2) {
       lista.push({ tipo: "rp", valor, nome: nome.trim() });
     }
@@ -40,7 +42,13 @@ export function extrasParaBanco(extras: RecompensaExtra[]) {
       case "item":
         return { tipo: "item", item_id: e.itemId, valor: e.valor, nome: e.nome ?? null };
       case "lootbox":
-        return { tipo: "lootbox", lootbox_id: e.lootboxId, valor: e.valor, nome: e.nome ?? null };
+        return {
+          tipo: "lootbox",
+          lootbox_id: e.lootboxId,
+          valor: e.valor,
+          nome: e.nome ?? null,
+          ...(e.esferas && e.esferas >= 1 && e.esferas <= 8 ? { esferas: e.esferas } : {}),
+        };
       case "rp":
         return { tipo: "rp", nome: e.nome, valor: e.valor };
       default:
@@ -51,7 +59,11 @@ export function extrasParaBanco(extras: RecompensaExtra[]) {
 
 export function textoExtra(e: RecompensaExtra): string {
   if (e.tipo === "item") return `${e.valor}× ${e.nome ?? "item"}`;
-  if (e.tipo === "lootbox") return `${e.valor}× ${e.nome ?? "Lootbox"}`;
+  if (e.tipo === "lootbox") {
+    const qtd = `${e.valor} ${e.valor === 1 ? "lootbox" : "lootboxes"}`;
+    const orbs = e.esferas ? ` (${e.esferas} ${e.esferas === 1 ? "orb" : "orbs"}/lootbox)` : "";
+    return `${qtd} · ${e.nome ?? "Lootbox"}${orbs}`;
+  }
   if (e.tipo === "rp") return `${e.valor}× ${e.nome}`;
   return `${formato.format(e.valor)} ${ROTULO_MOEDA[e.tipo]}`;
 }

@@ -14,6 +14,7 @@ export const recompensaSchema = z.discriminatedUnion("tipo", [
     valor: z.number().int().min(1).max(50),
     lootboxId: z.number().int().positive().safe(),
     nome: z.string().trim().max(80).optional(),
+    esferas: z.number().int().min(1).max(8).optional(),
   }).strict(),
   z.object({
     tipo: z.literal("rp"),

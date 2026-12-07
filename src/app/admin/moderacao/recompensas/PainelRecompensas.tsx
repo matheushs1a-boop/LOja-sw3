@@ -373,7 +373,7 @@ function Lootboxes({ lootboxes }: { lootboxes: LootboxComPremios[] }) {
                   <p className="rcp-lb-n">{l.nome}</p>
                   <p className="stf-meta rcp-lb-meta">
                     <span>{ROTULO_RARIDADE[l.raridade]}</span>
-                    <span>{l.esferas} {l.esferas === 1 ? "esfera" : "esferas"}</span>
+                    <span>{l.esferas} {l.esferas === 1 ? "orb" : "orbs"} / lootbox</span>
                     <span>{l.premios.length} {l.premios.length === 1 ? "prêmio" : "prêmios"}</span>
                   </p>
                 </div>
@@ -509,7 +509,7 @@ function EditorLootbox({ inicial, aoFechar }: { inicial: LootboxComPremios; aoFe
           opcoes={RARIDADES.map((r) => ({ valor: r, rotulo: ROTULO_RARIDADE[r] }))}
         />
         <label className="stf-campo">
-          <span className="stf-campo-r">Esferas por lootbox (1–8)</span>
+          <span className="stf-campo-r">Orbs por lootbox — padrão (1–8)</span>
           <input inputMode="numeric" value={lb.esferas || ""} onChange={(e) => mudar({ esferas: Math.max(1, num(e.target.value, 8)) })} />
         </label>
         <label className="stf-campo">
@@ -534,7 +534,7 @@ function EditorLootbox({ inicial, aoFechar }: { inicial: LootboxComPremios; aoFe
       </label>
 
       <h4 className="rcp-h4">Tabela de prêmios</h4>
-      <p className="stf-meta">Cada esfera sorteia um prêmio pelo peso. A chance de cada um aparece em %. Toda esfera dá prêmio.</p>
+      <p className="stf-meta">Cada orb dentro da lootbox sorteia um prêmio pelo peso. A chance de cada um aparece em %. Todo orb dá prêmio.</p>
       <div className="rcp-premios" role="table" aria-label="Prêmios">
         <div className="rcp-pr rcp-pr-cab" role="row">
           <span role="columnheader">Tipo</span>

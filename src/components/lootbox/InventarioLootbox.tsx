@@ -63,7 +63,9 @@ export function InventarioLootbox() {
     const atual = abrindo;
     if (!atual) return;
     const lista = await carregar();
-    const g = lista?.find((x) => x.tipo.id === atual.grupo.tipo.id);
+    const g =
+      lista?.find((x) => x.tipo.id === atual.grupo.tipo.id && x.tipo.esferas === atual.grupo.tipo.esferas) ??
+      lista?.find((x) => x.tipo.id === atual.grupo.tipo.id);
     router.refresh();
     if (g?.ids.length) setAbrindo({ grupo: g, id: g.ids[0] });
     else setAbrindo(null);
@@ -76,17 +78,17 @@ export function InventarioLootbox() {
       {grupos.length ? (
         <section className="inv-lootboxes" aria-label="Lootboxes para abrir">
           {grupos.map((g) => (
-            <div key={g.tipo.id} className="inv-lb" style={{ "--lb-cor": g.tipo.cor } as CSSProperties}>
+            <div key={`${g.tipo.id}:${g.tipo.esferas}`} className="inv-lb" style={{ "--lb-cor": g.tipo.cor } as CSSProperties}>
               <span className="inv-lb-orbe" aria-hidden="true" />
               <span className="inv-lb-txt">
                 <b>
                   {g.tipo.nome}
-                  <span className="inv-lb-qtd" aria-label={`${g.ids.length} para abrir`}>
-                    ×{g.ids.length}
+                  <span className="inv-lb-qtd" aria-label={`${g.ids.length} ${g.ids.length === 1 ? "lootbox" : "lootboxes"} para abrir`}>
+                    {g.ids.length} {g.ids.length === 1 ? "lootbox" : "lootboxes"}
                   </span>
                 </b>
                 <small>
-                  {ROTULO_RARIDADE[g.tipo.raridade]} · {g.tipo.esferas} esfera{g.tipo.esferas > 1 ? "s" : ""}
+                  {ROTULO_RARIDADE[g.tipo.raridade]} · {g.tipo.esferas} {g.tipo.esferas === 1 ? "orb" : "orbs"} por lootbox
                   {g.tipo.descricao ? ` · ${g.tipo.descricao}` : ""}
                 </small>
               </span>

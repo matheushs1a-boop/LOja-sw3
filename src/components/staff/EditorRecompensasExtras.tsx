@@ -9,7 +9,7 @@ import type { RecompensaExtra } from "@/types";
 import "./recompensas-extras.css";
 
 type Tipo = RecompensaExtra["tipo"];
-type TipoLootbox = { id: number; nome: string; ativa: boolean };
+type TipoLootbox = { id: number; nome: string; ativa: boolean; esferas: number };
 
 const OPCOES: { tipo: Tipo; rotulo: string }[] = [
   { tipo: "sryo", rotulo: ROTULO_MOEDA.sryo },
@@ -78,7 +78,7 @@ export function EditorRecompensasExtras({
     }
     if (tipo === "lootbox") {
       const primeira = lootboxes.find((l) => l.ativa) ?? lootboxes[0];
-      return primeira ? { tipo: "lootbox", valor: 1, lootboxId: primeira.id, nome: primeira.nome } : null;
+      return primeira ? { tipo: "lootbox", valor: 1, lootboxId: primeira.id, nome: primeira.nome, esferas: primeira.esferas } : null;
     }
     if (tipo === "rp") return { tipo: "rp", valor: 1, nome: "" };
     const valorAnterior = anterior && (anterior.tipo === "sryo" || anterior.tipo === "stoken" || anterior.tipo === "xp") ? anterior.valor : 0;
@@ -116,72 +116,121 @@ export function EditorRecompensasExtras({
 
       {valor.length ? (
         <ul className="rex-lista">
-          {valor.map((e, i) => (
-            <li key={i} className={`rex-linha t-${e.tipo}`}>
-              <select aria-label="Tipo da recompensa" value={e.tipo} onChange={(ev) => mudarTipo(i, ev.target.value as Tipo)}>
-                {OPCOES.map((o) => (
-                  <option key={o.tipo} value={o.tipo} disabled={indisponivel(o.tipo)}>
-                    {o.rotulo}
-                  </option>
-                ))}
-              </select>
-              {e.tipo === "item" ? (
-                <select
-                  aria-label="Item"
-                  value={e.itemId}
-                  onChange={(ev) => {
-                    const item = itensBot.find((x) => x.id === Number(ev.target.value));
-                    if (item) trocar(i, { tipo: "item", valor: e.valor || 1, itemId: item.id, nome: item.nome });
-                  }}
-                >
-                  {!itensBot.some((x) => x.id === e.itemId) ? <option value={e.itemId}>{e.nome ?? "Item removido"}</option> : null}
-                  {itensBot.map((it) => (
-                    <option key={it.id} value={it.id}>
-                      {it.nome}
+          {valor.map((e, i) => {
+            const lbSel = e.tipo === "lootbox" ? lootboxes.find((x) => x.id === e.lootboxId) : undefined;
+            const orbsPorLb = e.tipo === "lootbox" ? (e.esferas ?? lbSel?.esferas ?? 1) : 0;
+            return (
+              <li key={i} className={`rex-linha t-${e.tipo}`}>
+                <select aria-label="Tipo da recompensa" value={e.tipo} onChange={(ev) => mudarTipo(i, ev.target.value as Tipo)}>
+                  {OPCOES.map((o) => (
+                    <option key={o.tipo} value={o.tipo} disabled={indisponivel(o.tipo)}>
+                      {o.rotulo}
                     </option>
                   ))}
                 </select>
-              ) : e.tipo === "lootbox" ? (
-                <select
-                  aria-label="Lootbox"
-                  value={e.lootboxId}
-                  onChange={(ev) => {
-                    const lb = lootboxes.find((x) => x.id === Number(ev.target.value));
-                    if (lb) trocar(i, { tipo: "lootbox", valor: e.valor || 1, lootboxId: lb.id, nome: lb.nome });
-                  }}
-                >
-                  {!lootboxes.some((x) => x.id === e.lootboxId) ? <option value={e.lootboxId}>{e.nome ?? "Lootbox"}</option> : null}
-                  {lootboxes.map((lb) => (
-                    <option key={lb.id} value={lb.id}>
-                      {lb.nome}
-                      {lb.ativa ? "" : " (inativa)"}
-                    </option>
-                  ))}
-                </select>
-              ) : e.tipo === "rp" ? (
+                {e.tipo === "item" ? (
+                  <select
+                    aria-label="Item"
+                    value={e.itemId}
+                    onChange={(ev) => {
+                      const item = itensBot.find((x) => x.id === Number(ev.target.value));
+                      if (item) trocar(i, { tipo: "item", valor: e.valor || 1, itemId: item.id, nome: item.nome });
+                    }}
+                  >
+                    {!itensBot.some((x) => x.id === e.itemId) ? <option value={e.itemId}>{e.nome ?? "Item removido"}</option> : null}
+                    {itensBot.map((it) => (
+                      <option key={it.id} value={it.id}>
+                        {it.nome}
+                      </option>
+                    ))}
+                  </select>
+                ) : e.tipo === "lootbox" ? (
+                  <select
+                    aria-label="Tipo de lootbox"
+                    value={e.lootboxId}
+                    onChange={(ev) => {
+                      const lb = lootboxes.find((x) => x.id === Number(ev.target.value));
+                      if (lb) trocar(i, { tipo: "lootbox", valor: e.valor || 1, lootboxId: lb.id, nome: lb.nome, esferas: lb.esferas });
+                    }}
+                  >
+                    {!lootboxes.some((x) => x.id === e.lootboxId) ? <option value={e.lootboxId}>{e.nome ?? "Lootbox"}</option> : null}
+                    {lootboxes.map((lb) => (
+                      <option key={lb.id} value={lb.id}>
+                        {lb.nome} (padrão: {lb.esferas} {lb.esferas === 1 ? "orb" : "orbs"}/lootbox)
+                        {lb.ativa ? "" : " · inativa"}
+                      </option>
+                    ))}
+                  </select>
+                ) : e.tipo === "rp" ? (
+                  <input
+                    aria-label="Nome do prêmio de RP"
+                    placeholder="Ex.: Colírio Especial"
+                    list={itensGarganta.length ? listGargantaId : undefined}
+                    maxLength={60}
+                    value={e.nome}
+                    onChange={(ev) => trocar(i, { ...e, nome: ev.target.value })}
+                  />
+                ) : (
+                  <span className="rex-moeda" aria-hidden="true">{ROTULO_MOEDA[e.tipo]}</span>
+                )}
                 <input
-                  aria-label="Nome do prêmio de RP"
-                  placeholder="Ex.: Colírio Especial"
-                  list={itensGarganta.length ? listGargantaId : undefined}
-                  maxLength={60}
-                  value={e.nome}
-                  onChange={(ev) => trocar(i, { ...e, nome: ev.target.value })}
+                  aria-label={
+                    e.tipo === "lootbox"
+                      ? "Quantidade de lootboxes"
+                      : e.tipo === "sryo" || e.tipo === "stoken" || e.tipo === "xp"
+                        ? `Valor em ${ROTULO_MOEDA[e.tipo]}`
+                        : "Quantidade"
+                  }
+                  inputMode="numeric"
+                  value={e.valor ? String(e.valor) : ""}
+                  placeholder={
+                    e.tipo === "lootbox"
+                      ? "Lootboxes"
+                      : e.tipo === "sryo" || e.tipo === "stoken" || e.tipo === "xp"
+                        ? "Valor"
+                        : "Qtd."
+                  }
+                  onChange={(ev) => mudarValor(i, ev.target.value)}
                 />
-              ) : (
-                <span className="rex-moeda" aria-hidden="true">{ROTULO_MOEDA[e.tipo]}</span>
-              )}
-              <input
-                aria-label={e.tipo === "sryo" || e.tipo === "stoken" || e.tipo === "xp" ? `Valor em ${ROTULO_MOEDA[e.tipo]}` : "Quantidade"}
-                inputMode="numeric"
-                value={e.valor ? String(e.valor) : ""}
-                placeholder={e.tipo === "sryo" || e.tipo === "stoken" || e.tipo === "xp" ? "Valor" : "Qtd."}
-                onChange={(ev) => mudarValor(i, ev.target.value)}
-              />
-              <button type="button" className="rex-x" aria-label={`Remover ${textoExtra(e)}`} onClick={() => onChange(valor.filter((_, j) => j !== i))}>
-                <SwIcon name="i-x" />
-              </button>
-            </li>
-          ))}
+                <button type="button" className="rex-x" aria-label={`Remover ${textoExtra(e)}`} onClick={() => onChange(valor.filter((_, j) => j !== i))}>
+                  <SwIcon name="i-x" />
+                </button>
+                {e.tipo === "lootbox" ? (
+                  <div className="rex-lb-det">
+                    <label className="rex-lb-campo">
+                      <span>Qtd. lootboxes (1–50)</span>
+                      <input
+                        aria-label="Quantidade de lootboxes"
+                        inputMode="numeric"
+                        value={e.valor ? String(e.valor) : ""}
+                        placeholder="1"
+                        onChange={(ev) => mudarValor(i, ev.target.value)}
+                      />
+                    </label>
+                    <label className="rex-lb-campo">
+                      <span>Orbs por lootbox (1–8)</span>
+                      <input
+                        aria-label="Orbs por lootbox"
+                        inputMode="numeric"
+                        value={orbsPorLb ? String(orbsPorLb) : ""}
+                        placeholder={String(lbSel?.esferas ?? 5)}
+                        onChange={(ev) => {
+                          const raw = ev.target.value.replace(/\D/g, "");
+                          if (!raw) return trocar(i, { ...e, esferas: undefined });
+                          const n = Math.min(8, Math.max(1, parseInt(raw, 10)));
+                          trocar(i, { ...e, esferas: n });
+                        }}
+                      />
+                    </label>
+                    <span className="rex-lb-resumo">
+                      {e.valor || 0} {e.valor === 1 ? "lootbox" : "lootboxes"} × {orbsPorLb}{" "}
+                      {orbsPorLb === 1 ? "orb" : "orbs"} = <strong>{(e.valor || 0) * orbsPorLb} orbs</strong> no total
+                    </span>
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       ) : null}
 

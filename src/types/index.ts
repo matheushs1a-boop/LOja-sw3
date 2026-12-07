@@ -72,7 +72,7 @@ export type MissaoEstado = "disponivel" | "em_andamento" | "aguardando" | "recar
 export type RecompensaExtra =
   | { tipo: "sryo" | "stoken" | "xp"; valor: number }
   | { tipo: "item"; valor: number; itemId: number; nome?: string }
-  | { tipo: "lootbox"; valor: number; lootboxId: number; nome?: string }
+  | { tipo: "lootbox"; valor: number; lootboxId: number; nome?: string; /** Orbs por lootbox (1–8); omitido = padrão do tipo. */ esferas?: number }
   /** Item de RP sem cadastro no bot: vira nota para a staff entregar. */
   | { tipo: "rp"; valor: number; nome: string };
 

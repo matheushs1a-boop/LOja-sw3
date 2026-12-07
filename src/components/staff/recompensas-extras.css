@@ -131,14 +131,71 @@
   color: var(--text-3);
 }
 
+/* Sublinha de lootbox: diferencia claramente Qtd. de lootboxes vs Orbs por lootbox */
+.rex-lb-det {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--epico, var(--raro)) 8%, var(--surface-2, transparent));
+  border: 1px dashed color-mix(in srgb, var(--epico, var(--raro)) 42%, transparent);
+}
+
+.rex-lb-campo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.rex-lb-campo input {
+  width: 64px;
+  min-height: 34px;
+  height: 34px;
+  padding: 4px 8px;
+  text-align: center;
+}
+
+.rex-lb-resumo {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+
+.rex-lb-resumo strong {
+  color: var(--text);
+}
+
+.rex-linha.t-lootbox > input {
+  display: none;
+}
+
+.rex-linha.t-lootbox {
+  grid-template-columns: 104px minmax(0, 1fr) 40px;
+}
+
 @media (max-width: 520px) {
   .rex-linha {
     grid-template-columns: minmax(0, 1fr) 84px 40px;
   }
 
+  .rex-linha.t-lootbox {
+    grid-template-columns: minmax(0, 1fr) 40px;
+  }
+
   .rex-linha > :nth-child(2) {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+
+  .rex-lb-resumo {
+    margin-left: 0;
+    width: 100%;
   }
 
   .rex-moeda {

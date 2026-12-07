@@ -852,7 +852,10 @@ export function AberturaLootbox({
       <div ref={palco} className="lbx-palco">
         {!resumo ? (
           <header className="lbx-topo">
-            <p className="lbx-sub">{ROTULO_RARIDADE[cabecalho.raridade]}</p>
+            <p className="lbx-sub">
+              {ROTULO_RARIDADE[cabecalho.raridade]} · {total} {total === 1 ? "orb" : "orbs"} nesta lootbox
+              {sobram > 0 ? ` · +${sobram} ${sobram === 1 ? "lootbox" : "lootboxes"} no inventário` : ""}
+            </p>
             <h2 id={tituloId} className="lbx-titulo">
               <NarutoText>{cabecalho.nome}</NarutoText>
             </h2>
@@ -860,12 +863,12 @@ export function AberturaLootbox({
               {erro
                 ? ""
                 : tudoAberto
-                  ? "Tudo aberto!"
+                  ? "Todos os orbs abertos!"
                   : !pronto
                     ? "Toque para pular"
                     : calmo
-                      ? "Toque numa esfera para revelar."
-                      : `Toque ${toquesNecessarios}× ou segure a esfera`}
+                      ? "Toque num orb para revelar."
+                      : `Toque ${toquesNecessarios}× ou segure cada orb`}
             </p>
           </header>
         ) : null}
@@ -1047,7 +1050,7 @@ export function AberturaLootbox({
         <div className="lbx-fim">
           <header className="lbx-fim-topo">
             <p className="lbx-fim-eyebrow">
-              {cabecalho.nome} · {resultado.premios.length} {resultado.premios.length === 1 ? "recompensa" : "recompensas"}
+              {cabecalho.nome} · {resultado.premios.length} {resultado.premios.length === 1 ? "orb aberto" : "orbs abertos"}
             </p>
             <h2 id={tituloId} className="lbx-fim-titulo">
               <NarutoText>Você ganhou</NarutoText>
@@ -1083,7 +1086,7 @@ export function AberturaLootbox({
                   onClick={onAbrirOutra}
                   autoFocus
                 >
-                  Abrir outra ({sobram})
+                  Abrir próxima lootbox ({sobram})
                 </button>
               ) : null}
               <button
