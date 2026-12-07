@@ -17,7 +17,7 @@ import "./globals.css";
 import "./paridade-prototipo.css";
 
 const ninjaNaruto = localFont({
-  src: "../../public/fontes/njnaruto.ttf",
+  src: "../../public/fontes/njnaruto.woff2",
   variable: "--font-naruto",
   display: "swap",
 });

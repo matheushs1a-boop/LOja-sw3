@@ -167,13 +167,13 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
           <picture>
             <source
               type="image/webp"
-              srcSet="/arte/sw3-ninja-trinity-800.webp 800w, /arte/sw3-ninja-trinity-1600.webp 1600w, /arte/sw3-ninja-trinity-2400.webp 2400w"
-              sizes="(max-width: 760px) 100vw, 1180px"
+              srcSet="/arte/sw3-ninja-trinity-480.webp 480w, /arte/sw3-ninja-trinity-800.webp 800w, /arte/sw3-ninja-trinity-1600.webp 1600w, /arte/sw3-ninja-trinity-2400.webp 2400w"
+              sizes="(max-width: 520px) 100vw, (max-width: 760px) 100vw, 1180px"
             />
             <img
-              src="/arte/sw3-ninja-trinity-1600.jpg"
-              srcSet="/arte/sw3-ninja-trinity-800.jpg 800w, /arte/sw3-ninja-trinity-1600.jpg 1600w, /arte/sw3-ninja-trinity-2400.jpg 2400w"
-              sizes="(max-width: 760px) 100vw, 1180px"
+              src="/arte/sw3-ninja-trinity-800.jpg"
+              srcSet="/arte/sw3-ninja-trinity-480.jpg 480w, /arte/sw3-ninja-trinity-800.jpg 800w, /arte/sw3-ninja-trinity-1600.jpg 1600w, /arte/sw3-ninja-trinity-2400.jpg 2400w"
+              sizes="(max-width: 520px) 100vw, (max-width: 760px) 100vw, 1180px"
               alt="Arte do Shinobi World 3: Ninja Trinity"
               width={1600}
               height={887}

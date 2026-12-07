@@ -184,12 +184,11 @@ export default function LojaPage() {
       <div className="sw-grid">
         {itensFiltrados.length > 0 ? (
           <>
-            {itensFiltrados.slice(0, limite).map((item, idx) => (
+            {itensFiltrados.slice(0, limite).map((item) => (
               <ItemCard
                 key={item.id}
                 item={item}
                 descontoCupom={descontoCupom}
-                priority={idx < 3}
               />
             ))}
             {isAdminPainel ? (
