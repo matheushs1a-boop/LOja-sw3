@@ -263,3 +263,19 @@
 .ficha-editor-manual[open] > :not(summary) {
   margin-top: 10px;
 }
+
+.ficha-ajustes-lista {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.ficha-ajustes-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}

@@ -158,6 +158,7 @@ test("sessão Discord resolve o perfil correto e a leitura repetida reflete os c
       { jogador_id: "b", combate_id: 7, hp: 15, hp_max: 90, chakra: 10, chakra_max: 90, combates: { boss_nome: "Boss", status: "em_andamento" } },
     ],
     giros_jogador: [],
+    ajustes_capacidades_jogador: [],
   };
   const service = {
     from(tabela) {
@@ -224,6 +225,28 @@ test("sessão Discord resolve o perfil correto e a leitura repetida reflete os c
   assert.equal(atualizado.progresso.atributos[0].valor, 1);
   assert.equal(atualizado.recursos.length, 0);
   assert.deepEqual(atualizado.vitais, inicial.vitais);
+
+  tabelas.ajustes_capacidades_jogador = [
+    { jogador_id: "a", tipo: "cargo", alvo: idsEspecialidade[0], ativo: true },
+    { jogador_id: "a", tipo: "ficha", alvo: "ficha:especialidade:taijutsu", ativo: false },
+    { jogador_id: "a", tipo: "titulo", alvo: "Guardião", ativo: true },
+  ];
+  const comAjustes = await lerMeuCartao();
+  assert.equal(comAjustes.progresso.atributos[0].valor, 3);
+  assert.equal(comAjustes.recursos.length, 0);
+  assert.deepEqual(comAjustes.titulosLocais, ["Guardião"]);
+  assert.deepEqual(comAjustes.vitais, inicial.vitais);
+  assert.equal((await permissoesComDb.getUserRoles("a")).roleIds.includes(idsEspecialidade[0]), false);
+
+  tabelas.ajustes_capacidades_jogador = [
+    { jogador_id: "a", tipo: "ficha", alvo: "ficha:especialidade:taijutsu", ativo: true },
+  ];
+  assert.equal((await lerMeuCartao()).recursos[0].resource_id, "ficha:especialidade:taijutsu");
+  perfis[0].role_sync_stale = true;
+  assert.equal((await lerMeuCartao()).recursos.length, 0);
+  perfis[0].role_sync_stale = false;
+  tabelas.ajustes_capacidades_jogador = [];
+  assert.equal((await lerMeuCartao()).recursos.length, 0);
 
   discord = "discord-b";
   const outro = await lerMeuCartao();

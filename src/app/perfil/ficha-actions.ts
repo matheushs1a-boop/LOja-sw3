@@ -9,7 +9,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import { getModeradorContext } from "@/lib/supabase/staff";
 import { carregarCartaoPlayer } from "@/lib/discord/roles/cartao";
-import { getUserRoles } from "@/lib/discord/roles/permissions";
+import { cargosPersonagem, getUserRoles } from "@/lib/discord/roles/permissions";
 import { calcularProgressao } from "@/lib/discord/roles/progressao";
 import type { JogadorPerfil } from "@/types";
 
@@ -188,8 +188,9 @@ export async function carregarFichaPublicaAction(
   }
 
   const snapshot = await getUserRoles(jogador.id);
-  const progressao = snapshot.lastRoleSyncAt
-    ? calcularProgressao(snapshot.guildMembershipStatus === "member" ? snapshot.roles : [])
+  const cargos = cargosPersonagem(snapshot);
+  const progressao = snapshot.lastRoleSyncAt || cargos.length
+    ? calcularProgressao(cargos)
     : null;
   return { ok: true, data: { jogador, membrosEquipe, progressao } };
 }

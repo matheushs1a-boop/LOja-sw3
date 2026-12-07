@@ -238,6 +238,7 @@ export default function PerfilPage() {
           onSincronizar={() => void sincronizarDiscord()}
           onEditarAvatar={perfil.id.startsWith("discord:") ? undefined : () => setEditorAvatarAberto(true)}
           sincronizando={sincronizandoDiscord}
+          onCartaoAtualizado={setCartao}
         />
 
         <BottomSheet aberto={editorAvatarAberto} tituloId="h-foto-perfil" onFechar={() => {

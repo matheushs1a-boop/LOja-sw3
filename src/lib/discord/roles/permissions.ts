@@ -309,6 +309,27 @@ export interface UserRolesSnapshot {
   lastRoleSyncAt: string | null;
   roleSyncStale: boolean;
   dbCargo: string | null;
+  ajustesLocais?: AjusteCapacidade[];
+}
+
+export type AjusteCapacidade = { tipo: "cargo" | "ficha" | "titulo" | "kekkei"; alvo: string; ativo: boolean };
+
+const categoriasEditaveis = new Set([
+  "patente", "cla", "vila", "raca", "afiliacao", "especialidade", "elemento",
+  "tecnica_especial", "dojutsu", "jinchuuriki", "sennin", "kage", "limit_break",
+  "reencarnacao", "conquista", "beneficio", "hp_chakra", "kekkei_genkai", "transformacao",
+]);
+
+export function cargoEditavelNaLoja(cargo: DiscordRoleCatalogItem): boolean {
+  return cargo.is_active && !cargo.is_separator && categoriasEditaveis.has(cargo.functional_category)
+    && !Object.values(ADMIN_ROLE_IDS).some((id) => id === cargo.discord_role_id)
+    && !possuiCargoMod([cargo.discord_role_id]);
+}
+
+export function cargosPersonagem(snapshot: UserRolesSnapshot): DiscordRoleCatalogItem[] {
+  if (snapshot.guildMembershipStatus === "member") return snapshot.roles;
+  const ids = new Set(snapshot.ajustesLocais?.filter((a) => a.tipo === "cargo" && a.ativo).map((a) => a.alvo));
+  return snapshot.roles.filter((cargo) => ids.has(cargo.discord_role_id) && cargoEditavelNaLoja(cargo));
 }
 
 /**
@@ -336,7 +357,7 @@ export async function getUserRoles(userId: string): Promise<UserRolesSnapshot> {
 
   try {
     const service = createServiceSupabase();
-    const [{ data: perfil, error: erroPerfil }, { data: links, error: erroCargos }] = await Promise.all([
+    const [{ data: perfil, error: erroPerfil }, { data: links, error: erroCargos }, ajustes] = await Promise.all([
       service
         .from("profiles")
         .select("cargo, last_role_sync_at, guild_membership_status, role_sync_stale")
@@ -346,11 +367,12 @@ export async function getUserRoles(userId: string): Promise<UserRolesSnapshot> {
         .from("user_roles")
         .select("discord_role_id, assigned_at")
         .eq("user_id", userId),
+      service.from("ajustes_capacidades_jogador").select("tipo, alvo, ativo").eq("jogador_id", userId),
     ]);
 
     if (erroPerfil || erroCargos || !perfil) throw new Error("Falha ao consultar o perfil e seus cargos.");
 
-    const roles: DiscordRoleCatalogItem[] = (links ?? [])
+    const cargosDiscord: DiscordRoleCatalogItem[] = (links ?? [])
       .flatMap((link) => {
         const role = catalogMap.get(String(link.discord_role_id));
         return role?.is_active && !role.is_separator
@@ -358,7 +380,17 @@ export async function getUserRoles(userId: string): Promise<UserRolesSnapshot> {
           : [];
       })
       .sort((a, b) => a.source_order - b.source_order);
-    const roleIds = roles.map((role) => role.discord_role_id);
+    const roleIds = cargosDiscord.map((role) => role.discord_role_id);
+    const ajustesLocais = (ajustes.data ?? []) as AjusteCapacidade[];
+    const cargosEfetivos = new Map(cargosDiscord.map((cargo) => [cargo.discord_role_id, cargo]));
+    for (const ajuste of ajustesLocais) {
+      if (ajuste.tipo !== "cargo") continue;
+      const cargo = catalogMap.get(ajuste.alvo);
+      if (!cargo || !cargoEditavelNaLoja(cargo)) continue;
+      if (ajuste.ativo) cargosEfetivos.set(ajuste.alvo, cargosEfetivos.get(ajuste.alvo) ?? cargo);
+      else cargosEfetivos.delete(ajuste.alvo);
+    }
+    const roles = [...cargosEfetivos.values()].sort((a, b) => a.source_order - b.source_order);
 
     const statusBruto = perfil?.guild_membership_status;
     const guildMembershipStatus: GuildMembershipStatus =
@@ -374,8 +406,9 @@ export async function getUserRoles(userId: string): Promise<UserRolesSnapshot> {
       roles,
       guildMembershipStatus,
       lastRoleSyncAt: perfil?.last_role_sync_at ? String(perfil.last_role_sync_at) : null,
-      roleSyncStale: Boolean(perfil?.role_sync_stale),
+      roleSyncStale: Boolean(perfil?.role_sync_stale || ajustes.error),
       dbCargo: perfil?.cargo ? String(perfil.cargo) : null,
+      ajustesLocais,
     };
   } catch {
     return {
@@ -409,16 +442,24 @@ export async function getUnlockedResources(
   const lastSync = Date.parse(snapshot.lastRoleSyncAt ?? "");
   const syncStale = snapshot.roleSyncStale || Boolean(config &&
     (!Number.isFinite(lastSync) || Date.now() - lastSync >= config.sync_ttl_seconds * 1000));
-  const resources = avaliarDesbloqueios(
-    opcoes?.requireFreshSync && !fromDatabase ? [] : snapshot.roleIds,
-    rules,
-    catalogMap,
-    {
-      syncStale,
-      guildMembershipStatus: snapshot.guildMembershipStatus,
-      requireFreshSync: opcoes?.requireFreshSync,
-    },
+  const confiavel = !opcoes?.requireFreshSync || fromDatabase;
+  const contexto = { syncStale, guildMembershipStatus: snapshot.guildMembershipStatus, requireFreshSync: opcoes?.requireFreshSync };
+  const ajustesFichas = new Map(snapshot.ajustesLocais?.filter((a) => a.tipo === "ficha").map((a) => [a.alvo, a.ativo]));
+  const recursosRpg = avaliarDesbloqueios(
+    confiavel ? snapshot.roles.map((cargo) => cargo.discord_role_id) : [],
+    rules.filter((regra) => regra.resource_type !== "admin"), catalogMap, contexto,
   );
+  const resources = [
+    ...recursosRpg.map((recurso) => {
+      const ajuste = recurso.resource_type === "ficha" ? ajustesFichas.get(recurso.resource_id) : undefined;
+      if (ajuste === false) return { ...recurso, unlocked: false, blockedReason: "Ficha bloqueada pela administração da loja." };
+      if (ajuste === true && confiavel && !syncStale && snapshot.guildMembershipStatus === "member") {
+        return { ...recurso, unlocked: true, blockedReason: null };
+      }
+      return recurso;
+    }),
+    ...avaliarDesbloqueios(confiavel ? snapshot.roleIds : [], rules.filter((regra) => regra.resource_type === "admin"), catalogMap, contexto),
+  ];
 
   const adminPolicy = getAdminPolicy(snapshot.roleIds, snapshot.dbCargo);
 

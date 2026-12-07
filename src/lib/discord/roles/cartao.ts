@@ -3,7 +3,7 @@ import { createServiceSupabase } from "@/lib/supabase/server";
 import { supabaseBridgeDisponivel } from "../supabase-bridge";
 import type { DiscordRoleCatalogItem } from "../types";
 import { carregarConfigSistemaCargos, extrairCaracteristicasPersonagem } from "./catalog";
-import { getUnlockedResources } from "./permissions";
+import { cargosPersonagem, getUnlockedResources } from "./permissions";
 import { limparNomeCargo, resolverNomeExibicao, seloLimitBreak } from "./nomes";
 import { calcularProgressao, resolverCaracteristicaExclusiva } from "./progressao";
 
@@ -47,7 +47,11 @@ export async function carregarCartaoPlayer(userId: string) {
     carregarVitaisBruto(userId),
     carregarGiros(userId),
   ]);
-  const cargos = snapshot.guildMembershipStatus === "member" ? snapshot.roles : [];
+  const cargos = cargosPersonagem(snapshot);
+  const ajustes = snapshot.ajustesLocais ?? [];
+  const titulosLocais = ajustes.filter((a) => a.tipo === "titulo" && a.ativo).map((a) => a.alvo);
+  const kekkeiLocais = ajustes.filter((a) => a.tipo === "kekkei" && a.ativo).map((a) => a.alvo);
+  const kekkeiOcultos = ajustes.filter((a) => a.tipo === "kekkei" && !a.ativo).map((a) => a.alvo);
   const traits = extrairCaracteristicasPersonagem(cargos, config.hp_chakra_conflict_policy);
   const { clas, vilas, racas, hpChakra } = traits;
   const selecionar = (opcoes: DiscordRoleCatalogItem[]) => {
@@ -80,7 +84,7 @@ export async function carregarCartaoPlayer(userId: string) {
   const cartao = {
     jogadorId: userId,
     nome,
-    fonteConfirmada: Boolean(snapshot.lastRoleSyncAt) && ["member", "not_member"].includes(snapshot.guildMembershipStatus),
+    fonteConfirmada: Boolean(snapshot.lastRoleSyncAt) && ["member", "not_member"].includes(snapshot.guildMembershipStatus) || cargos.length > 0,
     progresso,
     identidade: {
       clas: selecionar(clas),
@@ -109,6 +113,9 @@ export async function carregarCartaoPlayer(userId: string) {
     recursos: resources.filter((r) => r.unlocked && r.resource_type !== "admin"),
     vitais,
     girosKekkei,
+    titulosLocais,
+    kekkeiLocais,
+    kekkeiOcultos,
     avisosStaff: adminPolicy.isStaff ? avisosStaff : [],
   };
   return { cartao, snapshot, traits, resources, adminPolicy };

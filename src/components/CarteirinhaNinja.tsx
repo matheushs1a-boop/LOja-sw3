@@ -13,6 +13,10 @@ const FichaPorCargo = dynamic(
   () => import("@/components/FichaPorCargo").then((m) => m.FichaPorCargo),
   { ssr: false },
 );
+const EditorCapacidadesLoja = dynamic(
+  () => import("@/components/staff/EditorCapacidadesLoja").then((m) => m.EditorCapacidadesLoja),
+  { ssr: false },
+);
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import {
@@ -210,7 +214,8 @@ function CapacidadesEditorFicha({ cartao, escudoBase, kekkei }: {
 }) {
   const { progresso, identidade, vitais } = cartao;
   const { atual } = vitais;
-  const kekkeiNomes = [...new Set([kekkei, ...cartao.girosKekkei].filter(Boolean))];
+  const kekkeiNomes = [...new Set([kekkei, ...cartao.girosKekkei, ...cartao.kekkeiLocais].filter((nome): nome is string => Boolean(nome)))]
+    .filter((nome) => !cartao.kekkeiOcultos.includes(nome));
   const grupos = [
     { nome: "Clãs", cargos: identidade.clas },
     { nome: "Vilas", cargos: identidade.vilas },
@@ -229,7 +234,7 @@ function CapacidadesEditorFicha({ cartao, escudoBase, kekkei }: {
     <section className="ficha-editor-capacidades" aria-labelledby="h-capacidades-ficha">
       <h3 id="h-capacidades-ficha"><NarutoText>Capacidades do jogador</NarutoText></h3>
       <p className="note-s">{cartao.fonteConfirmada
-        ? "Dados da última sincronização com o Discord. Ajuste os cargos do jogador no Discord para atualizar as capacidades."
+        ? "Cargos sincronizados com o Discord e ajustes individuais da loja."
         : "Este jogador ainda não tem uma sincronização de cargos confirmada."}</p>
       <dl>
         <div><dt>Patente</dt><dd>{progresso.patente ?? (progresso.patentes.join(" · ") || "—")}</dd></div>
@@ -238,6 +243,7 @@ function CapacidadesEditorFicha({ cartao, escudoBase, kekkei }: {
           <div key={nome}><dt>{nome}</dt><dd>{cargos.map((cargo) => cargo.nome).join(" · ")}</dd></div>
         ))}
         {kekkeiNomes.length ? <div><dt>Kekkei da ficha e dos giros</dt><dd>{kekkeiNomes.join(" · ")}</dd></div> : null}
+        {cartao.titulosLocais.length ? <div><dt>Títulos da loja</dt><dd>{cartao.titulosLocais.join(" · ")}</dd></div> : null}
         <div><dt>HP</dt><dd>{valorVital(atual?.hp, atual?.hpMax ?? vitais.hpMax)}</dd></div>
         <div><dt>Chakra</dt><dd>{valorVital(atual?.chakra, atual?.chakraMax ?? vitais.chakraMax)}</dd></div>
         <div><dt>Escudo</dt><dd>{valorVital(atual?.escudo, atual?.escudoMax ?? escudoBase)}</dd></div>
@@ -267,6 +273,7 @@ export interface CarteirinhaNinjaProps {
   onSincronizar?: () => void;
   onEditarAvatar?: () => void;
   onFichaSalva?: () => void;
+  onCartaoAtualizado?: (cartao: CartaoPlayer) => void;
   sincronizando?: boolean;
 }
 
@@ -282,6 +289,7 @@ export function CarteirinhaNinja({
   onSincronizar,
   onEditarAvatar,
   onFichaSalva,
+  onCartaoAtualizado,
   sincronizando = false,
 }: CarteirinhaNinjaProps) {
   const router = useRouter();
@@ -344,16 +352,19 @@ export function CarteirinhaNinja({
   const racas = cartao?.identidade.racas ?? [];
   const vitais = cartao?.vitais;
   const recursos = cartao?.recursos ?? [];
+  const fichasSemCargo = recursos.filter((recurso) => recurso.resource_type === "ficha" && recurso.matchedRoles.length === 0);
   const elementosCartao = cartao?.elementos ?? [];
   const LIMITE_ELEMENTOS = 4;
   const elementosVisiveis = todosElementos ? elementosCartao : elementosCartao.slice(0, LIMITE_ELEMENTOS);
   const honras = [
     ...(cartao?.conquistas ?? []).map((c) => ({ ...c, tipo: "conquista" as const })),
     ...(cartao?.beneficios ?? []).map((c) => ({ ...c, tipo: "beneficio" as const })),
+    ...(cartao?.titulosLocais ?? []).map((nome) => ({ id: `titulo:${nome}`, nome, tipo: "conquista" as const })),
   ];
   const LIMITE_HONRAS = 3;
   const kekkeiExtras = cartao
-    ? [...new Set([jogador.kekkei, ...cartao.girosKekkei].filter((k): k is string => Boolean(k)))]
+    ? [...new Set([jogador.kekkei, ...cartao.girosKekkei, ...(cartao.kekkeiLocais ?? [])].filter((k): k is string => Boolean(k)))]
+      .filter((k) => !cartao.kekkeiOcultos?.includes(k))
       .filter((k) => !cartao.especiais.some((g) => g.cargos.some((c) => c.nome.toLowerCase() === k.toLowerCase())))
     : [];
   const temEspeciais = Boolean(cartao && (cartao.especiais.length || kekkeiExtras.length));
@@ -810,7 +821,7 @@ export function CarteirinhaNinja({
             {honras.length ? (
               <div className="ncard-honras ncard-box">
                 <h3>
-                  <NarutoText>Conquistas e benefícios</NarutoText>
+                  <NarutoText>Títulos, conquistas e benefícios</NarutoText>
                 </h3>
                 <ul className="nh-list">
                   {(todasHonras ? honras : honras.slice(0, LIMITE_HONRAS)).map((h) => (
@@ -836,6 +847,18 @@ export function CarteirinhaNinja({
             </div>
           ) : null}
 
+          {fichasSemCargo.length ? (
+            <section className="ncard-box">
+              <h3><NarutoText>Fichas liberadas pela staff</NarutoText></h3>
+              <div className="acts">
+                {fichasSemCargo.map((ficha) => (
+                  <button type="button" className="esp-pill ncard-resource" key={ficha.resource_id} onClick={() => setRecursoAberto(ficha)}>
+                    {ficha.label}
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : null}
           <footer className="ncard-foot">
             <span>Ficha do RP · atributos calculados pelos cargos do Discord.</span>
             <div className="ncard-foot-acts">
@@ -881,6 +904,20 @@ export function CarteirinhaNinja({
               </div>
             </div>
           ) : (
+            <>
+            {isAdminPainel && editAberto ? (
+              <EditorCapacidadesLoja
+                key={jogador.id}
+                jogadorId={jogador.id}
+                kekkei={jogador.kekkei}
+                onAtualizar={(atualizado) => {
+                  setEditor((anterior) => anterior?.ok && anterior.data.cartao.jogadorId === atualizado.jogadorId
+                    ? { ...anterior, data: { ...anterior.data, cartao: atualizado } }
+                    : anterior);
+                  onCartaoAtualizado?.(atualizado);
+                }}
+              />
+            ) : null}
             <form className="tform" onSubmit={(e) => void salvarFicha(e)}>
               <CapacidadesEditorFicha
                 cartao={dadosEditor.cartao}
@@ -897,7 +934,7 @@ export function CarteirinhaNinja({
               ) : null}
               <details className="ficha-editor-manual" open={!dadosEditor.cartao.fonteConfirmada}>
                 <summary>Rank, clã, vila e especialidades da ficha manual</summary>
-                <p className="note-s">Estes campos são usados nas telas que exibem a ficha manual. As capacidades sincronizadas são alteradas pelos cargos do jogador no Discord.</p>
+                <p className="note-s">Estes campos são usados nas telas que exibem a ficha manual. Use Gerenciar capacidades da loja para ajustar os dados derivados de cargos.</p>
                 <div className="row2">
                   <label>
                     Rank
@@ -1046,6 +1083,7 @@ export function CarteirinhaNinja({
                 </button>
               </div>
             </form>
+            </>
           )}
         </BottomSheet>
       ) : null}
