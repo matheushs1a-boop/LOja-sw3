@@ -54,6 +54,7 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
           return;
         }
         setCuponsAberto(false);
+        window.location.reload();
       } catch {
         setErro("Não foi possível validar o cupom. Tente novamente.");
       }

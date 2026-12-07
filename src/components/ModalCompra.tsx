@@ -104,7 +104,12 @@ export function ModalCompra({
       </>
     );
   const bloqueado = !compraPendente && (indisponivel || quantidadeInvalida || saldoInsuficiente);
-  const fechar = () => { if (!enviando.current && !compraPendente) onFechar(); };
+  const fechar = () => {
+    if (enviando.current || compraPendente) return;
+    const comprou = Boolean(confirmado);
+    onFechar();
+    if (comprou) window.location.reload();
+  };
 
   const escolherMoeda = (novaMoeda: MoedaCompra) => {
     if (novaMoeda === moeda || enviando.current || compraPendente) return;
@@ -180,13 +185,13 @@ export function ModalCompra({
               type="button"
               className="btn sec"
               data-focus=""
-              onClick={onFechar}
+              onClick={fechar}
             >
               <NarutoText>{tipoGiro ? "Guardar no inventário" : "Continuar na loja"}</NarutoText>
             </button>
-            <Link href={tipoGiro ? `/perfil?girar=${tipoGiro}` : "/perfil"} className="btn" onClick={onFechar}>
+            <a href={tipoGiro ? `/perfil?girar=${tipoGiro}` : "/perfil"} className="btn">
               <NarutoText>{tipoGiro ? "Girar agora" : "Ver inventário"}</NarutoText>
-            </Link>
+            </a>
           </div>
         </div>
       ) : (

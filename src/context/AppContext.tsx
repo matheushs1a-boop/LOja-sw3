@@ -90,6 +90,7 @@ export type SalvarGargantaItemInput = Omit<GargantaItem, "id"> & {
 };
 
 const CHAVE_MODO_STAFF = "sw3-modo-staff-v1";
+const CHAVE_CUPOM_ATIVO = "sw3-cupom-ativo-v1";
 
 export type TransicaoGargantaEstado = "idle" | "abrindo" | "fechando";
 
@@ -240,13 +241,16 @@ export function AppProvider({
   const sheetsAbertasRef = useRef(0);
   const ultimoRefreshAbaRef = useRef(0);
   const ultimoPathnameRef = useRef(pathname);
+  const esteveOcultaRef = useRef(false);
+  const montadoEmRef = useRef(0);
   const pedirSyncRef = useRef<(() => void) | null>(null);
 
   // Sincronização automática com o banco (edições no Supabase e do bot Iro):
-  // aviso do Realtime (migration 0016) na hora + releitura periódica + refresh ao trocar de aba.
+  // aviso do Realtime (migration 0016) na hora + recarregamento real ao voltar de outra aba.
   const sincronizar = Boolean(dadosServidor);
   useEffect(() => {
     if (!sincronizar) return;
+    montadoEmRef.current = Date.now();
     let ativo = true;
     let ocupado = false;
     let pendente = false;
@@ -302,22 +306,42 @@ export function AppProvider({
     pedirSyncRef.current = () => {
       void buscar();
     };
-    const aoVoltar = () => {
-      if (document.visibilityState !== "visible") return;
+    const aoMudarVisibilidade = () => {
+      if (document.hidden || document.visibilityState !== "visible") {
+        esteveOcultaRef.current = true;
+        return;
+      }
       const agora = Date.now();
+      // Ao voltar de outra aba do navegador, recarrega a página para garantir dados 100% frescos
+      // (evita interromper caso haja um modal/editor aberto no momento).
+      if (
+        esteveOcultaRef.current &&
+        sheetsAbertasRef.current === 0 &&
+        agora - montadoEmRef.current > 2500
+      ) {
+        esteveOcultaRef.current = false;
+        window.location.reload();
+        return;
+      }
+      esteveOcultaRef.current = false;
       if (pendente || agora - ultima > 1500) {
         void buscar();
       }
-      // Ao voltar de outra aba/janela do navegador, dá refresh suave nos Server Components
-      // (evita interromper quando há um modal/editor aberto).
+    };
+    const aoFocar = () => {
+      if (document.visibilityState !== "visible") return;
+      const agora = Date.now();
+      if (pendente || agora - ultima > 2000) {
+        void buscar();
+      }
       if (sheetsAbertasRef.current === 0 && agora - ultimoRefreshAbaRef.current > 2500) {
         ultimoRefreshAbaRef.current = agora;
         router.refresh();
       }
     };
     const timer = setInterval(() => void buscar(), INTERVALO_SYNC_MS);
-    document.addEventListener("visibilitychange", aoVoltar);
-    window.addEventListener("focus", aoVoltar);
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
+    window.addEventListener("focus", aoFocar);
 
     let desligarCanal = () => {};
     try {
@@ -345,8 +369,8 @@ export function AppProvider({
       pedirSyncRef.current = null;
       clearInterval(timer);
       if (agendado) clearTimeout(agendado);
-      document.removeEventListener("visibilitychange", aoVoltar);
-      window.removeEventListener("focus", aoVoltar);
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+      window.removeEventListener("focus", aoFocar);
       desligarCanal();
     };
   }, [router, sincronizar]);
@@ -392,6 +416,37 @@ export function AppProvider({
   const vendasHoje = initialData?.vendasHoje ?? 0;
   const [cupomAtivo, setCupomAtivo] = useState("");
   const [descontoCupom, setDescontoCupom] = useState(0);
+
+  // Restaura cupom salvo na sessão SOMENTE após revalidar no servidor (impede reuso indevido após recarregar).
+  useEffect(() => {
+    if (!autenticado) return;
+    let ativo = true;
+    let salvo = "";
+    try {
+      salvo = (window.sessionStorage.getItem(CHAVE_CUPOM_ATIVO) ?? "").trim().toUpperCase();
+    } catch {
+      salvo = "";
+    }
+    if (!salvo) return;
+    void validarCupomAction(salvo).then((res) => {
+      if (!ativo) return;
+      if (res.ok) {
+        setCupomAtivo(res.data.codigo);
+        setDescontoCupom(res.data.desconto_pct);
+      } else {
+        setCupomAtivo("");
+        setDescontoCupom(0);
+        try {
+          window.sessionStorage.removeItem(CHAVE_CUPOM_ATIVO);
+        } catch {
+          // ignore
+        }
+      }
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [autenticado]);
 
   const fimEvento = new Date(eventos.find((e) => e.ativo && e.fimIso)?.fimIso ?? "").getTime();
   const eventoFimMs = Number.isNaN(fimEvento) ? 0 : fimEvento;
@@ -769,6 +824,11 @@ export function AppProvider({
       }
       setCupomAtivo(res.data.codigo);
       setDescontoCupom(res.data.desconto_pct);
+      try {
+        window.sessionStorage.setItem(CHAVE_CUPOM_ATIVO, res.data.codigo);
+      } catch {
+        // ignore
+      }
       mostrarToast(
         `Cupom ${res.data.codigo} aplicado: ${res.data.desconto_pct}% de desconto`,
       );
@@ -809,15 +869,16 @@ export function AppProvider({
             : it,
         ),
       );
-      // Revalida o cupom ativo após o uso: mantém ativo se ainda houver usos por pessoa,
-      // ou limpa automaticamente se o limite da pessoa foi atingido.
+      // Limpa o cupom ativo imediatamente após o uso para impedir reutilização dupla.
+      // Se o cupom tiver mais usos por pessoa, a revalidação na recarga libera novamente se o jogador aplicar.
       if (cupomAtivo && !res.data.idempotente) {
-        void validarCupomAction(cupomAtivo).then((chk) => {
-          if (!chk.ok) {
-            setCupomAtivo("");
-            setDescontoCupom(0);
-          }
-        });
+        setCupomAtivo("");
+        setDescontoCupom(0);
+        try {
+          window.sessionStorage.removeItem(CHAVE_CUPOM_ATIVO);
+        } catch {
+          // ignore
+        }
       }
       router.refresh();
       return { ok: true, modoPreview: false, compra: res.data };

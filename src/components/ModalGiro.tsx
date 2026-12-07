@@ -72,10 +72,16 @@ export function ModalGiro({
   const aguardando = fase === "enviando" || fase === "animando";
   const chave = useRef<string | null>(null);
   const trava = useRef(false);
+  const jaGirouRef = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const fecharRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const total = opcoes.reduce((soma, opcao) => soma + opcao.peso, 0);
+
+  const fecharComReload = () => {
+    onFechar();
+    if (jaGirouRef.current) window.location.reload();
+  };
 
   // Marca fundo inerte e anima a abertura do pergaminho
   useEffect(() => {
@@ -94,6 +100,7 @@ export function ModalGiro({
       if (e.key === "Escape" && !trava.current) {
         e.preventDefault();
         onFechar();
+        if (jaGirouRef.current) window.location.reload();
         return;
       }
       if (e.key === "Tab" && dialogRef.current) {
@@ -169,6 +176,7 @@ export function ModalGiro({
       setFitaAnimacao(novaFita);
 
       const revelar = () => {
+        jaGirouRef.current = true;
         setFase("resultado");
         trava.current = false;
         onResultado?.(resultado);
@@ -210,7 +218,7 @@ export function ModalGiro({
         className="kg-back"
         aria-hidden="true"
         onClick={() => {
-          if (!trava.current) onFechar();
+          if (!trava.current) fecharComReload();
         }}
       />
       <div
@@ -326,7 +334,7 @@ export function ModalGiro({
               type="button"
               className="btn sec"
               disabled={aguardando}
-              onClick={onFechar}
+              onClick={fecharComReload}
             >
               <NarutoText>Fechar</NarutoText>
             </button>
