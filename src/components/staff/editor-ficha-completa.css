@@ -1,0 +1,539 @@
+/* =====================================================================
+   Editor Completo da Ficha (Modo Staff) — Ninja Trinity
+   ===================================================================== */
+
+.ficha-staff-modal {
+  max-width: 880px !important;
+  width: min(96vw, 880px) !important;
+  max-height: min(92dvh, 860px) !important;
+  display: flex;
+  flex-direction: column;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 3px solid #2B1505 !important;
+  box-shadow: 6px 6px 0 #2B1505 !important;
+}
+
+.fse-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 12px;
+  border-bottom: 2px solid var(--line);
+  background: var(--surface);
+  flex: none;
+}
+
+.fse-head-info {
+  min-width: 0;
+}
+
+.fse-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent, #F4641E);
+}
+
+.fse-title {
+  margin: 2px 0 0;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.fse-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 2px solid #2B1505;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 900;
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+}
+
+.fse-close:hover,
+.fse-close:focus-visible {
+  background: #F4641E;
+  color: #FFF6DE;
+}
+
+.fse-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px;
+  overflow-x: auto;
+  border-bottom: 2px solid var(--line);
+  background: var(--bg);
+  flex: none;
+  scrollbar-width: thin;
+}
+
+.fse-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.fse-tab:hover {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.fse-tab[aria-selected="true"] {
+  background: #F4641E;
+  color: #FFF8E6;
+  border-color: #2B1505;
+  box-shadow: 2px 2px 0 #2B1505;
+}
+
+.fse-tab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #F7D44C;
+  border: 1.5px solid #2B1505;
+}
+
+.fse-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.fse-aviso-mig {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 2px dashed #C98A12;
+  background: rgba(247, 212, 76, 0.16);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.fse-sec {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.fse-sec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fse-sec-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fse-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 1.5px solid #2B1505;
+}
+
+.fse-badge.is-auto {
+  background: var(--bg);
+  color: var(--ink);
+  opacity: 0.85;
+}
+
+.fse-badge.is-custom {
+  background: #F7D44C;
+  color: #2B1505;
+}
+
+.fse-auto-btn {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.fse-auto-btn:hover {
+  border-color: #2B1505;
+  background: #FFF1CD;
+  color: #2B1505;
+}
+
+.fse-grid2 {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+.fse-grid3 {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+
+.fse-field {
+  display: grid;
+  gap: 5px;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.fse-field input,
+.fse-field select,
+.fse-field textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.fse-field input:focus,
+.fse-field select:focus {
+  outline: none;
+  border-color: #F4641E;
+}
+
+.fse-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fse-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid #2B1505;
+  background: #FFF1CD;
+  color: #2B1505;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.fse-chip small {
+  font-size: 0.66rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #2B1505;
+  color: #FFF1CD;
+}
+
+.fse-chip.tipo-beneficio small {
+  background: #2D6A4F;
+  color: #FFFFFF;
+}
+
+.fse-chip.tipo-conquista small {
+  background: #B35C00;
+  color: #FFFFFF;
+}
+
+.fse-chip.tipo-titulo small {
+  background: #6B3FA0;
+  color: #FFFFFF;
+}
+
+.fse-chip-rm {
+  border: none;
+  background: rgba(43, 21, 5, 0.14);
+  color: #2B1505;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+}
+
+.fse-chip-rm:hover {
+  background: #DB241C;
+  color: #FFFFFF;
+}
+
+.fse-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.fse-add-row input,
+.fse-add-row select {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.fse-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fse-pill-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 80ms ease, background 120ms ease;
+}
+
+.fse-pill-btn:hover {
+  border-color: #2B1505;
+  background: #FFE3C2;
+  color: #2B1505;
+}
+
+.fse-pill-btn[aria-pressed="true"] {
+  background: #F4641E;
+  color: #FFF8E6;
+  border-color: #2B1505;
+  box-shadow: 1.5px 1.5px 0 #2B1505;
+}
+
+.fse-attr-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+
+.fse-attr-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+}
+
+.fse-attr-card.is-custom {
+  border-color: #F4641E;
+  box-shadow: 2px 2px 0 rgba(244, 100, 30, 0.25);
+}
+
+.fse-attr-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fse-attr-top b {
+  font-size: 0.92rem;
+}
+
+.fse-attr-val {
+  font-family: var(--display);
+  font-size: 0.96rem;
+  color: #B3261E;
+}
+
+.fse-attr-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.fse-step-btn {
+  min-width: 30px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.fse-step-btn[aria-pressed="true"] {
+  background: #2B1505;
+  color: #FFF1CD;
+  border-color: #2B1505;
+}
+
+.fse-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 2px solid var(--line);
+  background: var(--surface);
+  flex: none;
+}
+
+.fse-foot-info {
+  font-size: 0.8rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+/* Barra e botões inline de Modo Staff na própria CarteirinhaNinja */
+.ncard-staff-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 2px solid #2B1505;
+  background: #FFE3C2;
+  color: #2B1505;
+  box-shadow: 2px 2px 0 #2B1505;
+}
+
+.ncard-staff-bar-lbl {
+  font-size: 0.8rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ncard-staff-bar-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ncard-staff-quick {
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1.5px solid #2B1505;
+  background: #FFF6DE;
+  color: #2B1505;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ncard-staff-quick:hover,
+.ncard-staff-quick:focus-visible {
+  background: #F4641E;
+  color: #FFF6DE;
+}
+
+.ncard-staff-quick.is-primary {
+  background: #F4641E;
+  color: #FFF6DE;
+}
+
+.ncard-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ncard-box-head h3 {
+  margin: 0 !important;
+}
+
+.ncard-mini-edit {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1.5px solid #2B1505;
+  background: #FFF1CD;
+  color: #2B1505;
+  font-size: 0.72rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.ncard-mini-edit:hover,
+.ncard-mini-edit:focus-visible {
+  background: #F4641E;
+  color: #FFF6DE;
+}
+
+.nv-bar.nv-sh .nv-track > span {
+  background: linear-gradient(90deg, #6B3FA0, #B794F4);
+}
+
+.nv-status-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.nv-status-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid #2B1505;
+  background: #F7D44C;
+  color: #2B1505;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+@media (max-width: 600px) {
+  .fse-head,
+  .fse-body,
+  .fse-foot {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}

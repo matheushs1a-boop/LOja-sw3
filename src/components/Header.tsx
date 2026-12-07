@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { memo, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SwIcon } from "@/components/Icons";
@@ -62,7 +62,7 @@ const NAV_ITEMS: NavLinkItem[] = [
   { href: "/admin", key: "admin", label: "Staff", icon: "i-admin" },
 ];
 
-export function Header({
+export const Header = memo(function Header({
   saldo,
   saldoStoken = 0,
   isAdmin,
@@ -552,4 +552,4 @@ export function Header({
       </nav>
     </>
   );
-}
+});

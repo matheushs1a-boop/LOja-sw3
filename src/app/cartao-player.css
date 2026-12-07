@@ -279,3 +279,104 @@
   gap: 8px;
   overflow-wrap: anywhere;
 }
+
+/* Barra e controles inline do Modo Staff na Carteirinha */
+.ncard-staff-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 2px solid #2B1505;
+  background: #FFE3C2;
+  color: #2B1505;
+  box-shadow: 2px 2px 0 #2B1505;
+}
+
+.ncard-staff-bar-lbl {
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ncard-staff-bar-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ncard-staff-quick {
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1.5px solid #2B1505;
+  background: #FFF6DE;
+  color: #2B1505;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ncard-staff-quick:hover,
+.ncard-staff-quick:focus-visible {
+  background: #F4641E;
+  color: #FFF6DE;
+}
+
+.ncard-staff-quick.is-primary {
+  background: #F4641E;
+  color: #FFF6DE;
+}
+
+.ncard-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ncard-box-head h3 {
+  margin: 0;
+}
+
+.ncard-mini-edit {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1.5px solid #2B1505;
+  background: #FFF1CD;
+  color: #2B1505;
+  font-size: 0.72rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.ncard-mini-edit:hover,
+.ncard-mini-edit:focus-visible {
+  background: #F4641E;
+  color: #FFF6DE;
+}
+
+.nv-sh .nv-track > span {
+  background: linear-gradient(90deg, #6B3FA0, #B794F4);
+}
+
+.nv-status-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.nv-status-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid #2B1505;
+  background: #F7D44C;
+  color: #2B1505;
+  font-size: 0.72rem;
+  font-weight: 900;
+}

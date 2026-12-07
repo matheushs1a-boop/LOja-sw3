@@ -3,20 +3,11 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { memo, useEffect, useMemo, useState } from "react";
-import type { CSSProperties, FormEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { BarraNivel } from "@/components/BarraNivel";
-
-const FichaPorCargo = dynamic(
-  () => import("@/components/FichaPorCargo").then((m) => m.FichaPorCargo),
-  { ssr: false },
-);
-const EditorCapacidadesLoja = dynamic(
-  () => import("@/components/staff/EditorCapacidadesLoja").then((m) => m.EditorCapacidadesLoja),
-  { ssr: false },
-);
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import {
@@ -26,12 +17,10 @@ import {
   simboloVilaConhecido,
   tituloVila,
   VilaIcone,
-  VILAS_INFO,
 } from "@/components/VilaIcone";
 import {
   carregarEditorFichaAction,
   carregarMembrosEquipeAction,
-  salvarFichaNinjaAction,
   type MembroEquipeResumo,
 } from "@/app/perfil/ficha-actions";
 import { formatarRyo } from "@/lib/format";
@@ -39,7 +28,17 @@ import { kanjiPatente, seloLimitBreak } from "@/lib/discord/roles/nomes";
 import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 import type { calcularProgressao } from "@/lib/discord/roles/progressao";
 import type { UnlockedResourceStatus } from "@/lib/discord/types";
+import type { AbaEditorFicha } from "@/components/staff/EditorFichaCompletaStaff";
 import type { JogadorPerfil } from "@/types";
+
+const FichaPorCargo = dynamic(
+  () => import("@/components/FichaPorCargo").then((m) => m.FichaPorCargo),
+  { ssr: false },
+);
+const EditorFichaCompletaStaff = dynamic(
+  () => import("@/components/staff/EditorFichaCompletaStaff").then((m) => m.EditorFichaCompletaStaff),
+  { ssr: false },
+);
 
 export const KANJI_RANK: Record<string, string> = {
   Estudante: "学生",
@@ -51,8 +50,6 @@ export const KANJI_RANK: Record<string, string> = {
   Sannin: "三忍",
   Kage: "影",
 };
-
-const RANKS_LISTA = Object.keys(KANJI_RANK);
 
 const ELEMENTOS_LISTA = [
   { id: "fogo", kanji: "火", nome: "Fogo" },
@@ -76,8 +73,6 @@ const MISSAO_RANKS: {
 ];
 
 const TEAM_CORES = ["#F26954", "#7FB6E8", "#A9D8B0", "#F7D44C", "#FDB9AB"];
-
-const ESPECIALIDADES_DB = ["Taijutsu", "Kenjutsu", "Ninjutsu", "Genjutsu"] as const;
 
 // Ordem dos 7 eixos no gráfico (os valores vêm prontos do backend).
 const EIXOS_RADAR = [
@@ -188,11 +183,11 @@ const CLASSE_ELEMENTO: Array<[RegExp, string]> = [
 ];
 
 function classeElemento(nome: string): string {
-  const n = nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const n = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   return CLASSE_ELEMENTO.find(([re]) => re.test(n))?.[1] ?? "";
 }
 
-function BarraVital({ rotulo, atual, max, tipo }: { rotulo: string; atual: number; max: number; tipo: "hp" | "ck" }) {
+function BarraVital({ rotulo, atual, max, tipo }: { rotulo: string; atual: number; max: number; tipo: "hp" | "ck" | "sh" }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (atual / max) * 100)) : 0;
   return (
     <div className={`nv-bar nv-${tipo}`}>
@@ -207,69 +202,13 @@ function BarraVital({ rotulo, atual, max, tipo }: { rotulo: string; atual: numbe
   );
 }
 
-function CapacidadesEditorFicha({ cartao, escudoBase, kekkei }: {
-  cartao: CartaoPlayer;
-  escudoBase: number | null;
-  kekkei?: string | null;
-}) {
-  const { progresso, identidade, vitais } = cartao;
-  const { atual } = vitais;
-  const kekkeiNomes = [...new Set([kekkei, ...cartao.girosKekkei, ...cartao.kekkeiLocais].filter((nome): nome is string => Boolean(nome)))]
-    .filter((nome) => !cartao.kekkeiOcultos.includes(nome));
-  const grupos = [
-    { nome: "Clãs", cargos: identidade.clas },
-    { nome: "Vilas", cargos: identidade.vilas },
-    { nome: "Raças", cargos: identidade.racas },
-    { nome: "Afiliações", cargos: identidade.afiliacoes },
-    { nome: "Especialidades", cargos: cartao.especialidades },
-    { nome: "Elementos", cargos: cartao.elementos },
-    ...cartao.especiais,
-    { nome: "Conquistas", cargos: cartao.conquistas },
-    { nome: "Benefícios", cargos: cartao.beneficios },
-  ].filter(({ cargos }) => cargos.length);
-  const valorVital = (valor: number | null | undefined, maximo: number | null) =>
-    maximo == null ? "—" : valor == null ? formatarRyo(maximo) : `${formatarRyo(valor)} / ${formatarRyo(maximo)}`;
-
-  return (
-    <section className="ficha-editor-capacidades" aria-labelledby="h-capacidades-ficha">
-      <h3 id="h-capacidades-ficha"><NarutoText>Capacidades do jogador</NarutoText></h3>
-      <p className="note-s">{cartao.fonteConfirmada
-        ? "Cargos sincronizados com o Discord e ajustes individuais da loja."
-        : "Este jogador ainda não tem uma sincronização de cargos confirmada."}</p>
-      <dl>
-        <div><dt>Patente</dt><dd>{progresso.patente ?? (progresso.patentes.join(" · ") || "—")}</dd></div>
-        <div><dt>Limit Break</dt><dd>{cartao.limitBreak?.nome ?? "—"}</dd></div>
-        {grupos.map(({ nome, cargos }) => (
-          <div key={nome}><dt>{nome}</dt><dd>{cargos.map((cargo) => cargo.nome).join(" · ")}</dd></div>
-        ))}
-        {kekkeiNomes.length ? <div><dt>Kekkei da ficha e dos giros</dt><dd>{kekkeiNomes.join(" · ")}</dd></div> : null}
-        {cartao.titulosLocais.length ? <div><dt>Títulos da loja</dt><dd>{cartao.titulosLocais.join(" · ")}</dd></div> : null}
-        <div><dt>HP</dt><dd>{valorVital(atual?.hp, atual?.hpMax ?? vitais.hpMax)}</dd></div>
-        <div><dt>Chakra</dt><dd>{valorVital(atual?.chakra, atual?.chakraMax ?? vitais.chakraMax)}</dd></div>
-        <div><dt>Escudo</dt><dd>{valorVital(atual?.escudo, atual?.escudoMax ?? escudoBase)}</dd></div>
-        {atual ? <div><dt>Combate</dt><dd>{atual.combate}</dd></div> : null}
-      </dl>
-      {cartao.fonteConfirmada ? (
-        <details>
-          <summary>Atributos e fichas liberadas</summary>
-          <dl>
-            {progresso.atributos.map(({ id, nome, valor }) => (
-              <div key={id}><dt>{nome}</dt><dd>{valor == null ? "—" : `${valor}/5`}</dd></div>
-            ))}
-            <div><dt>Fichas liberadas</dt><dd>{cartao.recursos.map((recurso) => recurso.label).join(" · ") || "Nenhuma"}</dd></div>
-          </dl>
-        </details>
-      ) : null}
-    </section>
-  );
-}
-
 export interface CarteirinhaNinjaProps {
   jogador: JogadorPerfil;
   cartao?: CartaoPlayer;
   progressaoPublica?: ReturnType<typeof calcularProgressao>;
   membrosEquipeIniciais?: MembroEquipeResumo[];
   podeEditar?: boolean;
+  abrirEditorInicial?: boolean;
   onSincronizar?: () => void;
   onEditarAvatar?: () => void;
   onFichaSalva?: () => void;
@@ -286,6 +225,7 @@ export function CarteirinhaNinja({
   progressaoPublica,
   membrosEquipeIniciais,
   podeEditar = false,
+  abrirEditorInicial = false,
   onSincronizar,
   onEditarAvatar,
   onFichaSalva,
@@ -293,13 +233,17 @@ export function CarteirinhaNinja({
   sincronizando = false,
 }: CarteirinhaNinjaProps) {
   const router = useRouter();
-  const { mostrarToast, isAdminPainel } = useApp();
+  const { mostrarToast } = useApp();
   const [membros, setMembros] = useState<MembroEquipeResumo[]>(
     membrosEquipeIniciais ?? [],
   );
   const [editAberto, setEditAberto] = useState(false);
-  const [salvando, setSalvando] = useState(false);
-  const [editor, setEditor] = useState<Extract<Awaited<ReturnType<typeof carregarEditorFichaAction>>, { ok: true }> | { ok: false; mensagem: string } | null>(null);
+  const [abaEditor, setAbaEditor] = useState<AbaEditorFicha>("identidade");
+  const [editor, setEditor] = useState<
+    | Extract<Awaited<ReturnType<typeof carregarEditorFichaAction>>, { ok: true }>
+    | { ok: false; mensagem: string }
+    | null
+  >(null);
 
   const mis = jogador.missoes ?? { S: 0, A: 0, B: 0, C: 0, D: 0 };
   const totalMis =
@@ -339,13 +283,16 @@ export function CarteirinhaNinja({
     ? progresso.patente ?? (progresso.patentes.join(" · ") || "Sem patente")
     : jogador.rank;
   const nomeExibido = cartao?.nome ?? jogador.nome;
+  const renegadoExibido = cartao?.renegadoOverride ?? Boolean(jogador.renegado);
   const vilas = cartao?.identidade.vilas ?? [];
   const vilaFicha = vilas.length === 1 ? vilas[0].nome : vilas.length > 1 ? vilas.map((v) => v.nome).join(" · ") : jogador.vila;
   // Com cargos: símbolo só se a vila for reconhecida (sem inventar). Sem cargos: ficha da staff.
   const simboloFicha: string | null = cartao
     ? vilas.length === 1 ? simboloVilaConhecido(vilaFicha) : null
     : simbolo;
-  const kanjiFicha = cartao ? (simboloFicha ? kanjiDaVila(vilaFicha, simboloFicha) : "忍") : kanjiVila;
+  const kanjiFicha = cartao?.kanjiVilaOverride
+    ? cartao.kanjiVilaOverride
+    : cartao ? (simboloFicha ? kanjiDaVila(vilaFicha, simboloFicha) : "忍") : kanjiVila;
   const tituloFicha = cartao && vilas.length > 1 ? vilaFicha : cartao && !vilas.length ? "Sem vila" : tituloVila(vilaFicha);
   const limitBreak = cartao?.limitBreak ??
     (progresso?.limitBreak ? { nome: progresso.limitBreak.nome, selo: seloLimitBreak(progresso.limitBreak.nome) } : null);
@@ -362,14 +309,29 @@ export function CarteirinhaNinja({
     ...(cartao?.titulosLocais ?? []).map((nome) => ({ id: `titulo:${nome}`, nome, tipo: "conquista" as const })),
   ];
   const LIMITE_HONRAS = 3;
-  const kekkeiExtras = cartao
+  const kekkeiExtras = cartao && !cartao.especiaisSobrescritos
     ? [...new Set([jogador.kekkei, ...cartao.girosKekkei, ...(cartao.kekkeiLocais ?? [])].filter((k): k is string => Boolean(k)))]
       .filter((k) => !cartao.kekkeiOcultos?.includes(k))
       .filter((k) => !cartao.especiais.some((g) => g.cargos.some((c) => c.nome.toLowerCase() === k.toLowerCase())))
     : [];
   const temEspeciais = Boolean(cartao && (cartao.especiais.length || kekkeiExtras.length));
-  const hpMax = vitais?.atual?.hpMax ?? vitais?.hpMax ?? null;
-  const chakraMax = vitais?.atual?.chakraMax ?? vitais?.chakraMax ?? null;
+  const hpMax = vitais?.hpMax ?? vitais?.atual?.hpMax ?? null;
+  const chakraMax = vitais?.chakraMax ?? vitais?.atual?.chakraMax ?? null;
+  const escudoMax = vitais?.escudoMax ?? vitais?.atual?.escudoMax ?? null;
+  const hpAtual = vitais?.hpAtualOverride ?? vitais?.atual?.hp ?? hpMax;
+  const chakraAtual = vitais?.chakraAtualOverride ?? vitais?.atual?.chakra ?? chakraMax;
+  const escudoAtual = vitais?.escudoAtualOverride ?? vitais?.atual?.escudo ?? escudoMax;
+  const mostrarEscudo = (escudoMax ?? 0) > 0 || (escudoAtual ?? 0) > 0;
+  const statusTags = cartao?.statusTags ?? [];
+  const statusNota = cartao?.statusTexto || (vitais?.atual ? `Em combate: ${vitais.atual.combate}` : "Fora de combate");
+  const mostrarBlocoVitais =
+    hpMax !== null ||
+    chakraMax !== null ||
+    mostrarEscudo ||
+    Boolean(vitais?.conflito) ||
+    Boolean(cartao?.statusTexto) ||
+    statusTags.length > 0 ||
+    podeEditar;
 
   // Chip de cargo: abre a ficha quando o cargo libera um recurso; senão é só texto.
   const chipCargo = (
@@ -393,21 +355,6 @@ export function CarteirinhaNinja({
     return <span className={classe} key={cargo.id} title={cargo.nome}>{conteudo}</span>;
   };
 
-  // Campos do editor Staff
-  const [fRank, setFRank] = useState(jogador.rank || "Genin");
-  const [fCla, setFCla] = useState(jogador.cla ?? "");
-  const [fVila, setFVila] = useState(jogador.vila || "Folha");
-  const [fKanji, setFKanji] = useState(kanjiVila);
-  const [fEquipe, setFEquipe] = useState(jogador.equipe ?? "");
-  const [fEsp, setFEsp] = useState<string>(especialidades[0] ?? "");
-  const [fElems, setFElems] = useState<string[]>(elementos);
-  const [fMS, setFMS] = useState(mis.S);
-  const [fMA, setFMA] = useState(mis.A);
-  const [fMB, setFMB] = useState(mis.B);
-  const [fMC, setFMC] = useState(mis.C);
-  const [fMD, setFMD] = useState(mis.D);
-  const [fObs, setFObs] = useState(jogador.observacao ?? "");
-
   useEffect(() => {
     if (membrosEquipeIniciais || !jogador.equipe) return;
     let vivo = true;
@@ -419,75 +366,27 @@ export function CarteirinhaNinja({
     };
   }, [jogador.equipe, membrosEquipeIniciais]);
 
-  const abrirEditor = async () => {
+  const abrirEditor = useCallback(async (abaDestino: AbaEditorFicha = "identidade") => {
+    setAbaEditor(abaDestino);
     setEditor(null);
     setEditAberto(true);
     try {
       const resultado = await carregarEditorFichaAction(jogador.id);
-      if (resultado.ok) {
-        const { ficha } = resultado.data;
-        setFRank(ficha.rank);
-        setFCla(ficha.cla ?? "");
-        setFVila(ficha.vila);
-        setFKanji(ficha.kanji_vila ?? "");
-        setFEquipe(ficha.equipe ?? "");
-        setFEsp(ficha.especialidade ?? "");
-        setFElems(ficha.elementos);
-        setFMS(ficha.missoes_s);
-        setFMA(ficha.missoes_a);
-        setFMB(ficha.missoes_b);
-        setFMC(ficha.missoes_c);
-        setFMD(ficha.missoes_d);
-        setFObs(ficha.observacao ?? "");
-      }
       setEditor(resultado);
     } catch {
       setEditor({ ok: false, mensagem: "Não foi possível carregar a ficha. Tente novamente." });
     }
-  };
+  }, [jogador.id]);
 
-  const toggleElem = (id: string) => {
-    setFElems((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
-  };
-
-  const salvarFicha = async (e: FormEvent) => {
-    e.preventDefault();
-    if (salvando || !editor?.ok || editor.data.cartao.jogadorId !== jogador.id) return;
-    setSalvando(true);
-    try {
-      const r = await salvarFichaNinjaAction({
-        jogadorId: jogador.id,
-        atualizadoEm: editor.data.ficha.updated_at,
-        vila: fVila.trim(),
-        kanjiVila: fKanji.trim() || null,
-        cla: fCla.trim() || null,
-        rank: fRank,
-        especialidade: fEsp || null,
-        elementos: fElems,
-        equipe: fEquipe.trim() || null,
-        observacao: fObs.trim() || null,
-        missoesS: fMS,
-        missoesA: fMA,
-        missoesB: fMB,
-        missoesC: fMC,
-        missoesD: fMD,
-      });
-      if (!r.ok) {
-        mostrarToast(r.mensagem, { erro: true });
-        return;
-      }
-      setEditAberto(false);
-      mostrarToast("Ficha shinobi atualizada.");
-      if (onFichaSalva) onFichaSalva();
-      else router.refresh();
-    } catch {
-      mostrarToast("Não foi possível salvar a ficha. Tente novamente.", { erro: true });
-    } finally {
-      setSalvando(false);
-    }
-  };
+  const autoAbriuRef = useRef(false);
+  useEffect(() => {
+    if (!abrirEditorInicial || !podeEditar || autoAbriuRef.current) return;
+    autoAbriuRef.current = true;
+    const timer = window.setTimeout(() => {
+      void abrirEditor("identidade");
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [abrirEditor, abrirEditorInicial, podeEditar]);
 
   const dadosEditor = editor?.ok && editor.data.cartao.jogadorId === jogador.id ? editor.data : null;
 
@@ -495,23 +394,49 @@ export function CarteirinhaNinja({
     <>
       <div className="ncard-frame">
         <article className="ncard-paper ncard-player" aria-label={`Ficha shinobi de ${nomeExibido}`}>
+          {podeEditar ? (
+            <div className="ncard-staff-bar" role="region" aria-label="Atalhos do Modo Staff">
+              <span className="ncard-staff-bar-lbl">Modo Staff · Editar tudo</span>
+              <div className="ncard-staff-bar-acts">
+                <button type="button" className="ncard-staff-quick is-primary" onClick={() => void abrirEditor("identidade")}>
+                  Identidade &amp; Clã
+                </button>
+                <button type="button" className="ncard-staff-quick" onClick={() => void abrirEditor("vitais")}>
+                  Vida, Chakra &amp; Status
+                </button>
+                <button type="button" className="ncard-staff-quick" onClick={() => void abrirEditor("atributos")}>
+                  Atributos &amp; Elementos
+                </button>
+                <button type="button" className="ncard-staff-quick" onClick={() => void abrirEditor("especiais")}>
+                  Kekkei &amp; Especiais
+                </button>
+                <button type="button" className="ncard-staff-quick" onClick={() => void abrirEditor("beneficios")}>
+                  Benefícios &amp; Títulos
+                </button>
+                <button type="button" className="ncard-staff-quick" onClick={() => void abrirEditor("missoes")}>
+                  Missões &amp; Equipe
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           {simboloFicha ? (
             <div className="ncard-wm" aria-hidden="true">
-              <VilaIcone simbolo={simboloFicha} vila={vilaFicha} renegado={jogador.renegado} />
+              <VilaIcone simbolo={simboloFicha} vila={vilaFicha} renegado={renegadoExibido} />
             </div>
           ) : null}
 
           <header className="ncard-head">
             <span className={`ncard-seal${simboloFicha ? "" : " ncard-seal-neutro"}`} aria-hidden="true">
-              {simboloFicha ? <VilaIcone simbolo={simboloFicha} vila={vilaFicha} renegado={jogador.renegado} /> : "忍"}
+              {simboloFicha ? <VilaIcone simbolo={simboloFicha} vila={vilaFicha} renegado={renegadoExibido} /> : "忍"}
             </span>
             <div className="ncard-head-t">
               <span className="ncard-kicker">
-                Ficha shinobi{jogador.renegado ? " · Renegado" : ""}
+                Ficha shinobi{renegadoExibido ? " · Renegado" : ""}
               </span>
               <h2 title={tituloFicha}>
                 <NarutoText>{tituloFicha}</NarutoText>
-                {jogador.renegado ? (
+                {renegadoExibido ? (
                   <span className="ncard-ren-tag">Renegado</span>
                 ) : null}
               </h2>
@@ -646,25 +571,48 @@ export function CarteirinhaNinja({
               </div>
             </div>
 
-            {hpMax !== null || chakraMax !== null || vitais?.conflito ? (
+            {mostrarBlocoVitais ? (
               <div className="ncard-vitals ncard-box">
+                {podeEditar ? (
+                  <div className="ncard-box-head" style={{ marginBottom: 0 }}>
+                    <span className="note-s" style={{ margin: 0, fontWeight: 800 }}>Vitais &amp; Status</span>
+                    <button type="button" className="ncard-mini-edit" onClick={() => void abrirEditor("vitais")}>
+                      Editar
+                    </button>
+                  </div>
+                ) : null}
                 {hpMax !== null ? (
-                  <BarraVital rotulo="HP" tipo="hp" max={hpMax} atual={vitais?.atual?.hp ?? hpMax} />
+                  <BarraVital rotulo="HP" tipo="hp" max={hpMax} atual={hpAtual ?? hpMax} />
                 ) : null}
                 {chakraMax !== null ? (
-                  <BarraVital rotulo="Chakra" tipo="ck" max={chakraMax} atual={vitais?.atual?.chakra ?? chakraMax} />
+                  <BarraVital rotulo="Chakra" tipo="ck" max={chakraMax} atual={chakraAtual ?? chakraMax} />
+                ) : null}
+                {mostrarEscudo ? (
+                  <BarraVital rotulo="Escudo" tipo="sh" max={Math.max(escudoMax ?? 0, escudoAtual ?? 0, 1)} atual={escudoAtual ?? 0} />
                 ) : null}
                 {hpMax === null && vitais?.conflito ? <p className="note-s">Máximos aguardando a staff.</p> : null}
-                <p className="nv-nota">
-                  {vitais?.atual ? `Em combate: ${vitais.atual.combate}` : "Fora de combate"}
-                </p>
+                <p className="nv-nota">{statusNota}</p>
+                {statusTags.length > 0 ? (
+                  <div className="nv-status-tags">
+                    {statusTags.map((tag) => (
+                      <span className="nv-status-tag" key={tag}>{tag}</span>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             ) : null}
 
             <div className="ncard-radar ncard-box">
-              <h3>
-                <NarutoText>Atributos</NarutoText>
-              </h3>
+              <div className="ncard-box-head">
+                <h3>
+                  <NarutoText>Atributos</NarutoText>
+                </h3>
+                {podeEditar ? (
+                  <button type="button" className="ncard-mini-edit" onClick={() => void abrirEditor("atributos")}>
+                    Editar
+                  </button>
+                ) : null}
+              </div>
               {atributos.length === EIXOS_RADAR.length && atributos.every((a) => a.valor !== null) ? (
                 <RadarAtributosSVG
                   eixos={atributos.map((a) => ({ id: a.id, nome: a.nome, kanji: a.kanji, valor: a.valor!, especializado: a.especializado }))}
@@ -678,11 +626,13 @@ export function CarteirinhaNinja({
                       r.resource_type === "ficha" && r.matchedRoles.some((c) => c.discord_role_id === atributo.roleId),
                     ) : [];
                     const valorTxt = atributo.valor === null ? "—" : `${atributo.valor}/5`;
-                    const explicacao = atributo.especializado
-                      ? `${atributo.nome} — ${valorTxt} · Base por especialização: ${atributo.base}${atributo.bonus && limitBreak ? ` · ${limitBreak.nome}: +${atributo.bonus}` : ""}`
-                      : atributo.valor === null
-                        ? `${atributo.nome} — sem valor · A patente ainda não tem regra de progressão natural`
-                        : `${atributo.nome} — ${valorTxt} · Progressão natural de ${progresso?.patente ?? "sem patente"}: ${atributo.valor} · Especialização: não possui`;
+                    const explicacao = atributo.definidoPorStaff
+                      ? `${atributo.nome} — ${valorTxt} · Definido pela staff`
+                      : atributo.especializado
+                        ? `${atributo.nome} — ${valorTxt} · Base por especialização: ${atributo.base}${atributo.bonus && limitBreak ? ` · ${limitBreak.nome}: +${atributo.bonus}` : ""}`
+                        : atributo.valor === null
+                          ? `${atributo.nome} — sem valor · A patente ainda não tem regra de progressão natural`
+                          : `${atributo.nome} — ${valorTxt} · Progressão natural de ${progresso?.patente ?? "sem patente"}: ${atributo.valor} · Especialização: não possui`;
                     return (
                       <div className={`ncard-attribute${atributo.especializado ? " is-esp" : ""}`} key={atributo.id}>
                         <button className="radar-val" type="button" aria-expanded={aberto} title={explicacao}
@@ -706,26 +656,44 @@ export function CarteirinhaNinja({
               </p> : null}
             </div>
 
-            {temEspeciais && cartao ? (
+            {(temEspeciais || podeEditar) ? (
               <div className="ncard-especiais ncard-box">
-                <h3>
-                  <NarutoText>Características especiais</NarutoText>
-                </h3>
-                <div className="nf-pills nesp-list">
-                  {cartao.especiais.flatMap((g) => g.cargos.map((c) => chipCargo(c, "esp-pill nesp-chip", g.nome)))}
-                  {kekkeiExtras.map((k) => (
-                    <span className="esp-pill nesp-chip" key={`kg-${k}`} title={k}>
-                      <small className="chip-cat">Kekkei Genkai</small><span className="chip-txt">{k}</span>
-                    </span>
-                  ))}
+                <div className="ncard-box-head">
+                  <h3>
+                    <NarutoText>Características especiais</NarutoText>
+                  </h3>
+                  {podeEditar ? (
+                    <button type="button" className="ncard-mini-edit" onClick={() => void abrirEditor("especiais")}>
+                      Editar
+                    </button>
+                  ) : null}
                 </div>
+                {temEspeciais && cartao ? (
+                  <div className="nf-pills nesp-list">
+                    {cartao.especiais.flatMap((g) => g.cargos.map((c) => chipCargo(c, "esp-pill nesp-chip", g.nome)))}
+                    {kekkeiExtras.map((k) => (
+                      <span className="esp-pill nesp-chip" key={`kg-${k}`} title={k}>
+                        <small className="chip-cat">Kekkei Genkai</small><span className="chip-txt">{k}</span>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="nf-vazio" style={{ margin: 0 }}>Nenhuma característica especial definida.</p>
+                )}
               </div>
             ) : null}
 
             <div className="ncard-missions ncard-box">
-              <h3>
-                <NarutoText>Missões por rank</NarutoText>
-              </h3>
+              <div className="ncard-box-head">
+                <h3>
+                  <NarutoText>Missões por rank</NarutoText>
+                </h3>
+                {podeEditar ? (
+                  <button type="button" className="ncard-mini-edit" onClick={() => void abrirEditor("missoes")}>
+                    Editar
+                  </button>
+                ) : null}
+              </div>
               <div className="m-wrap">
                 <table className="m-tbl">
                   <tbody>
@@ -778,11 +746,18 @@ export function CarteirinhaNinja({
             </div>
 
             <div className="ncard-team ncard-box">
-              <h3>
-                <NarutoText>
-                  {`Equipe: ${jogador.equipe || "Sem equipe"}`}
-                </NarutoText>
-              </h3>
+              <div className="ncard-box-head">
+                <h3>
+                  <NarutoText>
+                    {`Equipe: ${jogador.equipe || "Sem equipe"}`}
+                  </NarutoText>
+                </h3>
+                {podeEditar ? (
+                  <button type="button" className="ncard-mini-edit" onClick={() => void abrirEditor("missoes")}>
+                    Editar
+                  </button>
+                ) : null}
+              </div>
               {jogador.equipe && membros.length > 0 ? (
                 <div className="team-list">
                   {membros.map((m, idx) => {
@@ -818,24 +793,37 @@ export function CarteirinhaNinja({
               )}
             </div>
 
-            {honras.length ? (
+            {(honras.length > 0 || podeEditar) ? (
               <div className="ncard-honras ncard-box">
-                <h3>
-                  <NarutoText>Títulos, conquistas e benefícios</NarutoText>
-                </h3>
-                <ul className="nh-list">
-                  {(todasHonras ? honras : honras.slice(0, LIMITE_HONRAS)).map((h) => (
-                    <li key={h.id} className={`nh-item nh-${h.tipo}`} title={h.nome}>
-                      <span className="nh-ic" aria-hidden="true">{h.tipo === "conquista" ? "賞" : "益"}</span>
-                      <span className="nh-txt">{h.nome}</span>
-                    </li>
-                  ))}
-                </ul>
-                {honras.length > LIMITE_HONRAS ? (
-                  <button type="button" className="el-mais" aria-expanded={todasHonras} onClick={() => setTodasHonras((v) => !v)}>
-                    {todasHonras ? "Mostrar menos" : `Ver todos (${honras.length})`}
-                  </button>
-                ) : null}
+                <div className="ncard-box-head">
+                  <h3>
+                    <NarutoText>Títulos, conquistas e benefícios</NarutoText>
+                  </h3>
+                  {podeEditar ? (
+                    <button type="button" className="ncard-mini-edit" onClick={() => void abrirEditor("beneficios")}>
+                      Editar
+                    </button>
+                  ) : null}
+                </div>
+                {honras.length > 0 ? (
+                  <>
+                    <ul className="nh-list">
+                      {(todasHonras ? honras : honras.slice(0, LIMITE_HONRAS)).map((h) => (
+                        <li key={h.id} className={`nh-item nh-${h.tipo}`} title={h.nome}>
+                          <span className="nh-ic" aria-hidden="true">{h.tipo === "conquista" ? "賞" : "益"}</span>
+                          <span className="nh-txt">{h.nome}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {honras.length > LIMITE_HONRAS ? (
+                      <button type="button" className="el-mais" aria-expanded={todasHonras} onClick={() => setTodasHonras((v) => !v)}>
+                        {todasHonras ? "Mostrar menos" : `Ver todos (${honras.length})`}
+                      </button>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="nf-vazio" style={{ margin: 0 }}>Nenhum título, conquista ou benefício ainda.</p>
+                )}
               </div>
             ) : null}
           </div>
@@ -860,7 +848,7 @@ export function CarteirinhaNinja({
             </section>
           ) : null}
           <footer className="ncard-foot">
-            <span>Ficha do RP · atributos calculados pelos cargos do Discord.</span>
+            <span>Ficha do RP · atributos calculados pelos cargos do Discord ou definidos pela staff.</span>
             <div className="ncard-foot-acts">
               {onSincronizar ? (
                 <button
@@ -873,7 +861,7 @@ export function CarteirinhaNinja({
                 </button>
               ) : null}
               {podeEditar ? (
-                <button type="button" className="btn sec sm" onClick={() => void abrirEditor()}>
+                <button type="button" className="btn sec sm" onClick={() => void abrirEditor("identidade")}>
                   <SwIcon name="i-edit" />
                   <NarutoText>Editar ficha</NarutoText>
                 </button>
@@ -888,202 +876,53 @@ export function CarteirinhaNinja({
         <BottomSheet
           aberto={editAberto}
           tituloId="h-edit-ficha"
+          variante="modal"
+          className="ficha-staff-modal"
           onFechar={() => {
-            if (!salvando && editor) setEditAberto(false);
+            if (editor !== null) setEditAberto(false);
           }}
         >
-          <h2 id="h-edit-ficha" style={{ fontSize: "1.4rem", marginBottom: 12 }}>
-            <NarutoText>{`Editar ficha de ${dadosEditor?.cartao.nome ?? nomeExibido}`}</NarutoText>
-          </h2>
-          {editor === null ? <p role="status">Carregando ficha do Supabase…</p> : !dadosEditor ? (
-            <div className="tform">
-              <p className="field-err" role="alert">{editor.ok ? "A ficha aberta é de outro jogador." : editor.mensagem}</p>
+          {editor === null ? (
+            <div style={{ padding: 24 }}>
+              <h2 id="h-edit-ficha" style={{ fontSize: "1.3rem", marginBottom: 10 }}>
+                <NarutoText>{`Editar ficha de ${nomeExibido}`}</NarutoText>
+              </h2>
+              <p role="status">Carregando editor completo da ficha…</p>
+            </div>
+          ) : !dadosEditor ? (
+            <div className="tform" style={{ padding: 24 }}>
+              <h2 id="h-edit-ficha" style={{ fontSize: "1.3rem", marginBottom: 10 }}>
+                <NarutoText>{`Editar ficha de ${nomeExibido}`}</NarutoText>
+              </h2>
+              <p className="field-err" role="alert">
+                {editor.ok ? "A ficha aberta é de outro jogador." : editor.mensagem}
+              </p>
               <div className="acts">
                 <button type="button" className="btn sec" onClick={() => setEditAberto(false)}>Fechar</button>
-                <button type="button" className="btn" onClick={() => void abrirEditor()}>Tentar novamente</button>
+                <button type="button" className="btn" onClick={() => void abrirEditor(abaEditor)}>Tentar novamente</button>
               </div>
             </div>
           ) : (
-            <>
-            {isAdminPainel && editAberto ? (
-              <EditorCapacidadesLoja
-                key={jogador.id}
-                jogadorId={jogador.id}
-                kekkei={jogador.kekkei}
-                onAtualizar={(atualizado) => {
-                  setEditor((anterior) => anterior?.ok && anterior.data.cartao.jogadorId === atualizado.jogadorId
+            <EditorFichaCompletaStaff
+              key={`${jogador.id}:${abaEditor}`}
+              jogador={jogador}
+              dados={dadosEditor}
+              abaInicial={abaEditor}
+              onFechar={() => setEditAberto(false)}
+              onCartaoAtualizado={(atualizado) => {
+                setEditor((anterior) =>
+                  anterior?.ok && anterior.data.cartao.jogadorId === atualizado.jogadorId
                     ? { ...anterior, data: { ...anterior.data, cartao: atualizado } }
-                    : anterior);
-                  onCartaoAtualizado?.(atualizado);
-                }}
-              />
-            ) : null}
-            <form className="tform" onSubmit={(e) => void salvarFicha(e)}>
-              <CapacidadesEditorFicha
-                cartao={dadosEditor.cartao}
-                escudoBase={dadosEditor.ficha.escudo_max}
-                kekkei={jogador.kekkei}
-              />
-              {isAdminPainel ? (
-                <div className="acts">
-                  <Link href={`/admin/jogadores?j=${encodeURIComponent(jogador.id)}`} className="btn sec sm">Ficha de combate</Link>
-                  {dadosEditor.cartao.vitais.combates[0] ? (
-                    <Link href={`/admin/combate?c=${dadosEditor.cartao.vitais.combates[0].id}`} className="btn sec sm">Combate ativo</Link>
-                  ) : null}
-                </div>
-              ) : null}
-              <details className="ficha-editor-manual" open={!dadosEditor.cartao.fonteConfirmada}>
-                <summary>Rank, clã, vila e especialidades da ficha manual</summary>
-                <p className="note-s">Estes campos são usados nas telas que exibem a ficha manual. Use Gerenciar capacidades da loja para ajustar os dados derivados de cargos.</p>
-                <div className="row2">
-                  <label>
-                    Rank
-                    <select value={fRank} onChange={(e) => setFRank(e.target.value)}>
-                      {RANKS_LISTA.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Clã
-                    <input
-                      value={fCla}
-                      maxLength={30}
-                      onChange={(e) => setFCla(e.target.value)}
-                    />
-                  </label>
-                </div>
-
-                <div className="row2">
-                  <label>
-                    Vila
-                    <input
-                      value={fVila}
-                      maxLength={30}
-                      required
-                      onChange={(e) => setFVila(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Kanji da vila
-                    <input
-                      value={fKanji}
-                      maxLength={4}
-                      onChange={(e) => setFKanji(e.target.value)}
-                    />
-                  </label>
-                </div>
-
-                <fieldset>
-                  <legend>Atalho de símbolo da vila</legend>
-                  <div className="vila-simb-grid">
-                    {VILAS_INFO.map((v) => (
-                      <button
-                        key={v.id}
-                        type="button"
-                        className="vila-simb-btn"
-                        aria-pressed={inferirSimboloVila(fVila) === v.id}
-                        onClick={() => {
-                          setFVila(v.nome);
-                          setFKanji(v.kanji);
-                        }}
-                      >
-                        <VilaIcone simbolo={v.id} />
-                        <span>{v.nome}</span>
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-
-                <div className="row2">
-                  <label>
-                    Especialidade
-                    <select value={fEsp} onChange={(e) => setFEsp(e.target.value)}>
-                      <option value="">Nenhuma</option>
-                      {ESPECIALIDADES_DB.map((sp) => (
-                        <option key={sp} value={sp}>
-                          {sp}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-
-                <fieldset>
-                  <legend>Elementos</legend>
-                  <div className="presets">
-                    {ELEMENTOS_LISTA.map((el) => (
-                      <button
-                        key={el.id}
-                        type="button"
-                        className={`el-toggle-btn ${el.id}`}
-                        aria-pressed={fElems.includes(el.id)}
-                        onClick={() => toggleElem(el.id)}
-                      >
-                        {el.kanji} {el.nome}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-              </details>
-
-              <label>
-                Equipe
-                <input value={fEquipe} maxLength={40} onChange={(e) => setFEquipe(e.target.value)} />
-              </label>
-
-              <fieldset>
-                <legend>Missões concluídas</legend>
-                <div className="mis-grid">
-                  {(
-                    [
-                      ["S", fMS, setFMS],
-                      ["A", fMA, setFMA],
-                      ["B", fMB, setFMB],
-                      ["C", fMC, setFMC],
-                      ["D", fMD, setFMD],
-                    ] as const
-                  ).map(([rk, val, setVal]) => (
-                    <label key={rk}>
-                      Rank {rk}
-                      <input
-                        type="number"
-                        min={0}
-                        max={9999}
-                        value={val}
-                        onChange={(e) => setVal(Math.max(0, Number(e.target.value) || 0))}
-                      />
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-
-              <label>
-                Observação
-                <input
-                  value={fObs}
-                  maxLength={120}
-                  onChange={(e) => setFObs(e.target.value)}
-                />
-              </label>
-
-              <div className="acts" style={{ marginTop: 10 }}>
-                <button
-                  type="button"
-                  className="btn sec"
-                  disabled={salvando}
-                  onClick={() => setEditAberto(false)}
-                >
-                  <NarutoText>Cancelar</NarutoText>
-                </button>
-                <button type="submit" className="btn" disabled={salvando}>
-                  <NarutoText>{salvando ? "Salvando..." : "Salvar ficha"}</NarutoText>
-                </button>
-              </div>
-            </form>
-            </>
+                    : anterior,
+                );
+                onCartaoAtualizado?.(atualizado);
+              }}
+              onSalvo={() => {
+                if (onFichaSalva) onFichaSalva();
+                else router.refresh();
+              }}
+              onToast={mostrarToast}
+            />
           )}
         </BottomSheet>
       ) : null}

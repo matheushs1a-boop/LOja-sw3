@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { CarteirinhaNinja } from "@/components/CarteirinhaNinja";
@@ -13,38 +13,40 @@ import {
   carregarFichaPublicaAction,
   type MembroEquipeResumo,
 } from "@/app/perfil/ficha-actions";
+import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 import type { calcularProgressao } from "@/lib/discord/roles/progressao";
 import type { JogadorPerfil } from "@/types";
 
 export default function FichaPublicaNinjaPage() {
   const params = useParams<{ id: string }>();
-  const { isAdmin, autenticado, usuarioAtual } = useApp();
+  const searchParams = useSearchParams();
+  const { isAdmin, isAdminPainel, autenticado, usuarioAtual } = useApp();
   const [dados, setDados] = useState<{
     jogador: JogadorPerfil;
     progressao: ReturnType<typeof calcularProgressao> | null;
     membrosEquipe: MembroEquipeResumo[];
+    cartao: CartaoPlayer | null;
   } | null>(null);
+  const [cartaoLocal, setCartaoLocal] = useState<CartaoPlayer | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [versaoFicha, setVersaoFicha] = useState(0);
 
   const idParam = typeof params?.id === "string" ? params.id : "";
+  const abrirEditorInicial = searchParams.get("editar") === "1";
 
   useEffect(() => {
-    if (!idParam) {
-      setCarregando(false);
-      setErro("Ficha não encontrada.");
-      return;
-    }
+    if (!idParam) return;
     let vivo = true;
-    setCarregando(true);
     void carregarFichaPublicaAction(idParam).then((r) => {
       if (!vivo) return;
       if (r.ok) {
         setDados(r.data);
+        setCartaoLocal(r.data.cartao);
         setErro(null);
       } else {
         setDados(null);
+        setCartaoLocal(null);
         setErro(r.mensagem);
       }
       setCarregando(false);
@@ -54,7 +56,13 @@ export default function FichaPublicaNinjaPage() {
     };
   }, [idParam, versaoFicha]);
 
-  const primeiroNome = dados?.jogador.nome.split(/\s+/)[0] ?? "Ninja";
+  const carregandoEfetivo = Boolean(idParam) && carregando;
+  const erroEfetivo = idParam ? erro : "Ficha não encontrada.";
+
+  const primeiroNome = (cartaoLocal?.nome ?? dados?.jogador.nome ?? "").split(/\s+/)[0] || "Ninja";
+  const podeEditarFicha = Boolean(
+    dados && (isAdminPainel || (isAdmin && usuarioAtual?.id !== dados.jogador.id)),
+  );
 
   return (
     <section aria-labelledby="ninjaPublicTitle">
@@ -77,15 +85,18 @@ export default function FichaPublicaNinjaPage() {
         </p>
       </div>
 
-      {carregando ? (
+      {carregandoEfetivo ? (
         <div className="sk-manga" style={{ height: 340 }} />
       ) : dados ? (
         <div className="perfil-stack">
           <CarteirinhaNinja
             jogador={dados.jogador}
+            cartao={cartaoLocal?.jogadorId === dados.jogador.id ? cartaoLocal : dados.cartao ?? undefined}
             progressaoPublica={dados.progressao ?? undefined}
             membrosEquipeIniciais={dados.membrosEquipe}
-            podeEditar={isAdmin}
+            podeEditar={podeEditarFicha}
+            abrirEditorInicial={abrirEditorInicial}
+            onCartaoAtualizado={setCartaoLocal}
             onFichaSalva={() => setVersaoFicha((versao) => versao + 1)}
           />
           {isAdmin && usuarioAtual?.id !== dados.jogador.id ? (
@@ -97,7 +108,7 @@ export default function FichaPublicaNinjaPage() {
           <b>
             <NarutoText>Ficha indisponível</NarutoText>
           </b>
-          {erro || "Não foi possível carregar esta ficha shinobi."}
+          {erroEfetivo || "Não foi possível carregar esta ficha shinobi."}
           {!autenticado ? (
             <div style={{ marginTop: 12 }}>
               <a href="/auth/discord" className="btn sm">

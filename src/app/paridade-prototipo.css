@@ -5247,3 +5247,14 @@ html[data-mode="escuro"] .auth-menu-sair:focus-visible {
   vertical-align: middle;
   margin-right: 6px;
 }
+
+/* Otimização de pintura/layout sem alterar aparência visual */
+.kana-fundo,
+.sw3-lado {
+  contain: layout style paint;
+}
+.sw-grid .ofuda,
+.board .note-p {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 290px;
+}

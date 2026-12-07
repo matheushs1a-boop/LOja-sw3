@@ -208,8 +208,10 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
   if (!isSupabaseConfigured()) return null;
 
   try {
-    const supabase = await createServerSupabase();
-    const temaCookie = await lerTemaCookieServer();
+    const [supabase, temaCookie] = await Promise.all([
+      createServerSupabase(),
+      lerTemaCookieServer(),
+    ]);
 
     const {
       data: { user },
@@ -232,8 +234,22 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       "id, nome, descricao, inicio, fim, desconto_pct, ativo, recompensa, requisito, local_rp, detalhes, kanji, thumb, thumb_img";
     const EVENTOS_SELECT_LEGADO =
       "id, nome, descricao, inicio, fim, desconto_pct, ativo";
+    const PERFIL_SELECT_FULL =
+      "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo, tema_modo, tema_cor, cadastro_completo";
+    const PERFIL_SELECT_LEGADO =
+      "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo, tema_modo, tema_cor";
 
-    const [itensResInicial, eventosResInicial, postsRes, vitrineRes, gargantaCfgRes, gargantaItensRes] = await Promise.all([
+    // Dispara as leituras públicas E as leituras do usuário logado na MESMA rodada paralela,
+    // eliminando um round-trip completo ao Supabase em toda carga e sincronização.
+    const [
+      itensResInicial,
+      eventosResInicial,
+      postsRes,
+      vitrineRes,
+      gargantaCfgRes,
+      gargantaItensRes,
+      userBundle,
+    ] = await Promise.all([
       supabase
         .from("itens")
         .select(ITENS_SELECT_FULL)
@@ -255,6 +271,30 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         .select("id, nome, descricao, moeda, preco, estoque, raridade, efeito_texto, imagem_url, ativo, ordem")
         .order("ordem", { ascending: true })
         .order("id", { ascending: true }),
+      user
+        ? Promise.all([
+            supabase.from("profiles").select(PERFIL_SELECT_FULL).eq("id", user.id).maybeSingle(),
+            supabase.rpc("saldos"),
+            supabase
+              .from("ninja_fichas")
+              .select(
+                "vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, retrato_path",
+              )
+              .eq("jogador_id", user.id)
+              .maybeSingle(),
+            supabase
+              .from("inventario")
+              .select("item_id, leth_item_id, quantidade, nome, raridade, icone")
+              .eq("jogador_id", user.id),
+            supabase
+              .from("ryo_transacoes")
+              .select("id, valor, moeda, motivo, created_at")
+              .eq("jogador_id", user.id)
+              .order("created_at", { ascending: false })
+              .limit(40),
+            supabase.rpc("xp_niveis"),
+          ])
+        : Promise.resolve(null),
     ]);
 
     // Fallback automático caso a migration 0027 ainda não tenha sido aplicada no banco.
@@ -323,6 +363,10 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       });
     }
 
+    const baseMidiaItem = process.env.NEXT_PUBLIC_SUPABASE_URL
+      ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/item-midia/`
+      : null;
+
     const itensBrutos: ItemLoja[] = (itensRes.data ?? []).map((row) => {
       const catRel = Array.isArray(row.categorias)
         ? row.categorias[0]
@@ -363,8 +407,9 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           const midiaPath = typeof t.midia_path === "string" ? t.midia_path : null;
           const midiaUrlExterna = typeof t.midia_url === "string" ? t.midia_url : null;
           const midiaUrl = midiaPath
-            ? supabase.storage.from("item-midia").getPublicUrl(midiaPath)
-                .data.publicUrl
+            ? (baseMidiaItem
+                ? `${baseMidiaItem}${midiaPath.replace(/^\/+/, "")}`
+                : supabase.storage.from("item-midia").getPublicUrl(midiaPath).data.publicUrl)
             : midiaUrlExterna;
           return {
             id: Number(t.id),
@@ -492,47 +537,33 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
     let vendasHoje = 0;
     let temaInicial: PreferenciasTema | undefined = temaCookie;
 
-    if (user) {
+    if (user && userBundle) {
       const [
-        { data: meuPerfil, error: perfilErro },
+        perfilResInicial,
         { data: saldosData, error: saldosErro },
         fichaRes,
-        cadastroRes,
         invRes,
         txRes,
         xpRes,
-      ] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select(
-            "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo, tema_modo, tema_cor",
-          )
-          .eq("id", user.id)
-          .maybeSingle(),
-        // Saldo vem do bot Iro (S Ryō e S Token). Jogador recebe o próprio; staff recebe todos.
-        supabase.rpc("saldos"),
-        supabase
-          .from("ninja_fichas")
-          .select(
-            "vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, retrato_path",
-          )
-          .eq("jogador_id", user.id)
-          .maybeSingle(),
-        // A coluna pode estar ausente enquanto a migration 0018 não estiver aplicada.
-        supabase.from("profiles").select("cadastro_completo").eq("id", user.id).maybeSingle(),
-        supabase
-          .from("inventario")
-          .select("item_id, leth_item_id, quantidade, nome, raridade, icone")
-          .eq("jogador_id", user.id),
-        supabase
-          .from("ryo_transacoes")
-          .select("id, valor, moeda, motivo, created_at")
-          .eq("jogador_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(40),
-        // XP/nível do bot (migration 0033). Se a RPC ainda não existir, só não mostra o nível.
-        supabase.rpc("xp_niveis"),
-      ]);
+      ] = userBundle;
+      const perfilRes =
+        perfilResInicial.error?.code === "42703"
+          ? await supabase.from("profiles").select(PERFIL_SELECT_LEGADO).eq("id", user.id).maybeSingle()
+          : perfilResInicial;
+      const meuPerfil = perfilRes.data as (Record<string, unknown> & {
+        id: string;
+        nome_ninja: string;
+        discord_username?: string | null;
+        avatar_url?: string | null;
+        vila?: string | null;
+        cla?: string | null;
+        rank?: string | null;
+        cargo?: string | null;
+        tema_modo?: string | null;
+        tema_cor?: string | null;
+        cadastro_completo?: boolean | null;
+      }) | null;
+      const perfilErro = perfilRes.error;
       if (perfilErro || saldosErro) leituraFalhou = true;
       const saldos = new Map<string, { sryo: number; stoken: number }>();
       for (const s of (saldosData ?? []) as { jogador_id: string; sryo: number | string; s_token: number | string }[]) {
@@ -592,9 +623,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
             usuarioAtual.retratoUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/retratos/${ficha.retrato_path}`;
           }
         }
-        usuarioAtual.cadastroCompleto = cadastroRes.error
-          ? true
-          : (cadastroRes.data as { cadastro_completo?: boolean } | null)?.cadastro_completo !== false;
+        usuarioAtual.cadastroCompleto = meuPerfil.cadastro_completo !== false;
 
         temaInicial = {
           mode: normalizarModo(meuPerfil.tema_modo),
@@ -724,18 +753,15 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         if (conta) {
           const service = createServiceSupabase();
           const [
-            meuPerfilRes,
+            meuPerfilResInicial,
             psRes,
             pvRes,
             fichaRes,
-            cadastroRes,
             txRes,
           ] = await Promise.all([
             service
               .from("profiles")
-              .select(
-                "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo, tema_modo, tema_cor",
-              )
+              .select(PERFIL_SELECT_FULL)
               .eq("id", conta.userId)
               .maybeSingle(),
             service
@@ -756,11 +782,6 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               .eq("jogador_id", conta.userId)
               .maybeSingle(),
             service
-              .from("profiles")
-              .select("cadastro_completo")
-              .eq("id", conta.userId)
-              .maybeSingle(),
-            service
               .from("ryo_transacoes")
               .select("id, valor, motivo, moeda, created_at")
               .eq("jogador_id", conta.userId)
@@ -768,8 +789,24 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               .order("created_at", { ascending: false })
               .limit(40),
           ]);
+          const meuPerfilRes =
+            meuPerfilResInicial.error?.code === "42703"
+              ? await service.from("profiles").select(PERFIL_SELECT_LEGADO).eq("id", conta.userId).maybeSingle()
+              : meuPerfilResInicial;
 
-          const meuPerfil = meuPerfilRes.data;
+          const meuPerfil = meuPerfilRes.data as (Record<string, unknown> & {
+            id: string;
+            nome_ninja: string;
+            discord_username?: string | null;
+            avatar_url?: string | null;
+            vila?: string | null;
+            cla?: string | null;
+            rank?: string | null;
+            cargo?: string | null;
+            tema_modo?: string | null;
+            tema_cor?: string | null;
+            cadastro_completo?: boolean | null;
+          }) | null;
           if (meuPerfil) {
             const cargo = (meuPerfil.cargo ?? "jogador") as CargoUsuario;
             usuarioAtual = {
@@ -822,10 +859,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               }
             }
 
-            usuarioAtual.cadastroCompleto = cadastroRes.error
-              ? true
-              : (cadastroRes.data as { cadastro_completo?: boolean } | null)
-                  ?.cadastro_completo !== false;
+            usuarioAtual.cadastroCompleto = meuPerfil.cadastro_completo !== false;
 
             temaInicial = {
               mode: normalizarModo(meuPerfil.tema_modo),

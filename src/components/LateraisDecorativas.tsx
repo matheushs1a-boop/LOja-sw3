@@ -1,5 +1,7 @@
 "use client";
 
+import { memo } from "react";
+
 /**
  * Laterais decorativas do pacote SW3 (sw3-laterais.html):
  * Lanternas com balanço leve, pergaminhos verticais (kakejiku) e nuvens.
@@ -8,7 +10,7 @@
  * - Adapta-se automaticamente ao tema claro, escuro e cor de destaque do site;
  * - Respeita prefers-reduced-motion.
  */
-export function LateraisDecorativas() {
+export const LateraisDecorativas = memo(function LateraisDecorativas() {
   return (
     <>
       <aside className="sw3-lado esq" aria-hidden="true">
@@ -90,4 +92,4 @@ export function LateraisDecorativas() {
       </aside>
     </>
   );
-}
+});

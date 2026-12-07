@@ -1,5 +1,11 @@
 import "server-only";
 import { createServiceSupabase } from "@/lib/supabase/server";
+import {
+  normalizarStaffFichaOverrides,
+  temQualquerOverride,
+  type AtributoId,
+  type StaffFichaOverrides,
+} from "@/lib/ficha-overrides";
 import { supabaseBridgeDisponivel } from "../supabase-bridge";
 import type { DiscordRoleCatalogItem } from "../types";
 import { carregarConfigSistemaCargos, extrairCaracteristicasPersonagem } from "./catalog";
@@ -15,6 +21,26 @@ function apresentarCargos(cargos: DiscordRoleCatalogItem[]): CargoNoCartao[] {
     nome: limparNomeCargo(display_name),
     original: display_name,
   }));
+}
+
+function normTexto(valor: string): string {
+  return valor
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function mapearListaComPreservacao(
+  nomes: string[],
+  existentes: CargoNoCartao[],
+  prefixoId: string,
+): CargoNoCartao[] {
+  const porNome = new Map(existentes.map((c) => [normTexto(c.nome), c]));
+  return nomes.map((nome, idx) => {
+    const match = porNome.get(normTexto(nome));
+    return match ? { ...match, nome } : { id: `${prefixoId}:${idx}:${nome}`, nome, original: nome };
+  });
 }
 
 async function carregarNome(userId: string): Promise<string | null> {
@@ -49,91 +75,239 @@ export async function carregarCartaoPlayer(userId: string) {
   ]);
   const cargos = cargosPersonagem(snapshot);
   const ajustes = snapshot.ajustesLocais ?? [];
-  const titulosLocais = ajustes.filter((a) => a.tipo === "titulo" && a.ativo).map((a) => a.alvo);
+  const titulosLocaisBase = ajustes.filter((a) => a.tipo === "titulo" && a.ativo).map((a) => a.alvo);
   const kekkeiLocais = ajustes.filter((a) => a.tipo === "kekkei" && a.ativo).map((a) => a.alvo);
   const kekkeiOcultos = ajustes.filter((a) => a.tipo === "kekkei" && !a.ativo).map((a) => a.alvo);
+  const overrides = normalizarStaffFichaOverrides(vitaisBruto.ficha?.staff_overrides);
+  const temOverrides = temQualquerOverride(overrides);
+
   const traits = extrairCaracteristicasPersonagem(cargos, config.hp_chakra_conflict_policy);
   const { clas, vilas, racas, hpChakra } = traits;
   const selecionar = (opcoes: DiscordRoleCatalogItem[]) => {
     const escolhido = resolverCaracteristicaExclusiva(opcoes);
     return apresentarCargos(escolhido ? [escolhido] : opcoes);
   };
-  const progresso = calcularProgressao(cargos);
-  const vitais = montarVitais(vitaisBruto, hpChakra.maxHp, hpChakra.maxChakra, hpChakra.hasConflict);
+  const progressoBase = calcularProgressao(cargos);
+  const vitaisBase = montarVitais(vitaisBruto, hpChakra.maxHp, hpChakra.maxChakra, hpChakra.hasConflict);
 
   // Inconsistências de cargos: só a staff vê (o jogador vê o resultado resolvido).
   const avisosStaff: string[] = [];
   const nomes = (lista: DiscordRoleCatalogItem[]) => lista.map((c) => limparNomeCargo(c.display_name)).join(", ");
-  if (progresso.patentes.length > 1) {
-    avisosStaff.push(progresso.patente
-      ? `Patentes ao mesmo tempo: ${progresso.patentes.join(", ")}. Exibida a maior pela prioridade: ${progresso.patente}.`
-      : `Patentes ao mesmo tempo sem prioridade configurada: ${progresso.patentes.join(", ")}.`);
+  if (progressoBase.patentes.length > 1 && !overrides.patente) {
+    avisosStaff.push(progressoBase.patente
+      ? `Patentes ao mesmo tempo: ${progressoBase.patentes.join(", ")}. Exibida a maior pela prioridade: ${progressoBase.patente}.`
+      : `Patentes ao mesmo tempo sem prioridade configurada: ${progressoBase.patentes.join(", ")}.`);
   }
-  for (const [campo, opcoes] of [["Clãs", clas], ["Vilas", vilas], ["Raças", racas]] as const) {
-    if (opcoes.length < 2) continue;
+  for (const [campo, opcoes, ignorar] of [
+    ["Clãs", clas, Array.isArray(overrides.clas)],
+    ["Vilas", vilas, Boolean(overrides.vila)],
+    ["Raças", racas, Array.isArray(overrides.racas)],
+  ] as const) {
+    if (ignorar || opcoes.length < 2) continue;
     const escolhido = resolverCaracteristicaExclusiva(opcoes);
     avisosStaff.push(escolhido
       ? `${campo} ao mesmo tempo: ${nomes(opcoes)}. Exibido pela prioridade: ${limparNomeCargo(escolhido.display_name)}.`
       : `${campo} ao mesmo tempo: ${nomes(opcoes)}. Exibidos todos até a staff definir a regra.`);
   }
-  if (hpChakra.hasConflict) {
+  if (hpChakra.hasConflict && overrides.hpMax == null && overrides.chakraMax == null) {
     avisosStaff.push(`Vários cargos de HP/Chakra (${hpChakra.conflictingRoles.length}). Regra aplicada: ${hpChakra.policyApplied}.`);
   }
 
   const doTipo = (tipo: string) => cargos.filter((c) => c.functional_category === tipo && !c.metadata?.hide_from_character_profile);
+
+  const clasBase = selecionar(clas);
+  const vilasBase = selecionar(vilas);
+  const racasBase = selecionar(racas);
+  const afiliacoesBase = apresentarCargos(traits.afiliacoes);
+  const especialidadesBase = apresentarCargos(traits.especialidades);
+  const elementosBase = apresentarCargos(traits.elementos);
+  const conquistasBase = apresentarCargos(traits.conquistas);
+  const beneficiosBase = apresentarCargos(traits.beneficios);
+  const especiaisBase = [
+    { nome: "Sennin", cargos: apresentarCargos(traits.sennin) },
+    { nome: "Técnica especial", cargos: apresentarCargos([...traits.tecnicasEspeciais, ...traits.dojutsu.filter((c) => c.metadata.technique)]) },
+    { nome: "Jinchuuriki", cargos: apresentarCargos(traits.jinchuuriki) },
+    { nome: "Kekkei Genkai", cargos: apresentarCargos(doTipo("kekkei_genkai")) },
+    { nome: "Dōjutsu", cargos: apresentarCargos(traits.dojutsu.filter((c) => !c.metadata.technique)) },
+    { nome: "Reencarnação", cargos: apresentarCargos(traits.reencarnacoes) },
+    { nome: "Transformação", cargos: apresentarCargos(doTipo("transformacao")) },
+    { nome: "Outro", cargos: apresentarCargos(traits.outrosRelevantes.filter((c) => !["kekkei_genkai", "transformacao"].includes(c.functional_category))) },
+  ].filter(({ cargos: itens }) => itens.length);
+
+  // Aplica overrides de identidade, especialidades e elementos (preservando IDs de cargos para abrir fichas).
+  const clasFinal = Array.isArray(overrides.clas)
+    ? mapearListaComPreservacao(overrides.clas, clasBase, "staff:cla")
+    : clasBase;
+  const vilasFinal = overrides.vila
+    ? mapearListaComPreservacao([overrides.vila], vilasBase, "staff:vila")
+    : vilasBase;
+  const racasFinal = Array.isArray(overrides.racas)
+    ? mapearListaComPreservacao(overrides.racas, racasBase, "staff:raca")
+    : racasBase;
+  const afiliacoesFinal = Array.isArray(overrides.afiliacoes)
+    ? mapearListaComPreservacao(overrides.afiliacoes, afiliacoesBase, "staff:afiliacao")
+    : afiliacoesBase;
+  const especialidadesFinal = Array.isArray(overrides.especialidades)
+    ? mapearListaComPreservacao(overrides.especialidades, especialidadesBase, "staff:esp")
+    : especialidadesBase;
+  const elementosFinal = Array.isArray(overrides.elementos)
+    ? mapearListaComPreservacao(overrides.elementos, elementosBase, "staff:elem")
+    : elementosBase;
+
+  const limitBreakFinal = overrides.limitBreak
+    ? overrides.limitBreak.ativo
+      ? { nome: overrides.limitBreak.nome, selo: overrides.limitBreak.selo }
+      : null
+    : progressoBase.limitBreak
+      ? { nome: progressoBase.limitBreak.nome, selo: seloLimitBreak(progressoBase.limitBreak.nome) }
+      : null;
+
+  // Progressão e atributos com override individual por eixo.
+  const espSet = Array.isArray(overrides.especialidades)
+    ? new Set(overrides.especialidades.map(normTexto))
+    : null;
+  const atributosFinal = progressoBase.atributos.map((atr) => {
+    const valStaff = overrides.atributos?.[atr.id as AtributoId];
+    const espEfetiva = espSet ? espSet.has(normTexto(atr.nome)) : atr.especializado;
+    if (typeof valStaff === "number" && Number.isFinite(valStaff)) {
+      return {
+        ...atr,
+        valor: valStaff,
+        especializado: espEfetiva,
+        definidoPorStaff: true,
+      };
+    }
+    return espSet ? { ...atr, especializado: espEfetiva } : atr;
+  });
+  const todosAtributosPreenchidos = atributosFinal.every((a) => a.valor !== null);
+  const progresso = {
+    ...progressoBase,
+    patente: overrides.patente ?? progressoBase.patente,
+    patentes: overrides.patente ? [overrides.patente] : progressoBase.patentes,
+    progressaoIndefinida: todosAtributosPreenchidos ? false : progressoBase.progressaoIndefinida,
+    atributos: atributosFinal,
+  };
+
+  // Vitais com override de HP, Chakra e Escudo (atuais e máximos).
+  const vitais = {
+    ...vitaisBase,
+    hpMax: overrides.hpMax ?? vitaisBase.hpMax,
+    chakraMax: overrides.chakraMax ?? vitaisBase.chakraMax,
+    escudoMax: overrides.escudoMax ?? vitaisBase.escudoMax,
+    hpAtualOverride: overrides.hpAtual ?? null,
+    chakraAtualOverride: overrides.chakraAtual ?? null,
+    escudoAtualOverride: overrides.escudoAtual ?? null,
+    conflito: overrides.hpMax != null || overrides.chakraMax != null ? false : vitaisBase.conflito,
+  };
+
+  // Características especiais: quando editadas pela staff, agrupa por categoria preservando IDs quando existirem.
+  const todosCargosEspeciaisBase = especiaisBase.flatMap((g) => g.cargos);
+  const especiaisSobrescritos = Array.isArray(overrides.especiais);
+  const especiaisFinal = especiaisSobrescritos
+    ? agruparEspeciaisOverride(overrides.especiais!, todosCargosEspeciaisBase)
+    : especiaisBase;
+
+  // Títulos, conquistas e benefícios.
+  const honrasSobrescritas = Array.isArray(overrides.honras);
+  let conquistasFinal = conquistasBase;
+  let beneficiosFinal = beneficiosBase;
+  let titulosLocaisFinal = titulosLocaisBase;
+  if (honrasSobrescritas) {
+    const lista = overrides.honras!;
+    conquistasFinal = mapearListaComPreservacao(
+      lista.filter((h) => h.tipo === "conquista").map((h) => h.nome),
+      conquistasBase,
+      "staff:conquista",
+    );
+    beneficiosFinal = mapearListaComPreservacao(
+      lista.filter((h) => h.tipo === "beneficio").map((h) => h.nome),
+      beneficiosBase,
+      "staff:beneficio",
+    );
+    titulosLocaisFinal = lista.filter((h) => h.tipo === "titulo").map((h) => h.nome);
+  }
+
   const cartao = {
     jogadorId: userId,
-    nome,
-    fonteConfirmada: Boolean(snapshot.lastRoleSyncAt) && ["member", "not_member"].includes(snapshot.guildMembershipStatus) || cargos.length > 0,
+    nome: overrides.nome ?? nome,
+    fonteConfirmada:
+      Boolean(snapshot.lastRoleSyncAt) && ["member", "not_member"].includes(snapshot.guildMembershipStatus) ||
+      cargos.length > 0 ||
+      temOverrides,
     progresso,
     identidade: {
-      clas: selecionar(clas),
-      vilas: selecionar(vilas),
-      racas: selecionar(racas),
-      afiliacoes: apresentarCargos(traits.afiliacoes),
+      clas: clasFinal,
+      vilas: vilasFinal,
+      racas: racasFinal,
+      afiliacoes: afiliacoesFinal,
     },
-    especialidades: apresentarCargos(traits.especialidades),
-    elementos: apresentarCargos(traits.elementos),
-    limitBreak: progresso.limitBreak
-      ? { nome: progresso.limitBreak.nome, selo: seloLimitBreak(progresso.limitBreak.nome) }
-      : null,
+    kanjiVilaOverride: overrides.kanjiVila ?? null,
+    renegadoOverride: typeof overrides.renegado === "boolean" ? overrides.renegado : null,
+    especialidades: especialidadesFinal,
+    elementos: elementosFinal,
+    limitBreak: limitBreakFinal,
     // Só o que o jogador tem; grupos vazios saem da lista.
-    especiais: [
-      { nome: "Sennin", cargos: apresentarCargos(traits.sennin) },
-      { nome: "Técnica especial", cargos: apresentarCargos([...traits.tecnicasEspeciais, ...traits.dojutsu.filter((c) => c.metadata.technique)]) },
-      { nome: "Jinchuuriki", cargos: apresentarCargos(traits.jinchuuriki) },
-      { nome: "Kekkei Genkai", cargos: apresentarCargos(doTipo("kekkei_genkai")) },
-      { nome: "Dōjutsu", cargos: apresentarCargos(traits.dojutsu.filter((c) => !c.metadata.technique)) },
-      { nome: "Reencarnação", cargos: apresentarCargos(traits.reencarnacoes) },
-      { nome: "Transformação", cargos: apresentarCargos(doTipo("transformacao")) },
-      { nome: "Outro", cargos: apresentarCargos(traits.outrosRelevantes.filter((c) => !["kekkei_genkai", "transformacao"].includes(c.functional_category))) },
-    ].filter(({ cargos: itens }) => itens.length),
-    conquistas: apresentarCargos(traits.conquistas),
-    beneficios: apresentarCargos(traits.beneficios),
+    especiais: especiaisFinal,
+    especiaisSobrescritos,
+    conquistas: conquistasFinal,
+    beneficios: beneficiosFinal,
     recursos: resources.filter((r) => r.unlocked && r.resource_type !== "admin"),
     vitais,
+    statusTexto: overrides.statusTexto ?? null,
+    statusTags: overrides.statusTags ?? [],
     girosKekkei,
-    titulosLocais,
+    titulosLocais: titulosLocaisFinal,
     kekkeiLocais,
     kekkeiOcultos,
+    overrides,
     avisosStaff: adminPolicy.isStaff ? avisosStaff : [],
   };
   return { cartao, snapshot, traits, resources, adminPolicy };
 }
 
+function agruparEspeciaisOverride(
+  itens: NonNullable<StaffFichaOverrides["especiais"]>,
+  existentes: CargoNoCartao[],
+): Array<{ nome: string; cargos: CargoNoCartao[] }> {
+  const porNome = new Map(existentes.map((c) => [normTexto(c.nome), c]));
+  const grupos = new Map<string, CargoNoCartao[]>();
+  itens.forEach((item, idx) => {
+    const lista = grupos.get(item.categoria) ?? [];
+    const match = porNome.get(normTexto(item.nome));
+    lista.push(
+      match
+        ? { ...match, nome: item.nome }
+        : { id: `staff:esp:${idx}:${item.categoria}:${item.nome}`, nome: item.nome, original: item.nome },
+    );
+    grupos.set(item.categoria, lista);
+  });
+  return [...grupos.entries()].map(([nome, cargos]) => ({ nome, cargos }));
+}
+
+type FichaVitaisRow = {
+  hp_max?: number | null;
+  chakra_max?: number | null;
+  escudo_max?: number | null;
+  staff_overrides?: unknown;
+};
+
 async function carregarVitaisBruto(userId: string) {
   if (!supabaseBridgeDisponivel() || userId.startsWith("discord:")) {
-    return { ficha: null as { hp_max?: number | null; chakra_max?: number | null } | null, participantes: [] as Array<Record<string, unknown>> };
+    return { ficha: null as FichaVitaisRow | null, participantes: [] as Array<Record<string, unknown>> };
   }
   const service = createServiceSupabase();
-  const [ficha, participantes] = await Promise.all([
-    service.from("ninja_fichas").select("hp_max, chakra_max").eq("jogador_id", userId).maybeSingle(),
+  const [fichaCompleta, participantes] = await Promise.all([
+    service.from("ninja_fichas").select("hp_max, chakra_max, escudo_max, staff_overrides").eq("jogador_id", userId).maybeSingle(),
     service.from("combate_participantes")
       .select("combate_id, hp, hp_max, chakra, chakra_max, escudo, escudo_max, combates!inner(boss_nome, status)")
       .eq("jogador_id", userId).eq("combates.status", "em_andamento").order("combate_id", { ascending: false }),
   ]);
+  // Fallback antes da migration 0043 (quando staff_overrides ainda não existe na tabela).
+  const fichaData = fichaCompleta.error
+    ? (await service.from("ninja_fichas").select("hp_max, chakra_max, escudo_max").eq("jogador_id", userId).maybeSingle()).data
+    : fichaCompleta.data;
   return {
-    ficha: ficha.data as { hp_max?: number | null; chakra_max?: number | null } | null,
+    ficha: (fichaData as FichaVitaisRow | null) ?? null,
     participantes: (participantes.data ?? []) as Array<Record<string, unknown>>,
   };
 }
@@ -144,11 +318,23 @@ function montarVitais(
   chakraCargo: number | null,
   conflito: boolean,
 ) {
-  const vitais = { hpMax: hpCargo, chakraMax: chakraCargo, conflito, atual: null as null | {
-    hp: number; hpMax: number; chakra: number; chakraMax: number; escudo: number | null; escudoMax: number | null; combate: string;
-  }, combates: [] as Array<{
-    id: number; nome: string; hp: number; hpMax: number; chakra: number; chakraMax: number; escudo: number | null; escudoMax: number | null;
-  }> };
+  const vitais = {
+    hpMax: hpCargo,
+    chakraMax: chakraCargo,
+    escudoMax: bruto.ficha?.escudo_max != null && Number(bruto.ficha.escudo_max) > 0
+      ? Number(bruto.ficha.escudo_max)
+      : null as number | null,
+    hpAtualOverride: null as number | null,
+    chakraAtualOverride: null as number | null,
+    escudoAtualOverride: null as number | null,
+    conflito,
+    atual: null as null | {
+      hp: number; hpMax: number; chakra: number; chakraMax: number; escudo: number | null; escudoMax: number | null; combate: string;
+    },
+    combates: [] as Array<{
+      id: number; nome: string; hp: number; hpMax: number; chakra: number; chakraMax: number; escudo: number | null; escudoMax: number | null;
+    }>,
+  };
   if (!conflito) {
     vitais.hpMax ??= bruto.ficha?.hp_max ?? null;
     vitais.chakraMax ??= bruto.ficha?.chakra_max ?? null;

@@ -1,6 +1,6 @@
 import type { InitialAppData } from "@/types";
 
-export const INTERVALO_SYNC_MS = 15_000;
+export const INTERVALO_SYNC_MS = 30_000;
 /** Menor intervalo entre duas leituras disparadas por avisos do Realtime. */
 export const PAUSA_MINIMA_SYNC_MS = 1_000;
 
@@ -21,6 +21,7 @@ export function mesclarDados(atual: InitialAppData, novo: InitialAppData): Initi
   const antes = atual as unknown as Record<string, unknown>;
   let mudou = false;
   for (const chave of Object.keys(saida)) {
+    if (antes[chave] === saida[chave]) continue;
     const iguais = JSON.stringify(antes[chave]) === JSON.stringify(saida[chave]);
     if (iguais) saida[chave] = antes[chave];
     else mudou = true;

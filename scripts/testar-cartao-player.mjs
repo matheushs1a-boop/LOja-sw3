@@ -5,6 +5,7 @@ import ts from "typescript";
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
+import { z } from "zod";
 
 const ler = (arquivo) => readFileSync(new URL(arquivo, import.meta.url), "utf8");
 const catalogo = JSON.parse(ler("../src/data/discord-roles.json"));
@@ -31,6 +32,7 @@ const carregar = (modulo, substituicoes = {}) =>
 const nomes = carregar("nomes");
 const progressao = carregar("progressao", { "./nomes": nomes });
 const vitais = carregar("vitais");
+const fichaOverrides = carregarArquivo("../src/lib/ficha-overrides.ts", { zod: { z } });
 const regras = carregar("catalog", {
   "server-only": {},
   "./vitais": vitais,
@@ -203,6 +205,7 @@ test("sessão Discord resolve o perfil correto e a leitura repetida reflete os c
   const cartao = carregar("cartao", {
     "server-only": {},
     "@/lib/supabase/server": db,
+    "@/lib/ficha-overrides": fichaOverrides,
     "../supabase-bridge": bridge,
     "./catalog": regras,
     "./nomes": nomes,
@@ -262,6 +265,72 @@ test("sessão Discord resolve o perfil correto e a leitura repetida reflete os c
   assert.equal(outro.recursos.length, 0);
   assert.deepEqual(outro.vitais.combates.map((combate) => combate.hp), [15]);
   assert.equal(outro.vitais.atual.escudo, null);
+
+  // Overrides completos da staff: sobrescreve tudo na ficha e limpa ao restaurar.
+  discord = "discord-a";
+  tabelas.ninja_fichas[0].staff_overrides = {
+    nome: "Aba Lendário",
+    vila: "Areia",
+    kanjiVila: "砂",
+    renegado: true,
+    patente: "Kage Supremo",
+    clas: ["Uchiha", "Senju"],
+    racas: ["Otsutsuki"],
+    afiliacoes: ["Akatsuki"],
+    limitBreak: { ativo: true, nome: "Unlimited", selo: "UL" },
+    especialidades: ["Taijutsu", "Kinjutsu"],
+    elementos: ["Fogo", "Madeira"],
+    hpMax: 50000,
+    hpAtual: 42500,
+    chakraMax: 25000,
+    chakraAtual: 18000,
+    escudoMax: 5000,
+    escudoAtual: 3000,
+    statusTexto: "Em treinamento",
+    statusTags: ["Boost Ativo", "Procurado"],
+    atributos: { taijutsu: 5, kinjutsu: 4.5 },
+    especiais: [
+      { categoria: "Kekkei Genkai", nome: "Mokuton" },
+      { categoria: "Sennin", nome: "Sennin dos Sapos" },
+    ],
+    honras: [
+      { tipo: "beneficio", nome: "+20% XP" },
+      { tipo: "conquista", nome: "Campeão Shinobi" },
+      { tipo: "titulo", nome: "Relâmpago Dourado" },
+    ],
+  };
+  const editadoStaff = await lerMeuCartao();
+  assert.equal(editadoStaff.nome, "Aba Lendário");
+  assert.equal(editadoStaff.progresso.patente, "Kage Supremo");
+  assert.equal(editadoStaff.renegadoOverride, true);
+  assert.equal(editadoStaff.kanjiVilaOverride, "砂");
+  assert.deepEqual(editadoStaff.identidade.vilas.map((v) => v.nome), ["Areia"]);
+  assert.deepEqual(editadoStaff.identidade.clas.map((c) => c.nome), ["Uchiha", "Senju"]);
+  assert.deepEqual(editadoStaff.identidade.racas.map((r) => r.nome), ["Otsutsuki"]);
+  assert.deepEqual(editadoStaff.identidade.afiliacoes.map((a) => a.nome), ["Akatsuki"]);
+  assert.deepEqual(editadoStaff.limitBreak, { nome: "Unlimited", selo: "UL" });
+  assert.deepEqual(editadoStaff.especialidades.map((e) => e.nome), ["Taijutsu", "Kinjutsu"]);
+  assert.deepEqual(editadoStaff.elementos.map((e) => e.nome), ["Fogo", "Madeira"]);
+  assert.equal(editadoStaff.vitais.hpMax, 50000);
+  assert.equal(editadoStaff.vitais.hpAtualOverride, 42500);
+  assert.equal(editadoStaff.vitais.chakraMax, 25000);
+  assert.equal(editadoStaff.vitais.chakraAtualOverride, 18000);
+  assert.equal(editadoStaff.vitais.escudoMax, 5000);
+  assert.equal(editadoStaff.vitais.escudoAtualOverride, 3000);
+  assert.equal(editadoStaff.statusTexto, "Em treinamento");
+  assert.deepEqual(editadoStaff.statusTags, ["Boost Ativo", "Procurado"]);
+  assert.equal(editadoStaff.progresso.atributos.find((a) => a.id === "taijutsu").valor, 5);
+  assert.equal(editadoStaff.progresso.atributos.find((a) => a.id === "taijutsu").definidoPorStaff, true);
+  assert.equal(editadoStaff.progresso.atributos.find((a) => a.id === "kinjutsu").valor, 4.5);
+  assert.equal(editadoStaff.especiaisSobrescritos, true);
+  assert.deepEqual(editadoStaff.especiais.map((g) => [g.nome, g.cargos.map((c) => c.nome)]), [
+    ["Kekkei Genkai", ["Mokuton"]],
+    ["Sennin", ["Sennin dos Sapos"]],
+  ]);
+  assert.deepEqual(editadoStaff.beneficios.map((b) => b.nome), ["+20% XP"]);
+  assert.deepEqual(editadoStaff.conquistas.map((c) => c.nome), ["Campeão Shinobi"]);
+  assert.deepEqual(editadoStaff.titulosLocais, ["Relâmpago Dourado"]);
+  tabelas.ninja_fichas[0].staff_overrides = {};
 });
 
 test("o cartão renderiza o radar proporcional e as sete pontuações do servidor, sem inventar notas ausentes", () => {

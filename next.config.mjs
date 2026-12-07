@@ -25,6 +25,8 @@ const cspDirectives = [
 
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
+  compress: true,
   experimental: {
     serverActions: {
       bodySizeLimit: "8mb",

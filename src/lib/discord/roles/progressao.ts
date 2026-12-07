@@ -36,6 +36,7 @@ export interface AtributoCalculado {
   base: number | null;
   bonus: number;
   especializado: boolean;
+  definidoPorStaff?: boolean;
 }
 
 export function resolverCaracteristicaExclusiva(cargos: readonly DiscordRoleCatalogItem[]) {

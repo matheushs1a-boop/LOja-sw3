@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 import { ThumbItem } from "@/components/ThumbItem";
 import { GIROS, tipoGiroDoItem } from "@/lib/giros";
 import { NarutoText } from "@/components/NarutoText";
@@ -17,10 +17,11 @@ import { MoedaRyo } from "@/components/MoedaRyo";
 export interface ItemCardProps {
   item: ItemLoja;
   descontoCupom?: number;
+  priority?: boolean;
   onSelecionar?: (item: ItemLoja) => void;
 }
 
-export function ItemCard({ item, descontoCupom = 0 }: ItemCardProps) {
+export const ItemCard = memo(function ItemCard({ item, descontoCupom = 0, priority = false }: ItemCardProps) {
   const giro = tipoGiroDoItem(item.lethItemId);
   const precoFinal = calcularPrecoExibicao(item, descontoCupom);
   const ilimitado = item.estoque === null;
@@ -56,7 +57,7 @@ export function ItemCard({ item, descontoCupom = 0 }: ItemCardProps) {
       ) : null}
 
       <span className="glyph tbg">
-        <ThumbItem src={item.imagemUrl} alt={item.nome} size={94} moldura />
+        <ThumbItem src={item.imagemUrl} alt={item.nome} size={94} moldura priority={priority} />
       </span>
 
       <span className="bd">
@@ -102,4 +103,4 @@ export function ItemCard({ item, descontoCupom = 0 }: ItemCardProps) {
       </span>
     </Link>
   );
-}
+});

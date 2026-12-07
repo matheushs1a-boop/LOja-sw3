@@ -745,12 +745,12 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
           <p className="pj-hint">Gerencie os recursos, pendências e registros administrativos deste jogador.</p>
           <div className="pj-header-actions">
             <Link
-              href={`/ninja/${encodeURIComponent(jogador.id)}`}
+              href={`/ninja/${encodeURIComponent(jogador.id)}?editar=1`}
               className="pj-btn"
               onClick={onFechar}
             >
               <Icone nome="external" tamanho="sm" />
-              Ver / editar ficha
+              Editar ficha completa
             </Link>
             <button
               type="button"

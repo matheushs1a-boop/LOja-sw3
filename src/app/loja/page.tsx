@@ -55,37 +55,33 @@ export default function LojaPage() {
   const [limite, setLimite] = useState(ITENS_INICIAIS);
 
   useEffect(() => {
-    const cat = new URLSearchParams(window.location.search).get("categoria");
-    if (cat && (FILTROS_CATEGORIA as readonly string[]).includes(cat)) {
-      setCategoria(cat as FiltroCategoria);
-    }
-  }, []);
-
-  useEffect(() => {
     setLimite(ITENS_INICIAIS);
   }, [busca, ordenacao, categoria, raridade]);
 
-  const itensVisiveis = useMemo(() => itens.filter(itemVisivelNaLoja), [itens]);
+  const itensVisiveis = useMemo(
+    () =>
+      itens.filter(itemVisivelNaLoja).map((item) => ({
+        item,
+        textoBusca: [item.nome, item.descricao, item.categoria, ...(item.gatilhos ?? [])]
+          .join(" ")
+          .toLowerCase(),
+      })),
+    [itens],
+  );
 
   const itensFiltrados = useMemo(() => {
     const q = buscaDiferida.trim().toLowerCase();
-    const lista = itensVisiveis.filter((item) => {
-      if (categoria !== "Todos" && item.categoria !== categoria) return false;
-      if (raridade && item.raridade !== raridade) return false;
-      if (!q) return true;
-      const texto = [
-        item.nome,
-        item.descricao,
-        item.categoria,
-        ...(item.gatilhos ?? []),
-      ]
-        .join(" ")
-        .toLowerCase();
-      return texto.includes(q);
-    });
+    const lista: typeof itens = [];
+    for (const entry of itensVisiveis) {
+      const { item, textoBusca } = entry;
+      if (categoria !== "Todos" && item.categoria !== categoria) continue;
+      if (raridade && item.raridade !== raridade) continue;
+      if (q && !textoBusca.includes(q)) continue;
+      lista.push(item);
+    }
 
     if (ordenacao === "asc") {
-      return [...lista].sort(
+      return lista.sort(
         (a, b) =>
           Number(a.preco <= 0) - Number(b.preco <= 0) ||
           calcularPrecoExibicao(a, descontoCupom) -
@@ -93,7 +89,7 @@ export default function LojaPage() {
       );
     }
     if (ordenacao === "desc") {
-      return [...lista].sort(
+      return lista.sort(
         (a, b) =>
           Number(a.preco <= 0) - Number(b.preco <= 0) ||
           calcularPrecoExibicao(b, descontoCupom) -
@@ -101,7 +97,7 @@ export default function LojaPage() {
       );
     }
     if (ordenacao === "rar") {
-      return [...lista].sort(
+      return lista.sort(
         (a, b) => RARIDADE_ORDEM[b.raridade] - RARIDADE_ORDEM[a.raridade],
       );
     }
@@ -186,11 +182,12 @@ export default function LojaPage() {
       <div className="sw-grid">
         {itensFiltrados.length > 0 ? (
           <>
-            {itensFiltrados.slice(0, limite).map((item) => (
+            {itensFiltrados.slice(0, limite).map((item, idx) => (
               <ItemCard
                 key={item.id}
                 item={item}
                 descontoCupom={descontoCupom}
+                priority={idx < 3}
               />
             ))}
             {isAdmin ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 
 export interface ThumbItemProps {
   src?: string | null;
@@ -17,7 +17,7 @@ export interface ThumbItemProps {
  * Renderiza a thumb real do item/estilo (de IMAGENS/ e PROMPTS/GOLPES/).
  * Se não houver thumb ou ela falhar ao carregar, exibe o estado claro "Falhando".
  */
-export function ThumbItem({
+export const ThumbItem = memo(function ThumbItem({
   src,
   alt = "",
   size = 64,
@@ -63,4 +63,4 @@ export function ThumbItem({
       <span className="tb-frame" aria-hidden="true" />
     </span>
   );
-}
+});

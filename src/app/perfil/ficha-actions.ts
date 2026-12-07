@@ -7,10 +7,19 @@ import { parseNumeroBot, supabaseBridgeDisponivel } from "@/lib/discord/supabase
 import { progressoNivel } from "@/lib/nivel";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
-import { getModeradorContext } from "@/lib/supabase/staff";
-import { carregarCartaoPlayer } from "@/lib/discord/roles/cartao";
+import { getModeradorContext, getStaffContext } from "@/lib/supabase/staff";
+import { carregarCartaoPlayer, type CartaoPlayer } from "@/lib/discord/roles/cartao";
+import { carregarCatalogoCargos } from "@/lib/discord/roles/catalog";
+import { limparNomeCargo } from "@/lib/discord/roles/nomes";
 import { cargosPersonagem, getUserRoles } from "@/lib/discord/roles/permissions";
 import { calcularProgressao } from "@/lib/discord/roles/progressao";
+import {
+  limparStaffFichaOverrides,
+  normalizarStaffFichaOverrides,
+  staffFichaOverridesSchema,
+  temQualquerOverride,
+  type StaffFichaOverrides,
+} from "@/lib/ficha-overrides";
 import type { JogadorPerfil } from "@/types";
 
 const RANKS_VALIDOS = [
@@ -51,20 +60,177 @@ const fichaSchema = z.object({
   missoesD: z.number().int().min(0).max(9999),
 });
 
+const fichaCompletaSchema = z.object({
+  jogadorId: z.string().uuid(),
+  nomeNinja: z.string().trim().min(2).max(40).nullable().optional(),
+  vila: z.string().trim().min(2).max(30).optional(),
+  kanjiVila: z.string().trim().max(4).nullable().optional(),
+  cla: z.string().trim().max(30).nullable().optional(),
+  rank: z.enum(RANKS_VALIDOS).optional(),
+  especialidade: z.enum(ESPECIALIDADES_VALIDAS).nullable().optional(),
+  elementos: z.array(z.enum(ELEMENTOS_VALIDOS)).max(5).optional(),
+  equipe: z.string().trim().max(40).nullable().optional(),
+  observacao: z.string().trim().max(120).nullable().optional(),
+  missoesS: z.number().int().min(0).max(9999),
+  missoesA: z.number().int().min(0).max(9999),
+  missoesB: z.number().int().min(0).max(9999),
+  missoesC: z.number().int().min(0).max(9999),
+  missoesD: z.number().int().min(0).max(9999),
+  hpMaxBase: z.number().int().min(1).max(9_999_999).nullable().optional(),
+  chakraMaxBase: z.number().int().min(0).max(9_999_999).nullable().optional(),
+  escudoMaxBase: z.number().int().min(0).max(9_999_999).nullable().optional(),
+  overrides: staffFichaOverridesSchema,
+});
+
+export interface SugestoesCatalogoEditor {
+  patentes: string[];
+  clas: string[];
+  vilas: string[];
+  racas: string[];
+  afiliacoes: string[];
+  especialidades: string[];
+  elementos: string[];
+  sennin: string[];
+  tecnicasEspeciais: string[];
+  jinchuuriki: string[];
+  kekkeiGenkai: string[];
+  dojutsu: string[];
+  reencarnacoes: string[];
+  transformacoes: string[];
+  conquistas: string[];
+  beneficios: string[];
+  vitaisPresets: Array<{ nome: string; hp: number; chakra: number }>;
+}
+
+async function carregarSugestoesCatalogo(): Promise<SugestoesCatalogoEditor> {
+  const { roles } = await carregarCatalogoCargos();
+  const ativos = roles.filter((r) => r.is_active && !r.is_separator && !r.metadata?.hide_from_character_profile);
+  const nomesDe = (...cats: string[]) =>
+    [...new Set(ativos.filter((r) => cats.includes(r.functional_category)).map((r) => limparNomeCargo(r.display_name)).filter(Boolean))];
+
+  const vitaisPresets = ativos
+    .filter((r) => r.functional_category === "hp_chakra" && typeof r.metadata.max_hp === "number")
+    .map((r) => ({
+      nome: limparNomeCargo(r.display_name),
+      hp: Number(r.metadata.max_hp),
+      chakra: Number(r.metadata.max_chakra ?? 0),
+    }));
+
+  return {
+    patentes: nomesDe("patente", "kage"),
+    clas: nomesDe("cla"),
+    vilas: nomesDe("vila"),
+    racas: nomesDe("raca"),
+    afiliacoes: nomesDe("afiliacao"),
+    especialidades: nomesDe("especialidade"),
+    elementos: nomesDe("elemento"),
+    sennin: nomesDe("sennin"),
+    tecnicasEspeciais: nomesDe("tecnica_especial"),
+    jinchuuriki: nomesDe("jinchuuriki"),
+    kekkeiGenkai: nomesDe("kekkei_genkai"),
+    dojutsu: nomesDe("dojutsu"),
+    reencarnacoes: nomesDe("reencarnacao"),
+    transformacoes: nomesDe("transformacao"),
+    conquistas: nomesDe("conquista"),
+    beneficios: nomesDe("beneficio"),
+    vitaisPresets,
+  };
+}
+
+async function lerXpJogador(userId: string): Promise<number | null> {
+  if (!supabaseBridgeDisponivel()) return null;
+  try {
+    const service = createServiceSupabase();
+    const { data: pf } = await service.from("profiles").select("discord_id").eq("id", userId).maybeSingle();
+    if (!pf?.discord_id) return null;
+    const { data: ps, error } = await service
+      .from("player_status")
+      .select("xp")
+      .eq("user_id", String(pf.discord_id))
+      .maybeSingle();
+    if (error) return null;
+    return progressoNivel(parseNumeroBot(ps?.xp)).xp;
+  } catch {
+    return null;
+  }
+}
+
 export async function carregarEditorFichaAction(jogadorId: unknown) {
   const { supabase } = await getModeradorContext();
   if (!supabase) return { ok: false, mensagem: "Área restrita à staff." } as const;
   const id = z.string().uuid().safeParse(jogadorId);
   if (!id.success) return { ok: false, mensagem: "Jogador inválido." } as const;
 
-  const { data: ficha, error } = await supabase.from("ninja_fichas")
-    .select("vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, escudo_max, updated_at")
+  const { supabase: staffSupa } = await getStaffContext();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!staffSupa && user?.id === id.data) {
+    return { ok: false, mensagem: "Apenas ADM e DONO podem editar a própria ficha." } as const;
+  }
+
+  const fichaCompleta = await supabase
+    .from("ninja_fichas")
+    .select("vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, hp_max, chakra_max, escudo_max, staff_overrides, updated_at")
     .eq("jogador_id", id.data)
     .maybeSingle();
-  if (error || !ficha) return { ok: false, mensagem: "Não foi possível carregar a ficha do Supabase." } as const;
 
-  const { cartao } = await carregarCartaoPlayer(id.data);
-  return { ok: true, data: { ficha, cartao } } as const;
+  let fichaRow: Record<string, unknown> | null = fichaCompleta.data as Record<string, unknown> | null;
+  let migrationPendente = false;
+  if (fichaCompleta.error) {
+    const fallback = await supabase
+      .from("ninja_fichas")
+      .select("vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, hp_max, chakra_max, escudo_max, updated_at")
+      .eq("jogador_id", id.data)
+      .maybeSingle();
+    if (fallback.error || !fallback.data) {
+      return { ok: false, mensagem: "Não foi possível carregar a ficha do Supabase." } as const;
+    }
+    fichaRow = fallback.data as Record<string, unknown>;
+    migrationPendente = true;
+  }
+  if (!fichaRow) return { ok: false, mensagem: "Não foi possível carregar a ficha do Supabase." } as const;
+
+  const [{ cartao }, sugestoes, xp] = await Promise.all([
+    carregarCartaoPlayer(id.data),
+    carregarSugestoesCatalogo(),
+    lerXpJogador(id.data),
+  ]);
+
+  const ficha = {
+    vila: String(fichaRow.vila ?? "Folha"),
+    kanji_vila: typeof fichaRow.kanji_vila === "string" ? fichaRow.kanji_vila : null,
+    cla: typeof fichaRow.cla === "string" ? fichaRow.cla : null,
+    rank: String(fichaRow.rank ?? "Genin"),
+    especialidade: typeof fichaRow.especialidade === "string" ? fichaRow.especialidade : null,
+    elementos: Array.isArray(fichaRow.elementos) ? (fichaRow.elementos as string[]) : [],
+    equipe: typeof fichaRow.equipe === "string" ? fichaRow.equipe : null,
+    observacao: typeof fichaRow.observacao === "string" ? fichaRow.observacao : null,
+    missoes_s: Number(fichaRow.missoes_s ?? 0),
+    missoes_a: Number(fichaRow.missoes_a ?? 0),
+    missoes_b: Number(fichaRow.missoes_b ?? 0),
+    missoes_c: Number(fichaRow.missoes_c ?? 0),
+    missoes_d: Number(fichaRow.missoes_d ?? 0),
+    hp_max: fichaRow.hp_max != null ? Number(fichaRow.hp_max) : null,
+    chakra_max: fichaRow.chakra_max != null ? Number(fichaRow.chakra_max) : null,
+    escudo_max: fichaRow.escudo_max != null ? Number(fichaRow.escudo_max) : null,
+    updated_at: String(fichaRow.updated_at ?? new Date().toISOString()),
+  };
+
+  const overrides: StaffFichaOverrides = normalizarStaffFichaOverrides(fichaRow.staff_overrides);
+
+  return {
+    ok: true,
+    data: {
+      ficha,
+      cartao,
+      overrides,
+      sugestoes,
+      xp,
+      migrationPendente,
+      podeEditarCargosDiscord: Boolean(staffSupa),
+    },
+  } as const;
 }
 
 export interface MembroEquipeResumo {
@@ -101,7 +267,12 @@ export async function carregarMembrosEquipeAction(
 
 export async function carregarFichaPublicaAction(
   idOuUsuario: string,
-): Promise<Resultado<{ jogador: JogadorPerfil; membrosEquipe: MembroEquipeResumo[]; progressao: ReturnType<typeof calcularProgressao> | null }>> {
+): Promise<Resultado<{
+  jogador: JogadorPerfil;
+  membrosEquipe: MembroEquipeResumo[];
+  progressao: ReturnType<typeof calcularProgressao> | null;
+  cartao: CartaoPlayer | null;
+}>> {
   if (!isSupabaseConfigured()) {
     return { ok: false, mensagem: "Banco de dados não configurado." };
   }
@@ -160,31 +331,35 @@ export async function carregarFichaPublicaAction(
   };
 
   // Nível é público no Discord; lê só o xp do bot (nada de saldo) com a chave de serviço.
-  if (supabaseBridgeDisponivel()) {
-    try {
-      const service = createServiceSupabase();
-      const { data: pf } = await service.from("profiles").select("discord_id").eq("id", jogador.id).maybeSingle();
-      if (pf?.discord_id) {
-        const { data: ps, error: psErro } = await service
-          .from("player_status")
-          .select("xp")
-          .eq("user_id", String(pf.discord_id))
-          .maybeSingle();
-        if (!psErro) {
-          const p = progressoNivel(parseNumeroBot(ps?.xp));
-          jogador.xp = p.xp;
-          jogador.nivel = p.nivel;
-        }
-      }
-    } catch {
-      // Sem nível na ficha se a leitura falhar; o resto continua.
-    }
+  const xpLido = await lerXpJogador(jogador.id);
+  if (xpLido !== null) {
+    const p = progressoNivel(xpLido);
+    jogador.xp = p.xp;
+    jogador.nivel = p.nivel;
   }
 
-  let membrosEquipe: MembroEquipeResumo[] = [];
-  if (jogador.equipe) {
-    const eqRes = await carregarMembrosEquipeAction(jogador.equipe);
-    if (eqRes.ok) membrosEquipe = eqRes.data;
+  const [eqRes, modCtx, cartaoRes] = await Promise.all([
+    jogador.equipe ? carregarMembrosEquipeAction(jogador.equipe) : Promise.resolve({ ok: true as const, data: [] as MembroEquipeResumo[] }),
+    getModeradorContext(),
+    carregarCartaoPlayer(jogador.id).catch(() => null),
+  ]);
+
+  const membrosEquipe = eqRes.ok ? eqRes.data : [];
+
+  if (cartaoRes) {
+    const cartaoPublico: CartaoPlayer = {
+      ...cartaoRes.cartao,
+      avisosStaff: modCtx.supabase ? cartaoRes.cartao.avisosStaff : [],
+    };
+    return {
+      ok: true,
+      data: {
+        jogador,
+        membrosEquipe,
+        progressao: cartaoPublico.fonteConfirmada ? cartaoPublico.progresso : null,
+        cartao: cartaoPublico,
+      },
+    };
   }
 
   const snapshot = await getUserRoles(jogador.id);
@@ -192,7 +367,7 @@ export async function carregarFichaPublicaAction(
   const progressao = snapshot.lastRoleSyncAt || cargos.length
     ? calcularProgressao(cargos)
     : null;
-  return { ok: true, data: { jogador, membrosEquipe, progressao } };
+  return { ok: true, data: { jogador, membrosEquipe, progressao, cartao: null } };
 }
 
 export async function salvarFichaNinjaAction(
@@ -245,4 +420,159 @@ export async function salvarFichaNinjaAction(
   revalidatePath("/perfil");
   revalidatePath(`/ninja/${d.jogadorId}`);
   return { ok: true, data: { ok: true } };
+}
+
+/**
+ * Salva TODOS os campos da ficha shinobi + overrides completos do Modo Staff
+ * (identidade, patente, clãs, raças, afiliações, Limit Break, HP/Chakra/Escudo,
+ * status, 7 atributos, especialidades, elementos, características especiais,
+ * Kekkei Genkai, benefícios, conquistas, títulos, missões, equipe e observação).
+ */
+export async function salvarFichaCompletaAction(
+  entrada: unknown,
+): Promise<Resultado<{ cartao: CartaoPlayer }>> {
+  const parsed = fichaCompletaSchema.safeParse(entrada);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      mensagem: "Revise os campos preenchidos antes de salvar.",
+    };
+  }
+  const d = parsed.data;
+  const { supabase } = await getModeradorContext();
+  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
+
+  const { supabase: staffSupa } = await getStaffContext();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!staffSupa && user?.id === d.jogadorId) {
+    return { ok: false, mensagem: "Apenas ADM e DONO podem editar a própria ficha." };
+  }
+
+  const overridesLimpos = limparStaffFichaOverrides(d.overrides);
+  const limparCampos: string[] = [];
+  if (d.kanjiVila === null || d.kanjiVila === "") limparCampos.push("kanji_vila");
+  if (d.cla === null || d.cla === "") limparCampos.push("cla");
+  if (d.especialidade === null) limparCampos.push("especialidade");
+  if (d.equipe === null || d.equipe === "") limparCampos.push("equipe");
+  if (d.observacao === null || d.observacao === "") limparCampos.push("observacao");
+
+  const rpcRes = await supabase.rpc("staff_salvar_ficha_completa", {
+    p_jogador: d.jogadorId,
+    p_overrides: overridesLimpos,
+    p_hp_max: d.hpMaxBase ?? overridesLimpos.hpMax ?? null,
+    p_chakra_max: d.chakraMaxBase ?? overridesLimpos.chakraMax ?? null,
+    p_escudo_max: d.escudoMaxBase ?? overridesLimpos.escudoMax ?? null,
+    p_nome_ninja: d.nomeNinja ?? null,
+    p_vila: d.vila ?? null,
+    p_kanji_vila: d.kanjiVila ?? null,
+    p_cla: d.cla ?? null,
+    p_rank: d.rank ?? null,
+    p_especialidade: d.especialidade ?? null,
+    p_elementos: d.elementos ?? null,
+    p_equipe: d.equipe ?? null,
+    p_observacao: d.observacao ?? null,
+    p_missoes_s: d.missoesS,
+    p_missoes_a: d.missoesA,
+    p_missoes_b: d.missoesB,
+    p_missoes_c: d.missoesC,
+    p_missoes_d: d.missoesD,
+    p_limpar_campos: limparCampos,
+  });
+
+  if (rpcRes.error) {
+    const codigo = rpcRes.error.code;
+    const rpcAusente = codigo === "42883" || codigo === "PGRST202";
+    if (!rpcAusente) {
+      return {
+        ok: false,
+        mensagem: mensagemDoErro(rpcRes.error, "Não foi possível salvar a ficha completa."),
+      };
+    }
+
+    // Fallback: salva os campos padrão de ninja_fichas caso a migration 0043 ainda não tenha sido aplicada.
+    const claLimpo = d.cla && d.cla.length >= 2 ? d.cla : null;
+    const equipeLimpa = d.equipe && d.equipe.length >= 2 ? d.equipe : null;
+    const updatePayload: Record<string, unknown> = {
+      equipe: equipeLimpa,
+      observacao: d.observacao || null,
+      missoes_s: d.missoesS,
+      missoes_a: d.missoesA,
+      missoes_b: d.missoesB,
+      missoes_c: d.missoesC,
+      missoes_d: d.missoesD,
+    };
+    if (d.vila) updatePayload.vila = d.vila;
+    if (d.kanjiVila !== undefined) updatePayload.kanji_vila = d.kanjiVila || null;
+    if (d.cla !== undefined) updatePayload.cla = claLimpo;
+    if (d.rank) updatePayload.rank = d.rank;
+    if (d.especialidade !== undefined) updatePayload.especialidade = d.especialidade ?? null;
+    if (d.elementos) updatePayload.elementos = d.elementos;
+
+    const { error: updErro } = await supabase
+      .from("ninja_fichas")
+      .update(updatePayload)
+      .eq("jogador_id", d.jogadorId);
+
+    if (updErro) {
+      return { ok: false, mensagem: mensagemDoErro(updErro, "Não foi possível salvar a ficha.") };
+    }
+
+    if (temQualquerOverride(overridesLimpos)) {
+      return {
+        ok: false,
+        mensagem:
+          "Campos básicos salvos, mas aplique a migration 20261206000043_staff_edicao_completa_ficha.sql no SQL Editor do Supabase para salvar edições avançadas (HP, Chakra, Atributos, Clãs, Elementos, Kekkei, Benefícios e Status).",
+      };
+    }
+  }
+
+  const { cartao } = await carregarCartaoPlayer(d.jogadorId);
+  revalidatePath("/perfil");
+  revalidatePath(`/ninja/${d.jogadorId}`);
+  revalidatePath("/admin/jogadores");
+  return { ok: true, data: { cartao } };
+}
+
+const ajusteXpFichaSchema = z.object({
+  jogadorId: z.string().uuid(),
+  modo: z.enum(["adicionar", "remover", "definir_xp", "definir_nivel"]),
+  valor: z.number().int().min(0).max(2_000_000),
+  motivo: z.string().trim().min(3).max(200),
+}).strict();
+
+export async function ajustarXpFichaAction(entrada: unknown): Promise<Resultado<{
+  xp: number;
+  nivel: number;
+  xpAntes: number;
+  nivelAntes: number;
+  mudouFaixa: boolean;
+}>> {
+  const { supabase } = await getModeradorContext();
+  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
+  const parsed = ajusteXpFichaSchema.safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Confira os dados de XP/nível." };
+
+  const { data, error } = await supabase.rpc("staff_ajustar_xp", {
+    p_jogador: parsed.data.jogadorId,
+    p_modo: parsed.data.modo,
+    p_valor: parsed.data.valor,
+    p_motivo: parsed.data.motivo,
+  });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível ajustar XP/nível.") };
+  const r = data as { xp: number; nivel: number; xp_antes: number; nivel_antes: number; mudou_faixa: boolean };
+  revalidatePath("/perfil");
+  revalidatePath(`/ninja/${parsed.data.jogadorId}`);
+  revalidatePath("/admin/jogadores");
+  return {
+    ok: true,
+    data: {
+      xp: Number(r.xp),
+      nivel: Number(r.nivel),
+      xpAntes: Number(r.xp_antes),
+      nivelAntes: Number(r.nivel_antes),
+      mudouFaixa: Boolean(r.mudou_faixa),
+    },
+  };
 }
