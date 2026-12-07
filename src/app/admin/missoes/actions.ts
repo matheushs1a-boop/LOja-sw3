@@ -104,7 +104,7 @@ export async function listarMissoesAdmin(): Promise<Resultado<MissaoAdmin[]>> {
   };
 }
 
-// Missões aceitam o formato único (0046): também lootbox e prêmio de RP.
+// Missões aceitam o formato único (0047): também lootbox e prêmio de RP.
 const extraSchema = recompensaSchema;
 
 const missao = z

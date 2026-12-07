@@ -486,7 +486,7 @@ const encerrar = z
     combateId: idCombate,
     pagar: z.array(z.string().uuid()).max(200),
     recompensaOverride: z.number().int().min(0).max(1_000_000).nullable().optional(),
-    /** Recompensas extras para cada pago (lootbox, S Token, XP, item, prêmio de RP). Migration 0046. */
+    /** Recompensas extras para cada pago (lootbox, S Token, XP, item, prêmio de RP). Migration 0047. */
     extras: z.array(recompensaSchema).max(8).optional(),
   })
   .strict();
@@ -505,7 +505,7 @@ export async function encerrarCombate(entrada: unknown): Promise<Resultado<{ pag
       return {
         ok: false,
         mensagem: semMigration
-          ? "Recompensas extras no combate precisam da migration 0046. Tire as extras ou rode a migration."
+          ? "Recompensas extras no combate precisam da migration 0047. Tire as extras ou rode a migration."
           : mensagemDoErro(ex.error, "Não foi possível gravar as recompensas extras."),
       };
     }

@@ -71,7 +71,7 @@ export function PainelRecompensas({
   if (erro === "nao_ativado") {
     return (
       <Vazio titulo="Recompensas ainda não ativadas">
-        Rode a migration <code>20261207000046_lootbox_recompensas.sql</code> no Supabase para liberar lootboxes, entregas e cupons com prêmio.
+        Rode a migration <code>20261207000047_lootbox_recompensas.sql</code> no Supabase para liberar lootboxes, entregas e cupons com prêmio.
       </Vazio>
     );
   }

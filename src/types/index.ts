@@ -68,7 +68,7 @@ export type MissaoRank = "S" | "A" | "B" | "C" | "D";
 export type MissaoEstado = "disponivel" | "em_andamento" | "aguardando" | "recarga";
 
 /** Recompensa extra de missão (migration 0035). Item = public.itens.id + quantidade. */
-/** Formato único de recompensa (missoes.recompensas_extras e conceder_recompensas, 0035/0046). */
+/** Formato único de recompensa (missoes.recompensas_extras e conceder_recompensas, 0035/0047). */
 export type RecompensaExtra =
   | { tipo: "sryo" | "stoken" | "xp"; valor: number }
   | { tipo: "item"; valor: number; itemId: number; nome?: string }
@@ -599,7 +599,7 @@ export interface CupomAdmin {
   usosPorJogador: number;
   ativo: boolean;
   criadoEm: string;
-  /** Prêmios entregues no resgate (0046). Vazio = cupom só de desconto. */
+  /** Prêmios entregues no resgate (0047). Vazio = cupom só de desconto. */
   premios: RecompensaExtra[];
   /** Resgates de prêmio já feitos (cupom_resgates). */
   resgates: number;

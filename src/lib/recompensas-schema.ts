@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Validação do formato único de recompensa (mesmos limites de recompensas_validar, 0046). */
+/** Validação do formato único de recompensa (mesmos limites de recompensas_validar, 0047). */
 export const recompensaSchema = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.enum(["sryo", "stoken", "xp"]), valor: z.number().int().min(1).max(1_000_000) }).strict(),
   z.object({

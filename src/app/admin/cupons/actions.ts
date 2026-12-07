@@ -20,7 +20,7 @@ const cupomSchema = z
       .trim()
       .transform((v) => v.toUpperCase())
       .refine((v) => /^[A-Z0-9_-]{3,24}$/.test(v), "Use de 3 a 24 letras, números, _ ou -."),
-    // 0 = cupom só de prêmio (0046); com desconto continua de 1 a 90%.
+    // 0 = cupom só de prêmio (0047); com desconto continua de 1 a 90%.
     descontoPct: z.number().int().min(0).max(90),
     inicioIso: z.string().datetime({ offset: true }).nullable(),
     fimIso: z.string().datetime({ offset: true }).nullable(),
@@ -47,7 +47,7 @@ export async function listarCuponsStaff(): Promise<Resultado<CupomAdmin[]>> {
   const consultar = (cols: string) =>
     supabase.from("cupons").select(cols).order("ativo", { ascending: false }).order("created_at", { ascending: false });
   let { data, error } = await consultar(`${colunas}, premios`);
-  // Sem a migration 0046 a coluna premios não existe: lista como antes.
+  // Sem a migration 0047 a coluna premios não existe: lista como antes.
   if (error?.code === "42703" || error?.code === "PGRST204") ({ data, error } = await consultar(colunas));
 
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível carregar os cupons.") };
@@ -96,7 +96,7 @@ export async function salvarCupomStaff(entrada: unknown): Promise<Resultado<{ id
     ativo: d.ativo,
     ...(d.premios !== undefined ? { premios: extrasParaBanco(d.premios) } : {}),
   };
-  // Sem a migration 0046 a coluna premios não existe: cupom só de desconto salva sem ela.
+  // Sem a migration 0047 a coluna premios não existe: cupom só de desconto salva sem ela.
   const semColunaPremios = (e: { code?: string } | null) =>
     Boolean(e && (e.code === "42703" || e.code === "PGRST204") && !d.premios?.length);
   const { premios: _premios, ...camposSemPremios } = campos as typeof campos & { premios?: unknown };

@@ -13,7 +13,7 @@ const RARIDADE = z.enum(["comum", "raro", "epico", "lendario"]);
 function erroRpc(error: { code?: string; details?: string | null; message?: string }, padrao: string) {
   if (error.code === "P0001" && error.details) return error.details;
   if (["42P01", "PGRST202", "PGRST205", "42883"].includes(error.code ?? "")) {
-    return "As tabelas de lootbox ainda não existem: rode a migration 0046 no Supabase.";
+    return "As tabelas de lootbox ainda não existem: rode a migration 0047 no Supabase.";
   }
   return mensagemDoErro(error, padrao);
 }

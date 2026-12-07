@@ -23,7 +23,7 @@ export async function minhasLootboxesAction(): Promise<{ ok: true; grupos: Grupo
     .is("aberta_em", null)
     .order("id");
   if (error) {
-    // Sem a migration 0046 o inventário segue funcionando, só sem lootboxes.
+    // Sem a migration 0047 o inventário segue funcionando, só sem lootboxes.
     if (NAO_ATIVADO.has(error.code ?? "")) return { ok: true, grupos: [] };
     return { ok: false, mensagem: "Não deu para carregar suas lootboxes." };
   }

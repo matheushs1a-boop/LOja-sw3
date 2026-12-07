@@ -1,4 +1,4 @@
-/** Lootbox (migration 0046). O sorteio é feito no banco (abrir_lootbox); aqui só tipos e formatação. */
+/** Lootbox (migration 0047). O sorteio é feito no banco (abrir_lootbox); aqui só tipos e formatação. */
 import type { Raridade } from "@/types";
 
 export const RARIDADES: Raridade[] = ["comum", "raro", "epico", "lendario"];

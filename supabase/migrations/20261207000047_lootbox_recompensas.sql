@@ -1,4 +1,4 @@
--- 0046 · Lootbox, concessão única de recompensas e cupons com prêmios.
+-- 0047 · Lootbox, concessão única de recompensas e cupons com prêmios.
 --
 -- Decisões do dono (07/12/2026): cada esfera é um prêmio e todas são abertas; não existe
 -- prêmio "nada"; lootbox não é vendida na loja (só chega como recompensa); cupom com prêmios
@@ -759,7 +759,7 @@ begin
     end if;
   end if;
 
-  -- Extras: XP somado aqui (mantém o retorno de nível/faixa); o resto pela concessão única (0046),
+  -- Extras: XP somado aqui (mantém o retorno de nível/faixa); o resto pela concessão única (0047),
   -- que também entrega lootbox e prêmio de RP e avisa a staff do que ficou pendente.
   for v_extra in select value from jsonb_array_elements(coalesce(v_m.recompensas_extras, '[]'::jsonb)) loop
     if v_extra->>'tipo' = 'xp' and (v_extra->>'valor') ~ '^[0-9]{1,7}$' then
@@ -847,7 +847,7 @@ begin
       insert into public.combate_eventos (combate_id, autor_id, alvo_jogador, acao, delta, publico)
       values (p_combate, v_uid, v_p.jogador_id, 'pagamento', v_rec, false);
     end if;
-    -- Prêmios extras do combate (lootbox, item, S Token…) pela concessão única (0046).
+    -- Prêmios extras do combate (lootbox, item, S Token…) pela concessão única (0047).
     if jsonb_array_length(coalesce(v_c.recompensas_extras, '[]'::jsonb)) > 0 then
       perform public.conceder_recompensas(v_p.jogador_id, v_c.recompensas_extras, 'combate',
         left('Combate: ' || coalesce(v_tit, v_c.boss_nome), 200), v_uid);
