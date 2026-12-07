@@ -637,10 +637,9 @@ export function LojaNegraView() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
     const r = e.currentTarget.getBoundingClientRect();
-    const dx = e.clientX < r.left + r.width / 2 ? 42 : -42;
-    const dy = e.clientY < r.top + r.height / 2 ? 18 : -16;
+    const dy = e.clientY < r.top + r.height / 2 ? 8 : -8;
     setSairFugiuJa(true);
-    setSairOffset({ x: dx, y: dy });
+    setSairOffset({ x: 0, y: dy });
     avisarEntidadeGarganta({
       expressao: "sorriso",
       fala: "já quer ir embora? ...só mais um segundo.",
@@ -720,7 +719,7 @@ export function LojaNegraView() {
             </div>
           </div>
 
-          {/* Sombra com dois olhos brancos que mudam de forma e interagem */}
+          {/* Entidade de sombra com fendas luminosas */}
           <SombraEntidade />
 
           <h1 id="gg-titulo" className="gg-titulo">
