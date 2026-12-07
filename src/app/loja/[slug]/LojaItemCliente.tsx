@@ -482,7 +482,7 @@ export function LojaItemCliente({
               ) : esgotado ? (
                 <NarutoText>Esgotado</NarutoText>
               ) : (
-                <NarutoText>Escolher moeda e quantidade</NarutoText>
+                <NarutoText>Comprar</NarutoText>
               )}
             </button>
           )}
