@@ -28,7 +28,8 @@ const zenKaku = Zen_Kaku_Gothic_New({
   variable: "--font-ui",
   display: "swap",
   // Fonte japonesa: o Google divide em ~180 pedaços. Sem preload, o navegador
-  // baixa só os pedaços com os caracteres usados na página.
+  // baixa só os pedaços com os caracteres usados na página (com preload: true o
+  // Next pré-carrega os 73 pedaços, mesmo com subsets: ["latin"]).
   preload: false,
 });
 
@@ -85,10 +86,15 @@ export default async function RootLayout({
       className={`${ninjaNaruto.variable} ${zenKaku.variable} ${bangers.variable}${semKana ? " sem-kana" : ""}`}
     >
       <head>
+        {/* Supabase: uma conexão CORS (fetch/realtime) e outra sem CORS (imagens dos itens). */}
         {process.env.NEXT_PUBLIC_SUPABASE_URL ? (
-          <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="" />
+          <>
+            <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="" />
+            <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} />
+          </>
         ) : null}
-        <link rel="preconnect" href="https://cdn.discordapp.com" crossOrigin="" />
+        {/* Avatares do Discord são <img> (sem CORS): o preconnect não pode ter crossOrigin. */}
+        <link rel="preconnect" href="https://cdn.discordapp.com" />
         <link rel="dns-prefetch" href="https://cdn.discordapp.com" />
         <script
           dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA_PRE_PINTURA }}
