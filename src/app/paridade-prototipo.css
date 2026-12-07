@@ -93,6 +93,7 @@
 }
 .hero-cupons-titulo {
   color: var(--heading);
+  font-family: var(--display);
   font-size: 2rem;
   line-height: 1;
   -webkit-text-stroke: 1.2px var(--heading-stroke);
