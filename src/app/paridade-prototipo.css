@@ -1776,6 +1776,12 @@ html[data-mode="escuro"] .ticket label {
     ),
     var(--paper);
 }
+.arkham-topbar-l {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
 .arkham-kicker {
   display: inline-flex;
   align-items: center;
@@ -3129,6 +3135,7 @@ body.sheet-open {
   background: transparent; border: 3px dashed var(--ol); box-shadow: none; color: var(--text);
 }
 .ofuda.add-tile::before { display: none; }
+button.ofuda.add-tile { font: inherit; width: 100%; }
 .ofuda.add-tile .add-plus {
   display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%;
   border: 3px solid var(--ol); background: var(--acc); color: var(--on-acc);

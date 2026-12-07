@@ -37,7 +37,7 @@ const ITENS_PASSO = 6; // +2 fileiras de 3 colunas por clique
 
 export default function LojaPage() {
   const router = useRouter();
-  const { itens, eventos, descontoCupom, catalogoIndisponivel, dentroDaGarganta, isAdmin, mostrarToast } = useApp();
+  const { itens, eventos, descontoCupom, catalogoIndisponivel, dentroDaGarganta, isAdmin, isAdminPainel, mostrarToast } = useApp();
   const [criandoItem, setCriandoItem] = useState(false);
   const eventoAtivo = eventos.find((e) => e.ativo) ?? null;
   const [busca, setBusca] = useState("");
@@ -154,9 +154,11 @@ export default function LojaPage() {
               <SwIcon name="i-plus" />
               <NarutoText>Novo item</NarutoText>
             </button>
-            <Link href="/admin/itens" className="btn sec sm">
-              <NarutoText>Gerenciar itens</NarutoText>
-            </Link>
+            {isAdminPainel ? (
+              <Link href="/admin/itens" className="btn sec sm">
+                <NarutoText>Gerenciar itens</NarutoText>
+              </Link>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -190,7 +192,7 @@ export default function LojaPage() {
                 priority={idx < 3}
               />
             ))}
-            {isAdmin ? (
+            {isAdminPainel ? (
               <Link
                 href="/admin/itens"
                 className="ofuda add-tile"
@@ -203,6 +205,21 @@ export default function LojaPage() {
                   <NarutoText>Gerenciar itens</NarutoText>
                 </span>
               </Link>
+            ) : isAdmin ? (
+              // Mod não entra no /admin: o bloco abre o editor de item do Modo Staff.
+              <button
+                type="button"
+                className="ofuda add-tile"
+                aria-label="Criar novo item (Staff)"
+                onClick={() => setCriandoItem(true)}
+              >
+                <span className="add-plus" aria-hidden="true">
+                  +
+                </span>
+                <span className="add-txt">
+                  <NarutoText>Novo item</NarutoText>
+                </span>
+              </button>
             ) : null}
           </>
         ) : (

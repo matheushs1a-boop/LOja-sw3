@@ -12199,6 +12199,9 @@ html[data-garganta="ativo"] .top,
 .rodape small.rodape-legal a {
   min-height: 0;
   color: #e5c79a;
+  /* Alvo de toque de pelo menos 24px no celular sem mudar o visual do texto. */
+  display: inline-block;
+  padding: 4px 2px;
 }
 
 .top-r .proto {
