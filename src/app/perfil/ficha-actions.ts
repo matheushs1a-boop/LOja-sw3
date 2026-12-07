@@ -17,6 +17,7 @@ import {
   limparStaffFichaOverrides,
   normalizarStaffFichaOverrides,
   staffFichaOverridesSchema,
+  mesclarClas,
   temQualquerOverride,
   type StaffFichaOverrides,
 } from "@/lib/ficha-overrides";
@@ -118,7 +119,7 @@ async function carregarSugestoesCatalogo(): Promise<SugestoesCatalogoEditor> {
 
   return {
     patentes: nomesDe("patente", "kage"),
-    clas: nomesDe("cla"),
+    clas: mesclarClas(nomesDe("cla")),
     vilas: nomesDe("vila"),
     racas: nomesDe("raca"),
     afiliacoes: nomesDe("afiliacao"),

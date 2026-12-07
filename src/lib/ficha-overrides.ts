@@ -23,6 +23,87 @@ export const CATEGORIAS_ESPECIAIS = [
   "Outro",
 ] as const;
 
+/** Clãs do RP oferecidos no "+ Escolher clã" do Modo Staff, além dos cargos de clã do Discord. */
+export const CLAS_RP = [
+  "Uzumaki",
+  "Uchiha",
+  "Hyuuga",
+  "Namikaze",
+  "Kaguya",
+  "Aburame",
+  "Lee",
+  "Kazekage",
+  "Senju",
+  "Kamizuru",
+  "Hebi",
+  "Shimura",
+  "Sarutobi",
+  "Haruno",
+  "Terumi",
+  "Inuzuka",
+  "Chinoike",
+  "Bakurei",
+  "Akasuna",
+  "Shiin",
+  "Mitsash",
+  "Kamaitachi",
+  "Yamanaka",
+  "Akimichi",
+  "Nara",
+  "Hatake",
+  "Jugo",
+  "Hoshikage",
+  "Hozuki",
+  "Momoshi",
+  "Yuki",
+  "Fuuma",
+  "Tsushigumo",
+  "Watari Ninja",
+  "Otenki",
+  "Iburi",
+  "Shirogane",
+  "Tatsushiru",
+  "Tenro",
+  "Maito",
+  "Rinha",
+  "Amagiri",
+  "Suikazan",
+  "Kurama",
+  "Yamanazaki",
+  "Kenichi",
+  "Funato",
+  "Kohinata",
+  "Kagetsu",
+  "Onikuma",
+  "Yuuih",
+  "Taketori",
+  "Izunu",
+] as const;
+
+/** Chave para comparar nomes de clã ignorando acento, caixa e o prefixo "Clã". */
+export function chaveCla(nome: string): string {
+  return nome
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/^\s*cla\s+/, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** Junta os clãs do catálogo do Discord com `CLAS_RP`, sem repetir. */
+export function mesclarClas(catalogo: readonly string[]): string[] {
+  const vistos = new Set<string>();
+  const saida: string[] = [];
+  for (const nome of [...catalogo, ...CLAS_RP]) {
+    const k = chaveCla(nome);
+    if (!k || vistos.has(k)) continue;
+    vistos.add(k);
+    saida.push(nome);
+  }
+  return saida;
+}
+
 export type TipoHonra = "beneficio" | "conquista" | "titulo";
 
 export interface EspecialOverride {

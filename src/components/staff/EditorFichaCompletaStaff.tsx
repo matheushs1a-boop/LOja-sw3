@@ -843,7 +843,7 @@ export function EditorFichaCompletaStaff({
                     if (v) adicionarItemLista(v, clas, setClas, () => setClasCustom(true));
                   }}
                 >
-                  <option value="">+ Escolher clã do catálogo ({sugestoes.clas.length})</option>
+                  <option value="">+ Escolher clã ({sugestoes.clas.length})</option>
                   {sugestoes.clas.map((c) => (
                     <option key={c} value={c}>
                       {c}
