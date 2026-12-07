@@ -105,10 +105,11 @@ export function ModalCompra({
     );
   const bloqueado = !compraPendente && (indisponivel || quantidadeInvalida || saldoInsuficiente);
   const fechar = () => {
-    if (enviando.current || compraPendente) return;
-    const comprou = Boolean(confirmado);
+    if (enviando.current) return;
+    // Compra sem resposta (rede caiu): fecha e recarrega para mostrar o saldo e o inventário reais.
+    const recarregar = Boolean(confirmado) || compraPendente;
     onFechar();
-    if (comprou) window.location.reload();
+    if (recarregar) window.location.reload();
   };
 
   const escolherMoeda = (novaMoeda: MoedaCompra) => {
@@ -411,7 +412,7 @@ export function ModalCompra({
           ) : null}
 
           <div className="acts">
-            <button type="button" className="btn sec" onClick={fechar} disabled={comprando || compraPendente}>
+            <button type="button" className="btn sec" onClick={fechar} disabled={comprando}>
               <NarutoText>Voltar</NarutoText>
             </button>
             {!autenticado ? (

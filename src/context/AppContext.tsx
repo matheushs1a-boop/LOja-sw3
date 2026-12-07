@@ -243,6 +243,9 @@ export function AppProvider({
   const ultimoPathnameRef = useRef(pathname);
   const esteveOcultaRef = useRef(false);
   const montadoEmRef = useRef(0);
+  // Vira true quando o jogador digita em algum campo da página. Enquanto houver rascunho,
+  // voltar para a aba atualiza os dados sem recarregar (para não apagar o que foi digitado).
+  const rascunhoRef = useRef(false);
   const pedirSyncRef = useRef<(() => void) | null>(null);
 
   // Sincronização automática com o banco (edições no Supabase e do bot Iro):
@@ -317,6 +320,7 @@ export function AppProvider({
       if (
         esteveOcultaRef.current &&
         sheetsAbertasRef.current === 0 &&
+        !rascunhoRef.current &&
         agora - montadoEmRef.current > 2500
       ) {
         esteveOcultaRef.current = false;
@@ -374,6 +378,32 @@ export function AppProvider({
       desligarCanal();
     };
   }, [router, sincronizar]);
+
+  useEffect(() => {
+    const marcar = (e: Event) => {
+      const alvo = e.target;
+      if (
+        alvo instanceof HTMLTextAreaElement ||
+        alvo instanceof HTMLSelectElement ||
+        (alvo instanceof HTMLInputElement && !["checkbox", "radio", "color", "range"].includes(alvo.type))
+      ) {
+        rascunhoRef.current = true;
+      }
+    };
+    const limpar = () => {
+      rascunhoRef.current = false;
+    };
+    document.addEventListener("input", marcar, true);
+    document.addEventListener("submit", limpar, true);
+    return () => {
+      document.removeEventListener("input", marcar, true);
+      document.removeEventListener("submit", limpar, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    rascunhoRef.current = false;
+  }, [pathname]);
 
   // Ao trocar de aba dentro do site (Loja, Eventos, Mural, Meu Ninja, Staff...),
   // atualiza os dados da página automaticamente.
@@ -442,6 +472,8 @@ export function AppProvider({
           // ignore
         }
       }
+    }).catch(() => {
+      // Falha de rede: mantém o cupom salvo para revalidar na próxima carga.
     });
     return () => {
       ativo = false;

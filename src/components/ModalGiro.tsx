@@ -25,16 +25,6 @@ const KICKER_TIPO: Record<TipoGiro, string> = {
   fanmade: "秘伝 · Clã Exclusivo",
 };
 
-function sortearPreview(opcoes: readonly OpcaoGiro[]): OpcaoGiro {
-  const total = opcoes.reduce((soma, op) => soma + op.peso, 0);
-  let r = Math.random() * total;
-  for (const op of opcoes) {
-    r -= op.peso;
-    if (r < 0) return op;
-  }
-  return opcoes[0];
-}
-
 export interface ModalGiroProps {
   tipo: TipoGiro;
   quantidade: number;

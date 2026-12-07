@@ -83,6 +83,8 @@ export default function MuralPage() {
       setTexto("");
       setFiltro("todos");
       setFormAberto(false);
+    } catch {
+      setErros({ geral: "Não foi possível falar com o servidor. Confira sua conexão e tente de novo." });
     } finally {
       setEnviando(false);
     }
@@ -98,6 +100,8 @@ export default function MuralPage() {
       setEdicao(null);
       mostrarToast("Anúncio apagado do mural.");
       router.refresh();
+    } catch {
+      mostrarToast("Não foi possível falar com o servidor. Confira sua conexão e tente de novo.", { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -113,6 +117,8 @@ export default function MuralPage() {
       setEdicao(null);
       mostrarToast("Anúncio atualizado.");
       router.refresh();
+    } catch {
+      mostrarToast("Não foi possível falar com o servidor. Confira sua conexão e tente de novo.", { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -127,6 +133,8 @@ export default function MuralPage() {
       if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
       mostrarToast(novoEstado ? "Anúncio fixado no topo." : "Anúncio desafixado.");
       router.refresh();
+    } catch {
+      mostrarToast("Não foi possível falar com o servidor. Confira sua conexão e tente de novo.", { erro: true });
     } finally {
       setOcupado(false);
     }

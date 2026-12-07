@@ -187,6 +187,8 @@ export default function MissoesPage() {
       await sincronizarServidor();
       const recompensa = textoRecompensasMissao(m);
       mostrarToast(`Missão aceita: ${m.titulo}. Recompensa: ${recompensa}`);
+    } catch {
+      mostrarToast("Não foi possível falar com o servidor. Confira sua conexão e tente de novo.", { erro: true });
     } finally {
       setOcupadoId(null);
     }
@@ -214,6 +216,9 @@ export default function MissoesPage() {
           : "";
       mostrarToast(`Missão concluída. Recompensa recebida: ${recebido}.${subiu}${pend}`);
       return true;
+    } catch {
+      mostrarToast("Não foi possível falar com o servidor. Confira sua conexão e tente de novo.", { erro: true });
+      return false;
     } finally {
       setOcupadoId(null);
     }
@@ -233,6 +238,8 @@ export default function MissoesPage() {
       mostrarToast(
         "Você desistiu da missão. A recarga começou e a vaga já está livre.",
       );
+    } catch {
+      mostrarToast("Não foi possível falar com o servidor. Confira sua conexão e tente de novo.", { erro: true });
     } finally {
       setOcupadoId(null);
     }

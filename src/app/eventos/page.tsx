@@ -7,6 +7,7 @@ import type { CSSProperties, KeyboardEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Countdown } from "@/components/Countdown";
+import { formatarDataBrasilia } from "@/lib/format";
 import { NarutoText } from "@/components/NarutoText";
 import { RaidEventosScroll } from "@/components/RaidEventosScroll";
 import { SwIcon } from "@/components/Icons";
@@ -273,7 +274,11 @@ export default function EventosPage() {
               </div>
               <div className="ev-det-spec">
                 <small>Prazo</small>
-                <b>{eventoAberto.faixa}</b>
+                <b>
+                  {stAberto === "live" && eventoAberto.fimIso
+                    ? `Até ${formatarDataBrasilia(new Date(eventoAberto.fimIso))}`
+                    : eventoAberto.faixa}
+                </b>
               </div>
             </div>
 

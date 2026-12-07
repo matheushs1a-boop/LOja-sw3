@@ -50,6 +50,10 @@ export default function FichaPublicaNinjaPage() {
         setErro(r.mensagem);
       }
       setCarregando(false);
+    }).catch(() => {
+      if (!vivo) return;
+      setErro("Não foi possível carregar a ficha. Confira sua conexão e tente de novo.");
+      setCarregando(false);
     });
     return () => {
       vivo = false;

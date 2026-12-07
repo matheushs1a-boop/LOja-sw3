@@ -25,6 +25,8 @@ import { salvarAvatarAction } from "@/app/perfil/avatar-actions";
 import { BUCKET_AVATARES } from "@/lib/avatar-perfil";
 import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 
+const CHAVE_KEKKEI_DESPERTADA = "sw3:kekkei-despertada";
+
 type AbaPerfil = "inv" | "hist";
 
 export default function PerfilPage() {
@@ -87,6 +89,18 @@ export default function PerfilPage() {
     raridade: "comum" | "raro" | "epico" | "lendario";
     imagem?: string;
   } | null>(null);
+  // O modal de giro recarrega a página ao fechar; o resultado da Kekkei sobrevive pela sessão.
+  useEffect(() => {
+    try {
+      const salvo = window.sessionStorage.getItem(CHAVE_KEKKEI_DESPERTADA);
+      if (!salvo) return;
+      window.sessionStorage.removeItem(CHAVE_KEKKEI_DESPERTADA);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura única do sessionStorage após recarregar
+      setKekkeiDespertada(JSON.parse(salvo));
+    } catch {
+      // ignore
+    }
+  }, []);
   const [nomeCadastro, setNomeCadastro] = useState(usuarioAtual?.nome ?? "");
   const [erroCadastro, setErroCadastro] = useState<string | null>(null);
   const [salvandoCadastro, setSalvandoCadastro] = useState(false);
@@ -518,11 +532,17 @@ export default function PerfilPage() {
           onFechar={() => setGiro(null)}
           onResultado={(opcao) => {
             if (giro === "kekkei") {
-              setKekkeiDespertada({
+              const despertada = {
                 nome: opcao.nome,
                 raridade: opcao.raridade ?? "raro",
                 imagem: opcao.imagem,
-              });
+              };
+              setKekkeiDespertada(despertada);
+              try {
+                window.sessionStorage.setItem(CHAVE_KEKKEI_DESPERTADA, JSON.stringify(despertada));
+              } catch {
+                // ignore
+              }
             }
           }}
         />
