@@ -3761,7 +3761,7 @@ html[data-mode="escuro"] .stf-centro .ciclo-pos { color: var(--acc-l); }
 }
 /* Marcas 25/50/75% na barra do Boss + Laterais decorativas SW3 */
 .stf-marca { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,248,232,.38); pointer-events: none; }
-.sw3-lado { position: fixed; top: 0; width: 146px; height: 100vh; display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 0; opacity: .88; }
+.sw3-lado { position: fixed; top: 0; width: 146px; height: 100vh; height: 100dvh; display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 0; opacity: .88; }
 /* Paleta Ctrl K + Palco Seleção de Personagem + Passivas Ocultas/Reveladas (adaptados ao tema Ninja Trinity) */
 
 .stf-sequencia.editando .stf-seq-chip .mb { display: inline-grid; }
@@ -4240,7 +4240,7 @@ main.sw-main,
 /* Laterais decorativas 100% iguais ao loja-sw3.html */
 .sw3-lado {
   top: 0;
-  height: 100vh;
+  height: 100vh; height: 100dvh;
 }
 .sw3-lado.esq {
   left: calc((100vw - 1180px) / 4);

@@ -150,7 +150,7 @@ body {
     transparent 1.6px
   );
   background-size: 14px 14px;
-  min-height: 100vh;
+  min-height: 100vh; min-height: 100dvh;
   overflow-x: clip;
   padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom));
 }
@@ -163,7 +163,7 @@ body {
 
 .sw-shell {
   position: relative;
-  min-height: 100vh;
+  min-height: 100vh; min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -7046,7 +7046,7 @@ html[data-mode="claro"] .sw3-efeito {
   position: fixed;
   top: 66px;
   width: 146px;
-  height: calc(100vh - 66px);
+  height: calc(100vh - 66px); height: calc(100dvh - 66px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -9837,6 +9837,7 @@ html[data-garganta="ativo"] .sw-shell {
 }
 
 .gg-horror-layer.is-flash {
+  -webkit-backdrop-filter: invert(1) contrast(1.8);
   backdrop-filter: invert(1) contrast(1.8);
 }
 
@@ -10448,6 +10449,7 @@ html[data-garganta="ativo"] .sw-shell {
   inset: 0;
   z-index: 90;
   background: rgba(0, 0, 0, 0.86);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   display: grid;
   place-items: center;
@@ -11292,7 +11294,7 @@ html[data-garganta="ativo"] footer a {
     animation: none;
   }
 
-  .gg-horror-layer.is-flash { backdrop-filter: none; }
+  .gg-horror-layer.is-flash { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .gg-susto-flash { display: none; }
   .gg-card.gg-ef-frenetico:hover { animation: none; }
 }
@@ -11972,7 +11974,7 @@ html[data-garganta="ativo"] .top,
   position: fixed;
   inset: 0;
   width: 100vw;
-  height: 100vh;
+  height: 100vh; height: 100dvh;
   z-index: 160;
   pointer-events: none;
 }
@@ -12005,6 +12007,7 @@ html[data-garganta="ativo"] .top,
   inset: 0;
   z-index: 140;
   background: rgba(0, 0, 0, 0.72);
+  -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   display: flex;
   justify-content: flex-end;
