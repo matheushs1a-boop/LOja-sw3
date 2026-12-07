@@ -1,0 +1,29 @@
+/* Frases das paredes da Garganta: sorteadas a cada visita (src/lib/garganta-frases.ts). */
+.gg-frase-tinta {
+  max-width: min(42vw, 260px);
+  white-space: normal;
+  line-height: 1.25;
+  opacity: var(--op, 0.8);
+  transform-origin: 0 50%;
+}
+.gg-frase-tinta > span {
+  display: inline-block;
+  /* Tinta aparecendo: escorre da esquerda para a direita e sai do borrão. */
+  animation: gg-tinta-surge 2.6s cubic-bezier(0.3, 0.1, 0.2, 1) var(--atraso, 0s) both;
+}
+.gg-frase-tinta.is-sumindo > span {
+  animation: gg-tinta-some 2s ease-in both;
+}
+@keyframes gg-tinta-surge {
+  0% { opacity: 0; clip-path: inset(0 100% 0 0); filter: blur(6px); }
+  40% { opacity: 1; }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); filter: blur(0); }
+}
+@keyframes gg-tinta-some {
+  0% { opacity: 1; filter: blur(0); transform: none; }
+  100% { opacity: 0; filter: blur(5px); transform: translateY(10px) scaleY(1.3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gg-frase-tinta > span,
+  .gg-frase-tinta.is-sumindo > span { animation: none; }
+}
