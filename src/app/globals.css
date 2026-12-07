@@ -9557,6 +9557,7 @@ html[data-garganta="ativo"] .sw-shell {
 .gg-fenda {
   position: fixed;
   z-index: 45;
+  top: var(--gg-top, 74%);
   transform: translate(-50%, -50%);
   background: transparent;
   border: none;
@@ -9573,6 +9574,13 @@ html[data-garganta="ativo"] .sw-shell {
 .gg-fenda:focus-visible {
   outline: 2px dashed #000000;
   outline-offset: 4px;
+}
+
+/* Celular: a barra de abas fica embaixo; a fenda nunca desce por cima dela. */
+@media (max-width: 899.98px) {
+  .gg-fenda {
+    top: min(var(--gg-top, 74%), calc(100% - var(--tabbar) - env(safe-area-inset-bottom) - 90px));
+  }
 }
 
 .gg-fenda-sutil {

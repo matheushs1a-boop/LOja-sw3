@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useApp } from "@/context/AppContext";
 import { Countdown } from "@/components/Countdown";
 import { CRIATURAS_GARGANTA } from "@/components/garganta/CriaturasGarganta";
@@ -74,6 +75,7 @@ export function LojaNegraView() {
     isAdminPainel: isAdmin,
     usuarioAtual,
     mostrarToast,
+    registrarSheetAberta,
   } = useApp();
 
   const [selecionado, setSelecionado] = useState<GargantaItem | null>(null);
@@ -114,6 +116,32 @@ export function LojaNegraView() {
   const holdRafRef = useRef<number>(0);
   const holdStartRef = useRef<number>(0);
   const holdAtivoRef = useRef<boolean>(false);
+
+  // Montagem + timers soltos (escorrer do hold, botão que foge, tentáculos do toque):
+  // tudo é limpo ao desmontar para não mexer em estado de componente morto.
+  const montadoRef = useRef(false);
+  const timersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const agendar = useCallback((fn: () => void, ms: number) => {
+    const id = setTimeout(() => {
+      timersRef.current.delete(id);
+      fn();
+    }, ms);
+    timersRef.current.add(id);
+  }, []);
+  useEffect(() => {
+    montadoRef.current = true;
+    const timers = timersRef.current;
+    return () => {
+      montadoRef.current = false;
+      holdAtivoRef.current = false;
+      if (holdRafRef.current) {
+        cancelAnimationFrame(holdRafRef.current);
+        holdRafRef.current = 0;
+      }
+      timers.forEach((id) => clearTimeout(id));
+      timers.clear();
+    };
+  }, []);
 
   // Carrega preferências por usuário
   useEffect(() => {
@@ -359,7 +387,7 @@ export function LojaNegraView() {
     }
     if (escorrer) {
       setHoldEscorrendo(true);
-      setTimeout(() => {
+      agendar(() => {
         setHoldEscorrendo(false);
         setHoldPct(0);
       }, 480);
@@ -367,7 +395,32 @@ export function LojaNegraView() {
       setHoldEscorrendo(false);
       setHoldPct(0);
     }
-  }, []);
+  }, [agendar]);
+
+  // Modal aberto ou compra em andamento: avisa o app para não recarregar a página
+  // quando o jogador volta para a aba no meio do pacto.
+  const modalOuCompraAtivo = Boolean(selecionado) || comprando;
+  useEffect(() => {
+    if (!modalOuCompraAtivo) return;
+    return registrarSheetAberta();
+  }, [modalOuCompraAtivo, registrarSheetAberta]);
+
+  // Com o fundo inerte, o foco do card clicado se perde: leva o foco para o modal
+  // e devolve ao elemento de origem ao fechar.
+  const modalRef = useRef<HTMLDivElement>(null);
+  const modalAberto = Boolean(selecionado);
+  useEffect(() => {
+    if (!modalAberto) return;
+    const origem = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    modalRef.current?.querySelector<HTMLElement>(".gg-modal-x")?.focus({ preventScroll: true });
+    return () => {
+      // Espera o shell sair do `inert` (próximo render do app) antes de devolver o foco.
+      if (!montadoRef.current) return;
+      agendar(() => {
+        if (origem?.isConnected) origem.focus({ preventScroll: true });
+      }, 60);
+    };
+  }, [agendar, modalAberto]);
 
   // ESC fecha o modal
   useEffect(() => {
@@ -437,6 +490,11 @@ export function LojaNegraView() {
         mensagem: "o abismo aceitou sua oferta.",
       });
       mostrarToast("O abismo aceitou sua oferta...");
+    } catch {
+      mostrarToast(
+        "Não foi possível confirmar a compra. Confira seu saldo antes de tentar de novo.",
+        { erro: true },
+      );
     } finally {
       setComprando(false);
       cancelarHold(false);
@@ -467,13 +525,13 @@ export function LojaNegraView() {
     const dur = GARGANTA_ABISMO_CFG.extras.holdConfirmMs;
 
     const tick = (agora: number) => {
-      if (!holdAtivoRef.current) return;
+      if (!holdAtivoRef.current || !montadoRef.current) return;
       const pct = Math.min(100, ((agora - holdStartRef.current) / dur) * 100);
       setHoldPct(pct);
       if (pct >= 100) {
         holdAtivoRef.current = false;
         holdRafRef.current = 0;
-        void confirmarCompra();
+        if (montadoRef.current) void confirmarCompra();
       } else {
         holdRafRef.current = requestAnimationFrame(tick);
       }
@@ -501,7 +559,7 @@ export function LojaNegraView() {
       fala: "já quer ir embora? ...só mais um segundo.",
       duracaoMs: 2800,
     });
-    setTimeout(() => setSairOffset({ x: 0, y: 0 }), 1400);
+    agendar(() => setSairOffset({ x: 0, y: 0 }), 1400);
   };
 
   const podeComprarModal =
@@ -724,7 +782,7 @@ export function LojaNegraView() {
                   }}
                   onTouchEnd={(e) => {
                     const el = e.currentTarget;
-                    setTimeout(() => motorTentaculos.desativar(el), 700);
+                    agendar(() => motorTentaculos.desativar(el), 700);
                   }}
                   onClick={() => {
                     gargantaAudio.tocarHoverItem(true);
@@ -857,10 +915,16 @@ export function LojaNegraView() {
         </div>
       )}
 
-      {/* Modal sombrio de compra / pagamento ritual (hold-to-confirm 1.5s) */}
-      {selecionado ? (
+      {/* Modal sombrio de compra / pagamento ritual (hold-to-confirm 1.5s).
+          Vai para o <body> via portal: o app marca o shell como `inert` enquanto o modal
+          está aberto (registrarSheetAberta), e o .gg-loja animado com transform prendia o
+          "position: fixed" dentro da seção. zIndex 4 = mesmo nível do shell na Garganta,
+          para o toast e as camadas de horror continuarem por cima como antes. */}
+      {selecionado ? createPortal(
         <div
           className="gg-modal-back"
+          ref={modalRef}
+          style={{ zIndex: 4 }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="gg-modal-titulo"
@@ -1066,10 +1130,19 @@ export function LojaNegraView() {
                     onPointerLeave={soltarHoldConfirm}
                     onPointerCancel={soltarHoldConfirm}
                     onKeyDown={(e) => {
-                      if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
+                      if (e.key === "Enter" || e.key === " ") {
+                        // Sempre bloqueia o clique nativo do teclado (inclusive repetições
+                        // de tecla), para Enter segurado não pular o ritual.
                         e.preventDefault();
-                        iniciarHoldConfirm(podeComprarModal);
+                        if (!e.repeat) iniciarHoldConfirm(podeComprarModal);
                       }
+                    }}
+                    onClick={(e) => {
+                      // Clique "sintético" (leitor de tela, acesso por voz/switch) não tem como
+                      // segurar: detail === 0 confirma direto. Mouse/toque seguem no segurar.
+                      if (e.detail !== 0) return;
+                      if (!podeComprarModal || comprando || holdAtivoRef.current) return;
+                      void confirmarCompra();
                     }}
                     onKeyUp={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
@@ -1108,7 +1181,8 @@ export function LojaNegraView() {
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
 
       {/* Painel Staff "Intensidade do Abismo" */}

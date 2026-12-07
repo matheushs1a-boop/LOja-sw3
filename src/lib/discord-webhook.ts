@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 
 export type EventoWebhookDiscord =
   | "compra"
@@ -44,7 +45,7 @@ export function notificarDiscordStaff(payload: PayloadWebhook): void {
     ],
   });
 
-  void (async () => {
+  const enviar = async () => {
     for (let tentativa = 0; tentativa < 2; tentativa++) {
       try {
         const res = await fetch(url, {
@@ -57,7 +58,16 @@ export function notificarDiscordStaff(payload: PayloadWebhook): void {
       } catch {
         // Silencioso: nunca bloqueia ou quebra a ação principal do jogador
       }
-      await new Promise((r) => setTimeout(r, 600 * (tentativa + 1)));
+      if (tentativa === 0) await new Promise((r) => setTimeout(r, 600));
     }
-  })();
+  };
+
+  // after() roda depois da resposta, mas mantém o Worker vivo (waitUntil) até o envio
+  // terminar — sem ele, o Cloudflare pode cortar o fetch. Fora de uma requisição,
+  // after() lança erro: aí cai no envio solto antigo.
+  try {
+    after(enviar);
+  } catch {
+    void enviar();
+  }
 }

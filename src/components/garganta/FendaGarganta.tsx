@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { estaGargantaAtiva } from "@/lib/garganta";
@@ -39,10 +39,13 @@ export function FendaGarganta() {
     <button
       type="button"
       className={`gg-fenda gg-fenda-${gargantaConfig.discrecao}`}
-      style={{
-        left: `${leftPct}%`,
-        top: `${topPct}%`,
-      }}
+      style={
+        {
+          left: `${leftPct}%`,
+          // O CSS usa --gg-top e, no celular, limita a altura para não cobrir a barra de abas.
+          "--gg-top": `${topPct}%`,
+        } as CSSProperties
+      }
       onClick={() => entrarNaGarganta()}
       aria-label="Uma rachadura negra rasga o espaço. Entrar na Garganta."
       title="...algo está olhando através da fenda..."

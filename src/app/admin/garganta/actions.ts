@@ -9,6 +9,7 @@ import { notificarDiscordStaff } from "@/lib/discord-webhook";
 import { formatarRyo } from "@/lib/format";
 import {
   GARGANTA_CONFIG_PADRAO,
+  ehTabelaOuFuncaoAusente,
   normalizarAbaGarganta,
 } from "@/lib/garganta";
 import type {
@@ -35,7 +36,7 @@ const configSchema = z
     intensidade: z.enum(["perturbador", "pesadelo", "abismo"]),
     titulo: z.string().trim().min(1).max(80),
     subtitulo: z.string().trim().max(220),
-    expiraEm: z.string().datetime().nullable().optional(),
+    expiraEm: z.string().datetime({ offset: true }).nullable().optional(),
     novoSpawn: z.boolean().optional(),
   })
   .strict();
@@ -62,21 +63,6 @@ const compraSchema = z
     quantidade: z.number().int().min(1).max(10).default(1),
   })
   .strict();
-
-function ehTabelaOuFuncaoAusente(err: { code?: string; message?: string } | null | undefined): boolean {
-  if (!err) return false;
-  const code = err.code ?? "";
-  const msg = (err.message ?? "").toLowerCase();
-  return (
-    code === "42P01" ||
-    code === "42883" ||
-    code === "PGRST205" ||
-    code === "PGRST202" ||
-    msg.includes("does not exist") ||
-    msg.includes("could not find the table") ||
-    msg.includes("could not find the function")
-  );
-}
 
 function mapConfig(row: Record<string, unknown>): GargantaConfig {
   return {
@@ -322,11 +308,27 @@ export async function comprarItemGargantaAction(
     estoque_restante: number | null;
   };
 
+  // Quem comprou: vem dos metadados do Discord já carregados com a sessão (sem nova consulta).
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const textoMeta = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const usernameDiscord = textoMeta(meta.name) ?? textoMeta(meta.preferred_username);
+  const nomeExibido = textoMeta(meta.full_name);
+  const idDiscord = textoMeta(meta.provider_id);
+  const comprador =
+    [
+      nomeExibido && nomeExibido !== usernameDiscord ? nomeExibido : null,
+      usernameDiscord ? `@${usernameDiscord}` : null,
+      idDiscord && /^\d+$/.test(idDiscord) ? `<@${idDiscord}>` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ") || `Conta ${user.id.slice(0, 8)}`;
+
   notificarDiscordStaff({
     tipo: "compra",
     titulo: "👁️ Compra na GARGANTA (Mercado Negro)",
     descricao: `**${r.item_nome}** (${r.quantidade}x) adquirido na fenda da Garganta.`,
     campos: [
+      { name: "Comprador", value: comprador, inline: false },
       {
         name: "Total",
         value: `${formatarRyo(r.total)} ${r.moeda === "stoken" ? "S Token" : "S Ryō"}`,

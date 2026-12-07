@@ -724,25 +724,43 @@ export function GargantaHorrorLayer() {
   // Piscadas aleatórias independentes nos olhos laterais
   useEffect(() => {
     if (!ativo) return;
-    const timers: ReturnType<typeof setTimeout>[] = [];
+    // Set (não array): cada timer sai ao disparar, então a lista não cresce sem parar.
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const agendar = (fn: () => void, ms: number) => {
+      const t = setTimeout(() => {
+        timers.delete(t);
+        fn();
+      }, ms);
+      timers.add(t);
+    };
     olhosRefs.current.forEach((el) => {
       if (!el) return;
       const piscar = () => {
         const wait = 2400 + Math.random() * 5200;
-        const t = setTimeout(() => {
+        agendar(() => {
           if (!document.hidden && el) {
             el.classList.add("is-piscando");
-            const t2 = setTimeout(() => el.classList.remove("is-piscando"), 150);
-            timers.push(t2);
+            agendar(() => el.classList.remove("is-piscando"), 150);
           }
           piscar();
         }, wait);
-        timers.push(t);
       };
       piscar();
     });
-    return () => timers.forEach(clearTimeout);
+    return () => {
+      timers.forEach(clearTimeout);
+      timers.clear();
+    };
   }, [ativo, gargantaConfig.intensidade]);
+
+  // Timer do rosto oculto sumindo: limpo se a camada desmontar antes.
+  const rostoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (rostoTimerRef.current) clearTimeout(rostoTimerRef.current);
+    },
+    [],
+  );
 
   // Sussurros nos cantos
   useEffect(() => {
@@ -767,7 +785,11 @@ export function GargantaHorrorLayer() {
     } catch {
       // ignore
     }
-    setTimeout(() => setRostoSumiu(true), 900);
+    if (rostoTimerRef.current) clearTimeout(rostoTimerRef.current);
+    rostoTimerRef.current = setTimeout(() => {
+      rostoTimerRef.current = null;
+      setRostoSumiu(true);
+    }, 900);
   };
 
   if (!ativo) return null;

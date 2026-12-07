@@ -1,8 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { gerarFrameFrenetico, type CaractereCorrompido } from "@/lib/garganta";
 import type { GargantaEfeitoTexto } from "@/types";
+
+function assinarMovimentoReduzido(cb: () => void) {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+function lerMovimentoReduzido(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 export interface TextoCorrompidoProps {
   texto: string;
@@ -35,8 +45,10 @@ export function TextoCorrompido({
     })),
   );
 
+  const reduzido = useSyncExternalStore(assinarMovimentoReduzido, lerMovimentoReduzido, () => false);
+
   useEffect(() => {
-    if (modo !== "frenetico") return;
+    if (modo !== "frenetico" || reduzido) return;
     let ativo = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -54,7 +66,7 @@ export function TextoCorrompido({
       ativo = false;
       if (timer) clearTimeout(timer);
     };
-  }, [modo, texto, velocidadeMs]);
+  }, [modo, texto, velocidadeMs, reduzido]);
 
   if (modo === "normal") {
     return <span className={className}>{texto}</span>;
@@ -69,6 +81,11 @@ export function TextoCorrompido({
         </span>
       </span>
     );
+  }
+
+  // Movimento reduzido: sem o loop de letras mutando, só o texto parado.
+  if (reduzido) {
+    return <span className={`gg-txt-frenetico ${className}`}>{texto}</span>;
   }
 
   return (

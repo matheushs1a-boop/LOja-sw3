@@ -10,6 +10,27 @@ import type {
 
 export const CHAVE_GARGANTA_DENTRO = "sw3-garganta-dentro-v1";
 
+/**
+ * True só quando o erro do Supabase indica tabela/função inexistente
+ * (migration da Garganta não aplicada). Outros erros são temporários.
+ */
+export function ehTabelaOuFuncaoAusente(
+  err: { code?: string; message?: string } | null | undefined,
+): boolean {
+  if (!err) return false;
+  const code = err.code ?? "";
+  const msg = (err.message ?? "").toLowerCase();
+  return (
+    code === "42P01" ||
+    code === "42883" ||
+    code === "PGRST205" ||
+    code === "PGRST202" ||
+    msg.includes("does not exist") ||
+    msg.includes("could not find the table") ||
+    msg.includes("could not find the function")
+  );
+}
+
 export const ABAS_GARGANTA: { valor: GargantaAbaAlvo; rotulo: string; dica: string }[] = [
   { valor: "/loja", rotulo: "Loja", dica: "Escondida entre as prateleiras da vitrine" },
   { valor: "/eventos", rotulo: "Eventos", dica: "Escondida no calendário de festivais" },

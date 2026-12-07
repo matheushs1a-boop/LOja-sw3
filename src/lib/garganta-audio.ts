@@ -26,6 +26,8 @@ class GargantaAudioEngine {
   private droneNodes: AudioNode[] = [];
   private droneGain: GainNode | null = null;
   private clickerTimer: ReturnType<typeof setTimeout> | null = null;
+  private suspenderTimer: ReturnType<typeof setTimeout> | null = null;
+  private ultimoUsoCtxMs = 0;
   private mutado = false;
   private ativo = false;
   private intensidade: GargantaIntensidade = "pesadelo";
@@ -34,6 +36,7 @@ class GargantaAudioEngine {
 
   private garantirContexto(): AudioContext | null {
     if (typeof window === "undefined") return null;
+    this.ultimoUsoCtxMs = Date.now();
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -673,6 +676,27 @@ class GargantaAudioEngine {
         }
       }, 260);
     }
+    this.agendarSuspensao(this.sessao);
+  }
+
+  /**
+   * Depois do fade do drone, suspende o AudioContext para liberar a sessão de áudio
+   * do celular. Se algum efeito curto tocou há pouco, espera ele terminar; qualquer
+   * som novo chama garantirContexto(), que dá resume() automaticamente.
+   */
+  private agendarSuspensao(sessao: number, tentativas = 0): void {
+    if (this.suspenderTimer) clearTimeout(this.suspenderTimer);
+    this.suspenderTimer = setTimeout(() => {
+      this.suspenderTimer = null;
+      if (this.ativo || sessao !== this.sessao || !this.ctx) return;
+      if (Date.now() - this.ultimoUsoCtxMs < 2500 && tentativas < 8) {
+        this.agendarSuspensao(sessao, tentativas + 1);
+        return;
+      }
+      if (this.ctx.state === "running") {
+        void this.ctx.suspend().catch(() => {});
+      }
+    }, 1500);
   }
 }
 

@@ -215,12 +215,15 @@ export default function AdminGargantaPage() {
   };
 
   const handleExcluirItem = async (item: GargantaItem) => {
+    if (!window.confirm(`Excluir "${item.nome}" da Garganta? Isso não pode ser desfeito.`)) return;
     setOcupado(true);
     try {
       const res = await excluirItemGarganta(item.id);
       if (!res.ok) {
         mostrarToast(res.erro ?? "Não foi possível remover o item.", { erro: true });
       }
+    } catch {
+      mostrarToast("Não foi possível remover o item. Confira sua conexão e tente de novo.", { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -229,7 +232,15 @@ export default function AdminGargantaPage() {
   const handleAlternarAtivo = async (item: GargantaItem) => {
     setOcupado(true);
     try {
-      await salvarItemGarganta({ ...item, ativo: !item.ativo });
+      const res = await salvarItemGarganta({ ...item, ativo: !item.ativo });
+      if (!res.ok) {
+        mostrarToast(
+          res.erro ?? (item.ativo ? "Não foi possível ocultar o item." : "Não foi possível ativar o item."),
+          { erro: true },
+        );
+      }
+    } catch {
+      mostrarToast("Não foi possível alterar o item. Confira sua conexão e tente de novo.", { erro: true });
     } finally {
       setOcupado(false);
     }

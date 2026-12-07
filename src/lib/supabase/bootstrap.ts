@@ -12,7 +12,7 @@ import { normalizarCorHex, normalizarNivel } from "@/lib/tema/paleta";
 import { CATEGORIAS } from "@/lib/format";
 import { progressoNivel } from "@/lib/nivel";
 import { CATALOGO_ESTILOS } from "@/lib/catalogo-estilos";
-import { GARGANTA_CONFIG_PADRAO, normalizarAbaGarganta } from "@/lib/garganta";
+import { GARGANTA_CONFIG_PADRAO, ehTabelaOuFuncaoAusente, normalizarAbaGarganta } from "@/lib/garganta";
 import complementosIro from "@/data/golpes/complementos-iro.json";
 import type {
   AbaTecnica,
@@ -307,8 +307,18 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         ? await supabase.from("eventos").select(EVENTOS_SELECT_LEGADO).order("inicio", { ascending: true })
         : eventosResInicial;
 
-    const gargantaTabelaAusente = Boolean(gargantaCfgRes.error || gargantaItensRes.error);
-    const garganta: GargantaEstadoInicial = gargantaTabelaAusente
+    // Só "migration não aplicada" quando a tabela/função não existe; qualquer outro
+    // erro é temporário: devolve undefined e o cliente mantém o estado que já tinha.
+    const gargantaTabelaAusente =
+      ehTabelaOuFuncaoAusente(gargantaCfgRes.error) || ehTabelaOuFuncaoAusente(gargantaItensRes.error);
+    const gargantaErroTemporario =
+      !gargantaTabelaAusente && Boolean(gargantaCfgRes.error || gargantaItensRes.error);
+    if (gargantaErroTemporario) {
+      console.error("[bootstrap] falha temporária ao carregar a Garganta", gargantaCfgRes.error ?? gargantaItensRes.error);
+    }
+    const garganta: GargantaEstadoInicial | undefined = gargantaErroTemporario
+      ? undefined
+      : gargantaTabelaAusente
       ? {
           config: GARGANTA_CONFIG_PADRAO,
           itens: [],
