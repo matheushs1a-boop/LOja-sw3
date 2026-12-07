@@ -537,3 +537,36 @@
     padding-right: 14px;
   }
 }
+
+/* Modo escuro: o contorno marrom (#2B1505) some no fundo escuro; usa o contorno do tema. */
+html[data-mode="escuro"] .ficha-staff-modal {
+  border-color: var(--ol) !important;
+  box-shadow: 6px 6px 0 var(--sombra) !important;
+}
+html[data-mode="escuro"] .fse-close,
+html[data-mode="escuro"] .fse-tab[aria-selected="true"],
+html[data-mode="escuro"] .fse-auto-btn:hover,
+html[data-mode="escuro"] .fse-chip,
+html[data-mode="escuro"] .fse-pill-btn:hover,
+html[data-mode="escuro"] .fse-pill-btn[aria-pressed="true"],
+html[data-mode="escuro"] .ncard-staff-bar,
+html[data-mode="escuro"] .ncard-staff-quick {
+  border-color: var(--ol);
+}
+html[data-mode="escuro"] .fse-step-btn[aria-pressed="true"] {
+  background: var(--acc);
+  color: var(--on-acc);
+  border-color: var(--ol);
+}
+html[data-mode="escuro"] .fse-aviso-mig {
+  color: var(--text);
+}
+
+/* Celular: esmaece a borda da faixa de abas para mostrar que dá para rolar. */
+@media (max-width: 720px) {
+  .fse-tabs {
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+    padding-right: 32px;
+  }
+}

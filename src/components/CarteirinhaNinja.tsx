@@ -238,6 +238,11 @@ export function CarteirinhaNinja({
     membrosEquipeIniciais ?? [],
   );
   const [editAberto, setEditAberto] = useState(false);
+  // O editor completo registra aqui a pergunta "descartar alterações?" usada pelo Esc e pelo fundo do modal.
+  const guardaFecharRef = useRef<(() => boolean) | null>(null);
+  const registrarGuardaFechar = useCallback((guarda: (() => boolean) | null) => {
+    guardaFecharRef.current = guarda;
+  }, []);
   const [abaEditor, setAbaEditor] = useState<AbaEditorFicha>("identidade");
   const [editor, setEditor] = useState<
     | Extract<Awaited<ReturnType<typeof carregarEditorFichaAction>>, { ok: true }>
@@ -879,7 +884,9 @@ export function CarteirinhaNinja({
           variante="modal"
           className="ficha-staff-modal"
           onFechar={() => {
-            if (editor !== null) setEditAberto(false);
+            if (editor === null) return;
+            if (guardaFecharRef.current && !guardaFecharRef.current()) return;
+            setEditAberto(false);
           }}
         >
           {editor === null ? (
@@ -909,6 +916,7 @@ export function CarteirinhaNinja({
               dados={dadosEditor}
               abaInicial={abaEditor}
               onFechar={() => setEditAberto(false)}
+              registrarGuardaFechar={registrarGuardaFechar}
               onCartaoAtualizado={(atualizado) => {
                 setEditor((anterior) =>
                   anterior?.ok && anterior.data.cartao.jogadorId === atualizado.jogadorId

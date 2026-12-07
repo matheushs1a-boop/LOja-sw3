@@ -96,14 +96,18 @@ function useAcaoStaff() {
     depois?: () => void,
   ) => {
     iniciar(async () => {
-      const r = await acao();
-      if (!r.ok) {
-        mostrarToast(r.mensagem, { erro: true });
-        return;
+      try {
+        const r = await acao();
+        if (!r.ok) {
+          mostrarToast(r.mensagem, { erro: true });
+          return;
+        }
+        mostrarToast(sucesso);
+        depois?.();
+        router.refresh();
+      } catch {
+        mostrarToast("Não foi possível falar com o servidor. Tente de novo.", { erro: true });
       }
-      mostrarToast(sucesso);
-      depois?.();
-      router.refresh();
     });
   };
   return { pendente, executar };
@@ -175,9 +179,10 @@ export function BotaoRemoverNota({
       className="nx"
       aria-label={`Remover nota ${rotulo}`}
       disabled={pendente}
-      onClick={() =>
-        executar(() => removerNotaItem({ itemId, id: notaId }), `Nota “${rotulo}” removida`)
-      }
+      onClick={() => {
+        if (!window.confirm(`Remover a nota “${rotulo}” deste item?`)) return;
+        executar(() => removerNotaItem({ itemId, id: notaId }), `Nota “${rotulo}” removida`);
+      }}
     >
       <SwIcon name="i-x" />
     </button>

@@ -43,23 +43,13 @@ const ESPECIALIDADES_VALIDAS = [
 
 const ELEMENTOS_VALIDOS = ["fogo", "agua", "terra", "vento", "raio"] as const;
 
-const fichaSchema = z.object({
-  jogadorId: z.string().uuid(),
-  atualizadoEm: z.string().datetime({ offset: true }),
-  vila: z.string().trim().min(2).max(30),
-  kanjiVila: z.string().trim().max(4).nullable().optional(),
-  cla: z.string().trim().max(30).nullable().optional(),
-  rank: z.enum(RANKS_VALIDOS),
-  especialidade: z.enum(ESPECIALIDADES_VALIDAS).nullable().optional(),
-  elementos: z.array(z.enum(ELEMENTOS_VALIDOS)).max(5),
-  equipe: z.string().trim().max(40).nullable().optional(),
-  observacao: z.string().trim().max(120).nullable().optional(),
-  missoesS: z.number().int().min(0).max(9999),
-  missoesA: z.number().int().min(0).max(9999),
-  missoesB: z.number().int().min(0).max(9999),
-  missoesC: z.number().int().min(0).max(9999),
-  missoesD: z.number().int().min(0).max(9999),
-});
+/** Traduz o erro do zod para uma frase curta em português. */
+function explicarProblema(p: z.ZodIssue): string {
+  if (p.code === "too_big") return p.type === "array" ? `no máximo ${p.maximum} itens` : `no máximo ${p.maximum}`;
+  if (p.code === "too_small") return p.type === "array" ? `pelo menos ${p.minimum} itens` : `no mínimo ${p.minimum}`;
+  if (p.code === "invalid_enum_value") return "opção inválida";
+  return "valor inválido";
+}
 
 const fichaCompletaSchema = z.object({
   jogadorId: z.string().uuid(),
@@ -179,6 +169,10 @@ export async function carregarEditorFichaAction(jogadorId: unknown) {
   let fichaRow: Record<string, unknown> | null = fichaCompleta.data as Record<string, unknown> | null;
   let migrationPendente = false;
   if (fichaCompleta.error) {
+    // Só a coluna staff_overrides ausente (42703) indica que a migration 0043 falta.
+    if (fichaCompleta.error.code !== "42703") {
+      return { ok: false, mensagem: mensagemDoErro(fichaCompleta.error, "Não foi possível carregar a ficha do Supabase.") } as const;
+    }
     const fallback = await supabase
       .from("ninja_fichas")
       .select("vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, hp_max, chakra_max, escudo_max, updated_at")
@@ -371,58 +365,6 @@ export async function carregarFichaPublicaAction(
   return { ok: true, data: { jogador, membrosEquipe, progressao, cartao: null } };
 }
 
-export async function salvarFichaNinjaAction(
-  entrada: unknown,
-): Promise<Resultado<{ ok: true }>> {
-  const parsed = fichaSchema.safeParse(entrada);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      mensagem: "Revise os campos da ficha antes de salvar.",
-    };
-  }
-  const d = parsed.data;
-  const { supabase } = await getModeradorContext();
-  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
-  const claLimpo = d.cla && d.cla.length >= 2 ? d.cla : null;
-  const equipeLimpa = d.equipe && d.equipe.length >= 2 ? d.equipe : null;
-  const { data, error } = await supabase
-    .from("ninja_fichas")
-    .update({
-      vila: d.vila,
-      kanji_vila: d.kanjiVila || null,
-      cla: claLimpo,
-      rank: d.rank,
-      especialidade: d.especialidade ?? null,
-      elementos: d.elementos,
-      equipe: equipeLimpa,
-      observacao: d.observacao || null,
-      missoes_s: d.missoesS,
-      missoes_a: d.missoesA,
-      missoes_b: d.missoesB,
-      missoes_c: d.missoesC,
-      missoes_d: d.missoesD,
-    })
-    .eq("jogador_id", d.jogadorId)
-    .eq("updated_at", d.atualizadoEm)
-    .select("jogador_id")
-    .maybeSingle();
-
-  if (error) {
-    return {
-      ok: false,
-      mensagem: mensagemDoErro(error, "Não foi possível salvar a ficha."),
-    };
-  }
-  if (!data) {
-    return { ok: false, mensagem: "A ficha foi atualizada em outra sessão. Feche e abra o editor para carregar os dados atuais." };
-  }
-
-  revalidatePath("/perfil");
-  revalidatePath(`/ninja/${d.jogadorId}`);
-  return { ok: true, data: { ok: true } };
-}
-
 /**
  * Salva TODOS os campos da ficha shinobi + overrides completos do Modo Staff
  * (identidade, patente, clãs, raças, afiliações, Limit Break, HP/Chakra/Escudo,
@@ -434,9 +376,13 @@ export async function salvarFichaCompletaAction(
 ): Promise<Resultado<{ cartao: CartaoPlayer }>> {
   const parsed = fichaCompletaSchema.safeParse(entrada);
   if (!parsed.success) {
+    const problema = parsed.error.issues[0];
+    const campo = problema?.path.filter((p) => typeof p === "string").join(" → ");
     return {
       ok: false,
-      mensagem: "Revise os campos preenchidos antes de salvar.",
+      mensagem: campo
+        ? `Revise o campo "${campo}" antes de salvar (${explicarProblema(problema)}).`
+        : "Revise os campos preenchidos antes de salvar.",
     };
   }
   const d = parsed.data;

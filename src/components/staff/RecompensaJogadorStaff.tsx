@@ -14,7 +14,16 @@ type Tipo = "sryo" | "s_token" | "xp" | "item";
  * Botão + painel "Dar recompensa" na ficha pública do jogador (Modo Staff).
  * Valor negativo retira. Toda alteração pede motivo e fica no histórico da staff.
  */
-export function RecompensaJogadorStaff({ jogadorId, jogadorNome }: { jogadorId: string; jogadorNome: string }) {
+export function RecompensaJogadorStaff({
+  jogadorId,
+  jogadorNome,
+  onConcluido,
+}: {
+  jogadorId: string;
+  jogadorNome: string;
+  /** Chamado após uma recompensa salva, para a ficha recarregar XP/nível. */
+  onConcluido?: () => void;
+}) {
   const { itens, mostrarToast } = useApp();
   const [aberto, setAberto] = useState(false);
   const [tipo, setTipo] = useState<Tipo>("sryo");
@@ -52,6 +61,11 @@ export function RecompensaJogadorStaff({ jogadorId, jogadorNome }: { jogadorId: 
       return;
     }
 
+    if (numero < 0) {
+      const oque = tipo === "item" ? "itens" : tipo === "xp" ? "XP" : tipo === "sryo" ? "S Ryō" : "S Token";
+      if (!window.confirm(`Retirar ${Math.abs(numero)} ${oque} de ${jogadorNome}?`)) return;
+    }
+
     setEnviando(true);
     try {
       if (tipo === "item") {
@@ -77,9 +91,12 @@ export function RecompensaJogadorStaff({ jogadorId, jogadorNome }: { jogadorId: 
         const r = await recompensarMoedaAction({ jogadorId, valor: numero, moeda: tipo, motivo: motivo.trim() });
         if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
         const rotulo = tipo === "sryo" ? "S Ryō" : "S Token";
-        mostrarToast(`${numero > 0 ? "Enviado" : "Retirado"}: ${Math.abs(numero)} ${rotulo}. Saldo novo: ${r.data.saldo}.`);
+        mostrarToast(`${numero > 0 ? "Enviado" : "Retirado"}: ${Math.abs(numero)} ${rotulo}. Saldo novo: ${formatarRyo(Number(r.data.saldo))}.`);
       }
       setAberto(false);
+      onConcluido?.();
+    } catch {
+      mostrarToast("Não foi possível falar com o servidor. Confira o histórico antes de tentar de novo.", { erro: true });
     } finally {
       setEnviando(false);
     }

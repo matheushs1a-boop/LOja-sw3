@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BarraNivel } from "@/components/BarraNivel";
 import { NarutoText } from "@/components/NarutoText";
 import { inferirSimboloVila, VilaIcone, VILAS_INFO } from "@/components/VilaIcone";
@@ -197,6 +197,8 @@ export interface EditorFichaCompletaStaffProps {
   onCartaoAtualizado: (cartao: CartaoPlayer) => void;
   onSalvo: () => void;
   onToast: (mensagem: string, opcoes?: { erro?: boolean }) => void;
+  /** Recebe a função que pergunta antes de fechar com alterações não salvas (Esc/fundo do modal). */
+  registrarGuardaFechar?: (guarda: (() => boolean) | null) => void;
 }
 
 export function EditorFichaCompletaStaff({
@@ -207,6 +209,7 @@ export function EditorFichaCompletaStaff({
   onCartaoAtualizado,
   onSalvo,
   onToast,
+  registrarGuardaFechar,
 }: EditorFichaCompletaStaffProps) {
   const { ficha, cartao, overrides: ovInicial, sugestoes, podeEditarCargosDiscord, migrationPendente } = dados;
 
@@ -388,12 +391,15 @@ export function EditorFichaCompletaStaff({
     const ckAtualN = parseIntOpcional(chakraAtualStr, 0);
     const esMaxN = parseIntOpcional(escudoMaxStr, 0);
     const esAtualN = parseIntOpcional(escudoAtualStr, 0);
+    // O valor atual nunca passa do máximo (digitado ou automático).
+    const teto = (atual: number | null, max: number | null | undefined) =>
+      atual === null ? null : typeof max === "number" ? Math.min(atual, max) : atual;
     if (hpMaxN !== null) ov.hpMax = hpMaxN;
-    if (hpAtualN !== null) ov.hpAtual = hpAtualN;
+    if (hpAtualN !== null) ov.hpAtual = teto(hpAtualN, hpMaxN ?? hpMaxEfetivo) ?? undefined;
     if (ckMaxN !== null) ov.chakraMax = ckMaxN;
-    if (ckAtualN !== null) ov.chakraAtual = ckAtualN;
+    if (ckAtualN !== null) ov.chakraAtual = teto(ckAtualN, ckMaxN ?? chakraMaxEfetivo) ?? undefined;
     if (esMaxN !== null) ov.escudoMax = esMaxN;
-    if (esAtualN !== null) ov.escudoAtual = esAtualN;
+    if (esAtualN !== null) ov.escudoAtual = teto(esAtualN, esMaxN) ?? undefined;
     if (statusTexto.trim()) ov.statusTexto = statusTexto.trim();
     if (statusTags.length > 0) ov.statusTags = statusTags;
 
@@ -565,6 +571,13 @@ export function EditorFichaCompletaStaff({
   ) => {
     const limpo = valor.trim();
     if (!limpo) return;
+    // Mesmos limites do schema do servidor (ficha-overrides.ts).
+    const limite =
+      setLista === setRacas || setLista === setAfiliacoes || setLista === setStatusTags ? 12 : 20;
+    if (lista.length >= limite && !lista.some((x) => norm(x) === norm(limpo))) {
+      onToast(`Limite de ${limite} itens nesta lista. Remova um antes de adicionar outro.`, { erro: true });
+      return;
+    }
     marcarCustom();
     if (!lista.some((x) => norm(x) === norm(limpo))) {
       setLista([...lista, limpo]);
@@ -583,8 +596,42 @@ export function EditorFichaCompletaStaff({
 
   const totalMissoes = misS + misA + misB + misC + misD;
 
+  // Detecta alterações não salvas comparando com o estado em que o editor abriu.
+  const assinatura = JSON.stringify([
+    construirOverrides(), equipe, observacao, misS, misA, misB, misC, misD,
+  ]);
+  const [assinaturaInicial] = useState(assinatura);
+  const temAlteracoes = assinatura !== assinaturaInicial;
+  const podeFechar = useCallback(() => {
+    if (salvando) return false;
+    return !temAlteracoes || window.confirm("Descartar as alterações que ainda não foram salvas?");
+  }, [salvando, temAlteracoes]);
+  const fecharSeguro = () => {
+    if (podeFechar()) onFechar();
+  };
+  useEffect(() => {
+    registrarGuardaFechar?.(podeFechar);
+    return () => registrarGuardaFechar?.(null);
+  }, [podeFechar, registrarGuardaFechar]);
+
+  // Mantém a aba ativa visível na faixa de abas com rolagem (celular).
+  const abasRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    abasRef.current
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [aba]);
+
   return (
-    <form className="fse-root" style={{ display: "contents" }} onSubmit={(e) => void salvarTudo(e)}>
+    <form
+      className="fse-root"
+      style={{ display: "contents" }}
+      onSubmit={(e) => void salvarTudo(e)}
+      onKeyDown={(e) => {
+        // Enter num campo não salva a ficha inteira; só o botão "Salvar tudo" salva.
+        if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
+      }}
+    >
       <header className="fse-head">
         <div className="fse-head-info">
           <div className="fse-eyebrow">Modo Staff · Edição Completa</div>
@@ -592,12 +639,12 @@ export function EditorFichaCompletaStaff({
             <NarutoText>{`Editar ficha de ${nome || jogador.nome}`}</NarutoText>
           </h2>
         </div>
-        <button type="button" className="fse-close" aria-label="Fechar editor" onClick={onFechar}>
+        <button type="button" className="fse-close" aria-label="Fechar editor" onClick={fecharSeguro}>
           ✕
         </button>
       </header>
 
-      <nav className="fse-tabs" role="tablist" aria-label="Seções da ficha">
+      <nav ref={abasRef} className="fse-tabs" role="tablist" aria-label="Seções da ficha">
         {ABAS.map((item) => {
           const ativa = aba === item.id;
           const temMod =
@@ -616,7 +663,11 @@ export function EditorFichaCompletaStaff({
               onClick={() => setAba(item.id)}
             >
               <span>{item.rotulo}</span>
-              {temMod ? <span className="fse-tab-dot" title="Personalizado pela Staff" /> : null}
+              {temMod ? (
+                <span className="fse-tab-dot" title="Personalizado pela Staff">
+                  <span className="sr-only"> (personalizado pela Staff)</span>
+                </span>
+              ) : null}
             </button>
           );
         })}
@@ -853,6 +904,7 @@ export function EditorFichaCompletaStaff({
                 <input
                   value={novoCla}
                   maxLength={60}
+                  aria-label="Novo clã"
                   placeholder="Ou digite um clã personalizado..."
                   onChange={(e) => setNovoCla(e.target.value)}
                   onKeyDown={(e) => {
@@ -923,7 +975,8 @@ export function EditorFichaCompletaStaff({
                       value={novaRaca}
                       maxLength={60}
                       list="fse-racas-list"
-                      placeholder="Ex.: Humano, Otsutsuki..."
+                      aria-label="Nova raça"
+                  placeholder="Ex.: Humano, Otsutsuki..."
                       onChange={(e) => setNovaRaca(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
@@ -985,7 +1038,8 @@ export function EditorFichaCompletaStaff({
                       value={novaAfiliacao}
                       maxLength={60}
                       list="fse-afil-list"
-                      placeholder="Ex.: Akatsuki, ANBU..."
+                      aria-label="Nova afiliação"
+                  placeholder="Ex.: Akatsuki, ANBU..."
                       onChange={(e) => setNovaAfiliacao(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
@@ -1091,6 +1145,12 @@ export function EditorFichaCompletaStaff({
                     value={xpValor}
                     placeholder={xpModo === "definir_nivel" ? "Ex.: 50" : "Ex.: 10000"}
                     onChange={(e) => setXpValor(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        if (!salvandoXp && xpValor.trim()) void aplicarXp();
+                      }
+                    }}
                   />
                 </label>
                 <label className="fse-field">
@@ -1370,7 +1430,8 @@ export function EditorFichaCompletaStaff({
                   <input
                     value={novaStatusTag}
                     maxLength={40}
-                    placeholder="Adicionar tag de status personalizada..."
+                    aria-label="Nova tag de status"
+                  placeholder="Adicionar tag de status personalizada..."
                     onChange={(e) => setNovaStatusTag(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
@@ -1554,6 +1615,7 @@ export function EditorFichaCompletaStaff({
                 <input
                   value={novaEsp}
                   maxLength={60}
+                  aria-label="Nova especialidade"
                   placeholder="Adicionar especialidade personalizada (ex.: Fuinjutsu, Sensorial)..."
                   onChange={(e) => setNovaEsp(e.target.value)}
                   onKeyDown={(e) => {
@@ -1599,7 +1661,7 @@ export function EditorFichaCompletaStaff({
                 ) : null}
               </div>
 
-              <div className="presets">
+              <div className="fse-presets">
                 {ELEMENTOS_BASICOS.map((el) => {
                   const ativo = elementos.some((x) => norm(x) === norm(el.nome));
                   return (
@@ -1663,6 +1725,7 @@ export function EditorFichaCompletaStaff({
                 <input
                   value={novoElem}
                   maxLength={60}
+                  aria-label="Novo elemento"
                   placeholder="Ou digite um elemento personalizado..."
                   onChange={(e) => setNovoElem(e.target.value)}
                   onKeyDown={(e) => {
@@ -1769,7 +1832,8 @@ export function EditorFichaCompletaStaff({
               <input
                 value={espNome}
                 maxLength={100}
-                placeholder={`Nome (${espCat}) — ex.: Salmoura, Sharingan, Ki...`}
+                aria-label="Nome da característica especial"
+                  placeholder={`Nome (${espCat}) — ex.: Salmoura, Sharingan, Ki...`}
                 onChange={(e) => setEspNome(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -1892,12 +1956,13 @@ export function EditorFichaCompletaStaff({
               >
                 <option value="beneficio">Benefício (益)</option>
                 <option value="conquista">Conquista (賞)</option>
-                <option value="titulo">Título (賞)</option>
+                <option value="titulo">Título (称)</option>
               </select>
               <input
                 value={honraNome}
                 maxLength={120}
-                placeholder="Ex.: VIP Shinobi, Vencedor do Torneio, Slot extra de Clã..."
+                aria-label="Nome do benefício, conquista ou título"
+                  placeholder="Ex.: VIP Shinobi, Vencedor do Torneio, Slot extra de Clã..."
                 onChange={(e) => setHonraNome(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -2086,7 +2151,7 @@ export function EditorFichaCompletaStaff({
             : "Usando dados automáticos do Discord"}
         </span>
         <div className="acts">
-          <button type="button" className="btn sec" disabled={salvando} onClick={onFechar}>
+          <button type="button" className="btn sec" disabled={salvando} onClick={fecharSeguro}>
             <NarutoText>Cancelar</NarutoText>
           </button>
           <button type="submit" className="btn" disabled={salvando}>

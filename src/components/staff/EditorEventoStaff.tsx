@@ -263,7 +263,9 @@ export function EditorEventoStaff({
     if (!capaValida) return falhar("A URL da imagem precisa começar com https://.", "capa");
     falhar("");
     iniciar(async () => {
-      const r = await salvarEvento({
+      let r: Awaited<ReturnType<typeof salvarEvento>>;
+      try {
+        r = await salvarEvento({
         ...(evento ? { id: Number(evento.id) } : {}),
         nome: nome.trim(),
         descricao: descricao.trim(),
@@ -278,7 +280,11 @@ export function EditorEventoStaff({
         kanji: kanji.trim() || null,
         thumb: (thumb || null) as "coral" | "azul" | "torii" | "floresta" | "ouro" | "noite" | "custom" | null,
         thumbImg: capaLimpa || null,
-      });
+        });
+      } catch {
+        falhar("Não foi possível falar com o servidor. Confira sua conexão e tente de novo.");
+        return;
+      }
       if (!r.ok) {
         // Mantém tudo que foi digitado; só aponta o campo e mostra a mensagem.
         falhar(r.mensagem, r.campo ?? null);
@@ -293,7 +299,14 @@ export function EditorEventoStaff({
   const excluir = () => {
     if (!evento) return;
     iniciar(async () => {
-      const r = await excluirEvento(Number(evento.id));
+      let r: Awaited<ReturnType<typeof excluirEvento>>;
+      try {
+        r = await excluirEvento(Number(evento.id));
+      } catch {
+        falhar("Não foi possível falar com o servidor. Confira sua conexão e tente de novo.");
+        setConfirmarExclusao(false);
+        return;
+      }
       if (!r.ok) {
         falhar(r.mensagem);
         setConfirmarExclusao(false);

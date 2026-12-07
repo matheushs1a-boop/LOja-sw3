@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { listarCapacidadesEditor, salvarCapacidadeEditor } from "@/app/perfil/capacidades-actions";
 import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 import type { AjusteCapacidade } from "@/lib/discord/roles/permissions";
@@ -62,11 +62,10 @@ export function EditorCapacidadesLoja({ jogadorId, kekkei, onAtualizar }: {
     }
   };
 
-  function enviar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    if (!alvo.trim() || !(evento.nativeEvent instanceof SubmitEvent)) return;
-    const acao = evento.nativeEvent.submitter?.getAttribute("value");
-    if (acao !== "adicionar" && acao !== "remover") return;
+  // Fica dentro do <form> do editor completo: por isso é um grupo com botões comuns, não outro <form>
+  // (um form dentro de outro disparava o "Salvar tudo" e fechava o editor).
+  function enviar(acao: "adicionar" | "remover") {
+    if (!alvo.trim()) return;
     void alterar({ tipo, alvo: alvo.trim(), ativo: acao === "adicionar" });
   }
 
@@ -81,7 +80,17 @@ export function EditorCapacidadesLoja({ jogadorId, kekkei, onAtualizar }: {
           {tipo === "cargo" && !dados.discordDisponivel ? (
             <p className="note-s">A edição de cargos aguarda a configuração do bot do Discord no Worker.</p>
           ) : null}
-          <form className="tform" onSubmit={enviar}>
+          <div
+            className="tform"
+            role="group"
+            aria-label="Adicionar ou remover capacidade"
+            onKeyDown={(evento) => {
+              if (evento.key === "Enter" && evento.target instanceof HTMLInputElement) {
+                evento.preventDefault();
+                enviar("adicionar");
+              }
+            }}
+          >
             <label>
               Tipo de capacidade
               <select value={tipo} disabled={ocupado} onChange={(evento) => {
@@ -115,10 +124,10 @@ export function EditorCapacidadesLoja({ jogadorId, kekkei, onAtualizar }: {
               </label>
             )}
             <div className="acts">
-              <button type="submit" value="adicionar" className="btn sm" disabled={ocupado || !alvo.trim() || (tipo === "cargo" && !dados.discordDisponivel)}>Adicionar</button>
-              <button type="submit" value="remover" className="btn sec sm" disabled={ocupado || !alvo.trim() || (tipo === "cargo" && !dados.discordDisponivel)}>Remover</button>
+              <button type="button" onClick={() => enviar("adicionar")} className="btn sm" disabled={ocupado || !alvo.trim() || (tipo === "cargo" && !dados.discordDisponivel)}>Adicionar</button>
+              <button type="button" onClick={() => enviar("remover")} className="btn sec sm" disabled={ocupado || !alvo.trim() || (tipo === "cargo" && !dados.discordDisponivel)}>Remover</button>
             </div>
-          </form>
+          </div>
           {tipo === "kekkei" && kekkeiExistentes.length ? (
             <div className="acts">
               {kekkeiExistentes.map((nome) => <button type="button" className="btn sec sm" key={nome} disabled={ocupado} onClick={() => setAlvo(nome)}>{nome}</button>)}

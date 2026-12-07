@@ -104,7 +104,11 @@ export default function FichaPublicaNinjaPage() {
             onFichaSalva={() => setVersaoFicha((versao) => versao + 1)}
           />
           {isAdmin && usuarioAtual?.id !== dados.jogador.id ? (
-            <RecompensaJogadorStaff jogadorId={dados.jogador.id} jogadorNome={dados.jogador.nome} />
+            <RecompensaJogadorStaff
+              jogadorId={dados.jogador.id}
+              jogadorNome={dados.jogador.nome}
+              onConcluido={() => setVersaoFicha((v) => v + 1)}
+            />
           ) : null}
         </div>
       ) : (
