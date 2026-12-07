@@ -8,6 +8,9 @@ import { uploadMidiaItem } from "@/app/loja/staff-actions";
 import type { IconeItemId, ItemLoja } from "@/types";
 import { excluirItemIro, mudarVendaIro, salvarItemIro } from "./actions";
 
+const MSG_FALHA_REDE = "Falha de conexão com o servidor. Confira a internet e tente de novo.";
+const MSG_SALVE_ANTES_IMAGEM = "Salve o item primeiro e depois envie a imagem.";
+
 function sugerirProximoCodigoIro(itens: ItemLoja[]): string {
   const usados = new Set(itens.map((i) => i.lethItemId).filter(Boolean));
   for (let n = 1; n <= 999; n++) {
@@ -39,16 +42,23 @@ export function EditorItem({ item, fechar, concluido }: {
   const enviarImagem = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    // O Storage só aceita a pasta <id do item>/; item novo ainda não tem id.
+    if (!item?.id) {
+      if (fileRef.current) fileRef.current.value = "";
+      return setErro(MSG_SALVE_ANTES_IMAGEM);
+    }
     setErro("");
     setEnviandoImg(true);
     try {
       const fd = new FormData();
-      if (item?.id) fd.set("itemId", String(item.id));
+      fd.set("itemId", String(item.id));
       fd.set("permitirVideo", "false");
       fd.set("file", file);
       const r = await uploadMidiaItem(fd);
       if (!r.ok) return setErro(r.mensagem);
       setImagemUrl(r.data.url);
+    } catch {
+      setErro(MSG_FALHA_REDE);
     } finally {
       setEnviandoImg(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -89,6 +99,8 @@ export function EditorItem({ item, fechar, concluido }: {
       });
       if (!r.ok) return setErro(r.mensagem);
       concluido(item ? "Item atualizado." : "Item criado na loja e no Iro.");
+    } catch {
+      setErro(MSG_FALHA_REDE);
     } finally {
       setOcupado(false);
     }
@@ -101,6 +113,8 @@ export function EditorItem({ item, fechar, concluido }: {
       const r = await mudarVendaIro({ id: item.id, ativo: novoAtivo });
       if (!r.ok) return setErro(r.mensagem);
       concluido(novoAtivo ? "Item reativado na loja e no Iro." : "Item retirado da loja e desativado no Iro.");
+    } catch {
+      setErro(MSG_FALHA_REDE);
     } finally {
       setOcupado(false);
     }
@@ -119,6 +133,8 @@ export function EditorItem({ item, fechar, concluido }: {
           : "Item desativado (possui compras registradas).",
         r.data.excluido,
       );
+    } catch {
+      setErro(MSG_FALHA_REDE);
     } finally {
       setOcupado(false);
     }
@@ -206,7 +222,13 @@ export function EditorItem({ item, fechar, concluido }: {
                 hidden
                 onChange={(e) => void enviarImagem(e)}
               />
-              <button type="button" className="stf-btn sec sm" disabled={enviandoImg || ocupado} onClick={() => fileRef.current?.click()}>
+              <button
+                type="button"
+                className="stf-btn sec sm"
+                disabled={enviandoImg || ocupado || !item?.id}
+                title={item?.id ? undefined : MSG_SALVE_ANTES_IMAGEM}
+                onClick={() => fileRef.current?.click()}
+              >
                 {enviandoImg ? "Enviando..." : "Enviar imagem"}
               </button>
               {imagemUrl ? (
@@ -215,6 +237,11 @@ export function EditorItem({ item, fechar, concluido }: {
                 </button>
               ) : null}
             </div>
+            {!item?.id ? (
+              <p className="stf-meta" style={{ margin: 0 }}>
+                {MSG_SALVE_ANTES_IMAGEM} (Ou cole abaixo um link https:// já existente.)
+              </p>
+            ) : null}
             <input
               type="text"
               maxLength={500}

@@ -76,11 +76,15 @@ export async function salvarEvento(entrada: unknown): Promise<Resultado<{ id: nu
   };
 
   if (d.id) {
-    let { error } = await supabase.from("eventos").update(camposCompletos).eq("id", d.id);
+    let { data: alterados, error } = await supabase.from("eventos").update(camposCompletos).eq("id", d.id).select("id");
     if (error?.code === "42703") {
-      ({ error } = await supabase.from("eventos").update(camposBasicos).eq("id", d.id));
+      ({ data: alterados, error } = await supabase.from("eventos").update(camposBasicos).eq("id", d.id).select("id"));
     }
     if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível salvar o evento.") };
+    // Sem linha de volta = evento apagado ou a RLS negou: não pode virar "salvo".
+    if ((alterados ?? []).length === 0) {
+      return { ok: false, mensagem: "Evento não encontrado ou sem permissão para editar. Recarregue a página." };
+    }
     return concluir({ id: d.id });
   }
 

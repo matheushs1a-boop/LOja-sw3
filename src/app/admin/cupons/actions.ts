@@ -82,7 +82,10 @@ export async function salvarCupomStaff(entrada: unknown): Promise<Resultado<{ id
   };
 
   if (d.id) {
-    const { error } = await supabase.from("cupons").update(campos).eq("id", d.id);
+    const { data: alterados, error } = await supabase.from("cupons").update(campos).eq("id", d.id).select("id");
+    if (!error && (alterados ?? []).length === 0) {
+      return { ok: false, mensagem: "Cupom não encontrado (pode ter sido excluído). Recarregue a página." };
+    }
     if (error) {
       return {
         ok: false,
@@ -118,9 +121,17 @@ export async function alternarCupomStaff(entrada: unknown): Promise<Resultado<nu
   const parsed = z.object({ id: idSchema, ativo: z.boolean() }).strict().safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Cupom inválido." };
 
-  const { error } = await supabase.from("cupons").update({ ativo: parsed.data.ativo }).eq("id", parsed.data.id);
+  const { data, error } = await supabase
+    .from("cupons")
+    .update({ ativo: parsed.data.ativo })
+    .eq("id", parsed.data.id)
+    .select("id");
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível alterar o cupom.") };
+  if ((data ?? []).length === 0) {
+    return { ok: false, mensagem: "Cupom não encontrado (pode ter sido excluído). Recarregue a página." };
+  }
   revalidatePath("/admin/cupons");
+  revalidatePath("/loja");
   return { ok: true, data: null };
 }
 
@@ -135,17 +146,26 @@ export async function excluirCupomStaff(id: unknown): Promise<Resultado<{ exclui
     const del = await supabase.from("cupons").delete().eq("id", parsed.data);
     if (del.error) {
       if (del.error.code === "23503") {
-        await supabase.from("cupons").update({ ativo: false }).eq("id", parsed.data);
+        const desat = await supabase.from("cupons").update({ ativo: false }).eq("id", parsed.data);
+        if (desat.error) {
+          return {
+            ok: false,
+            mensagem: mensagemDoErro(desat.error, "O cupom tem compras registradas e não foi possível desativá-lo."),
+          };
+        }
         revalidatePath("/admin/cupons");
+        revalidatePath("/loja");
         return { ok: true, data: { excluido: false } };
       }
       return { ok: false, mensagem: mensagemDoErro(del.error, "Não foi possível excluir o cupom.") };
     }
     revalidatePath("/admin/cupons");
+    revalidatePath("/loja");
     return { ok: true, data: { excluido: true } };
   }
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível excluir o cupom.") };
 
   revalidatePath("/admin/cupons");
+  revalidatePath("/loja");
   return { ok: true, data: { excluido: Boolean(data) } };
 }

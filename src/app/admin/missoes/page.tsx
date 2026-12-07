@@ -25,6 +25,12 @@ const TIPO_LABEL: Record<MissaoTipo, string> = {
   avancada: "Avançada",
 };
 const RANKS: MissaoRank[] = ["S", "A", "B", "C", "D"];
+const MSG_FALHA_REDE = "Falha de conexão com o servidor. Confira a internet e tente de novo.";
+const UNIDADE_RECOMPENSA: Record<RelatoMissaoFila["recompensaTipo"], string> = {
+  sryo: "S Ryō",
+  xp: "XP",
+  stoken: "S Token",
+};
 
 type Edicao = Omit<MissaoAdmin, "id"> & { id?: number };
 const NOVA: Edicao = { titulo: "", descricao: "", tipo: "diaria", rank: "C", recompensaRyo: 0, recompensaTipo: "sryo", recompensaValor: 0, recompensasExtras: [], ativa: true };
@@ -46,8 +52,12 @@ export default function AdminMissoesPage() {
   useEffect(() => {
     let ativo = true;
     const atualizar = async () => {
-      const resultado = await carregarMissoesEmAndamentoStaff();
-      if (ativo && resultado.ok) setMissoesEmAndamento(resultado.data);
+      try {
+        const resultado = await carregarMissoesEmAndamentoStaff();
+        if (ativo && resultado.ok) setMissoesEmAndamento(resultado.data);
+      } catch {
+        // Falha de rede na atualização periódica: tenta de novo no próximo ciclo.
+      }
     };
     void atualizar();
     const timer = window.setInterval(() => void atualizar(), 15000);
@@ -77,6 +87,13 @@ export default function AdminMissoesPage() {
       bruto !== undefined && bruto.trim() !== ""
         ? Math.max(0, Math.min(1_000_000, parseInt(bruto, 10) || 0))
         : item.recompensaRyo;
+    if (
+      item.recompensaTipo !== "sryo" &&
+      !window.confirm(
+        `A recompensa desta missão é ${formatarRyo(item.recompensaValor)} ${UNIDADE_RECOMPENSA[item.recompensaTipo]}, mas a aprovação da fila antiga só paga S Ryō (${formatarRyo(valorFinal)}). Entregue o ${UNIDADE_RECOMPENSA[item.recompensaTipo]} manualmente pelo painel do jogador. Aprovar mesmo assim?`,
+      )
+    )
+      return;
     setEnviando(item.registroId);
     try {
       const res = await avaliarMissaoAction({
@@ -89,6 +106,8 @@ export default function AdminMissoesPage() {
       mostrarToast(
         `Missão aprovada: +${formatarRyo(valorFinal)} S Ryō e +1 rank ${item.missaoRank} para ${item.jogadorUsuario}`,
       );
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setEnviando(null);
     }
@@ -108,6 +127,8 @@ export default function AdminMissoesPage() {
       tirarDaFila(rejeitando.registroId);
       mostrarToast(`Entrega rejeitada. A missão voltou disponível para ${rejeitando.jogadorUsuario}.`);
       setRejeitando(null);
+    } catch {
+      setErroMotivo(MSG_FALHA_REDE);
     } finally {
       setEnviando(null);
     }
@@ -142,6 +163,8 @@ export default function AdminMissoesPage() {
       setMissoes((prev) => (prev.some((m) => m.id === final.id) ? prev.map((m) => (m.id === final.id ? final : m)) : [...prev, final]));
       mostrarToast(editando.id ? "Missão salva" : "Missão criada");
       setEditando(null);
+    } catch {
+      setErroEd(MSG_FALHA_REDE);
     } finally {
       setSalvandoEdicao(false);
     }
@@ -159,6 +182,8 @@ export default function AdminMissoesPage() {
         : prev.map((m) => m.id === id ? { ...m, ativa: false } : m));
       mostrarToast(r.data.excluida ? "Missão excluída." : "Missão desativada. Participações preservadas.");
       setEditando(null);
+    } catch {
+      setErroEd(MSG_FALHA_REDE);
     } finally {
       setSalvandoEdicao(false);
     }
@@ -275,6 +300,12 @@ export default function AdminMissoesPage() {
                   </span>
                 </div>
                 <p className="stf-relato">{r.relato || "Sem relato escrito."}</p>
+                {r.recompensaTipo !== "sryo" ? (
+                  <p className="field-err" role="note">
+                    Recompensa desta missão: {formatarRyo(r.recompensaValor)} {UNIDADE_RECOMPENSA[r.recompensaTipo]}.
+                    A aprovação desta fila antiga paga só S Ryō; entregue o {UNIDADE_RECOMPENSA[r.recompensaTipo]} manualmente.
+                  </p>
+                ) : null}
                 <div className="stf-acoes">
                   <label className="stf-inline-rec">
                     <span className="stf-meta">Recompensa (S Ryō):</span>

@@ -79,6 +79,8 @@ export function AjusteXpStaff({ jogadorId, nomeJogador, xp, onToast }: Props) {
           (r.data.mudouFaixa ? " Peça para usar !rs no Discord (HP/Chakra mudam de faixa)." : ""),
       );
       router.refresh();
+    } catch {
+      setErro("Falha de conexão com o servidor. Confira a internet e tente de novo.");
     } finally {
       setEnviando(false);
     }

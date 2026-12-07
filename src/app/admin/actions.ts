@@ -176,7 +176,9 @@ export async function carregarDetalheJogador(jogadorId: unknown): Promise<Result
       .maybeSingle(),
     supabase.rpc("staff_timers_missoes_jogador", { p_jogador: parsed.data }),
   ]);
-  const erro = invRes.error ?? txRes.error ?? fichaRes.error;
+  // Ficha base e anotação também precisam falhar alto: se cair no padrão (100/100/0, ""),
+  // o staff poderia salvar esses valores falsos por cima dos dados reais.
+  const erro = invRes.error ?? txRes.error ?? fichaRes.error ?? baseRes.error ?? obsRes.error;
   if (erro) return { ok: false, mensagem: mensagemDoErro(erro, "Não foi possível carregar o jogador.") };
 
   let timersMissoes: TimerMissaoJogador[] = [];

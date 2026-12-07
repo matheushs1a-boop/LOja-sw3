@@ -33,6 +33,8 @@ import type {
 import { AjusteXpStaff } from "./AjusteXpStaff";
 import "./painel-jogador.css";
 
+const MSG_FALHA_REDE = "Falha de conexão com o servidor. Confira a internet e tente de novo.";
+
 const TIPO_MISSAO_LABEL: Record<MissaoTipo, string> = {
   diaria: "Diária",
   intermediaria: "Tridiária",
@@ -228,9 +230,20 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
     return mapa;
   }, [itens]);
 
+  // Guarda contra resposta atrasada: abrir A e logo depois B não pode mostrar os dados de A no painel de B.
+  const jogadorAtualRef = useRef<string | null>(jogador?.id ?? null);
+
   const recarregar = useCallback(async () => {
     if (!jogador) return;
-    const r = await carregarDetalheJogador(jogador.id);
+    const idPedido = jogador.id;
+    let r: Awaited<ReturnType<typeof carregarDetalheJogador>>;
+    try {
+      r = await carregarDetalheJogador(idPedido);
+    } catch {
+      if (jogadorAtualRef.current === idPedido) setErroDetalhe(MSG_FALHA_REDE);
+      return;
+    }
+    if (jogadorAtualRef.current !== idPedido) return;
     if (r.ok) {
       setDetalhe(r.data);
       setHpBase(String(r.data.fichaBase?.hpMax ?? 100));
@@ -249,6 +262,8 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
     setPendente(null);
     setErro(null);
     setDetalhe(null);
+    setErroDetalhe(null);
+    jogadorAtualRef.current = jogador?.id ?? null;
     setEditandoNotaId(null);
     setTimerEditando(null);
     setCargoNovo(jogador?.cargo ?? "jogador");
@@ -408,6 +423,8 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
       }
       setModo(null);
       setPendente(null);
+    } catch {
+      setErro(MSG_FALHA_REDE);
     } finally {
       setEnviando(false);
     }
@@ -430,6 +447,8 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
       const r = await adicionarNotaJogador(jogador.id, texto);
       if (!r.ok) return setErro(r.erro ?? "Não foi possível criar a nota.");
       setModo(null);
+    } catch {
+      setErro(MSG_FALHA_REDE);
     } finally {
       setEnviando(false);
     }
@@ -443,6 +462,8 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
       if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
       mostrarToast("Nota apagada.");
       router.refresh();
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setEnviando(false);
     }
@@ -457,6 +478,8 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
       if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
       mostrarToast(`Cargo de ${jogador.nome} atualizado para ${cargoNovo}.`);
       router.refresh();
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setSalvandoExtra(false);
     }
@@ -478,12 +501,21 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
       );
       setTimerEditando(null);
       await recarregar();
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setSalvandoTimer(false);
     }
   };
 
   const cancelarEmAndamento = async (comRecarga: boolean) => {
+    if (
+      comRecarga &&
+      !window.confirm(
+        `Cancelar a missão em andamento de ${jogador.nome} COM recarga? O jogador perde a missão e precisa esperar o tempo de recarga para pegá-la de novo.`,
+      )
+    )
+      return;
     setSalvandoTimer(true);
     try {
       const r = await cancelarMissaoJogador({ jogadorId: jogador.id, comRecarga });
@@ -494,6 +526,8 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
           : `Missão em andamento de ${jogador.nome} liberada sem recarga.`,
       );
       await recarregar();
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setSalvandoTimer(false);
     }
@@ -501,6 +535,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
 
   const salvarFichaCombate = async (e: FormEvent) => {
     e.preventDefault();
+    if (!detalhe) return mostrarToast("Aguarde os dados do jogador carregarem antes de salvar.", { erro: true });
     const hpN = Math.max(1, parseInt(hpBase, 10) || 100);
     const chN = Math.max(0, parseInt(chBase, 10) || 0);
     const esN = Math.max(0, parseInt(esBase, 10) || 0);
@@ -517,17 +552,22 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
       setChBase(String(chN));
       setEsBase(String(esN));
       mostrarToast("Ficha base de combate salva.");
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setSalvandoExtra(false);
     }
   };
 
   const salvarObsInterna = async () => {
+    if (!detalhe) return mostrarToast("Aguarde os dados do jogador carregarem antes de salvar.", { erro: true });
     setSalvandoExtra(true);
     try {
       const r = await salvarAnotacaoJogador({ jogadorId: jogador.id, texto: obsInterna });
       if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
       mostrarToast("Anotação interna salva.");
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setSalvandoExtra(false);
     }
@@ -535,7 +575,12 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
 
   const removerLinhaExtrato = async (t: TransacaoRyo) => {
     if (!window.confirm("Remover esta linha do extrato? O saldo e a compra serão preservados.")) return;
-    const r = await ocultarTransacaoStaff(t.id);
+    let r: Awaited<ReturnType<typeof ocultarTransacaoStaff>>;
+    try {
+      r = await ocultarTransacaoStaff(t.id);
+    } catch {
+      return mostrarToast(MSG_FALHA_REDE, { erro: true });
+    }
     if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
     setDetalhe((prev) => prev && { ...prev, extrato: prev.extrato.filter((linha) => linha.id !== t.id) });
     mostrarToast("Linha removida do extrato.");
@@ -622,7 +667,11 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
               aria-label="Alterar status da nota"
               value={n.status}
               disabled={enviando}
-              onChange={(e) => void alterarStatusNota(jogador.id, n.id, e.target.value as StatusNota)}
+              onChange={(e) =>
+                void alterarStatusNota(jogador.id, n.id, e.target.value as StatusNota).catch(() =>
+                  mostrarToast(MSG_FALHA_REDE, { erro: true }),
+                )
+              }
             >
               {TODOS_STATUS.map(([chave, label]) => (
                 <option key={chave} value={chave}>
@@ -1044,7 +1093,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
                 <button
                   type="button"
                   className="pj-btn pj-btn-primary"
-                  disabled={salvandoExtra}
+                  disabled={salvandoExtra || !detalhe}
                   onClick={() => void salvarObsInterna()}
                 >
                   {salvandoExtra ? "Salvando…" : "Salvar anotação"}
@@ -1151,7 +1200,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
 
               <div className="pj-form-foot">
                 <span className="pj-hint">Vale a partir do próximo combate.</span>
-                <button type="submit" className="pj-btn pj-btn-primary" disabled={salvandoExtra}>
+                <button type="submit" className="pj-btn pj-btn-primary" disabled={salvandoExtra || !detalhe}>
                   {salvandoExtra ? "Salvando…" : "Salvar ficha"}
                 </button>
               </div>

@@ -29,7 +29,9 @@ const nextConfig = {
   compress: true,
   experimental: {
     serverActions: {
-      bodySizeLimit: "8mb",
+      // 1 MB acima do limite de arquivo (8 MB) para a sobra do multipart: assim o
+      // arquivo grande demais recebe a mensagem amigável em vez de erro genérico.
+      bodySizeLimit: "9mb",
     },
   },
   // Métricas de fontes (4 MB) usadas só pela otimização de fontes do Pages

@@ -6,7 +6,9 @@ import { getModeradorContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 
 // Ferramentas completas do Modo Staff na página do item.
-// Toda ação confere o cargo no servidor (getModeradorContext) e a RLS confere de novo (is_staff()).
+// Toda ação confere o cargo no servidor (getModeradorContext) e a RLS confere de novo
+// (is_moderador(), desde a migration 0032: ADM, DONO e o cargo Mod).
+// Updates usam .select("id"): sem linha de volta = registro apagado ou RLS negou, e isso vira erro.
 
 const negado = { ok: false, mensagem: "Área restrita à staff." } as const;
 const invalido = { ok: false, mensagem: "Confira os dados enviados." } as const;
@@ -106,8 +108,12 @@ export async function salvarDescricaoItem(entrada: unknown): Promise<Resultado<n
   if (!parsed.success) return { ok: false, campo: "texto", mensagem: "A descrição pode ter até 8000 caracteres." };
 
   const texto = parsed.data.texto.trim() ? parsed.data.texto : null; // vazio = null (regra da 0005)
-  const { error } = await supabase.from("itens").update({ descricao_longa: texto }).eq("id", parsed.data.itemId);
+  const { data, error } = await supabase.from("itens").update({ descricao_longa: texto })
+    .eq("id", parsed.data.itemId).select("id");
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível salvar a descrição.") };
+  if ((data ?? []).length === 0) {
+    return { ok: false, mensagem: "Item não encontrado ou sem permissão para editar. Recarregue a página." };
+  }
   await revalidarItem(supabase, parsed.data.itemId);
   return { ok: true, data: null };
 }
@@ -138,12 +144,15 @@ export async function editarNotaItem(entrada: unknown): Promise<Resultado<null>>
   const parsed = editarNotaSchema.safeParse(entrada);
   if (!parsed.success) return invalido;
 
-  const { error } = await supabase.from("item_notas").update({
+  const { data, error } = await supabase.from("item_notas").update({
     rotulo: parsed.data.rotulo,
     valor: parsed.data.valor,
     cor: parsed.data.cor,
-  }).eq("id", parsed.data.id).eq("item_id", parsed.data.itemId);
+  }).eq("id", parsed.data.id).eq("item_id", parsed.data.itemId).select("id");
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível atualizar a nota.") };
+  if ((data ?? []).length === 0) {
+    return { ok: false, mensagem: "Nota não encontrada (pode ter sido apagada) ou sem permissão. Recarregue a página." };
+  }
   await revalidarItem(supabase, parsed.data.itemId);
   return { ok: true, data: null };
 }
@@ -266,9 +275,12 @@ export async function salvarTecnicaItem(entrada: unknown): Promise<Resultado<{ i
   };
 
   if (tecnicaAlvoId) {
-    const { error } = await supabase.from("item_tecnicas").update(camposCompletos)
-      .eq("id", tecnicaAlvoId).eq("item_id", d.itemId);
+    const { data: alteradas, error } = await supabase.from("item_tecnicas").update(camposCompletos)
+      .eq("id", tecnicaAlvoId).eq("item_id", d.itemId).select("id");
     if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível salvar a técnica.") };
+    if ((alteradas ?? []).length === 0) {
+      return { ok: false, mensagem: "Técnica não encontrada (pode ter sido apagada) ou sem permissão. Recarregue a página." };
+    }
     await revalidarItem(supabase, d.itemId);
     return { ok: true, data: { id: tecnicaAlvoId } };
   }

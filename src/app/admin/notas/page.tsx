@@ -9,6 +9,8 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { Vazio } from "@/components/staff/ui";
 import { alterarNotaStaff, entregarTodasNotasAction } from "@/app/admin/actions";
 
+const MSG_FALHA_REDE = "Falha de conexão com o servidor. Confira a internet e tente de novo.";
+
 export default function AdminNotasPage() {
   const router = useRouter();
   const { jogadores, alterarStatusNota, adicionarNotaJogador, mostrarToast } = useApp();
@@ -32,6 +34,8 @@ export default function AdminNotasPage() {
       if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
       mostrarToast("Nota apagada.");
       router.refresh();
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -39,6 +43,12 @@ export default function AdminNotasPage() {
 
   const entregarTodas = async () => {
     if (pendentes.length === 0) return;
+    if (
+      !window.confirm(
+        `Marcar TODAS as ${pendentes.length} entregas pendentes como entregues? Confira se todas já foram entregues no Discord.`,
+      )
+    )
+      return;
     setOcupado(true);
     try {
       const r = await entregarTodasNotasAction();
@@ -48,6 +58,8 @@ export default function AdminNotasPage() {
       }
       mostrarToast(`${r.data.quantidade} entregas marcadas como concluídas.`);
       router.refresh();
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -76,6 +88,8 @@ export default function AdminNotasPage() {
       setTexto("");
       setErro(null);
       setNovaAberta(false);
+    } catch {
+      setErro(MSG_FALHA_REDE);
     } finally {
       setOcupado(false);
     }
@@ -160,7 +174,11 @@ export default function AdminNotasPage() {
                   type="button"
                   className="stf-btn sucesso sm"
                   disabled={ocupado}
-                  onClick={() => void alterarStatusNota(jogador.id, nota.id, "feito")}
+                  onClick={() =>
+                    void alterarStatusNota(jogador.id, nota.id, "feito").catch(() =>
+                      mostrarToast(MSG_FALHA_REDE, { erro: true }),
+                    )
+                  }
                 >
                   Marcar como entregue
                 </button>}

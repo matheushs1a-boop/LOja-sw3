@@ -38,6 +38,8 @@ import type {
   RecursoCombate,
 } from "@/types";
 
+const MSG_FALHA_REDE = "Falha de conexão com o servidor. Confira a internet e tente de novo.";
+
 export default function AdminCombatePage() {
   const { jogadores, mostrarToast } = useApp();
   const { combates, recarregar } = useAdminDados();
@@ -110,6 +112,8 @@ export default function AdminCombatePage() {
         const r = await carregarCombate(id);
         if (r.ok) setCombateReal(r.data);
         else mostrarToast(r.mensagem, { erro: true });
+      } catch {
+        mostrarToast(MSG_FALHA_REDE, { erro: true });
       } finally {
         setCarregando(false);
       }
@@ -140,9 +144,13 @@ export default function AdminCombatePage() {
         if (!ativo || timer) return;
         timer = setTimeout(() => {
           timer = null;
-          void carregarCombate(idAtual).then((r) => {
-            if (ativo && r.ok) setCombateReal(r.data);
-          });
+          void carregarCombate(idAtual)
+            .then((r) => {
+              if (ativo && r.ok) setCombateReal(r.data);
+            })
+            .catch(() => {
+              // Falha de rede no recarregamento silencioso: a próxima mudança tenta de novo.
+            });
         }, 250);
       };
       canal = supa
@@ -198,24 +206,35 @@ export default function AdminCombatePage() {
           }
         : prev,
     );
-    const r = await atualizarTurnosCombate({
-      combateId: combate.id,
-      ordem: proximo.ordem,
-      vez: proximo.vez,
-      rodada: proximo.rodada,
-      posVisual: proximo.posVisual,
-      pularCaidos: proximo.pularCaidos,
-      logTexto,
-      logTipo,
-      publico,
-    });
+    let r: Awaited<ReturnType<typeof atualizarTurnosCombate>>;
+    try {
+      r = await atualizarTurnosCombate({
+        combateId: combate.id,
+        ordem: proximo.ordem,
+        vez: proximo.vez,
+        rodada: proximo.rodada,
+        posVisual: proximo.posVisual,
+        pularCaidos: proximo.pularCaidos,
+        logTexto,
+        logTipo,
+        publico,
+      });
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
+      await buscarReal(combate.id);
+      return;
+    }
     if (!r.ok) {
       mostrarToast(r.mensagem, { erro: true });
       await buscarReal(combate.id);
     } else {
-      void carregarCombate(combate.id).then((res) => {
-        if (res.ok) setCombateReal(res.data);
-      });
+      void carregarCombate(combate.id)
+        .then((res) => {
+          if (res.ok) setCombateReal(res.data);
+        })
+        .catch(() => {
+          // A próxima atualização em tempo real corrige o estado.
+        });
     }
   };
 
@@ -236,6 +255,8 @@ export default function AdminCombatePage() {
         return;
       }
       await buscarReal(combate.id);
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -266,6 +287,8 @@ export default function AdminCombatePage() {
       }
       setEbImg(r.data.url);
       mostrarToast("Imagem enviada.");
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setSubindoImg(false);
     }
@@ -292,6 +315,8 @@ export default function AdminCombatePage() {
       await buscarReal(combate.id);
       setModalBossAberto(false);
       mostrarToast("Boss atualizado.");
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -323,6 +348,8 @@ export default function AdminCombatePage() {
       if (!r.ok) return setPvErro(r.mensagem);
       await buscarReal(combate.id);
       setModalPassivaAberto(false);
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -339,6 +366,8 @@ export default function AdminCombatePage() {
         mostrarToast(`Passiva revelada: ${p.nome ?? "Passiva"}`);
       }
       await buscarReal(combate.id);
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -346,12 +375,16 @@ export default function AdminCombatePage() {
 
   const excluirPassiva = async () => {
     if (!combate || !pvEditId) return;
+    const nomePassiva = combate.passivas?.find((p) => p.id === pvEditId)?.nome ?? pvNome.trim();
+    if (!window.confirm(`Excluir a passiva “${nomePassiva || "sem nome"}” deste combate? Não dá para desfazer.`)) return;
     setOcupado(true);
     try {
       const r = await excluirPassivaCombate(combate.id, pvEditId);
       if (!r.ok) return setPvErro(r.mensagem);
       await buscarReal(combate.id);
       setModalPassivaAberto(false);
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -389,6 +422,8 @@ export default function AdminCombatePage() {
       if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
       await buscarReal(combate.id);
       setEditPart(null);
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -399,6 +434,7 @@ export default function AdminCombatePage() {
     if (combate.lista.length <= 1) {
       return mostrarToast("A luta precisa de pelo menos um participante.", { erro: true });
     }
+    if (!window.confirm(`Remover ${editPart.nome} deste combate? HP, chakra e efeitos dele na luta serão perdidos.`)) return;
     setOcupado(true);
     try {
       const r = await removerParticipanteCombate(combate.id, editPart.jogadorId);
@@ -410,6 +446,8 @@ export default function AdminCombatePage() {
         return prox;
       });
       setEditPart(null);
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -431,6 +469,8 @@ export default function AdminCombatePage() {
       await buscarReal(combate.id);
       setModalAddAberto(false);
       setAddMarcados(new Set());
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -445,6 +485,8 @@ export default function AdminCombatePage() {
       if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
       await Promise.all([buscarReal(combate.id), recarregar()]);
       mostrarToast("Inscrições fechadas. Combate em andamento.");
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -458,6 +500,8 @@ export default function AdminCombatePage() {
       if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
       await buscarReal(combate.id);
       mostrarToast("Última ação desfeita.");
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -488,6 +532,8 @@ export default function AdminCombatePage() {
       setEncerrarAberto(false);
       await recarregar();
       router.replace("/admin/combate", { scroll: false });
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }

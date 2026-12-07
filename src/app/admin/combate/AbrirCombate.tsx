@@ -67,6 +67,8 @@ export function AbrirCombate({
       mostrarToast("Combate aberto. O botão Participar já aparece na missão.");
       onFechar();
       router.push(`/admin/combate?c=${novoId}`);
+    } catch {
+      setErro("Falha de conexão com o servidor. Confira a internet e tente de novo.");
     } finally {
       setEnviando(false);
     }

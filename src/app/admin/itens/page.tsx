@@ -39,7 +39,13 @@ export default function AdminItensPage() {
   // Preço e estoque vêm do bot Iro; aqui a staff só mostra ou esconde o item na loja.
   const alternarVisibilidade = async (item: ItemLoja, ativo: boolean) => {
     const aplicar = async (valor: boolean) => {
-      const r = await atualizarItemRapidoAction({ itemId: item.id, ativo: valor });
+      let r: Awaited<ReturnType<typeof atualizarItemRapidoAction>>;
+      try {
+        r = await atualizarItemRapidoAction({ itemId: item.id, ativo: valor });
+      } catch {
+        mostrarToast("Falha de conexão com o servidor. Confira a internet e tente de novo.", { erro: true });
+        return false;
+      }
       if (!r.ok) {
         mostrarToast(r.mensagem, { erro: true });
         return false;

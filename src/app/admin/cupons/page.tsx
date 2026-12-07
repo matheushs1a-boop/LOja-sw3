@@ -39,7 +39,11 @@ interface EdicaoCupom {
   usosMax: string;
   usosPorJogador: string;
   ativo: boolean;
+  /** Usos já consumidos (só ao editar) — o novo limite total não pode ficar abaixo disso. */
+  usosAtuais?: number;
 }
+
+const MSG_FALHA_REDE = "Falha de conexão com o servidor. Confira a internet e tente de novo.";
 
 const USOS_PESSOA_ILIMITADO = 999_999;
 const USOS_PESSOA_ATALHOS: Array<{ valor: number; rotulo: string }> = [
@@ -70,6 +74,7 @@ export default function AdminCuponsPage() {
   const [editando, setEditando] = useState<EdicaoCupom | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [alternandoIds, setAlternandoIds] = useState<Set<number>>(() => new Set());
 
   const recarregar = useCallback(async () => {
     setCarregando(true);
@@ -80,6 +85,8 @@ export default function AdminCuponsPage() {
         return;
       }
       setCupons(r.data);
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setCarregando(false);
     }
@@ -87,15 +94,21 @@ export default function AdminCuponsPage() {
 
   useEffect(() => {
     let ativo = true;
-    void listarCuponsStaff().then((r) => {
-      if (!ativo) return;
-      if (!r.ok) {
-        mostrarToast(r.mensagem, { erro: true });
-      } else {
-        setCupons(r.data);
-      }
-      setCarregando(false);
-    });
+    void listarCuponsStaff()
+      .then((r) => {
+        if (!ativo) return;
+        if (!r.ok) {
+          mostrarToast(r.mensagem, { erro: true });
+        } else {
+          setCupons(r.data);
+        }
+        setCarregando(false);
+      })
+      .catch(() => {
+        if (!ativo) return;
+        mostrarToast(MSG_FALHA_REDE, { erro: true });
+        setCarregando(false);
+      });
     return () => {
       ativo = false;
     };
@@ -112,6 +125,7 @@ export default function AdminCuponsPage() {
       usosMax: c.usosMax === null ? "" : String(c.usosMax),
       usosPorJogador: String(c.usosPorJogador),
       ativo: c.ativo,
+      usosAtuais: c.usos,
     });
   };
 
@@ -133,6 +147,11 @@ export default function AdminCuponsPage() {
     const usosMax = editando.usosMax.trim() === "" ? null : parseInt(editando.usosMax, 10);
     if (usosMax !== null && (!Number.isInteger(usosMax) || usosMax < 1)) {
       return setErro("O limite total de usos deve ser vazio (ilimitado) ou maior que zero.");
+    }
+    if (usosMax !== null && editando.usosAtuais !== undefined && usosMax < editando.usosAtuais) {
+      return setErro(
+        `Este cupom já foi usado ${editando.usosAtuais} ${editando.usosAtuais === 1 ? "vez" : "vezes"}. O limite total não pode ser menor que isso.`,
+      );
     }
     const inicioIso = localParaIso(editando.inicioLocal);
     const fimIso = localParaIso(editando.fimLocal);
@@ -157,6 +176,8 @@ export default function AdminCuponsPage() {
       mostrarToast(editando.id ? `Cupom ${codigo} atualizado.` : `Cupom ${codigo} criado.`);
       setEditando(null);
       await recarregar();
+    } catch {
+      setErro(MSG_FALHA_REDE);
     } finally {
       setOcupado(false);
     }
@@ -177,16 +198,30 @@ export default function AdminCuponsPage() {
       );
       if (editando?.id === c.id) setEditando(null);
       await recarregar();
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
   };
 
   const alternar = async (c: CupomAdmin, ativo: boolean) => {
-    const r = await alternarCupomStaff({ id: c.id, ativo });
-    if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
-    setCupons((prev) => prev.map((x) => (x.id === c.id ? { ...x, ativo } : x)));
-    mostrarToast(`Cupom ${c.codigo} ${ativo ? "ativado" : "desativado"}.`);
+    if (alternandoIds.has(c.id)) return;
+    setAlternandoIds((prev) => new Set(prev).add(c.id));
+    try {
+      const r = await alternarCupomStaff({ id: c.id, ativo });
+      if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      setCupons((prev) => prev.map((x) => (x.id === c.id ? { ...x, ativo } : x)));
+      mostrarToast(`Cupom ${c.codigo} ${ativo ? "ativado" : "desativado"}.`);
+    } catch {
+      mostrarToast(MSG_FALHA_REDE, { erro: true });
+    } finally {
+      setAlternandoIds((prev) => {
+        const prox = new Set(prev);
+        prox.delete(c.id);
+        return prox;
+      });
+    }
   };
 
   const filtrados = cupons.filter(
@@ -245,6 +280,7 @@ export default function AdminCuponsPage() {
           <input
             type="checkbox"
             checked={c.ativo}
+            disabled={ocupado || alternandoIds.has(c.id)}
             aria-label={`Ativar cupom ${c.codigo}`}
             onChange={(e) => void alternar(c, e.target.checked)}
           />
