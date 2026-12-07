@@ -13,6 +13,7 @@ import {
 } from "@/app/perfil/ficha-actions";
 import {
   ATRIBUTOS_IDS,
+  chaveCla,
   CATEGORIAS_ESPECIAIS,
   type AtributoId,
   type EspecialOverride,
@@ -234,9 +235,13 @@ export function EditorFichaCompletaStaff({
   );
 
   const [clasCustom, setClasCustom] = useState(Array.isArray(ovInicial.clas));
+  // A lista parte do que o cartão mostra (inclui o clã do Spin de Clãs quando ele está visível).
   const [clas, setClas] = useState<string[]>(
-    ovInicial.clas ?? (cartao.identidade.clas.length ? cartao.identidade.clas.map((c) => c.nome) : ficha.cla ? [ficha.cla] : []),
+    cartao.identidade.clas.length
+      ? cartao.identidade.clas.map((c) => c.nome)
+      : ovInicial.clas ?? (ficha.cla ? [ficha.cla] : []),
   );
+  const claSpin = cartao.claSpin ?? null;
   const [novoCla, setNovoCla] = useState("");
   const [claCatalogo, setClaCatalogo] = useState("");
 
@@ -375,7 +380,12 @@ export function EditorFichaCompletaStaff({
     }
     if (renegadoModo !== "auto") ov.renegado = renegadoModo === "sim";
     if (patenteCustom && patente.trim()) ov.patente = patente.trim();
-    if (clasCustom) ov.clas = clas;
+    if (clasCustom) {
+      // O clã do spin vem do banco: não vira clã da staff. Se a staff o removeu, fica oculto.
+      const spinNaLista = Boolean(claSpin && clas.some((c) => chaveCla(c) === chaveCla(claSpin)));
+      ov.clas = claSpin ? clas.filter((c) => chaveCla(c) !== chaveCla(claSpin)) : clas;
+      if (claSpin && !spinNaLista) ov.claSpinOculto = claSpin;
+    }
     if (racasCustom) ov.racas = racas;
     if (afiliacoesCustom) ov.afiliacoes = afiliacoes;
     if (lbModo === "nenhum") {

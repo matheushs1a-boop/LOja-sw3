@@ -140,7 +140,9 @@ export async function carregarCartaoPlayer(userId: string) {
     ? mapearListaComPreservacao(overrides.clas, clasBase, "staff:cla")
     : clasBase;
   // Clã do Spin de Clãs (0045): soma aos clãs do Discord/staff sem repetir.
-  const clasFinal = claSpin && !clasSemSpin.some((c) => normTexto(c.nome).replace(/^cla\s+/, "") === normTexto(claSpin))
+  // Se a staff removeu esse clã na edição da ficha, ele só volta quando o spin sortear outro.
+  const spinOculto = Boolean(claSpin && overrides.claSpinOculto && normTexto(overrides.claSpinOculto) === normTexto(claSpin));
+  const clasFinal = claSpin && !spinOculto && !clasSemSpin.some((c) => normTexto(c.nome).replace(/^cla\s+/, "") === normTexto(claSpin))
     ? [...clasSemSpin, { id: `spin:cla:${claSpin}`, nome: claSpin, original: claSpin }]
     : clasSemSpin;
   const vilasFinal = overrides.vila
@@ -261,6 +263,7 @@ export async function carregarCartaoPlayer(userId: string) {
     statusTexto: overrides.statusTexto ?? null,
     statusTags: overrides.statusTags ?? [],
     girosKekkei,
+    claSpin,
     titulosLocais: titulosLocaisFinal,
     kekkeiLocais,
     kekkeiOcultos,

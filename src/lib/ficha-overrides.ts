@@ -127,6 +127,8 @@ export interface StaffFichaOverrides {
   renegado?: boolean | null;
   patente?: string | null;
   clas?: string[] | null;
+  /** Clã do Spin de Clãs que a staff tirou da ficha (não volta a aparecer até sair outro clã). */
+  claSpinOculto?: string | null;
   racas?: string[] | null;
   afiliacoes?: string[] | null;
   limitBreak?: LimitBreakOverride | null;
@@ -204,6 +206,7 @@ export const staffFichaOverridesSchema = z
     renegado: z.boolean().nullable().optional(),
     patente: textoCurto(60).nullable().optional(),
     clas: listaTextos(60, 20).nullable().optional(),
+    claSpinOculto: textoCurto(30).nullable().optional(),
     racas: listaTextos(60, 12).nullable().optional(),
     afiliacoes: listaTextos(60, 12).nullable().optional(),
     limitBreak: limitBreakSchema.nullable().optional(),
@@ -226,7 +229,7 @@ export const staffFichaOverridesSchema = z
 /** Remove chaves nulas/indefinidas para manter o JSONB enxuto no banco. */
 export function limparStaffFichaOverrides(entrada: StaffFichaOverrides): StaffFichaOverrides {
   const out: StaffFichaOverrides = {};
-  const setStr = (k: "nome" | "vila" | "kanjiVila" | "patente" | "statusTexto") => {
+  const setStr = (k: "nome" | "vila" | "kanjiVila" | "patente" | "statusTexto" | "claSpinOculto") => {
     const v = entrada[k];
     if (typeof v === "string" && v.trim()) out[k] = v.trim();
   };
@@ -235,6 +238,7 @@ export function limparStaffFichaOverrides(entrada: StaffFichaOverrides): StaffFi
   setStr("kanjiVila");
   setStr("patente");
   setStr("statusTexto");
+  setStr("claSpinOculto");
 
   if (typeof entrada.renegado === "boolean") out.renegado = entrada.renegado;
 
