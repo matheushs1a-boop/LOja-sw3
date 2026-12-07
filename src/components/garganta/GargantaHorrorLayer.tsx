@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { emitirTickGarganta, lerAlvoFenda } from "@/lib/garganta-tick";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import {
@@ -16,6 +17,8 @@ import { gargantaAudio } from "@/lib/garganta-audio";
 import { motorTentaculos } from "@/lib/garganta-tentaculos";
 import { CriaturasGarganta } from "@/components/garganta/CriaturasGarganta";
 import { avisarEntidadeGarganta } from "@/components/garganta/SombraEntidade";
+import "./parede.css";
+import { sortearFrasesDaVisita, trocarUmaFrase, type FraseNaParede } from "@/lib/garganta-frases";
 
 interface PosOlho {
   id: string;
@@ -59,13 +62,14 @@ const SUSSURROS_CURSOR = [
   "ele está contando",
 ];
 
-/** Segredos escondidos revelados SOMENTE onde o feixe da lanterna passa por cima. */
+/** Quantas frases da parede aparecem por visita (sorteadas de src/lib/garganta-frases.ts). */
+const QTD_FRASES = 6;
+
+/**
+ * Segredos escondidos revelados SOMENTE onde o feixe da lanterna passa por cima.
+ * As frases escritas na parede são sorteadas a cada visita (ver garganta-frases.ts).
+ */
 const SEGREDOS_LANTERNA = [
-  { id: "s1", tipo: "frase", txt: "ele está vendo", top: "19%", left: "15%", rot: -6 },
-  { id: "s2", tipo: "frase", txt: "não compre", top: "32%", right: "14%", rot: 5 },
-  { id: "s3", tipo: "frase", txt: "você não devia estar aqui", top: "79%", left: "18%", rot: -4 },
-  { id: "s4", tipo: "frase", txt: "a tinta lembra seu nome", top: "68%", right: "16%", rot: 7 },
-  { id: "s5", tipo: "frase", txt: "não vire para trás", top: "48%", left: "9%", rot: -9 },
   { id: "s6", tipo: "olho", txt: "", top: "26%", left: "78%", rot: 8 },
   { id: "s7", tipo: "olho", txt: "", top: "58%", left: "11%", rot: -12 },
   { id: "s8", tipo: "mao", txt: "", top: "82%", right: "11%", rot: -18 },
@@ -124,7 +128,7 @@ export function GargantaHorrorLayer() {
   const pathname = usePathname();
   const { dentroDaGarganta, gargantaConfig, usuarioAtual } = useApp();
 
-  const [luzAcesa, setLuzAcesa] = useState(false);
+  const [frases, setFrases] = useState<(FraseNaParede & { saindo?: boolean })[]>([]);
   const [sussurroIdx, setSussurroIdx] = useState(0);
   const [olhosTravados, setOlhosTravados] = useState(false);
   const [abismoDesperto, setAbismoDesperto] = useState(false);
@@ -176,22 +180,39 @@ export function GargantaHorrorLayer() {
     }
   }, []);
 
-  // Sincroniza atributo de acessibilidade "Acender a luz" no <html>
+  // Frases da parede: novas a cada visita; de vez em quando uma some e outra surge.
   useEffect(() => {
-    const onToggleLuz = () => setLuzAcesa((v) => !v);
-    window.addEventListener("sw3-garganta-toggle-luz", onToggleLuz);
-    return () => window.removeEventListener("sw3-garganta-toggle-luz", onToggleLuz);
-  }, []);
-
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    if (ativo && luzAcesa) {
-      document.documentElement.setAttribute("data-garganta-luz", "acesa");
-    } else {
-      document.documentElement.removeAttribute("data-garganta-luz");
+    if (!ativo) {
+      setFrases([]);
+      return;
     }
-    return () => document.documentElement.removeAttribute("data-garganta-luz");
-  }, [ativo, luzAcesa]);
+    // Sorteio só no navegador (localStorage), depois da montagem.
+    const t0 = setTimeout(() => setFrases(sortearFrasesDaVisita(QTD_FRASES)), 0);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return () => clearTimeout(t0);
+    let troca: ReturnType<typeof setTimeout> | null = null;
+    let limpa: ReturnType<typeof setTimeout> | null = null;
+    const agendar = () => {
+      troca = setTimeout(() => {
+        if (!document.hidden) {
+          setFrases((atuais) => {
+            const vivas = atuais.filter((f) => !f.saindo);
+            const novas = trocarUmaFrase(vivas);
+            const saiu = vivas.find((f) => !novas.includes(f));
+            return saiu ? [...novas, { ...saiu, saindo: true }] : novas;
+          });
+          limpa = setTimeout(() => setFrases((atuais) => atuais.filter((f) => !f.saindo)), 2200);
+        }
+        agendar();
+      }, 14000 + Math.random() * 12000);
+    };
+    agendar();
+    return () => {
+      clearTimeout(t0);
+      if (troca) clearTimeout(troca);
+      if (limpa) clearTimeout(limpa);
+    };
+  }, [ativo]);
 
   // Aba do navegador: muda title ("não volte" / "ele te viu") e favicon (olho aberto/fechado)
   useEffect(() => {
@@ -335,7 +356,7 @@ export function GargantaHorrorLayer() {
     const agendar = () => {
       const wait = 5200 + Math.random() * 7200;
       t1 = setTimeout(() => {
-        if (!document.hidden && !luzAcesa) {
+        if (!document.hidden) {
           const pos = curPosRef.current;
           const ox = (Math.random() < 0.5 ? -1 : 1) * (46 + Math.random() * 52);
           const oy = (Math.random() - 0.5) * 76;
@@ -358,7 +379,7 @@ export function GargantaHorrorLayer() {
       if (t1) clearTimeout(t1);
       if (t2) clearTimeout(t2);
     };
-  }, [ativo, luzAcesa]);
+  }, [ativo]);
 
   // LOOP ÚNICO requestAnimationFrame (lanterna + máscara secreta + olhos + cards sob luz + Dōjutsu + tentáculos)
   useEffect(() => {
@@ -570,33 +591,23 @@ export function GargantaHorrorLayer() {
       // 1) Atualiza camada de escuridão da lanterna
       const ov = lanternaOverlayRef.current;
       if (ov) {
-        if (luzAcesa && !emBlackoutAbismo) {
-          ov.style.opacity = "0";
-        } else {
-          ov.style.opacity = "1";
-          const centroOp = emBlackoutAbismo
-            ? 0.99
-            : Math.min(0.88, Math.max(0.08, 1 - 0.88 * fatorLuz));
-          const foraOp = emBlackoutAbismo ? 0.99 : prefs.escuridao;
-          const meioR = Math.round(raioAtual * 0.48);
-          const fimR = Math.round(raioAtual);
-          ov.style.background = `radial-gradient(circle ${fimR}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px, rgba(0,0,0,${centroOp.toFixed(2)}) 0%, rgba(0,0,0,${(centroOp + 0.22).toFixed(2)}) ${meioR}px, rgba(0,0,0,${foraOp.toFixed(2)}) 100%)`;
-        }
+        ov.style.opacity = "1";
+        const centroOp = emBlackoutAbismo
+          ? 0.99
+          : Math.min(0.88, Math.max(0.08, 1 - 0.88 * fatorLuz));
+        const foraOp = emBlackoutAbismo ? 0.99 : prefs.escuridao;
+        const meioR = Math.round(raioAtual * 0.48);
+        const fimR = Math.round(raioAtual);
+        ov.style.background = `radial-gradient(circle ${fimR}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px, rgba(0,0,0,${centroOp.toFixed(2)}) 0%, rgba(0,0,0,${(centroOp + 0.22).toFixed(2)}) ${meioR}px, rgba(0,0,0,${foraOp.toFixed(2)}) 100%)`;
       }
 
       // 2) Atualiza máscara da camada secreta (só aparece onde a lanterna passa)
       const seg = segredosLayerRef.current;
       if (seg) {
-        if (luzAcesa && !emBlackoutAbismo) {
-          seg.style.opacity = "0.18";
-          seg.style.maskImage = "none";
-          seg.style.webkitMaskImage = "none";
-        } else {
-          seg.style.opacity = String(Math.min(0.92, fatorLuz));
-          const maskStr = `radial-gradient(circle ${Math.round(raioAtual * 0.96)}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.55) 45%, transparent 100%)`;
-          seg.style.maskImage = maskStr;
-          seg.style.webkitMaskImage = maskStr;
-        }
+        seg.style.opacity = String(Math.min(0.92, fatorLuz));
+        const maskStr = `radial-gradient(circle ${Math.round(raioAtual * 0.96)}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.55) 45%, transparent 100%)`;
+        seg.style.maskImage = maskStr;
+        seg.style.webkitMaskImage = maskStr;
       }
 
       // 2b) Libera clique no rosto escondido SOMENTE quando a lanterna ilumina ele
@@ -606,9 +617,9 @@ export function GargantaHorrorLayer() {
         const rcx = rr.left + rr.width / 2;
         const rcy = rr.top + rr.height / 2;
         const distR = Math.hypot(curX - rcx, curY - rcy);
-        const iluminado = !emBlackoutAbismo && (luzAcesa || distR < raioAtual * 0.95);
+        const iluminado = !emBlackoutAbismo && distR < raioAtual * 0.95;
         rostoBtn.style.pointerEvents = iluminado ? "auto" : "none";
-        rostoBtn.style.opacity = iluminado ? (luzAcesa ? "0.22" : "0.88") : "0";
+        rostoBtn.style.opacity = iluminado ? "0.88" : "0";
       }
 
       // 3) Pontinho/brasa discreto do cursor
@@ -640,9 +651,14 @@ export function GargantaHorrorLayer() {
 
       const entOlhos = document.getElementById("ggEntOlhosReact");
       if (entOlhos) {
-        const nx = (curX / Math.max(1, window.innerWidth) - 0.5) * 2;
-        const ny = (curY / Math.max(1, window.innerHeight) - 0.5) * 2;
-        entOlhos.setAttribute("transform", `translate(${(nx * 14).toFixed(1)}, ${(ny * 8).toFixed(1)})`);
+        // Com a fenda viva aberta (estágio 4+), os olhos são puxados para ela.
+        const fenda = lerAlvoFenda();
+        const f = fenda ? Math.min(1, Math.max(0, fenda.forca)) : 0;
+        const olharX = fenda ? curX * (1 - f) + fenda.x * f : curX;
+        const olharY = fenda ? curY * (1 - f) + fenda.y * f : curY;
+        const nx = (olharX / Math.max(1, window.innerWidth) - 0.5) * 2;
+        const ny = (olharY / Math.max(1, window.innerHeight) - 0.5) * 2;
+        entOlhos.setAttribute("transform", `translate(${(nx * 5).toFixed(1)}, ${(ny * 3.5).toFixed(1)})`);
       }
 
       // 4b) Cards encolhendo sob a lanterna + Dōjutsu Sem Dono (a cada 2 frames, lê tudo antes de escrever para evitar layout thrashing)
@@ -652,6 +668,8 @@ export function GargantaHorrorLayer() {
           card: HTMLElement;
           cx: number;
           cy: number;
+          w: number;
+          h: number;
           sobLuz: boolean;
         }[] = [];
         cards.forEach((card) => {
@@ -659,13 +677,26 @@ export function GargantaHorrorLayer() {
           const cx = r.left + r.width / 2;
           const cy = r.top + r.height / 2;
           const sobLuz =
-            !luzAcesa &&
             !emBlackoutAbismo &&
             Math.hypot(curX - cx, curY - cy) < raioAtual + Math.min(r.width, r.height) * 0.35;
-          medicoes.push({ card, cx, cy, sobLuz });
+          medicoes.push({ card, cx, cy, w: r.width, h: r.height, sobLuz });
         });
-        for (const { card, cx, cy, sobLuz } of medicoes) {
+        for (const { card, cx, cy, w, h, sobLuz } of medicoes) {
           card.classList.toggle("gg-sob-luz", sobLuz);
+
+          // Tentáculos do card: direção do ponteiro e quão perto ele está (CSS faz o resto).
+          const px = Math.max(-1, Math.min(1, (mouseRealX - cx) / (w / 2 + 90)));
+          const py = Math.max(-1, Math.min(1, (mouseRealY - cy) / (h / 2 + 90)));
+          const fora = Math.max(Math.abs(mouseRealX - cx) - w / 2, Math.abs(mouseRealY - cy) - h / 2);
+          const perto = Math.max(0, Math.min(1, 1 - fora / 150));
+          const antes = Number(card.dataset.ggPerto ?? "-1");
+          if (Math.abs(antes - perto) > 0.02 || (perto > 0 && card.dataset.ggPx !== px.toFixed(2))) {
+            card.dataset.ggPerto = perto.toFixed(2);
+            card.dataset.ggPx = px.toFixed(2);
+            card.style.setProperty("--gg-perto", perto.toFixed(2));
+            card.style.setProperty("--gg-px", px.toFixed(2));
+            card.style.setProperty("--gg-py", py.toFixed(2));
+          }
 
           // Dōjutsu Sem Dono: olho do card segue cursor e fecha se ficar tempo demais sob luz
           if (card.dataset.ggDojutsu === "1") {
@@ -701,6 +732,9 @@ export function GargantaHorrorLayer() {
         motorTentaculos.atualizar(agoraMs, mouseRealX, mouseRealY);
       }
 
+      // 6) Quem pegou carona no loop único (ex.: fenda viva) desenha no mesmo frame.
+      emitirTickGarganta(agoraMs);
+
       rafId = requestAnimationFrame(frame);
     };
 
@@ -719,7 +753,7 @@ export function GargantaHorrorLayer() {
       if (idlePresencaTimer) clearTimeout(idlePresencaTimer);
       motorTentaculos.limparTudo();
     };
-  }, [ativo, luzAcesa]);
+  }, [ativo]);
 
   // Piscadas aleatórias independentes nos olhos laterais
   useEffect(() => {
@@ -898,6 +932,22 @@ export function GargantaHorrorLayer() {
               ) : (
                 <span>{seg.txt}</span>
               )}
+            </div>
+          ))}
+          {frases.map((f) => (
+            <div
+              key={f.id}
+              className={`gg-segredo gg-segredo-frase gg-frase-tinta${f.saindo ? " is-sumindo" : ""}`}
+              style={{
+                top: `${f.top}%`,
+                left: f.left !== undefined ? `${f.left}%` : undefined,
+                right: f.right !== undefined ? `${f.right}%` : undefined,
+                transform: `rotate(${f.rot.toFixed(1)}deg)`,
+                ["--op" as string]: f.opacidade.toFixed(2),
+                ["--atraso" as string]: `${f.atraso.toFixed(2)}s`,
+              }}
+            >
+              <span>{f.txt}</span>
             </div>
           ))}
         </div>

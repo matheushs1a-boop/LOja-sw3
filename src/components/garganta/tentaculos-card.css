@@ -1,0 +1,88 @@
+/* Tentáculos de sombra dos cards do Mercado Negro (TentaculosCard.tsx). Só transform. */
+.gg-tents {
+  position: absolute;
+  inset: 0;
+  z-index: -1; /* acima do fundo do card, abaixo do conteúdo */
+  pointer-events: none;
+}
+
+.gg-tent {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.gg-tent-alcance {
+  --gg-dot: calc(var(--dx) * var(--gg-px, 0) + var(--dy) * var(--gg-py, 0));
+  --gg-cruz: calc(var(--dx) * var(--gg-py, 0) - var(--dy) * var(--gg-px, 0));
+  position: absolute;
+  left: -9px;
+  bottom: 0;
+  width: 18px;
+  height: 58px;
+  transform-origin: 50% 100%;
+  /* Perto do ponteiro: estica e inclina para ele; do lado oposto, encolhe. */
+  transform:
+    rotate(calc(var(--ang) + var(--gg-cruz) * var(--gg-perto, 0) * 24deg))
+    scaleY(calc(var(--len) * (1 + var(--gg-perto, 0) * (max(0, var(--gg-dot)) * 0.5 - max(0, -1 * var(--gg-dot)) * 0.3))));
+  transition: transform 0.35s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.gg-tent-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  animation: gg-tent-balanca var(--dur) ease-in-out var(--del) infinite alternate;
+}
+
+.gg-tent-svg path {
+  fill: #000;
+  stroke: rgba(220, 220, 220, 0.52); /* leve brilho cinza na borda */
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes gg-tent-balanca {
+  0% { transform: rotate(-8deg) skewX(4deg); }
+  45% { transform: rotate(3deg) skewX(-3deg); }
+  100% { transform: rotate(9deg) skewX(2deg); }
+}
+
+/* Compra: os tentáculos dobram por cima do card, apertam e se recolhem; depois voltam. */
+.gg-tent-aperta {
+  animation: gg-card-apertado 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.gg-tent-aperta .gg-tents {
+  z-index: 5;
+}
+.gg-tent-aperta .gg-tent-alcance {
+  transition: none;
+  animation: gg-tent-aperta 1.5s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+@keyframes gg-tent-aperta {
+  0% { transform: rotate(var(--ang)) scaleY(var(--len)); }
+  30% { transform: rotate(calc(var(--ang) + 150deg)) scaleY(calc(var(--len) * 1.25)); }
+  55% { transform: rotate(calc(var(--ang) + 165deg)) scaleY(calc(var(--len) * 1.05)); }
+  78% { transform: rotate(calc(var(--ang) + 165deg)) scaleY(0.02); }
+  100% { transform: rotate(var(--ang)) scaleY(var(--len)); }
+}
+@keyframes gg-card-apertado {
+  0%, 100% { transform: none; }
+  35%, 55% { transform: scale(0.94, 0.9); }
+}
+
+/* Fora da tela ou aba escondida: nada se mexe. */
+.gg-tent-fora .gg-tent-svg,
+html[data-garganta-oculta] .gg-tent-svg {
+  animation-play-state: paused;
+}
+
+/* Menos movimento: tentáculos parados, sem reação ao ponteiro. */
+@media (prefers-reduced-motion: reduce) {
+  .gg-tent-svg { animation: none; transform: rotate(2deg); }
+  .gg-tent-alcance { transform: rotate(var(--ang)) scaleY(var(--len)); transition: none; }
+  .gg-tent-aperta,
+  .gg-tent-aperta .gg-tent-alcance { animation: none; }
+}

@@ -12,7 +12,7 @@ import { normalizarCorHex, normalizarNivel } from "@/lib/tema/paleta";
 import { CATEGORIAS } from "@/lib/format";
 import { progressoNivel } from "@/lib/nivel";
 import { CATALOGO_ESTILOS } from "@/lib/catalogo-estilos";
-import { GARGANTA_CONFIG_PADRAO, ehTabelaOuFuncaoAusente, normalizarAbaGarganta } from "@/lib/garganta";
+import { GARGANTA_CONFIG_PADRAO, ehTabelaOuFuncaoAusente, mapearItemGarganta, normalizarAbaGarganta } from "@/lib/garganta";
 import complementosIro from "@/data/golpes/complementos-iro.json";
 import type {
   AbaTecnica,
@@ -268,7 +268,8 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         .maybeSingle(),
       supabase
         .from("garganta_itens")
-        .select("id, nome, descricao, moeda, preco, estoque, raridade, efeito_texto, imagem_url, ativo, ordem")
+        // "*": traz as colunas da 0048 quando ela já foi aplicada, sem quebrar antes dela.
+        .select("*")
         .order("ordem", { ascending: true })
         .order("id", { ascending: true }),
       user
@@ -340,19 +341,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
                 updatedAt: gargantaCfgRes.data.updated_at ? String(gargantaCfgRes.data.updated_at) : null,
               }
             : GARGANTA_CONFIG_PADRAO,
-          itens: (gargantaItensRes.data ?? []).map((row): GargantaItem => ({
-            id: Number(row.id),
-            nome: String(row.nome ?? ""),
-            descricao: String(row.descricao ?? ""),
-            moeda: (row.moeda as GargantaMoeda) === "stoken" ? "stoken" : "sryo",
-            preco: Number(row.preco ?? 0),
-            estoque: row.estoque === null || row.estoque === undefined ? null : Number(row.estoque),
-            raridade: (row.raridade as Raridade) ?? "epico",
-            efeitoTexto: (row.efeito_texto as GargantaEfeitoTexto) ?? "normal",
-            imagemUrl: row.imagem_url ? String(row.imagem_url) : null,
-            ativo: Boolean(row.ativo ?? true),
-            ordem: Number(row.ordem ?? 0),
-          })),
+          itens: (gargantaItensRes.data ?? []).map((row) => mapearItemGarganta(row as Record<string, unknown>)),
           tabelaAusente: false,
         };
 

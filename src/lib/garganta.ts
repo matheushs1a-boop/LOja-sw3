@@ -5,6 +5,7 @@ import type {
   GargantaEfeitoTexto,
   GargantaIntensidade,
   GargantaItem,
+  GargantaMoeda,
   Raridade,
 } from "@/types";
 
@@ -300,3 +301,52 @@ export function gerarFrameFrenetico(texto: string): CaractereCorrompido[] {
   });
 }
 
+
+/** Linha de garganta_itens (antes ou depois da migration 0048) para o tipo do site. */
+export function mapearItemGarganta(row: Record<string, unknown>): GargantaItem {
+  const num = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(v));
+  const moeda: GargantaMoeda = row.moeda === "stoken" ? "stoken" : "sryo";
+  const preco = Number(row.preco ?? 0);
+  const temNovos = "preco_sryo" in row || "preco_stoken" in row;
+  const precoSryo = temNovos ? num(row.preco_sryo) : moeda === "sryo" ? preco : null;
+  const precoStoken = temNovos ? num(row.preco_stoken) : moeda === "stoken" ? preco : null;
+  return {
+    id: Number(row.id),
+    nome: String(row.nome ?? ""),
+    descricao: String(row.descricao ?? ""),
+    moeda,
+    preco,
+    estoque: num(row.estoque),
+    raridade: (row.raridade as Raridade) ?? "epico",
+    efeitoTexto: (row.efeito_texto as GargantaEfeitoTexto) ?? "normal",
+    imagemUrl: row.imagem_url ? String(row.imagem_url) : null,
+    ativo: Boolean(row.ativo ?? true),
+    ordem: Number(row.ordem ?? 0),
+    precoSryo: precoSryo ?? (precoStoken === null ? preco : null),
+    precoStoken,
+    categoria: String(row.categoria ?? ""),
+    limitePorPlayer: num(row.limite_por_player),
+    expiraEm: row.expira_em ? String(row.expira_em) : null,
+    recompensa: Boolean(row.recompensa ?? false),
+    arquivado: Boolean(row.arquivado ?? false),
+  };
+}
+
+/** Item à venda agora para o player (ativo, não arquivado, dentro da validade). */
+export function itemGargantaVisivel(item: GargantaItem, agoraMs = Date.now()): boolean {
+  if (!item.ativo || item.arquivado) return false;
+  if (item.expiraEm && new Date(item.expiraEm).getTime() <= agoraMs) return false;
+  return true;
+}
+
+/** Moedas que o item aceita, na ordem de exibição. */
+export function moedasDoItem(item: Pick<GargantaItem, "precoSryo" | "precoStoken">): GargantaMoeda[] {
+  const m: GargantaMoeda[] = [];
+  if (item.precoSryo !== null) m.push("sryo");
+  if (item.precoStoken !== null) m.push("stoken");
+  return m;
+}
+
+export function precoNaMoeda(item: Pick<GargantaItem, "precoSryo" | "precoStoken">, moeda: GargantaMoeda): number | null {
+  return moeda === "stoken" ? item.precoStoken : item.precoSryo;
+}

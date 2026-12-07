@@ -7,15 +7,22 @@ import { useApp } from "@/context/AppContext";
 import { Countdown } from "@/components/Countdown";
 import { CRIATURAS_GARGANTA } from "@/components/garganta/CriaturasGarganta";
 import { SombraEntidade, avisarEntidadeGarganta } from "@/components/garganta/SombraEntidade";
+import { FendaViva } from "@/components/garganta/FendaViva";
 import { TextoCorrompido } from "@/components/garganta/TextoCorrompido";
+import { ConteudoCardGarganta } from "@/components/garganta/ConteudoCardGarganta";
 import "../../../public/garganta-entradas.css";
+import "./mercado-negro.css";
 
 const PainelAbismoStaff = dynamic(
   () => import("@/components/garganta/PainelAbismoStaff").then((m) => m.PainelAbismoStaff),
   { ssr: false },
 );
+const EditorItemGarganta = dynamic(
+  () => import("@/components/garganta/EditorItemGarganta").then((m) => m.EditorItemGarganta),
+  { ssr: false },
+);
 import { formatarRyo } from "@/lib/format";
-import { RARIDADE_GARGANTA_LABEL } from "@/lib/garganta";
+import { RARIDADE_GARGANTA_LABEL, itemGargantaVisivel, moedasDoItem, precoNaMoeda } from "@/lib/garganta";
 import {
   ABISMO_PREFS_EVENT,
   GARGANTA_ABISMO_CFG,
@@ -28,7 +35,7 @@ import {
   dispararTentaculosCompraFullscreen,
   motorTentaculos,
 } from "@/lib/garganta-tentaculos";
-import type { GargantaItem } from "@/types";
+import type { GargantaItem, GargantaMoeda } from "@/types";
 import { montarEntradasGarganta } from "../../../public/garganta-entradas";
 
 const TITULO_MERCADORIAS = "MERCADORIAS PROIBIDAS DO SW3";
@@ -46,6 +53,13 @@ const ITEM_SECRETO_ABISMO: GargantaItem = {
   imagemUrl: null,
   ativo: true,
   ordem: -1,
+  precoSryo: 666,
+  precoStoken: null,
+  categoria: "",
+  limitePorPlayer: null,
+  expiraEm: null,
+  recompensa: false,
+  arquivado: false,
 };
 
 function normalizarNome(txt: string): string {
@@ -65,10 +79,10 @@ export function LojaNegraView() {
     gargantaConfig,
     gargantaItens,
     gargantaPreviewStaff,
-    gargantaSomMutado,
-    alternarSomGarganta,
     sairDaGarganta,
     comprarItemGarganta,
+    salvarItemGarganta,
+    excluirItemGarganta,
     saldo,
     saldoStoken,
     autenticado,
@@ -89,7 +103,16 @@ export function LojaNegraView() {
     mensagem: string;
   } | null>(null);
   const [criaturaBannerIdx, setCriaturaBannerIdx] = useState(5);
-  const [luzAcesa, setLuzAcesa] = useState(false);
+  const [moedaCompra, setMoedaCompra] = useState<GargantaMoeda>("sryo");
+
+  // Modo staff: criar/editar/duplicar/ocultar/arquivar itens aqui mesmo.
+  const [editor, setEditor] = useState<{ item: GargantaItem | null } | null>(null);
+  const [confirmandoArquivar, setConfirmandoArquivar] = useState<number | null>(null);
+  const [ocupadoStaff, setOcupadoStaff] = useState<number | null>(null);
+
+  // Depois de uma compra, os tentáculos do card apertam e se recolhem quando o modal fecha.
+  const apertarAoFecharRef = useRef<number | null>(null);
+  const [apertandoId, setApertandoId] = useState<number | null>(null);
   const [mentiraPreco, setMentiraPreco] = useState<{ id: number; texto: string } | null>(null);
 
   // Preferências do Abismo (salvas por usuário) + painel só staff
@@ -294,9 +317,9 @@ export function LojaNegraView() {
     };
 
     const onWheel = (e: WheelEvent) => {
-      if (selecionado || painelStaffAberto || e.ctrlKey) return;
+      if (selecionado || painelStaffAberto || editor || e.ctrlKey) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest(".gg-modal, .gg-staff-painel")) return;
+      if (target?.closest(".gg-modal, .gg-staff-painel, .gg-editor")) return;
       vel = Math.max(-28, Math.min(28, vel + e.deltaY * 0.14));
       if (!raf) raf = requestAnimationFrame(loop);
     };
@@ -306,15 +329,26 @@ export function LojaNegraView() {
       window.removeEventListener("wheel", onWheel);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [painelStaffAberto, selecionado]);
+  }, [editor, painelStaffAberto, selecionado]);
 
+  // Player vê só o que está à venda; a staff vê também os ocultos e vencidos (marcados).
   const itensAtivos = useMemo(() => {
-    const base = gargantaItens.filter((it) => it.ativo);
+    const base = isAdmin
+      ? gargantaItens.filter((it) => !it.arquivado)
+      : gargantaItens.filter((it) => itemGargantaVisivel(it));
     if (itemSecretoLiberado && prefs.itemSecretoAtivo) {
       return [ITEM_SECRETO_ABISMO, ...base];
     }
     return base;
-  }, [gargantaItens, itemSecretoLiberado, prefs.itemSecretoAtivo]);
+  }, [gargantaItens, isAdmin, itemSecretoLiberado, prefs.itemSecretoAtivo]);
+  const arquivados = useMemo(
+    () => (isAdmin ? gargantaItens.filter((it) => it.arquivado) : []),
+    [gargantaItens, isAdmin],
+  );
+  const categoriasExistentes = useMemo(
+    () => [...new Set(gargantaItens.map((it) => it.categoria).filter(Boolean))].sort(),
+    [gargantaItens],
+  );
 
   // Identifica o item faminto ("Pão" ou fallback para o item ativo mais barato)
   const idItemFaminto = useMemo(() => {
@@ -364,14 +398,32 @@ export function LojaNegraView() {
     };
   }, [itensAtivos, prefs.freqGlitch]);
 
-  const toggleLuz = () => {
-    setLuzAcesa((v) => !v);
-    window.dispatchEvent(new CustomEvent("sw3-garganta-toggle-luz"));
-  };
-
   const vitrine = useRef<HTMLElement>(null);
   const revelados = useRef(new Set<string>());
   useEffect(() => montarEntradasGarganta(vitrine.current, revelados.current), [itensAtivos]);
+
+  // Tentáculos param de balançar fora da tela.
+  useEffect(() => {
+    const raiz = vitrine.current;
+    if (!raiz || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entradas) => {
+        for (const en of entradas) en.target.classList.toggle("gg-tent-fora", !en.isIntersecting);
+      },
+      { rootMargin: "120px" },
+    );
+    raiz.querySelectorAll(".gg-card").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [itensAtivos]);
+
+  // Compra feita: ao fechar o modal, o card é apertado pelos próprios tentáculos.
+  useEffect(() => {
+    if (selecionado || apertarAoFecharRef.current === null) return;
+    const id = apertarAoFecharRef.current;
+    apertarAoFecharRef.current = null;
+    setApertandoId(id);
+    agendar(() => setApertandoId((x) => (x === id ? null : x)), 1600);
+  }, [agendar, selecionado]);
 
   const expiraMs = useMemo(() => {
     if (!gargantaConfig.expiraEm) return null;
@@ -441,7 +493,39 @@ export function LojaNegraView() {
     setSelecionado(item);
     setQuantidade(1);
     setRecibo(null);
+    setMoedaCompra(moedasDoItem(item)[0] ?? item.moeda);
   };
+
+  // Ferramentas da staff no card
+  const duplicarItem = (item: GargantaItem) =>
+    setEditor({ item: { ...item, id: -1, nome: `${item.nome} (cópia)`.slice(0, 80), ativo: false, arquivado: false } });
+  const alternarOculto = async (item: GargantaItem) => {
+    setOcupadoStaff(item.id);
+    const res = await salvarItemGarganta({ ...item, id: item.id, ativo: !item.ativo });
+    setOcupadoStaff(null);
+    if (!res.ok) mostrarToast(res.erro ?? "Não foi possível mudar.", { erro: true });
+  };
+  const arquivarItem = async (item: GargantaItem) => {
+    setOcupadoStaff(item.id);
+    const res = await excluirItemGarganta(item.id);
+    setOcupadoStaff(null);
+    setConfirmandoArquivar(null);
+    if (!res.ok) mostrarToast(res.erro ?? "Não foi possível arquivar.", { erro: true });
+  };
+  const restaurarItem = async (item: GargantaItem) => {
+    setOcupadoStaff(item.id);
+    const res = await salvarItemGarganta({ ...item, id: item.id, arquivado: false, ativo: false });
+    setOcupadoStaff(null);
+    if (!res.ok) mostrarToast(res.erro ?? "Não foi possível restaurar.", { erro: true });
+    else mostrarToast(`"${item.nome}" voltou, oculto. Mostre quando quiser.`);
+  };
+
+  const precoSelecionado = selecionado ? (precoNaMoeda(selecionado, moedaCompra) ?? selecionado.preco) : 0;
+  const moedaSelecionada: GargantaMoeda = selecionado
+    ? moedasDoItem(selecionado).includes(moedaCompra)
+      ? moedaCompra
+      : selecionado.moeda
+    : "sryo";
 
   const confirmarCompra = useCallback(async () => {
     if (!selecionado || comprando) return;
@@ -471,7 +555,7 @@ export function LojaNegraView() {
         return;
       }
 
-      const res = await comprarItemGarganta(selecionado, quantidade);
+      const res = await comprarItemGarganta(selecionado, quantidade, moedaSelecionada);
       if (!res.ok) {
         mostrarToast(res.mensagem ?? "A fenda recusou seu pagamento.", { erro: true });
         return;
@@ -482,11 +566,12 @@ export function LojaNegraView() {
         fala: `negócio fechado... "${selecionado.nome}" agora é seu. para sempre.`,
         duracaoMs: 5000,
       });
+      apertarAoFecharRef.current = selecionado.id;
       setRecibo({
         itemNome: selecionado.nome,
         quantidade,
-        total: selecionado.preco * quantidade,
-        moeda: selecionado.moeda,
+        total: precoSelecionado * quantidade,
+        moeda: moedaSelecionada,
         mensagem: "o abismo aceitou sua oferta.",
       });
       mostrarToast("O abismo aceitou sua oferta...");
@@ -503,7 +588,9 @@ export function LojaNegraView() {
     cancelarHold,
     comprarItemGarganta,
     comprando,
+    moedaSelecionada,
     mostrarToast,
+    precoSelecionado,
     prefs.sustoCompraTentaculos,
     prefs.sustos,
     quantidade,
@@ -569,8 +656,7 @@ export function LojaNegraView() {
     !(selecionado && selecionado.estoque !== null && selecionado.estoque <= 0) &&
     Boolean(
       selecionado &&
-        (selecionado.moeda === "stoken" ? saldoStoken : saldo) >=
-          selecionado.preco * quantidade,
+        (moedaSelecionada === "stoken" ? saldoStoken : saldo) >= precoSelecionado * quantidade,
     );
 
   return (
@@ -604,38 +690,21 @@ export function LojaNegraView() {
           <div className="gg-hero-top">
             <span className="gg-selo-abismo">
               <span className="gg-ponto-vivo" aria-hidden="true" />
-              SW3 · MERCADO NEGRO · SAÍDAS TRANCADAS
-              {gargantaPreviewStaff ? " (PRÉVIA STAFF)" : ""}
+              <span className="gg-selo-txt">SW3 · MERCADO NEGRO · SAÍDAS TRANCADAS</span>
+              {gargantaPreviewStaff ? <span className="gg-selo-previa">(PRÉVIA STAFF)</span> : null}
             </span>
 
             <div className="gg-hero-acoes">
               {isAdmin ? (
                 <button
                   type="button"
-                  className="gg-btn-som gg-btn-staff-abismo"
+                  className="gg-btn-abismo gg-btn-staff-abismo"
                   onClick={() => setPainelStaffAberto(true)}
                   title="Painel Staff: Intensidade do Abismo"
                 >
                   ⚙ ABISMO ({prefs.modo.toUpperCase()})
                 </button>
               ) : null}
-              <button
-                type="button"
-                className="gg-btn-luz"
-                onClick={toggleLuz}
-                aria-pressed={luzAcesa}
-                title="Alternar escuridão da lanterna (acessibilidade)"
-              >
-                {luzAcesa ? "🕯️ APAGAR A LUZ" : "🕯️ ACENDER A LUZ"}
-              </button>
-              <button
-                type="button"
-                className="gg-btn-som"
-                onClick={alternarSomGarganta}
-                title={gargantaSomMutado ? "Ativar áudio de terror" : "Silenciar áudio de terror"}
-              >
-                {gargantaSomMutado ? "🔇 SOM OFF" : "🔊 ESTALADORES ON"}
-              </button>
               <button
                 type="button"
                 className="gg-btn-sair"
@@ -646,7 +715,7 @@ export function LojaNegraView() {
                 onMouseEnter={onHoverSair}
                 onClick={sairDaGarganta}
               >
-                ✕ Fechar os olhos e sair
+                ✕ Fechar os olhos · Sair
               </button>
             </div>
           </div>
@@ -701,6 +770,9 @@ export function LojaNegraView() {
             )}
           </div>
         </div>
+
+        {/* Fenda viva: racha e abre com o tempo de aba visível (canvas procedural). */}
+        <FendaViva />
       </header>
 
       {/* Grade de itens proibidos do Mercado Negro — título com letras que caem/escorrem */}
@@ -721,6 +793,11 @@ export function LojaNegraView() {
           })}
         </h2>
         <span className="gg-linha-rasgada" aria-hidden="true" />
+        {isAdmin ? (
+          <button type="button" className="gg-btn-criar" onClick={() => setEditor({ item: null })}>
+            + Criar item
+          </button>
+        ) : null}
       </div>
 
       {itensAtivos.length === 0 ? (
@@ -729,6 +806,11 @@ export function LojaNegraView() {
             <TextoCorrompido texto="NADA RESTA NO ABISMO" modo="frenetico" />
           </p>
           <p>As prateleiras negras estão vazias. Apenas olhos te devolvem o olhar.</p>
+          {isAdmin ? (
+            <button type="button" className="gg-btn-criar" onClick={() => setEditor({ item: null })}>
+              + Criar o primeiro item
+            </button>
+          ) : null}
         </div>
       ) : (
         <div className="gg-grid-poca">
@@ -737,14 +819,13 @@ export function LojaNegraView() {
             {itensAtivos.map((item, idx) => {
               const ilimitado = item.estoque === null;
               const esgotado = !ilimitado && (item.estoque ?? 0) <= 0;
-              const ultimoEstoque = !ilimitado && item.estoque === 1;
-              const moedaLabel = item.moeda === "stoken" ? "S Token" : "S Ryō";
               const mentira = mentiraPreco?.id === item.id ? mentiraPreco.texto : null;
               const ehDojutsu = normalizarNome(item.nome).includes("dojutsu");
               const ehFaminto = item.id === idItemFaminto;
               const ehSecreto = item.id === ITEM_SECRETO_ABISMO.id;
+              const foraDaVitrine = !ehSecreto && !itemGargantaVisivel(item);
 
-              return (
+              const card = (
                 <button
                   key={item.id}
                   type="button"
@@ -753,7 +834,7 @@ export function LojaNegraView() {
                   data-gg-sinal={item.efeitoTexto}
                   data-gg-dojutsu={ehDojutsu ? "1" : undefined}
                   style={{ ["--gg-stagger-delay" as string]: `${idx * 80}ms` }}
-                  className={`gg-card gg-card-vivo gg-card-sobe-poca gg-rar-${item.raridade} gg-ef-${item.efeitoTexto}${esgotado ? " is-out" : ""}${ehSecreto ? " gg-card-secreto" : ""}`}
+                  className={`gg-card gg-card-vivo gg-card-sobe-poca gg-rar-${item.raridade} gg-ef-${item.efeitoTexto}${esgotado ? " is-out" : ""}${ehSecreto ? " gg-card-secreto" : ""}${apertandoId === item.id ? " gg-tent-aperta" : ""}`}
                   onMouseEnter={(e) => {
                     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
                     motorTentaculos.ativar(e.currentTarget, item.raridade, reduced);
@@ -794,121 +875,53 @@ export function LojaNegraView() {
                     abrirItem(item);
                   }}
                 >
-                  {/* Rasgo / manchas nos cantos */}
-                  <span className="gg-card-canto" aria-hidden="true" />
-
-                  {/* Item faminto ("Pão" / mais barato): mordidas cumulativas até reload */}
-                  {ehFaminto && mordidasFaminto > 0 ? (
-                    <svg
-                      className="gg-mordidas-svg"
-                      viewBox="0 0 220 300"
-                      preserveAspectRatio="none"
-                      aria-hidden="true"
-                    >
-                      {mordidasFaminto >= 1 ? (
-                        <path d="M180 0 C176 18 192 24 202 36 C210 46 216 42 220 52 L220 0 Z" fill="#030303" stroke="rgba(242,238,228,0.45)" strokeWidth="1.2" />
-                      ) : null}
-                      {mordidasFaminto >= 2 ? (
-                        <path d="M0 110 C18 114 28 128 22 146 C18 158 26 168 16 178 C8 186 2 184 0 192 Z" fill="#030303" stroke="rgba(242,238,228,0.45)" strokeWidth="1.2" />
-                      ) : null}
-                      {mordidasFaminto >= 3 ? (
-                        <path d="M140 300 C148 282 164 274 176 282 C188 268 206 272 220 260 L220 300 Z" fill="#030303" stroke="rgba(242,238,228,0.45)" strokeWidth="1.2" />
-                      ) : null}
-                      {mordidasFaminto >= 4 ? (
-                        <path d="M0 0 L52 0 C44 16 32 14 26 28 C18 38 10 34 0 46 Z" fill="#030303" stroke="rgba(242,238,228,0.45)" strokeWidth="1.2" />
-                      ) : null}
-                      {mordidasFaminto >= 5 ? (
-                        <path d="M220 130 C196 138 184 156 196 172 C182 188 196 206 220 212 Z" fill="#030303" stroke="rgba(242,238,228,0.5)" strokeWidth="1.3" />
-                      ) : null}
-                    </svg>
-                  ) : null}
-
-                  {esgotado ? (
-                    <span className="gg-card-esgotado" aria-hidden="true">
-                      DEVORADO
-                    </span>
-                  ) : null}
-
-                  <div className="gg-card-topo">
-                    <span className="gg-card-rar">
-                      {ehSecreto ? "✦ SEGREDO" : RARIDADE_GARGANTA_LABEL[item.raridade]}
-                    </span>
-                    {item.efeitoTexto !== "normal" ? (
-                      <span className="gg-card-anomalia" aria-hidden="true">
-                        {item.efeitoTexto === "frenetico" ? "ERR//CORROMPIDO" : "SINAL FRACO"}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <div className="gg-card-midia">
-                    <div className="gg-item-arte">
-                      {item.imagemUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={item.imagemUrl}
-                          alt={item.nome}
-                          className="gg-card-img"
-                        />
-                      ) : (
-                        <div className={`gg-card-sigilo${ehDojutsu ? " gg-sigilo-dojutsu" : ""}`} aria-hidden="true">
-                          <svg viewBox="0 0 80 80" fill="none">
-                            <path
-                              d="M40 6 L48 24 L42 36 L58 46 L45 60 L40 74 L33 58 L20 46 L36 34 L30 22 Z"
-                              fill="#000"
-                              stroke="#fff"
-                              strokeWidth="2"
-                            />
-                            <g className="gg-dojutsu-olho-grupo">
-                              <path
-                                d="M24 40 Q40 29 56 40 Q40 51 24 40 Z"
-                                fill="#fff"
-                              />
-                              <g className={ehDojutsu ? "gg-dojutsu-pupila" : undefined}>
-                                <circle cx="40" cy="40" r="5" fill="#000" />
-                                <circle cx="38.5" cy="38.5" r="1.5" fill="#fff" />
-                              </g>
-                            </g>
-                          </svg>
-                        </div>
-                      )}
-                    </div>
-                    <div className="gg-item-efeitos" aria-hidden="true" />
-                  </div>
-
-                  <div className="gg-card-corpo">
-                    <h3 className="gg-card-nome" data-gg-texto="nome">{item.nome}</h3>
-
-                    <p className="gg-card-desc">
-                      <TextoCorrompido
-                        texto={item.descricao || "Sem registro. Apenas ruído."}
-                        modo={item.efeitoTexto === "frenetico" ? "borrado" : item.efeitoTexto}
-                      />
-                    </p>
-                  </div>
-
-                  <div className="gg-card-rodape">
-                    <span className={`gg-card-preco${mentira ? " is-mentira" : ""}`} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.moeda === "stoken" ? "/arte/s-token.webp" : "/arte/s-ryo.webp"}
-                        alt=""
-                        aria-hidden="true"
-                        className="sryo-ic"
-                        width={18}
-                        height={18}
-                      />
-                      <span data-gg-texto="preco">{mentira ?? formatarRyo(item.preco)}</span>{" "}
-                      <small>{moedaLabel}</small>
-                    </span>
-                    <span className={`gg-card-stk${ultimoEstoque ? " gg-stk-ultimo" : ""}`}>
-                      {ilimitado
-                        ? "∞ no vazio"
-                        : esgotado
-                          ? "Esgotado"
-                          : `Restam ${item.estoque}`}
-                    </span>
-                  </div>
+                  <ConteudoCardGarganta
+                    item={item}
+                    mentira={mentira}
+                    ehDojutsu={ehDojutsu}
+                    ehSecreto={ehSecreto}
+                    mordidas={ehFaminto && mordidasFaminto > 0 ? <MordidasFaminto n={mordidasFaminto} /> : null}
+                  />
                 </button>
+              );
+
+              if (!isAdmin || ehSecreto) return card;
+              const ocupado = ocupadoStaff === item.id;
+              return (
+                <div key={item.id} className={`gg-card-casca${foraDaVitrine ? " is-oculto" : ""}`}>
+                  {foraDaVitrine ? (
+                    <span className="gg-staff-marca">
+                      {!item.ativo ? "OCULTO" : "VENCIDO"} · SÓ STAFF
+                    </span>
+                  ) : null}
+                  {card}
+                  <div className="gg-staff-ferr" role="group" aria-label={`Ferramentas da staff: ${item.nome}`}>
+                    <button type="button" disabled={ocupado} onClick={() => setEditor({ item })}>
+                      Editar
+                    </button>
+                    <button type="button" disabled={ocupado} onClick={() => duplicarItem(item)}>
+                      Duplicar
+                    </button>
+                    <button type="button" disabled={ocupado} onClick={() => void alternarOculto(item)}>
+                      {item.ativo ? "Ocultar" : "Mostrar"}
+                    </button>
+                    {confirmandoArquivar === item.id ? (
+                      <>
+                        <p className="gg-staff-confirma">Excluir? Ele é arquivado: quem comprou não perde nada.</p>
+                        <button type="button" className="perigo" disabled={ocupado} onClick={() => void arquivarItem(item)}>
+                          Sim, excluir
+                        </button>
+                        <button type="button" disabled={ocupado} onClick={() => setConfirmandoArquivar(null)}>
+                          Não
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className="perigo" disabled={ocupado} onClick={() => setConfirmandoArquivar(item.id)}>
+                        Excluir
+                      </button>
+                    )}
+                  </div>
+                </div>
               );
             })}
           </div>
@@ -1023,6 +1036,28 @@ export function LojaNegraView() {
                   />
                 </p>
 
+                {moedasDoItem(selecionado).length > 1 ? (
+                  <fieldset className="gg-modal-moedas">
+                    <legend>Pagar com</legend>
+                    {moedasDoItem(selecionado).map((m) => (
+                      <label key={m}>
+                        <input
+                          type="radio"
+                          name="gg-moeda"
+                          value={m}
+                          checked={moedaSelecionada === m}
+                          disabled={comprando}
+                          onChange={() => setMoedaCompra(m)}
+                        />
+                        {formatarRyo(precoNaMoeda(selecionado, m) ?? 0)} {m === "stoken" ? "S Token" : "S Ryō"}
+                      </label>
+                    ))}
+                  </fieldset>
+                ) : null}
+                {selecionado.limitePorPlayer ? (
+                  <p className="gg-modal-limite">O abismo entrega no máximo {selecionado.limitePorPlayer} deste por alma.</p>
+                ) : null}
+
                 <div className="gg-modal-calc">
                   <div className="gg-modal-qtd">
                     <label htmlFor="gg-qtd">Quantidade</label>
@@ -1078,15 +1113,15 @@ export function LojaNegraView() {
                     <strong style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={selecionado.moeda === "stoken" ? "/arte/s-token.webp" : "/arte/s-ryo.webp"}
+                        src={moedaSelecionada === "stoken" ? "/arte/s-token.webp" : "/arte/s-ryo.webp"}
                         alt=""
                         aria-hidden="true"
                         className="sryo-ic"
                         width={18}
                         height={18}
                       />
-                      {formatarRyo(selecionado.preco * quantidade)}{" "}
-                      {selecionado.moeda === "stoken" ? "S Token" : "S Ryō"}
+                      {formatarRyo(precoSelecionado * quantidade)}{" "}
+                      {moedaSelecionada === "stoken" ? "S Token" : "S Ryō"}
                     </strong>
                   </div>
                 </div>
@@ -1099,11 +1134,10 @@ export function LojaNegraView() {
                   <p className="gg-modal-erro">
                     Este objeto já foi devorado. Não há mais estoque.
                   </p>
-                ) : (selecionado.moeda === "stoken" ? saldoStoken : saldo) <
-                  selecionado.preco * quantidade ? (
+                ) : (moedaSelecionada === "stoken" ? saldoStoken : saldo) < precoSelecionado * quantidade ? (
                   <p className="gg-modal-erro">
-                    Saldo insuficiente ({formatarRyo(selecionado.moeda === "stoken" ? saldoStoken : saldo)}{" "}
-                    {selecionado.moeda === "stoken" ? "S Token" : "S Ryō"} disponíveis).
+                    Saldo insuficiente ({formatarRyo(moedaSelecionada === "stoken" ? saldoStoken : saldo)}{" "}
+                    {moedaSelecionada === "stoken" ? "S Token" : "S Ryō"} disponíveis).
                   </p>
                 ) : null}
 
@@ -1185,6 +1219,28 @@ export function LojaNegraView() {
         document.body,
       ) : null}
 
+      {arquivados.length > 0 ? (
+        <details className="gg-arquivados">
+          <summary>Arquivados ({arquivados.length}) · só staff</summary>
+          <ul>
+            {arquivados.map((it) => (
+              <li key={it.id}>
+                <span>{it.nome}</span>
+                <span className="gg-staff-ferr">
+                  <button type="button" disabled={ocupadoStaff === it.id} onClick={() => void restaurarItem(it)}>
+                    Restaurar
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      {isAdmin && editor ? (
+        <EditorItemGarganta inicial={editor.item} categorias={categoriasExistentes} onFechar={() => setEditor(null)} />
+      ) : null}
+
       {/* Painel Staff "Intensidade do Abismo" */}
       {isAdmin ? (
         <PainelAbismoStaff
@@ -1195,5 +1251,19 @@ export function LojaNegraView() {
         />
       ) : null}
     </section>
+  );
+}
+
+/** Item faminto ("Pão" ou o mais barato): mordidas que se acumulam a cada aproximação. */
+function MordidasFaminto({ n }: { n: number }) {
+  const borda = { fill: "#030303", stroke: "rgba(242,238,228,0.45)", strokeWidth: 1.2 };
+  return (
+    <svg className="gg-mordidas-svg" viewBox="0 0 220 300" preserveAspectRatio="none" aria-hidden="true">
+      {n >= 1 ? <path d="M180 0 C176 18 192 24 202 36 C210 46 216 42 220 52 L220 0 Z" {...borda} /> : null}
+      {n >= 2 ? <path d="M0 110 C18 114 28 128 22 146 C18 158 26 168 16 178 C8 186 2 184 0 192 Z" {...borda} /> : null}
+      {n >= 3 ? <path d="M140 300 C148 282 164 274 176 282 C188 268 206 272 220 260 L220 300 Z" {...borda} /> : null}
+      {n >= 4 ? <path d="M0 0 L52 0 C44 16 32 14 26 28 C18 38 10 34 0 46 Z" {...borda} /> : null}
+      {n >= 5 ? <path d="M220 130 C196 138 184 156 196 172 C182 188 196 206 220 212 Z" {...borda} stroke="rgba(242,238,228,0.5)" strokeWidth={1.3} /> : null}
+    </svg>
   );
 }

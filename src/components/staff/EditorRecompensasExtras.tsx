@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { SwIcon } from "@/components/Icons";
 import { listarLootboxTiposAction } from "@/app/lootbox/actions";
@@ -50,10 +50,15 @@ export function EditorRecompensasExtras({
   max?: number;
   opcional?: boolean;
 }) {
-  const { itens } = useApp();
+  const { itens, gargantaItens } = useApp();
+  const listGargantaId = useId();
   const itensBot = useMemo(
     () => itens.filter((i) => i.lethItemId).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
     [itens],
+  );
+  const itensGarganta = useMemo(
+    () => gargantaItens.filter((i) => i.recompensa && !i.arquivado).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+    [gargantaItens],
   );
   const [lootboxes, setLootboxes] = useState<TipoLootbox[]>([]);
   useEffect(() => {
@@ -157,6 +162,7 @@ export function EditorRecompensasExtras({
                 <input
                   aria-label="Nome do prêmio de RP"
                   placeholder="Ex.: Colírio Especial"
+                  list={itensGarganta.length ? listGargantaId : undefined}
                   maxLength={60}
                   value={e.nome}
                   onChange={(ev) => trocar(i, { ...e, nome: ev.target.value })}
@@ -179,6 +185,14 @@ export function EditorRecompensasExtras({
         </ul>
       ) : null}
 
+      {itensGarganta.length ? (
+        <datalist id={listGargantaId}>
+          {itensGarganta.map((it) => (
+            <option key={it.id} value={it.nome.slice(0, 60)} label="Mercado Negro" />
+          ))}
+        </datalist>
+      ) : null}
+
       {valor.length < max ? (
         <div className="rex-chips" role="group" aria-label="Adicionar recompensa">
           {OPCOES.map((o) => (
@@ -186,6 +200,24 @@ export function EditorRecompensasExtras({
               + {o.rotulo}
             </button>
           ))}
+          {itensGarganta.length ? (
+            <select
+              className="rex-chip t-rp"
+              aria-label="Adicionar item do Mercado Negro"
+              value=""
+              onChange={(ev) => {
+                const it = itensGarganta.find((x) => x.id === Number(ev.target.value));
+                if (it) onChange([...valor, { tipo: "rp", valor: 1, nome: it.nome.slice(0, 60) }]);
+              }}
+            >
+              <option value="">+ Mercado Negro…</option>
+              {itensGarganta.map((it) => (
+                <option key={it.id} value={it.id}>
+                  {it.nome}
+                </option>
+              ))}
+            </select>
+          ) : null}
         </div>
       ) : (
         <p className="rex-dica">Limite de {max} recompensas.</p>

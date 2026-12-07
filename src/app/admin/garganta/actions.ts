@@ -3,13 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { getStaffContext } from "@/lib/supabase/staff";
+import { getModeradorContext, getStaffContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import { notificarDiscordStaff } from "@/lib/discord-webhook";
 import { formatarRyo } from "@/lib/format";
 import {
   GARGANTA_CONFIG_PADRAO,
   ehTabelaOuFuncaoAusente,
+  mapearItemGarganta,
   normalizarAbaGarganta,
 } from "@/lib/garganta";
 import type {
@@ -41,6 +42,7 @@ const configSchema = z
   })
   .strict();
 
+const precoSchema = z.number().int().min(0).max(100_000_000).nullable();
 const itemSchema = z
   .object({
     id: z.number().int().positive().safe().optional().nullable(),
@@ -51,16 +53,34 @@ const itemSchema = z
     estoque: z.number().int().min(0).max(999_999).nullable(),
     raridade: z.enum(["comum", "raro", "epico", "lendario"]).default("epico"),
     efeitoTexto: z.enum(["normal", "borrado", "frenetico"]).default("normal"),
-    imagemUrl: z.string().trim().max(400).nullable().optional(),
+    imagemUrl: z
+      .string()
+      .trim()
+      .max(400)
+      .refine((u) => u === "" || /^(https:\/\/|\/(?!\/))/.test(u), "Use um link https.")
+      .nullable()
+      .optional(),
     ativo: z.boolean().default(true),
     ordem: z.number().int().min(0).max(9999).default(0),
+    // Campos da migration 0048 (opcionais: o painel /admin/garganta não envia)
+    precoSryo: precoSchema.optional(),
+    precoStoken: precoSchema.optional(),
+    categoria: z.string().trim().max(40).optional(),
+    limitePorPlayer: z.number().int().min(1).max(999).nullable().optional(),
+    expiraEm: z.string().datetime({ offset: true }).nullable().optional(),
+    recompensa: z.boolean().optional(),
+    arquivado: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .refine((d) => d.precoSryo === undefined || d.precoSryo !== null || d.precoStoken !== null, {
+    message: "Informe ao menos um preço.",
+  });
 
 const compraSchema = z
   .object({
     itemId: z.number().int().positive().safe(),
     quantidade: z.number().int().min(1).max(10).default(1),
+    moeda: z.enum(["sryo", "stoken"]).optional(),
   })
   .strict();
 
@@ -80,26 +100,12 @@ function mapConfig(row: Record<string, unknown>): GargantaConfig {
   };
 }
 
-function mapItem(row: Record<string, unknown>): GargantaItem {
-  return {
-    id: Number(row.id),
-    nome: String(row.nome ?? ""),
-    descricao: String(row.descricao ?? ""),
-    moeda: (row.moeda as GargantaMoeda) === "stoken" ? "stoken" : "sryo",
-    preco: Number(row.preco ?? 0),
-    estoque: row.estoque === null || row.estoque === undefined ? null : Number(row.estoque),
-    raridade: (row.raridade as Raridade) ?? "epico",
-    efeitoTexto: (row.efeito_texto as GargantaEfeitoTexto) ?? "normal",
-    imagemUrl: row.imagem_url ? String(row.imagem_url) : null,
-    ativo: Boolean(row.ativo ?? true),
-    ordem: Number(row.ordem ?? 0),
-  };
-}
+const mapItem = mapearItemGarganta;
 
 const GARGANTA_CONFIG_COLS =
   "ativa, aba_alvo, pos_x, pos_y, discrecao, intensidade, titulo, subtitulo, expira_em, spawn_id, updated_at";
-const GARGANTA_ITEM_COLS =
-  "id, nome, descricao, moeda, preco, estoque, raridade, efeito_texto, imagem_url, ativo, ordem";
+// "*": inclui as colunas da 0048 quando aplicada, sem quebrar antes dela.
+const GARGANTA_ITEM_COLS = "*";
 
 export async function carregarGargantaAction(): Promise<Resultado<GargantaEstadoInicial>> {
   const supabase = await createServerSupabase();
@@ -183,35 +189,72 @@ export async function salvarConfigGargantaAction(
   return { ok: true, data: mapConfig(data as Record<string, unknown>) };
 }
 
+const MIGRACAO_0048 =
+  "Rode a migration 20261207000048_mercado_negro_itens.sql no Supabase para usar este recurso.";
+
 export async function salvarItemGargantaAction(
   entrada: unknown,
-): Promise<Resultado<GargantaItem> & { tabelaAusente?: boolean }> {
+): Promise<Resultado<GargantaItem> & { tabelaAusente?: boolean; aviso?: string }> {
   const { supabase } = await getStaffContext();
   if (!supabase) return negado;
   const parsed = itemSchema.safeParse(entrada);
   if (!parsed.success) return invalido;
-
   const d = parsed.data;
-  const { data, error } = await supabase.rpc("staff_garganta_salvar_item", {
-    p_id: d.id ?? null,
-    p_nome: d.nome,
-    p_descricao: d.descricao,
-    p_moeda: d.moeda,
-    p_preco: d.preco,
-    p_estoque: d.estoque,
-    p_raridade: d.raridade,
-    p_efeito_texto: d.efeitoTexto,
-    p_imagem_url: d.imagemUrl || null,
-    p_ativo: d.ativo,
-    p_ordem: d.ordem,
-  });
+
+  // Só os campos enviados entram: o painel antigo não apaga categoria, limite etc.
+  const dados: Record<string, unknown> = {
+    id: d.id ?? null,
+    nome: d.nome,
+    descricao: d.descricao,
+    estoque: d.estoque,
+    raridade: d.raridade,
+    efeito_texto: d.efeitoTexto,
+    imagem_url: d.imagemUrl || null,
+    ativo: d.ativo,
+    ordem: d.ordem,
+  };
+  const novos = d.precoSryo !== undefined || d.precoStoken !== undefined;
+  if (novos) {
+    dados.preco_sryo = d.precoSryo ?? null;
+    dados.preco_stoken = d.precoStoken ?? null;
+  } else {
+    dados.moeda = d.moeda;
+    dados.preco = d.preco;
+  }
+  if (d.categoria !== undefined) dados.categoria = d.categoria;
+  if (d.limitePorPlayer !== undefined) dados.limite_por_player = d.limitePorPlayer;
+  if (d.expiraEm !== undefined) dados.expira_em = d.expiraEm;
+  if (d.recompensa !== undefined) dados.recompensa = d.recompensa;
+  if (d.arquivado !== undefined) dados.arquivado = d.arquivado;
+
+  let { data, error } = await supabase.rpc("staff_garganta_salvar_item_v2", { p_dados: dados });
+  let aviso: string | undefined;
 
   if (ehTabelaOuFuncaoAusente(error)) {
-    return {
-      ok: false,
-      tabelaAusente: true,
-      mensagem: "Migration 20261202000015_garganta.sql ainda não foi aplicada no Supabase.",
-    };
+    // 0048 ainda não aplicada: salva o básico pela função antiga (preço principal).
+    const moeda = novos ? (d.precoSryo != null ? "sryo" : "stoken") : d.moeda;
+    const preco = novos ? (d.precoSryo ?? d.precoStoken ?? 0) : d.preco;
+    ({ data, error } = await supabase.rpc("staff_garganta_salvar_item", {
+      p_id: d.id ?? null,
+      p_nome: d.nome,
+      p_descricao: d.descricao,
+      p_moeda: moeda,
+      p_preco: preco,
+      p_estoque: d.estoque,
+      p_raridade: d.raridade,
+      p_efeito_texto: d.efeitoTexto,
+      p_imagem_url: d.imagemUrl || null,
+      p_ativo: d.ativo,
+      p_ordem: d.ordem,
+    }));
+    if (ehTabelaOuFuncaoAusente(error)) {
+      return {
+        ok: false,
+        tabelaAusente: true,
+        mensagem: "Migration 20261202000015_garganta.sql ainda não foi aplicada no Supabase.",
+      };
+    }
+    aviso = `Salvo só o básico (um preço). Categoria, segundo preço, limite, validade e recompensa precisam da migration 0048.`;
   }
   if (error || !data) {
     return {
@@ -221,10 +264,48 @@ export async function salvarItemGargantaAction(
         : "Não foi possível salvar o item da Garganta.",
     };
   }
-
   revalidatePath("/loja");
   revalidatePath("/admin/garganta");
-  return { ok: true, data: mapItem(data as Record<string, unknown>) };
+  return { ok: true, data: mapItem(data as Record<string, unknown>), aviso };
+}
+
+/** Envia a imagem do item (já convertida para WebP no navegador) para item-midia/garganta/. */
+export async function enviarImagemGargantaAction(formData: FormData): Promise<Resultado<{ url: string }>> {
+  const { supabase } = await getStaffContext();
+  if (!supabase) return negado;
+  const file = formData.get("file");
+  if (!(file instanceof File)) return { ok: false, mensagem: "Selecione uma imagem." };
+  if (file.type !== "image/webp") return { ok: false, mensagem: "A imagem precisa estar em WebP." };
+  if (file.size > 2 * 1024 * 1024) return { ok: false, mensagem: "A imagem convertida passou de 2 MB." };
+  const cabeca = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const txt = String.fromCharCode(...cabeca);
+  if (!(txt.startsWith("RIFF") && txt.slice(8) === "WEBP")) {
+    return { ok: false, mensagem: "Arquivo de imagem inválido." };
+  }
+  const path = `garganta/${crypto.randomUUID()}.webp`;
+  const { error } = await supabase.storage.from("item-midia").upload(path, file, {
+    contentType: "image/webp",
+    upsert: false,
+  });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível enviar a imagem.") };
+  const { data } = supabase.storage.from("item-midia").getPublicUrl(path);
+  return { ok: true, data: { url: data.publicUrl } };
+}
+
+/** Itens do Mercado Negro marcados como recompensa (para os editores de prêmio da staff). */
+export async function listarItensGargantaRecompensaAction(): Promise<Resultado<{ id: number; nome: string }[]>> {
+  const { supabase } = await getModeradorContext();
+  if (!supabase) return { ok: true, data: [] };
+  const { data, error } = await supabase
+    .from("garganta_itens")
+    .select("id, nome")
+    .eq("recompensa", true)
+    .eq("arquivado", false)
+    .order("nome", { ascending: true })
+    .limit(200);
+  // Antes da 0048 a coluna não existe: sem sugestões, sem erro.
+  if (error) return { ok: true, data: [] };
+  return { ok: true, data: (data ?? []).map((r) => ({ id: Number(r.id), nome: String(r.nome) })) };
 }
 
 export async function excluirItemGargantaAction(
@@ -234,6 +315,12 @@ export async function excluirItemGargantaAction(
   if (!supabase) return negado;
   const parsed = z.number().int().positive().safe().safeParse(id);
   if (!parsed.success) return invalido;
+
+  // Com a 0048, "excluir" arquiva. Sem ela apagaria de vez: nesse caso não deixa.
+  const sonda = await supabase.from("garganta_itens").select("arquivado").eq("id", parsed.data).maybeSingle();
+  if (sonda.error) {
+    return { ok: false, mensagem: `${MIGRACAO_0048} Até lá, use "Ocultar".` };
+  }
 
   const { error } = await supabase.rpc("staff_garganta_excluir_item", { p_id: parsed.data });
 
@@ -276,10 +363,18 @@ export async function comprarItemGargantaAction(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, mensagem: "Entre com o Discord para comprar na Garganta." };
 
-  const { data, error } = await supabase.rpc("garganta_comprar", {
+  let { data, error } = await supabase.rpc("garganta_comprar", {
     p_item_id: parsed.data.itemId,
     p_quantidade: parsed.data.quantidade,
+    ...(parsed.data.moeda ? { p_moeda: parsed.data.moeda } : {}),
   });
+  if (parsed.data.moeda && ehTabelaOuFuncaoAusente(error)) {
+    // Antes da 0048 o item só tem uma moeda: a chamada antiga cobra nela.
+    ({ data, error } = await supabase.rpc("garganta_comprar", {
+      p_item_id: parsed.data.itemId,
+      p_quantidade: parsed.data.quantidade,
+    }));
+  }
 
   if (ehTabelaOuFuncaoAusente(error)) {
     return {

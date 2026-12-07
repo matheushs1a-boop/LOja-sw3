@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { NarutoText } from "@/components/NarutoText";
@@ -394,8 +394,13 @@ function paraLocal(iso: string | null): string {
 
 function EditorLootbox({ inicial, aoFechar }: { inicial: LootboxComPremios; aoFechar: () => void }) {
   const router = useRouter();
-  const { itens, mostrarToast } = useApp();
+  const listGargantaId = useId();
+  const { itens, gargantaItens, mostrarToast } = useApp();
   const itensBot = useMemo(() => itens.filter((i) => i.lethItemId).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")), [itens]);
+  const itensGarganta = useMemo(
+    () => gargantaItens.filter((g) => g.recompensa && !g.arquivado).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+    [gargantaItens],
+  );
   const [lb, setLb] = useState(inicial);
   const [salvando, setSalvando] = useState(false);
   const total = lb.premios.reduce((s, p) => s + (p.peso > 0 ? p.peso : 0), 0);
@@ -535,7 +540,14 @@ function EditorLootbox({ inicial, aoFechar }: { inicial: LootboxComPremios; aoFe
                 ))}
               </select>
             ) : p.tipo === "rp" ? (
-              <input aria-label="Nome do prêmio de RP" maxLength={60} value={p.nome} placeholder="Ex.: Pergaminho Rank A" onChange={(e) => mudarPremio(i, { nome: e.target.value })} />
+              <input
+                aria-label="Nome do prêmio de RP"
+                maxLength={60}
+                list={itensGarganta.length ? listGargantaId : undefined}
+                value={p.nome}
+                placeholder="Ex.: Pergaminho Rank A"
+                onChange={(e) => mudarPremio(i, { nome: e.target.value })}
+              />
             ) : (
               <span className="rcp-pr-moeda">{ROTULO_TIPO_PREMIO[p.tipo]}</span>
             )}
@@ -556,10 +568,42 @@ function EditorLootbox({ inicial, aoFechar }: { inicial: LootboxComPremios; aoFe
           </div>
         ))}
       </div>
+      {itensGarganta.length ? (
+        <datalist id={listGargantaId}>
+          {itensGarganta.map((it) => (
+            <option key={it.id} value={it.nome.slice(0, 60)} label="Mercado Negro" />
+          ))}
+        </datalist>
+      ) : null}
       {lb.premios.length < 40 ? (
-        <button type="button" className="stf-btn sec sm" onClick={() => setLb((x) => ({ ...x, premios: [...x.premios, { tipo: "sryo", itemId: null, nome: "", qtdMin: 1, qtdMax: 1, raridade: "comum", peso: 1 }] }))}>
-          + Prêmio
-        </button>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <button type="button" className="stf-btn sec sm" onClick={() => setLb((x) => ({ ...x, premios: [...x.premios, { tipo: "sryo", itemId: null, nome: "", qtdMin: 1, qtdMax: 1, raridade: "comum", peso: 1 }] }))}>
+            + Prêmio
+          </button>
+          {itensGarganta.length ? (
+            <select
+              className="stf-btn sec sm"
+              aria-label="Adicionar item do Mercado Negro à lootbox"
+              value=""
+              onChange={(e) => {
+                const it = itensGarganta.find((x) => x.id === Number(e.target.value));
+                if (it) {
+                  setLb((x) => ({
+                    ...x,
+                    premios: [...x.premios, { tipo: "rp", itemId: null, nome: it.nome.slice(0, 60), qtdMin: 1, qtdMax: 1, raridade: it.raridade, peso: 10 }],
+                  }));
+                }
+              }}
+            >
+              <option value="">+ Item do Mercado Negro…</option>
+              {itensGarganta.map((it) => (
+                <option key={it.id} value={it.id}>
+                  {it.nome}
+                </option>
+              ))}
+            </select>
+          ) : null}
+        </div>
       ) : null}
 
       <div className="rcp-conf-botoes">

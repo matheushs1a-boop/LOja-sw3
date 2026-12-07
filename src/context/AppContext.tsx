@@ -58,6 +58,7 @@ import type {
   GargantaAbaAlvo,
   GargantaConfig,
   GargantaItem,
+  GargantaMoeda,
   InitialAppData,
   ItemInventario,
   ItemLoja,
@@ -85,9 +86,12 @@ export type SalvarItemInput = Omit<ItemLoja, "id" | "slug"> & {
   slug?: string;
 };
 
-export type SalvarGargantaItemInput = Omit<GargantaItem, "id"> & {
-  id?: number | null;
-};
+type CamposGarganta0048 = "precoSryo" | "precoStoken" | "categoria" | "limitePorPlayer" | "expiraEm" | "recompensa" | "arquivado";
+/** Os campos da 0048 são opcionais: o painel /admin/garganta antigo não os envia. */
+export type SalvarGargantaItemInput = Omit<GargantaItem, "id" | CamposGarganta0048> &
+  Partial<Pick<GargantaItem, CamposGarganta0048>> & {
+    id?: number | null;
+  };
 
 const CHAVE_MODO_STAFF = "sw3-modo-staff-v1";
 const CHAVE_CUPOM_ATIVO = "sw3-cupom-ativo-v1";
@@ -177,8 +181,6 @@ interface AppContextValue {
   dentroDaGarganta: boolean;
   gargantaPreviewStaff: boolean;
   transicaoGarganta: TransicaoGargantaEstado;
-  gargantaSomMutado: boolean;
-  alternarSomGarganta: () => void;
   notificarBloqueioGarganta: (destino?: string) => void;
   entrarNaGarganta: (opcoes?: { previewStaff?: boolean }) => void;
   sairDaGarganta: () => void;
@@ -193,11 +195,12 @@ interface AppContextValue {
   selarGarganta: () => Promise<{ ok: boolean; erro?: string }>;
   salvarItemGarganta: (
     input: SalvarGargantaItemInput,
-  ) => Promise<{ ok: boolean; erro?: string }>;
+  ) => Promise<{ ok: boolean; erro?: string; item?: GargantaItem; aviso?: string }>;
   excluirItemGarganta: (id: number) => Promise<{ ok: boolean; erro?: string }>;
   comprarItemGarganta: (
     item: GargantaItem,
     quantidade?: number,
+    moeda?: GargantaMoeda,
   ) => Promise<{ ok: boolean; mensagem?: string }>;
 
   // Controle de fundo inerte para BottomSheet / ModalCompra
@@ -499,7 +502,6 @@ export function AppProvider({
   );
   const [dentroDaGarganta, setDentroDaGarganta] = useState<boolean>(false);
   const [gargantaPreviewStaff, setGargantaPreviewStaff] = useState<boolean>(false);
-  const [gargantaSomMutado, setGargantaSomMutado] = useState<boolean>(false);
   const [transicaoGarganta, setTransicaoGarganta] =
     useState<TransicaoGargantaEstado>("idle");
   const transicaoTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -1102,13 +1104,6 @@ export function AppProvider({
     transicaoTimersRef.current = [t1, t2];
   }, [limparTimersTransicao]);
 
-  const alternarSomGarganta = useCallback(() => {
-    void carregarGargantaAudio().then(({ gargantaAudio }) => {
-      const mudo = gargantaAudio.alternarMudo();
-      setGargantaSomMutado(mudo);
-    });
-  }, []);
-
   const notificarBloqueioGarganta = useCallback(
     (destino?: string) => {
       void carregarGargantaAudio().then(({ gargantaAudio }) => gargantaAudio.tocarBloqueio());
@@ -1208,7 +1203,7 @@ export function AppProvider({
   }, [gargantaConfig, salvarConfigGarganta]);
 
   const salvarItemGarganta = useCallback(
-    async (input: SalvarGargantaItemInput): Promise<{ ok: boolean; erro?: string }> => {
+    async (input: SalvarGargantaItemInput): Promise<{ ok: boolean; erro?: string; item?: GargantaItem; aviso?: string }> => {
       if (gargantaTabelaAusente) return { ok: false, erro: ERRO_GARGANTA_AUSENTE };
       const res = await salvarItemGargantaAction({
         id: input.id ?? null,
@@ -1222,6 +1217,13 @@ export function AppProvider({
         imagemUrl: input.imagemUrl,
         ativo: input.ativo,
         ordem: input.ordem,
+        ...(input.precoSryo !== undefined ? { precoSryo: input.precoSryo } : {}),
+        ...(input.precoStoken !== undefined ? { precoStoken: input.precoStoken } : {}),
+        ...(input.categoria !== undefined ? { categoria: input.categoria } : {}),
+        ...(input.limitePorPlayer !== undefined ? { limitePorPlayer: input.limitePorPlayer } : {}),
+        ...(input.expiraEm !== undefined ? { expiraEm: input.expiraEm } : {}),
+        ...(input.recompensa !== undefined ? { recompensa: input.recompensa } : {}),
+        ...(input.arquivado !== undefined ? { arquivado: input.arquivado } : {}),
       });
       if (res.ok) {
         setGargantaItens((prev) => {
@@ -1231,8 +1233,8 @@ export function AppProvider({
             : [...prev, res.data];
           return [...lista].sort((a, b) => a.ordem - b.ordem || a.id - b.id);
         });
-        mostrarToast(`Item "${res.data.nome}" salvo na Garganta`);
-        return { ok: true };
+        mostrarToast(res.aviso ? `"${res.data.nome}" salvo. ${res.aviso}` : `Item "${res.data.nome}" salvo na Garganta`);
+        return { ok: true, item: res.data, aviso: res.aviso };
       }
       if (!res.tabelaAusente) {
         return { ok: false, erro: res.mensagem };
@@ -1248,8 +1250,9 @@ export function AppProvider({
       if (gargantaTabelaAusente) return { ok: false, erro: ERRO_GARGANTA_AUSENTE };
       const res = await excluirItemGargantaAction(id);
       if (res.ok) {
-        setGargantaItens((prev) => prev.filter((i) => i.id !== id));
-        mostrarToast("Item removido da Garganta");
+        // Arquivado: some da vitrine, fica guardado (a staff ainda pode restaurar).
+        setGargantaItens((prev) => prev.map((i) => (i.id === id ? { ...i, arquivado: true, ativo: false, recompensa: false } : i)));
+        mostrarToast("Item arquivado no abismo");
         return { ok: true };
       }
       if (!res.tabelaAusente) {
@@ -1265,9 +1268,10 @@ export function AppProvider({
     async (
       item: GargantaItem,
       quantidade = 1,
+      moeda?: GargantaMoeda,
     ): Promise<{ ok: boolean; mensagem?: string }> => {
       if (gargantaTabelaAusente) return { ok: false, mensagem: ERRO_GARGANTA_AUSENTE };
-      const res = await comprarItemGargantaAction({ itemId: item.id, quantidade });
+      const res = await comprarItemGargantaAction({ itemId: item.id, quantidade, ...(moeda ? { moeda } : {}) });
       if (res.ok) {
         setUsuarioServer((prev) =>
           prev
@@ -1351,8 +1355,6 @@ export function AppProvider({
       dentroDaGarganta,
       gargantaPreviewStaff,
       transicaoGarganta,
-      gargantaSomMutado,
-      alternarSomGarganta,
       notificarBloqueioGarganta,
       entrarNaGarganta,
       sairDaGarganta,
@@ -1412,8 +1414,6 @@ export function AppProvider({
       dentroDaGarganta,
       gargantaPreviewStaff,
       transicaoGarganta,
-      gargantaSomMutado,
-      alternarSomGarganta,
       notificarBloqueioGarganta,
       entrarNaGarganta,
       sairDaGarganta,

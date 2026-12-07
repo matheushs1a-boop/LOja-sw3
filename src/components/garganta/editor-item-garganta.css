@@ -1,0 +1,95 @@
+/* Editor de itens do Mercado Negro (modo staff). Mesma estética: monoespaçada, P&B, tracejado. */
+.gg-editor {
+  position: relative;
+  width: min(940px, 100%);
+  max-height: min(92vh, 92dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+  background: #050505;
+  border: 2.5px solid #fff;
+  box-shadow: 8px 8px 0 #fff, 0 0 60px #000;
+  color: #f0f0f0;
+  font-family: monospace;
+  display: grid;
+  gap: 14px;
+}
+.gg-editor-topo { display: grid; gap: 2px; padding-right: 44px; }
+.gg-editor-topo h2 { margin: 0; font-size: clamp(1.1rem, 3.6vw, 1.5rem); letter-spacing: 0.04em; text-transform: uppercase; }
+.gg-editor-tag { margin: 0; font-size: 0.7rem; letter-spacing: 0.2em; color: rgba(240, 236, 228, 0.6); }
+.gg-editor-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
+.gg-editor-campos { display: grid; gap: 12px; min-width: 0; }
+
+.gg-ed-campo { display: grid; gap: 4px; min-width: 0; }
+.gg-ed-campo > span { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; display: flex; justify-content: space-between; gap: 8px; }
+.gg-ed-campo small,
+.gg-ed-check small,
+.gg-ed-img small { font-weight: 400; letter-spacing: 0; text-transform: none; color: rgba(240, 236, 228, 0.55); }
+.gg-ed-campo :is(input, select, textarea) {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  background: #000;
+  color: #f0ece4;
+  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 0;
+  font: inherit;
+  font-size: 16px; /* sem zoom no iPhone */
+}
+.gg-ed-campo textarea { resize: vertical; min-height: 72px; }
+.gg-ed-campo :is(input, select, textarea):focus-visible { outline: 2px solid #fff; outline-offset: 1px; border-style: solid; }
+.gg-ed-campo input::placeholder,
+.gg-ed-campo textarea::placeholder { color: rgba(240, 236, 228, 0.35); font-style: italic; }
+.gg-ed-campo input[type="datetime-local"] { color-scheme: dark; }
+
+.gg-ed-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gg-ed-grupo {
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.35);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+.gg-ed-grupo legend { padding: 0 6px; font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(240, 236, 228, 0.75); }
+.gg-ed-grupo .gg-ed-check { grid-column: 1 / -1; }
+
+.gg-ed-check { display: flex; align-items: flex-start; gap: 8px; font-size: 0.85rem; line-height: 1.35; cursor: pointer; }
+.gg-ed-check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: #f0ece4; flex: none; }
+
+.gg-ed-img { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gg-ed-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid #fff;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.gg-ed-btn.sec { background: #000; color: #fff; }
+.gg-ed-btn.is-ocupado { opacity: 0.6; cursor: progress; }
+.gg-ed-btn:focus-within,
+.gg-ed-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.gg-editor-previa { position: sticky; top: 0; display: grid; gap: 10px; justify-items: center; padding: 26px 22px 30px; }
+.gg-editor-previa .gg-card { width: 100%; max-width: 220px; cursor: default; pointer-events: none; }
+.gg-card-previa.is-oculto-staff { opacity: 0.55; }
+
+.gg-editor-rodape { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.gg-editor-rodape > button { min-height: 44px; }
+
+@media (max-width: 760px) {
+  .gg-editor { padding: 16px 14px; box-shadow: 4px 4px 0 #fff; }
+  .gg-editor-corpo { grid-template-columns: 1fr; }
+  /* No celular a prévia vem primeiro: a staff vê o card enquanto rola o formulário. */
+  .gg-editor-previa { order: -1; position: static; padding: 18px 28px 24px; }
+  .gg-editor-previa .gg-card { max-width: 200px; }
+  .gg-ed-linha { grid-template-columns: 1fr; }
+}

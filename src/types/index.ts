@@ -577,6 +577,18 @@ export interface GargantaItem {
   imagemUrl: string | null;
   ativo: boolean;
   ordem: number;
+  /** Preço em cada moeda (null = não aceita). `moeda`/`preco` espelham o preço principal. */
+  precoSryo: number | null;
+  precoStoken: number | null;
+  categoria: string;
+  /** null = sem limite por player */
+  limitePorPlayer: number | null;
+  /** Validade: some da vitrine depois disso (null = não vence) */
+  expiraEm: string | null;
+  /** Pode ser dado como recompensa (lootbox, cupons, missões, eventos) */
+  recompensa: boolean;
+  /** "Excluído": fica guardado para o histórico, fora da vitrine */
+  arquivado: boolean;
 }
 
 export interface GargantaEstadoInicial {

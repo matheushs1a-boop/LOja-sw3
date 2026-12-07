@@ -160,7 +160,7 @@ export function EditorEventoStaff({
   onFechar: () => void;
 }) {
   const router = useRouter();
-  const { mostrarToast, itens } = useApp();
+  const { mostrarToast, itens, gargantaItens } = useApp();
   const [pendente, iniciar] = useTransition();
   const uid = useId();
   const idCampo = (nome: string) => `${uid}-${nome}`;
@@ -516,6 +516,11 @@ export function EditorEventoStaff({
                         {itens.map((it) => (
                           <option key={it.id} value={it.nome} />
                         ))}
+                        {gargantaItens
+                          .filter((g) => g.recompensa && !g.arquivado)
+                          .map((g) => (
+                            <option key={`g-${g.id}`} value={g.nome} label="Mercado Negro" />
+                          ))}
                       </datalist>
                       <div className="eve-chips" role="group" aria-label="Adicionar recompensa">
                         {TIPOS_RECOMPENSA.map((t) => (
