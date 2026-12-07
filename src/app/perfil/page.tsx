@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
@@ -11,12 +11,16 @@ import { BarraNivel } from "@/components/BarraNivel";
 import { BottomSheet } from "@/components/BottomSheet";
 import { PerfilCargosDiscord } from "@/components/PerfilCargosDiscord";
 import "@/app/cartao-player.css";
+import "@/components/spin/spin-clas.css";
 
 const ModalGiro = dynamic(() => import("@/components/ModalGiro").then((m) => m.ModalGiro), {
   ssr: false,
 });
 import { MoedaRyo } from "@/components/MoedaRyo";
 import { GIROS, tipoGiroDoItem, type TipoGiro } from "@/lib/giros";
+import { ITEM_TUBO_CELULAS, iconeEhImagem } from "@/lib/spin-clas";
+import { carregarSpinClasAction, girarClaAction } from "@/app/spin/actions";
+import type { FonteGiro } from "@/components/ModalGiro";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import { formatarRyo, RARIDADE_LABEL } from "@/lib/format";
@@ -48,9 +52,75 @@ export default function PerfilPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [giro, setGiro] = useState<TipoGiro | null>(null);
+  // Spin de Clãs: mesma roleta dos outros giros, com clãs e sorteio do banco (0045).
+  const [spinCla, setSpinCla] = useState<{ fonte: FonteGiro; quantidade: number } | null>(null);
+  const [abrindoSpinCla, setAbrindoSpinCla] = useState(false);
+  const [extrasSpinCla, setExtrasSpinCla] = useState(0);
+
+  useEffect(() => {
+    if (!autenticado) return;
+    let vivo = true;
+    carregarSpinClasAction()
+      .then((r) => {
+        if (vivo && r.ok) setExtrasSpinCla(r.estado.extras);
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [autenticado]);
+
+  const abrirSpinCla = async () => {
+    if (abrindoSpinCla) return;
+    setAbrindoSpinCla(true);
+    try {
+      const r = await carregarSpinClasAction();
+      if (!r.ok) {
+        mostrarToast(r.mensagem, { erro: true });
+        return;
+      }
+      setExtrasSpinCla(r.estado.extras);
+      setSpinCla({
+        quantidade: r.estado.extras + r.estado.tubos,
+        fonte: {
+          id: "spin-clas",
+          titulo: "Spin de Clãs",
+          kicker: "一族 · Tubo de Células",
+          opcoes: r.clas.map((c) => ({
+            id: String(c.id),
+            nome: c.nome,
+            peso: c.peso,
+            imagem: iconeEhImagem(c.icone) ? c.icone : "",
+            cor: c.cor,
+            emblema: iconeEhImagem(c.icone) ? undefined : c.icone,
+          })),
+          rotuloQuantidade: (n) => `${n} ${n === 1 ? "spin disponível" : "spins disponíveis"}`,
+          girar: async (chave) => {
+            const g = await girarClaAction(chave);
+            return g.ok ? { codigo: String(g.cla.id) } : { erro: g.mensagem };
+          },
+        },
+      });
+    } catch {
+      mostrarToast("Não foi possível abrir o Spin de Clãs. Tente de novo.", { erro: true });
+    } finally {
+      setAbrindoSpinCla(false);
+    }
+  };
+  const abrirSpinClaRef = useRef(abrirSpinCla);
+  useEffect(() => {
+    abrirSpinClaRef.current = abrirSpinCla;
+  });
 
   useEffect(() => {
     const tipo = searchParams.get("girar");
+    if (tipo === "clas") {
+      router.replace("/perfil", { scroll: false });
+      // Vindo da compra do Tubo: abre a roleta depois que o inventário recarregar.
+      router.refresh();
+      void abrirSpinClaRef.current();
+      return;
+    }
     if (tipo && Object.hasOwn(GIROS, tipo)) {
       setGiro(tipo as TipoGiro);
       router.replace("/perfil", { scroll: false });
@@ -375,6 +445,22 @@ export default function PerfilPage() {
 
               {aba === "inv" ? (
                 <>
+                  {extrasSpinCla > 0 && !inventario.some((i) => i.lethItemId === ITEM_TUBO_CELULAS) ? (
+                    <div className="inv">
+                      <div className="inv-item inv-giro inv-item-giro" style={{ "--rc": "var(--raro)" } as CSSProperties}>
+                        <span aria-hidden="true">一族</span>
+                        <span>
+                          Spin de Clãs
+                          <small>
+                            {extrasSpinCla} {extrasSpinCla === 1 ? "spin extra da staff" : "spins extras da staff"}
+                          </small>
+                        </span>
+                        <button type="button" className="btn sm" disabled={abrindoSpinCla} onClick={() => void abrirSpinCla()}>
+                          <NarutoText>Girar</NarutoText>
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
                   {kekkeiDespertada ? (
                     <div
                       className="kg-atual"
@@ -409,9 +495,10 @@ export default function PerfilPage() {
                       <div className="inv">
                         {inventario.slice(0, limiteInv).map((item) => {
                           const tipo = tipoGiroDoItem(item.lethItemId);
+                          const tuboCelulas = item.lethItemId === ITEM_TUBO_CELULAS;
                           return (
                             <div
-                              className={tipo ? "inv-item inv-giro inv-item-giro" : "inv-item"}
+                              className={tipo || tuboCelulas ? "inv-item inv-giro inv-item-giro" : "inv-item"}
                               key={item.id}
                               style={
                                 {
@@ -432,6 +519,16 @@ export default function PerfilPage() {
                                     : ""}
                                 </small>
                               </span>
+                              {tuboCelulas ? (
+                                <button
+                                  type="button"
+                                  className="btn sm"
+                                  disabled={abrindoSpinCla}
+                                  onClick={() => void abrirSpinCla()}
+                                >
+                                  <NarutoText>Girar</NarutoText>
+                                </button>
+                              ) : null}
                               {tipo ? (
                                 <button
                                   type="button"
@@ -521,6 +618,14 @@ export default function PerfilPage() {
         </div>
       </div>
 
+      {spinCla ? (
+        <ModalGiro
+          key="spin-clas"
+          fonte={spinCla.fonte}
+          quantidade={spinCla.quantidade}
+          onFechar={() => setSpinCla(null)}
+        />
+      ) : null}
       {giro ? (
         <ModalGiro
           key={giro}

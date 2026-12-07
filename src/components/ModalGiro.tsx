@@ -11,6 +11,7 @@ import { criarChaveIdempotencia } from "@/lib/idempotencia";
 import { GIROS, type OpcaoGiro, type TipoGiro } from "@/lib/giros";
 import { NarutoText } from "./NarutoText";
 import { EmblemaCla } from "./spin/EmblemaCla";
+import "./spin/spin-clas.css";
 import { ThumbItem } from "./ThumbItem";
 import "./giro-animacao.css";
 
@@ -24,11 +25,25 @@ const KICKER_TIPO: Record<TipoGiro, string> = {
   kekkei: "血継限界 · Linhagem",
   cla: "一族 · Clã Ninja",
   fanmade: "秘伝 · Clã Exclusivo",
-  celulas: "一族 · Tubo Células",
 };
 
+/**
+ * Giro que não vem do giros.json (ex.: Spin de Clãs, com clãs e sorteio próprios no banco).
+ * Usa a mesma roleta; só troca a lista, os textos e quem sorteia.
+ */
+export interface FonteGiro {
+  id: string;
+  titulo: string;
+  kicker: string;
+  opcoes: OpcaoGiro[];
+  girar: (chave: string) => Promise<{ codigo?: string; erro?: string }>;
+  /** Texto do contador quando há giros (padrão: "N giros guardados"). */
+  rotuloQuantidade?: (n: number) => string;
+}
+
 export interface ModalGiroProps {
-  tipo: TipoGiro;
+  tipo?: TipoGiro;
+  fonte?: FonteGiro;
   quantidade: number;
   onFechar: () => void;
   onResultado?: (opcao: OpcaoGiro) => void;
@@ -36,12 +51,15 @@ export interface ModalGiroProps {
 
 export function ModalGiro({
   tipo,
+  fonte,
   quantidade,
   onFechar,
   onResultado,
 }: ModalGiroProps) {
   const { registrarSheetAberta, mostrarToast } = useApp();
-  const { titulo, opcoes } = GIROS[tipo];
+  const { titulo, opcoes } = fonte ?? GIROS[tipo ?? "kekkei"];
+  const idGiro = fonte?.id ?? tipo ?? "kekkei";
+  const kicker = fonte?.kicker ?? KICKER_TIPO[tipo ?? "kekkei"];
   const router = useRouter();
 
   const [abertoVisual, setAbertoVisual] = useState(false);
@@ -131,7 +149,7 @@ export function ModalGiro({
     try {
       let resultado: OpcaoGiro | undefined;
 
-      const chavePendente = `sw3-giro-pendente-${tipo}`;
+      const chavePendente = `sw3-giro-pendente-${idGiro}`;
       if (!chave.current) {
         try {
           chave.current = sessionStorage.getItem(chavePendente) || criarChaveIdempotencia();
@@ -140,7 +158,9 @@ export function ModalGiro({
           chave.current ??= criarChaveIdempotencia();
         }
       }
-      const resposta = await girarAction(tipo, chave.current);
+      const resposta = fonte
+        ? await fonte.girar(chave.current)
+        : await girarAction(tipo ?? "kekkei", chave.current);
       resultado = opcoes.find((opcao) => opcao.id === resposta.codigo);
       if (!resultado) {
         setErro(resposta.erro ?? "O resultado ainda não está disponível nesta versão da loja.");
@@ -228,12 +248,14 @@ export function ModalGiro({
         </div>
 
         <div className="kg-paper">
-          <p className="kg-kicker">{KICKER_TIPO[tipo]}</p>
+          <p className="kg-kicker">{kicker}</p>
           <h2 id="kgTitle">
             <NarutoText>{titulo}</NarutoText>
           </h2>
           <p className="kg-giros">
-            {quantidadeLocal > 0
+            {quantidadeLocal > 0 && fonte?.rotuloQuantidade
+              ? fonte.rotuloQuantidade(quantidadeLocal)
+              : quantidadeLocal > 0
               ? `${formatarRyo(quantidadeLocal)} ${quantidadeLocal === 1 ? "giro guardado" : "giros guardados"}`
               : "Nenhum giro guardado"}
           </p>

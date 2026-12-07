@@ -9,7 +9,7 @@ export interface OpcaoGiro {
   peso: number;
   imagem: string;
   raridade?: Raridade;
-  /** Opção sem imagem (alguns clãs do Spin de Clãs): emblema com letra na cor do clã. */
+  /** Opção sem imagem (clãs do Spin de Clãs): emblema com letra na cor do clã. */
   cor?: string;
   emblema?: string;
 }

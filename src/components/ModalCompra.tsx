@@ -16,6 +16,7 @@ import {
 import { criarChaveIdempotencia } from "@/lib/idempotencia";
 import { LIMITES } from "@/lib/limites";
 import { tipoGiroDoItem } from "@/lib/giros";
+import { ITEM_TUBO_CELULAS } from "@/lib/spin-clas";
 import type { ItemLoja, MoedaCompra } from "@/types";
 import "./pagamento-misto.css";
 import { MoedaRyo } from "@/components/MoedaRyo";
@@ -65,6 +66,7 @@ export function ModalCompra({
   if (!item) return null;
 
   const tipoGiro = tipoGiroDoItem(item.lethItemId);
+  const tuboCelulas = item.lethItemId === ITEM_TUBO_CELULAS;
   const precoFinal = calcularPrecoExibicao(item, descontoCupom);
   const total = precoFinal * quantidade;
   const maximo = Math.min(LIMITES.QUANTIDADE_COMPRA.max,
@@ -188,10 +190,10 @@ export function ModalCompra({
               data-focus=""
               onClick={fechar}
             >
-              <NarutoText>{tipoGiro ? "Guardar no inventário" : "Continuar na loja"}</NarutoText>
+              <NarutoText>{tipoGiro || tuboCelulas ? "Guardar no inventário" : "Continuar na loja"}</NarutoText>
             </button>
-            <a href={tipoGiro ? `/perfil?girar=${tipoGiro}` : "/perfil"} className="btn">
-              <NarutoText>{tipoGiro ? "Girar agora" : "Ver inventário"}</NarutoText>
+            <a href={tuboCelulas ? "/perfil?girar=clas" : tipoGiro ? `/perfil?girar=${tipoGiro}` : "/perfil"} className="btn">
+              <NarutoText>{tipoGiro || tuboCelulas ? "Girar agora" : "Ver inventário"}</NarutoText>
             </a>
           </div>
         </div>
