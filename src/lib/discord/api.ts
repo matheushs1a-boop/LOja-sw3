@@ -43,6 +43,85 @@ export class DiscordApiError extends Error {
   }
 }
 
+export function discordBotConfigurado(): boolean {
+  return Boolean(process.env.DISCORD_BOT_TOKEN?.trim() && /^\d{15,25}$/.test(process.env.DISCORD_GUILD_ID?.trim() ?? ""));
+}
+
+async function requisicaoBot(caminho: string, method = "GET", motivo?: string): Promise<Response> {
+  const token = process.env.DISCORD_BOT_TOKEN?.trim();
+  if (!token) throw new DiscordApiError("Configure DISCORD_BOT_TOKEN no Worker da loja.", 503);
+  try {
+    return await fetch(`${DISCORD_API_BASE}${caminho}`, {
+      method,
+      headers: {
+        Authorization: `Bot ${token}`,
+        ...(motivo ? { "X-Audit-Log-Reason": encodeURIComponent(motivo) } : {}),
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    throw new DiscordApiError("Falha de comunicação com o Discord.", 502);
+  }
+}
+
+export async function buscarMembroComBot(guildId: string, discordId: string): Promise<DiscordGuildMemberResult> {
+  if (![guildId, discordId].every((id) => /^\d{15,25}$/.test(id))) {
+    return { status: "discord_error", detail: "Servidor ou jogador do Discord inválido." };
+  }
+  try {
+    const resposta = await requisicaoBot(`/guilds/${guildId}/members/${discordId}`);
+    if (resposta.status === 404) {
+      const dados = await resposta.json() as { code?: number };
+      if (dados.code === 10007) return { status: "not_member", roles: [] };
+    }
+    if (resposta.status === 429) {
+      return { status: "rate_limited", retryAfterSec: Math.max(1, Math.ceil(Number(resposta.headers.get("retry-after")) || 15)) };
+    }
+    if (!resposta.ok) return { status: "discord_error", detail: `Discord respondeu com status ${resposta.status}.` };
+    return lerMembroDiscord(await resposta.json());
+  } catch {
+    return { status: "discord_error", detail: "Falha ao consultar o membro pelo bot." };
+  }
+}
+
+export async function escreverCargoDiscord(guildId: string, discordId: string, cargoId: string, ativo: boolean, ator: string): Promise<void> {
+  if (![guildId, discordId, cargoId].every((id) => /^\d{15,25}$/.test(id)) || cargoId === guildId) {
+    throw new DiscordApiError("Servidor, jogador ou cargo inválido.", 400);
+  }
+  if (ativo) {
+    const consulta = await requisicaoBot(`/guilds/${guildId}/roles/${cargoId}`);
+    if (!consulta.ok) throw new DiscordApiError("O bot não conseguiu ler o cargo no Discord.", consulta.status);
+    const cargo = await consulta.json() as { managed?: boolean; permissions?: string };
+    // Impede que o catálogo de RP seja usado para atribuir privilégios de moderação.
+    const permissoesSensíveis = [1, 2, 3, 4, 5, 13, 17, 28, 29, 40].reduce((mascara, bit) => mascara | (BigInt(1) << BigInt(bit)), BigInt(0));
+    if (cargo.managed !== false || !/^\d+$/.test(cargo.permissions ?? "") || (BigInt(cargo.permissions!) & permissoesSensíveis) !== BigInt(0)) {
+      throw new DiscordApiError("Este cargo é gerenciado pelo Discord ou inclui permissões de moderação.", 403);
+    }
+  }
+  const resposta = await requisicaoBot(
+    `/guilds/${guildId}/members/${discordId}/roles/${cargoId}`,
+    ativo ? "PUT" : "DELETE",
+    `Loja SW3: ajuste de cargo por ${ator}`,
+  );
+  if (resposta.status === 403) throw new DiscordApiError("O bot precisa de Gerenciar Cargos e ficar acima desse cargo na hierarquia do Discord.", 403);
+  if (resposta.status === 429) throw new DiscordApiError("O Discord limitou as alterações. Aguarde e tente novamente.", 429);
+  if (!resposta.ok) throw new DiscordApiError("O Discord recusou a alteração do cargo. Confira se o jogador ainda está no servidor.", resposta.status);
+}
+
+function lerMembroDiscord(valor: unknown): DiscordGuildMemberResult {
+  const dados = valor as DiscordMemberResponse | null;
+  if (!dados || !Array.isArray(dados.roles) || dados.roles.some((id) => typeof id !== "string" || !/^\d{15,25}$/.test(id))) {
+    return { status: "discord_error", detail: "Resposta inesperada ao ler cargos do membro no Discord." };
+  }
+  return {
+    status: "member",
+    roles: [...new Set(dados.roles as string[])],
+    nick: typeof dados.nick === "string" && dados.nick.trim() ? dados.nick.trim() : null,
+    joinedAt: typeof dados.joined_at === "string" ? dados.joined_at : null,
+  };
+}
+
 /**
  * Monta a URL oficial de autorização OAuth2 (Authorization Code Grant)
  * com os escopos `identify guilds.members.read` (nunca `bot`).
@@ -305,23 +384,7 @@ export async function buscarMembroServidorDiscord(
   }
 
   try {
-    const dados = (await response.json()) as DiscordMemberResponse;
-    const roles = Array.isArray(dados.roles)
-      ? Array.from(
-          new Set(
-            dados.roles
-              .map((r) => String(r).trim())
-              .filter((r) => /^\d{15,25}$/.test(r)),
-          ),
-        )
-      : [];
-
-    return {
-      status: "member",
-      roles,
-      nick: typeof dados.nick === "string" && dados.nick.trim() ? dados.nick.trim() : null,
-      joinedAt: typeof dados.joined_at === "string" ? dados.joined_at : null,
-    };
+    return lerMembroDiscord(await response.json());
   } catch {
     return {
       status: "discord_error",

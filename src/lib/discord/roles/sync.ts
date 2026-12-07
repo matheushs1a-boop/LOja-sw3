@@ -1,5 +1,5 @@
 import "server-only";
-import { buscarMembroServidorDiscord, renovarTokenDiscord } from "../api";
+import { buscarMembroComBot, buscarMembroServidorDiscord, DiscordApiError, discordBotConfigurado, escreverCargoDiscord, renovarTokenDiscord } from "../api";
 import {
   ADMIN_ROLE_IDS,
   lerConfigDiscord,
@@ -24,6 +24,8 @@ export interface SyncDiscordRolesOptions {
   directAccessToken?: string;
   /** Ignora cooldown de segurança (usado no login ou por staff). */
   force?: boolean;
+  porBot?: boolean;
+  alteracaoCargo?: { cargoId: string; ativo: boolean; ator: string };
 }
 
 export interface SyncDiscordRolesResult {
@@ -165,9 +167,11 @@ export async function syncDiscordRoles(
 ): Promise<SyncDiscordRolesResult> {
   // Evita sincronizações simultâneas do mesmo jogador (abas múltiplas / foco repetido / corrida de refresh_token).
   const existente = syncEmAndamento.get(userId);
-  if (existente && !options.directAccessToken) {
-    return existente;
+  if (existente && (options.alteracaoCargo || options.source === "bot_webhook")) {
+    await existente.catch(() => undefined);
+    return syncDiscordRoles(userId, options);
   }
+  if (existente && !options.directAccessToken) return existente;
   const promessa = executarSyncDiscordRoles(userId, options).finally(() => {
     if (syncEmAndamento.get(userId) === promessa) {
       syncEmAndamento.delete(userId);
@@ -228,7 +232,7 @@ async function executarSyncDiscordRoles(
       .maybeSingle(),
     service.from("user_roles").select("discord_role_id, assigned_at").eq("user_id", userId),
     carregarCatalogoCargos(),
-    options.directAccessToken
+    options.directAccessToken || options.porBot
       ? Promise.resolve({ data: null })
       : service
           .from("discord_oauth_tokens")
@@ -290,22 +294,82 @@ async function executarSyncDiscordRoles(
     }
   }
 
-  // Resolve access_token (direto do login ou do cofre cifrado com renovação automática).
-  let accessToken = options.directAccessToken ?? null;
-  let refreshToken: string | null = null;
-  let discordId = perfil.discord_id ? String(perfil.discord_id) : null;
+  let memberResult: Awaited<ReturnType<typeof buscarMembroServidorDiscord>>;
+  if (options.porBot) {
+    if (!perfil.discord_id) throw new DiscordApiError("Este jogador não vinculou o Discord.", 400);
+    const discordId = String(perfil.discord_id);
+    if (options.alteracaoCargo) {
+      const { error } = await service.from("profiles").update({ role_sync_stale: true }).eq("id", userId);
+      if (error) throw new DiscordApiError("O Supabase não conseguiu preparar a sincronização.", 503);
+      const { cargoId, ativo, ator } = options.alteracaoCargo;
+      await escreverCargoDiscord(config.guildId, discordId, cargoId, ativo, ator);
+    }
+    memberResult = await buscarMembroComBot(config.guildId, discordId);
+  } else {
+    // Resolve access_token (direto do login ou do cofre cifrado com renovação automática).
+    let accessToken = options.directAccessToken ?? null;
+    let refreshToken: string | null = null;
+    let discordId = perfil.discord_id ? String(perfil.discord_id) : null;
 
-  if (!accessToken) {
-    const tokenRow = tokenInicialRes.data;
+    if (!accessToken) {
+      const tokenRow = tokenInicialRes.data;
 
-    if (!tokenRow || !possuiEscopoLeituraCargos(tokenRow.scopes)) {
+      if (!tokenRow || !possuiEscopoLeituraCargos(tokenRow.scopes)) {
+        await registrarFalhaPreservandoCargos(
+          service,
+          userId,
+          statusAnterior,
+          options.source,
+          "token_expired",
+          "Autorização guilds.members.read ausente; jogador precisa reautorizar.",
+        );
+        return {
+          ok: false,
+          status: "token_expired",
+          guildMembershipStatus: statusAnterior,
+          addedRoleIds: [],
+          removedRoleIds: [],
+          unknownRoleIds: [],
+          activeRoleIds: cargosAnteriores,
+          syncedAt: perfil.last_role_sync_at ? String(perfil.last_role_sync_at) : null,
+          stale: true,
+          needsReauth: true,
+          message: "Autorize novamente o Discord para permitir a leitura dos seus cargos no servidor.",
+        };
+      }
+
+      discordId = discordId ?? String(tokenRow.discord_id);
+      const [decAccess, decRefresh] = await Promise.all([
+        decifrarSegredoBackend(tokenRow.encrypted_access_token, config.sessionSecret, "sw3:oauth-access:v1"),
+        tokenRow.encrypted_refresh_token
+          ? decifrarSegredoBackend(tokenRow.encrypted_refresh_token, config.sessionSecret, "sw3:oauth-refresh:v1")
+          : Promise.resolve(null),
+      ]);
+
+      accessToken = decAccess;
+      refreshToken = decRefresh;
+
+      const expMs = new Date(tokenRow.expires_at).getTime();
+      const quaseExpirado = Number.isNaN(expMs) || expMs - Date.now() < 60_000;
+
+      if ((!accessToken || quaseExpirado) && refreshToken && discordId) {
+        const renovado = await renovarTokenDiscord(config, refreshToken);
+        if (renovado) {
+          accessToken = renovado.accessToken;
+          refreshToken = renovado.refreshToken;
+          await salvarTokensOAuthCifrados(userId, discordId, renovado);
+        }
+      }
+    }
+
+    if (!accessToken) {
       await registrarFalhaPreservandoCargos(
         service,
         userId,
         statusAnterior,
         options.source,
         "token_expired",
-        "Autorização guilds.members.read ausente; jogador precisa reautorizar.",
+        "Token OAuth2 expirado ou indisponível no cofre.",
       );
       return {
         ok: false,
@@ -318,67 +382,20 @@ async function executarSyncDiscordRoles(
         syncedAt: perfil.last_role_sync_at ? String(perfil.last_role_sync_at) : null,
         stale: true,
         needsReauth: true,
-        message: "Autorize novamente o Discord para permitir a leitura dos seus cargos no servidor.",
+        message: "Sua autorização com o Discord expirou. Entre novamente para renovar.",
       };
     }
 
-    discordId = discordId ?? String(tokenRow.discord_id);
-    const [decAccess, decRefresh] = await Promise.all([
-      decifrarSegredoBackend(tokenRow.encrypted_access_token, config.sessionSecret, "sw3:oauth-access:v1"),
-      tokenRow.encrypted_refresh_token
-        ? decifrarSegredoBackend(tokenRow.encrypted_refresh_token, config.sessionSecret, "sw3:oauth-refresh:v1")
-        : Promise.resolve(null),
-    ]);
+    // Consulta oficial: GET /users/@me/guilds/{guild_id}/member
+    memberResult = await buscarMembroServidorDiscord(accessToken, config.guildId);
 
-    accessToken = decAccess;
-    refreshToken = decRefresh;
-
-    const expMs = new Date(tokenRow.expires_at).getTime();
-    const quaseExpirado = Number.isNaN(expMs) || expMs - Date.now() < 60_000;
-
-    if ((!accessToken || quaseExpirado) && refreshToken && discordId) {
+    // Se o token expirou no Discord, tenta renovar uma vez com refresh_token.
+    if (memberResult.status === "token_expired" && refreshToken && discordId) {
       const renovado = await renovarTokenDiscord(config, refreshToken);
       if (renovado) {
-        accessToken = renovado.accessToken;
-        refreshToken = renovado.refreshToken;
         await salvarTokensOAuthCifrados(userId, discordId, renovado);
+        memberResult = await buscarMembroServidorDiscord(renovado.accessToken, config.guildId);
       }
-    }
-  }
-
-  if (!accessToken) {
-    await registrarFalhaPreservandoCargos(
-      service,
-      userId,
-      statusAnterior,
-      options.source,
-      "token_expired",
-      "Token OAuth2 expirado ou indisponível no cofre.",
-    );
-    return {
-      ok: false,
-      status: "token_expired",
-      guildMembershipStatus: statusAnterior,
-      addedRoleIds: [],
-      removedRoleIds: [],
-      unknownRoleIds: [],
-      activeRoleIds: cargosAnteriores,
-      syncedAt: perfil.last_role_sync_at ? String(perfil.last_role_sync_at) : null,
-      stale: true,
-      needsReauth: true,
-      message: "Sua autorização com o Discord expirou. Entre novamente para renovar.",
-    };
-  }
-
-  // Consulta oficial: GET /users/@me/guilds/{guild_id}/member
-  let memberResult = await buscarMembroServidorDiscord(accessToken, config.guildId);
-
-  // Se o token expirou no Discord, tenta renovar uma vez com refresh_token.
-  if (memberResult.status === "token_expired" && refreshToken && discordId) {
-    const renovado = await renovarTokenDiscord(config, refreshToken);
-    if (renovado) {
-      await salvarTokensOAuthCifrados(userId, discordId, renovado);
-      memberResult = await buscarMembroServidorDiscord(renovado.accessToken, config.guildId);
     }
   }
 
@@ -539,7 +556,7 @@ export async function sincronizarSeDesatualizado(
   if (!roleSyncStale && !precisaSincronizar(lastRoleSyncAt, cfg.sync_ttl_seconds)) {
     return null;
   }
-  return syncDiscordRoles(userId, { source });
+  return syncDiscordRoles(userId, { source, porBot: discordBotConfigurado() });
 }
 
 async function registrarFalhaPreservandoCargos(

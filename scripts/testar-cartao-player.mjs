@@ -232,11 +232,15 @@ test("sessão Discord resolve o perfil correto e a leitura repetida reflete os c
     { jogador_id: "a", tipo: "titulo", alvo: "Guardião", ativo: true },
   ];
   const comAjustes = await lerMeuCartao();
-  assert.equal(comAjustes.progresso.atributos[0].valor, 3);
+  assert.equal(comAjustes.progresso.atributos[0].valor, 1);
   assert.equal(comAjustes.recursos.length, 0);
   assert.deepEqual(comAjustes.titulosLocais, ["Guardião"]);
   assert.deepEqual(comAjustes.vitais, inicial.vitais);
   assert.equal((await permissoesComDb.getUserRoles("a")).roleIds.includes(idsEspecialidade[0]), false);
+  tabelas.user_roles.push(cargo("a", idsEspecialidade[0]));
+  tabelas.ajustes_capacidades_jogador[0].ativo = false;
+  assert.equal((await lerMeuCartao()).progresso.atributos[0].valor, 3);
+  tabelas.user_roles = tabelas.user_roles.filter((r) => r.discord_role_id !== idsEspecialidade[0]);
 
   tabelas.ajustes_capacidades_jogador = [
     { jogador_id: "a", tipo: "ficha", alvo: "ficha:especialidade:taijutsu", ativo: true },

@@ -52,7 +52,9 @@ export function EditorCapacidadesLoja({ jogadorId, kekkei, onAtualizar }: {
       const atualizado = await listarCapacidadesEditor(jogadorId);
       setResultado(atualizado);
       if (atualizado.ok) onAtualizar(atualizado.data.cartao);
-      setAviso("Alteração gravada no Supabase.");
+      setAviso(entrada.tipo === "cargo" && entrada.ativo !== null
+        ? "Cargo atualizado no Discord e no Supabase."
+        : "Alteração gravada no Supabase.");
     } catch {
       setErro("Não foi possível confirmar a alteração. Reabra o editor para conferir o estado atual.");
     } finally {
@@ -71,11 +73,14 @@ export function EditorCapacidadesLoja({ jogadorId, kekkei, onAtualizar }: {
   return (
     <details className="ficha-editor-manual">
       <summary>Gerenciar capacidades da loja</summary>
-      <p className="note-s">Ajustes individuais gravados no Supabase. A sincronização do Discord preserva suas escolhas.</p>
+      <p className="note-s">Os cargos são alterados no Discord e sincronizados com o Supabase. Fichas, títulos e Kekkei personalizados valem só na loja.</p>
       {resultado === null && !erro ? <p role="status">Carregando catálogo…</p> : null}
       {resultado && !resultado.ok ? <p className="field-err" role="alert">{resultado.mensagem}</p> : null}
       {dados ? (
         <>
+          {tipo === "cargo" && !dados.discordDisponivel ? (
+            <p className="note-s">A edição de cargos aguarda a configuração do bot do Discord no Worker.</p>
+          ) : null}
           <form className="tform" onSubmit={enviar}>
             <label>
               Tipo de capacidade
@@ -110,8 +115,8 @@ export function EditorCapacidadesLoja({ jogadorId, kekkei, onAtualizar }: {
               </label>
             )}
             <div className="acts">
-              <button type="submit" value="adicionar" className="btn sm" disabled={ocupado || !alvo.trim()}>Adicionar</button>
-              <button type="submit" value="remover" className="btn sec sm" disabled={ocupado || !alvo.trim()}>Remover</button>
+              <button type="submit" value="adicionar" className="btn sm" disabled={ocupado || !alvo.trim() || (tipo === "cargo" && !dados.discordDisponivel)}>Adicionar</button>
+              <button type="submit" value="remover" className="btn sec sm" disabled={ocupado || !alvo.trim() || (tipo === "cargo" && !dados.discordDisponivel)}>Remover</button>
             </div>
           </form>
           {tipo === "kekkei" && kekkeiExistentes.length ? (
@@ -126,8 +131,8 @@ export function EditorCapacidadesLoja({ jogadorId, kekkei, onAtualizar }: {
                 const nome = opcoes.find((item) => item.id === ajuste.alvo)?.nome ?? ajuste.alvo;
                 return (
                   <li key={`${ajuste.tipo}:${ajuste.alvo}`}>
-                    <span>{nome} · {ajuste.ativo ? "Adicionado" : "Removido"}</span>
-                    <button type="button" className="btn sec sm" disabled={ocupado} onClick={() => void alterar({ ...ajuste, ativo: null })}>Restaurar padrão</button>
+                    <span>{nome} · {ajuste.tipo === "cargo" ? "Ajuste local antigo" : ajuste.ativo ? "Adicionado" : "Removido"}</span>
+                    <button type="button" className="btn sec sm" disabled={ocupado} onClick={() => void alterar({ ...ajuste, ativo: null })}>{ajuste.tipo === "cargo" ? "Limpar ajuste antigo" : "Restaurar padrão"}</button>
                   </li>
                 );
               })}

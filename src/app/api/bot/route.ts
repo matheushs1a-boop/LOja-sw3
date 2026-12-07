@@ -1,4 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { discordBotConfigurado } from "@/lib/discord/api";
+import { syncDiscordRoles } from "@/lib/discord/roles/sync";
+import { createServiceSupabase } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,5 +58,28 @@ export async function GET(request: Request) {
     return json(perfil);
   } catch {
     return json({ erro: "Falha ao consultar o Supabase." }, 502);
+  }
+}
+
+/** O bot chama este endpoint ao receber mudanças de cargos no Gateway. */
+export async function POST(request: Request) {
+  const secret = process.env.BOT_API_SECRET;
+  if (!secret || !discordBotConfigurado()) return json({ erro: "Integração indisponível." }, 503);
+  if (!timingSafeEqual(digest(request.headers.get("authorization") ?? ""), digest(`Bearer ${secret}`))) {
+    return json({ erro: "Acesso negado." }, 401);
+  }
+  const discordId = new URL(request.url).searchParams.get("discord_id");
+  if (!discordId || !/^\d{15,25}$/.test(discordId)) return json({ erro: "Informe um ID válido do Discord." }, 400);
+  try {
+    const { data, error } = await createServiceSupabase().from("profiles").select("id").eq("discord_id", discordId).maybeSingle();
+    if (error) return json({ erro: "Falha ao localizar o jogador." }, 503);
+    if (!data) return new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
+    const resultado = await syncDiscordRoles(data.id, { source: "bot_webhook", porBot: true });
+    if (!resultado.ok && resultado.status !== "not_member") {
+      return json({ erro: resultado.message }, 503);
+    }
+    return json({ sincronizado: true });
+  } catch {
+    return json({ erro: "Não foi possível sincronizar os cargos." }, 503);
   }
 }

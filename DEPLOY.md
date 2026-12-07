@@ -214,3 +214,9 @@ npm run preview                 # simula a Cloudflare no seu PC (precisa de um .
 | Login volta com erro | `APP_ORIGIN` diferente do link real, ou o link não está em **Redirect URLs** |
 | Aviso "A Garganta ainda não existe no banco" na staff | Falta rodar a migration `0015` |
 | Missões ou combate dão erro de função inexistente | Falta rodar a `0013` |
+
+### Sincronização dos cargos do Discord
+
+Cadastre `DISCORD_BOT_TOKEN` como Secret do Worker `loja-sw3` e configure `DISCORD_GUILD_ID` com o servidor SW3. Convide o bot com **Gerenciar Cargos** e posicione seu cargo acima dos cargos de RPG administrados pela loja. O editor usa a conta do bot para adicionar ou remover o cargo no Discord e só confirma a operação após atualizar o Supabase.
+
+A sincronização no login e ao consultar o perfil continua disponível. Para sincronizar também quando o jogador estiver fora da loja, habilite o intent **Server Members** no bot e no Gateway. Ao receber `GUILD_MEMBER_UPDATE` com mudanças de cargos no servidor SW3, chame `POST /api/bot?discord_id=ID_DO_MEMBRO` com `Authorization: Bearer BOT_API_SECRET`. A loja consulta os cargos atuais pela API do Discord. O bot deve tentar novamente em falhas temporárias e respeitar os limites de requisições. A resposta 204 indica que o membro ainda não está cadastrado na loja.

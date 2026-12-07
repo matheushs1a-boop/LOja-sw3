@@ -327,9 +327,7 @@ export function cargoEditavelNaLoja(cargo: DiscordRoleCatalogItem): boolean {
 }
 
 export function cargosPersonagem(snapshot: UserRolesSnapshot): DiscordRoleCatalogItem[] {
-  if (snapshot.guildMembershipStatus === "member") return snapshot.roles;
-  const ids = new Set(snapshot.ajustesLocais?.filter((a) => a.tipo === "cargo" && a.ativo).map((a) => a.alvo));
-  return snapshot.roles.filter((cargo) => ids.has(cargo.discord_role_id) && cargoEditavelNaLoja(cargo));
+  return snapshot.guildMembershipStatus === "member" ? snapshot.roles : [];
 }
 
 /**
@@ -382,16 +380,6 @@ export async function getUserRoles(userId: string): Promise<UserRolesSnapshot> {
       .sort((a, b) => a.source_order - b.source_order);
     const roleIds = cargosDiscord.map((role) => role.discord_role_id);
     const ajustesLocais = (ajustes.data ?? []) as AjusteCapacidade[];
-    const cargosEfetivos = new Map(cargosDiscord.map((cargo) => [cargo.discord_role_id, cargo]));
-    for (const ajuste of ajustesLocais) {
-      if (ajuste.tipo !== "cargo") continue;
-      const cargo = catalogMap.get(ajuste.alvo);
-      if (!cargo || !cargoEditavelNaLoja(cargo)) continue;
-      if (ajuste.ativo) cargosEfetivos.set(ajuste.alvo, cargosEfetivos.get(ajuste.alvo) ?? cargo);
-      else cargosEfetivos.delete(ajuste.alvo);
-    }
-    const roles = [...cargosEfetivos.values()].sort((a, b) => a.source_order - b.source_order);
-
     const statusBruto = perfil?.guild_membership_status;
     const guildMembershipStatus: GuildMembershipStatus =
       statusBruto === "member" ||
@@ -403,7 +391,7 @@ export async function getUserRoles(userId: string): Promise<UserRolesSnapshot> {
     return {
       userId,
       roleIds,
-      roles,
+      roles: cargosDiscord,
       guildMembershipStatus,
       lastRoleSyncAt: perfil?.last_role_sync_at ? String(perfil.last_role_sync_at) : null,
       roleSyncStale: Boolean(perfil?.role_sync_stale || ajustes.error),

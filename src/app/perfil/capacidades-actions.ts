@@ -7,6 +7,8 @@ import { carregarCatalogoCargos, carregarRegrasDesbloqueio, obterRotuloRecurso }
 import { limparNomeCargo } from "@/lib/discord/roles/nomes";
 import { cargoEditavelNaLoja, type AjusteCapacidade } from "@/lib/discord/roles/permissions";
 import { getStaffContext } from "@/lib/supabase/staff";
+import { DiscordApiError, discordBotConfigurado } from "@/lib/discord/api";
+import { syncDiscordRoles } from "@/lib/discord/roles/sync";
 
 const alvoJogador = z.string().uuid();
 const schema = z.object({
@@ -39,7 +41,7 @@ export async function listarCapacidadesEditor(jogadorId: unknown) {
   }));
   const fichas = [...new Set(regras.filter((r) => r.resource_type === "ficha").map((r) => r.resource_id))]
     .map((id) => ({ id, nome: obterRotuloRecurso("ficha", id), ativo: resources.some((r) => r.resource_type === "ficha" && r.resource_id === id && r.unlocked) }));
-  return { ok: true, data: { cargos, fichas, ajustes, cartao } } as const;
+  return { ok: true, data: { cargos, fichas, ajustes, cartao, discordDisponivel: discordBotConfigurado() } } as const;
 }
 
 export async function salvarCapacidadeEditor(entrada: unknown) {
@@ -50,9 +52,28 @@ export async function salvarCapacidadeEditor(entrada: unknown) {
   const { jogadorId, tipo, alvo, ativo } = resultado.data;
 
   if (ativo !== null && tipo === "cargo") {
+    if (!discordBotConfigurado()) {
+      return { ok: false, mensagem: "Configure o token do bot e o servidor do Discord no Worker para editar cargos." } as const;
+    }
     const catalogo = await carregarCatalogoCargos();
     if (!catalogo.fromDatabase || !catalogo.roles.some((cargo) => cargo.discord_role_id === alvo && cargoEditavelNaLoja(cargo))) {
       return { ok: false, mensagem: "Esse cargo não pode ser alterado pelo editor da loja." } as const;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return negado;
+    try {
+      const sync = await syncDiscordRoles(jogadorId, {
+        source: "manual", force: true, porBot: true,
+        alteracaoCargo: { cargoId: alvo, ativo, ator: user.id },
+      });
+      if (!sync.ok) return { ok: false, mensagem: sync.message } as const;
+      if (sync.activeRoleIds.includes(alvo) !== ativo) {
+        return { ok: false, mensagem: "O Discord devolveu um estado diferente do solicitado. Confira o cargo antes de tentar novamente." } as const;
+      }
+      revalidarCapacidades();
+      return { ok: true } as const;
+    } catch (error) {
+      return { ok: false, mensagem: error instanceof DiscordApiError ? error.message : "Não foi possível confirmar a sincronização com o Discord." } as const;
     }
   }
   if (ativo !== null && tipo === "ficha") {
@@ -67,7 +88,11 @@ export async function salvarCapacidadeEditor(entrada: unknown) {
     ? await tabela.delete().eq("jogador_id", jogadorId).eq("tipo", tipo).eq("alvo", alvo)
     : await tabela.upsert({ jogador_id: jogadorId, tipo, alvo, ativo }, { onConflict: "jogador_id,tipo,alvo" });
   if (error) return { ok: false, mensagem: "O Supabase recusou a alteração. Tente novamente." } as const;
+  revalidarCapacidades();
+  return { ok: true } as const;
+}
+
+function revalidarCapacidades() {
   revalidatePath("/perfil");
   revalidatePath("/ninja/[id]", "page");
-  return { ok: true } as const;
 }
