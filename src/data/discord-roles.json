@@ -72,12 +72,13 @@
     "name": "《:pensive:Doguinho da Staff:ok_hand:》",
     "display_name": "Doguinho da Staff",
     "category": "Administração e Staff",
-    "functional_category": "nao_classificado",
+    "functional_category": "administracao",
     "is_separator": false,
     "is_active": true,
     "source_order": 6,
     "metadata": {
-      "ambiguous": true
+      "admin_tier": "dono",
+      "hide_from_character_profile": true
     }
   },
   {

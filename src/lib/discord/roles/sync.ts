@@ -2,6 +2,7 @@ import "server-only";
 import { buscarMembroComBot, buscarMembroServidorDiscord, DiscordApiError, discordBotConfigurado, escreverCargoDiscord, renovarTokenDiscord } from "../api";
 import {
   ADMIN_ROLE_IDS,
+  possuiCargoDono,
   lerConfigDiscord,
   possuiCargoMod,
   possuiEscopoLeituraCargos,
@@ -54,7 +55,7 @@ export function cargoPelosCargosDiscord(
   atual: CargoBanco,
   cargosDiscord: readonly string[],
 ): CargoBanco {
-  if (cargosDiscord.includes(ADMIN_ROLE_IDS.DONO)) return "dono";
+  if (possuiCargoDono(cargosDiscord)) return "dono";
   if (atual === "dono") return "dono";
   if (cargosDiscord.includes(ADMIN_ROLE_IDS.ADM)) return "admin";
   if (possuiCargoMod(cargosDiscord)) return "staff";

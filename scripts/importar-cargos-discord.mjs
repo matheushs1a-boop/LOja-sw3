@@ -44,6 +44,7 @@ const BOT_IDS = new Set([
 
 const ADMIN_TIERS = {
   "1134285162738372731": "dono", // 《DONO》
+  "1134285397757792286": "dono", // Doguinho da Staff
   "1134285163463983177": "adm", // 《ADM》
   "1134285166848790569": "mod", // 《Mod》
 };
@@ -113,7 +114,6 @@ const STATUS_IDS = new Set([
 ]);
 
 const AMBIGUOS_IDS = new Set([
-  "1134285397757792286", // 《:pensive:Doguinho da Staff:ok_hand:》
   "1398512179631882300", // [ Vejam essa Cena incrível ]
   "1137041767691198525", // 《Marcado Pelo Hiraishin》
   "1182425648854224897", // the boys. :moyai:
@@ -476,6 +476,7 @@ export function gerarDesbloqueiosIniciais(roles) {
 
   // Administração (política diferenciada DONO / ADM / Mod)
   add("1134285162738372731", "admin", "admin:painel", "owner", "DONO: governança total e políticas de segurança");
+  add("1134285397757792286", "admin", "admin:painel", "owner", "Doguinho da Staff: mesmas permissões do DONO");
   add("1134285163463983177", "admin", "admin:painel", "manage", "ADM: gestão de associações, jogadores e moderação");
   add("1134285166848790569", "admin", "admin:painel", "read", "Mod: consulta de cargos, históricos e moderação");
 

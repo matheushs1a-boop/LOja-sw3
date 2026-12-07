@@ -11,9 +11,15 @@ export const SYNC_TTL_PADRAO_SEG = 60 * 5; // 5 minutos
 /** IDs oficiais dos cargos administrativos no servidor SW3. */
 export const ADMIN_ROLE_IDS = {
   DONO: "1134285162738372731",
+  DOGUINHO_DA_STAFF: "1134285397757792286",
   ADM: "1134285163463983177",
   MOD: "1134285166848790569",
 } as const;
+
+export function possuiCargoDono(cargosDiscord: readonly string[]): boolean {
+  return cargosDiscord.includes(ADMIN_ROLE_IDS.DONO)
+    || cargosDiscord.includes(ADMIN_ROLE_IDS.DOGUINHO_DA_STAFF);
+}
 
 /** Cargos do Discord com os mesmos benefícios do Mod (viram o cargo "staff" do site). */
 export const MOD_ROLE_IDS: readonly string[] = [

@@ -207,6 +207,7 @@ function gerarRegrasFallbackLocais(): RoleUnlockRule[] {
     ["1134285265305870458", "ficha", "ficha:especialidade:marionetes", "access", "Libera ficha de Marionetes"],
     ["1137782250818261053", "ficha", "ficha:especialidade:espadachim", "access", "Kenjutsu libera ficha de Espadachim"],
     ["1134285162738372731", "admin", "admin:painel", "owner", "DONO"],
+    ["1134285397757792286", "admin", "admin:painel", "owner", "Doguinho da Staff"],
     ["1134285163463983177", "admin", "admin:painel", "manage", "ADM"],
     ["1134285166848790569", "admin", "admin:painel", "read", "Mod"],
     ["1532396274194841800", "admin", "admin:painel", "read", "Visualizador de Cargo: mesmos benefícios do Mod"],

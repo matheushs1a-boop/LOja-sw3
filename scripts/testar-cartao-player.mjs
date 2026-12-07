@@ -190,12 +190,16 @@ test("sessão Discord resolve o perfil correto e a leitura repetida reflete os c
   };
   const permissoesComDb = carregar("permissions", {
     "server-only": {},
-    "../config": { possuiEscopoLeituraCargos: () => true, possuiCargoMod: () => false, ADMIN_ROLE_IDS: {} },
+    "../config": carregarArquivo("../src/lib/discord/config.ts", { "server-only": {} }),
     "../sessao": { lerSessaoDiscord: async () => ({ user: { id: discord } }) },
     "../supabase-bridge": bridge,
     "@/lib/supabase/server": db,
     "./catalog": catalogoComDb,
   });
+  assert.deepEqual(
+    permissoesComDb.getAdminPolicy(["1134285397757792286"]),
+    permissoesComDb.getAdminPolicy(["1134285162738372731"]),
+  );
   const cartao = carregar("cartao", {
     "server-only": {},
     "@/lib/supabase/server": db,

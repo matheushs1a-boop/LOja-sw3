@@ -1,5 +1,5 @@
 import "server-only";
-import { ADMIN_ROLE_IDS, possuiCargoMod, possuiEscopoLeituraCargos } from "../config";
+import { ADMIN_ROLE_IDS, possuiCargoDono, possuiCargoMod, possuiEscopoLeituraCargos } from "../config";
 import { lerSessaoDiscord } from "../sessao";
 import { garantirContaSupabasePorDiscord, supabaseBridgeDisponivel } from "../supabase-bridge";
 import type {
@@ -67,7 +67,7 @@ export function getAdminPolicy(
 ): AdminPolicy {
   let tier: AdminRoleTier = "none";
 
-  if (hasRole(userRoleIds, ADMIN_ROLE_IDS.DONO) || dbCargo === "dono") {
+  if (possuiCargoDono(userRoleIds) || dbCargo === "dono") {
     tier = "dono";
   } else if (hasRole(userRoleIds, ADMIN_ROLE_IDS.ADM) || dbCargo === "admin") {
     tier = "adm";
