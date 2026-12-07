@@ -99,13 +99,6 @@ export interface DiscordRoleCatalogItem {
   metadata: DiscordRoleMetadata;
 }
 
-export interface UserRoleRecord {
-  user_id: string;
-  discord_role_id: string;
-  assigned_at: string;
-  last_verified_at: string;
-  role?: DiscordRoleCatalogItem;
-}
 
 export interface RoleUnlockRule {
   id: number;
@@ -122,18 +115,6 @@ export interface RoleUnlockRule {
   updated_at?: string;
 }
 
-export interface RoleSyncHistoryEntry {
-  id: number;
-  user_id: string;
-  added_role_ids: string[];
-  removed_role_ids: string[];
-  unknown_role_ids: string[];
-  source: RoleSyncSource;
-  status: RoleSyncStatus;
-  guild_membership_status: GuildMembershipStatus;
-  detail: string | null;
-  synced_at: string;
-}
 
 export interface RoleSystemConfig {
   hp_chakra_conflict_policy: HpChakraConflictPolicy;

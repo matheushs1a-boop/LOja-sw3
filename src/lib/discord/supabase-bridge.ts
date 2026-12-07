@@ -29,12 +29,6 @@ export function parseNumeroBot(valor: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-/** Espelha public.iro_texto(numeric) da migration 0012. */
-export function formatarNumeroBot(valor: number): string {
-  if (!Number.isFinite(valor)) return "0";
-  if (Math.trunc(valor) === valor) return String(Math.trunc(valor));
-  return String(valor).replace(/\.?0+$/, "");
-}
 
 export function supabaseBridgeDisponivel(): boolean {
   return Boolean(

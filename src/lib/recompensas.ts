@@ -52,7 +52,3 @@ export function textoRecompensasMissao(m: {
   return partes.join(" + ") || "Sem recompensa";
 }
 
-/** Só as extras, já com " + " na frente (para colar depois da principal). */
-export function sufixoExtras(extras: RecompensaExtra[] | undefined): string {
-  return extras?.length ? ` + ${extras.map(textoExtra).join(" + ")}` : "";
-}

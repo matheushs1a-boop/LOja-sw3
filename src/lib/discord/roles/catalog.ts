@@ -48,9 +48,6 @@ const CATALOGO_LOCAL: DiscordRoleCatalogItem[] = (
       : {},
 }));
 
-export function getCatalogoLocalCargos(): DiscordRoleCatalogItem[] {
-  return CATALOGO_LOCAL;
-}
 
 /**
  * Carrega todos os cargos conhecidos do banco (`public.discord_roles`), com fallback seguro

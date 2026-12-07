@@ -79,7 +79,6 @@ export const ASPECTO_LABEL: Record<AspectoGolpe, string> = {
   outros: "Outros",
 };
 
-export const ASPECTO_ORDEM: AspectoGolpe[] = ["taijutsu", "ninjutsu", "kekkei_genkai", "kenjutsu", "modo", "kinjutsu", "outros"];
 
 const RANKS = ["E", "D", "C", "B", "A", "S", "SS", "SSS"];
 /** "SSryo" → "SS", "S+" → "S". Ranks fora da escala ficam como estão. */

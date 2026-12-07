@@ -45,17 +45,6 @@ export function hasAllRoles(
   return requiredRoleIds.every((id) => set.has(id));
 }
 
-export function getRolesByCategory(
-  roles: readonly DiscordRoleCatalogItem[],
-  category: string,
-): DiscordRoleCatalogItem[] {
-  const alvo = category.trim().toLowerCase();
-  return roles.filter(
-    (r) =>
-      !r.is_separator &&
-      (r.category.toLowerCase() === alvo || r.functional_category.toLowerCase() === alvo),
-  );
-}
 
 /**
  * Política administrativa explícita e diferenciada entre DONO, ADM e Mod.

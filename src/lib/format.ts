@@ -132,12 +132,6 @@ export function formatarRyo(valor: number): string {
   return new Intl.NumberFormat("pt-BR").format(valor);
 }
 
-export function formatarKpiCompacto(valor: number): string {
-  return new Intl.NumberFormat("pt-BR", {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  }).format(valor);
-}
 
 export function formatarDataBrasilia(data: Date | string | number): string {
   const d = data instanceof Date ? data : new Date(data);
@@ -151,9 +145,6 @@ export function formatarDataBrasilia(data: Date | string | number): string {
   }).format(d);
 }
 
-export function formatarAgora(): string {
-  return formatarDataBrasilia(new Date());
-}
 
 /**
  * Apenas cálculo visual para prévia na interface.
@@ -176,14 +167,3 @@ export function calcularPrecoExibicao(
   );
 }
 
-/** Gera um slug aceito por itens.slug (check '^[a-z0-9-]+$'). */
-export function slugDe(texto: string): string {
-  return (
-    texto
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "item"
-  );
-}

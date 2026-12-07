@@ -6,7 +6,7 @@ export const COOKIE_OAUTH_ESTADO = "sw3_discord_oauth";
 export const DURACAO_SESSAO_SEG = 60 * 60 * 24 * 7; // 7 dias
 export const DURACAO_ESTADO_OAUTH_SEG = 60 * 10; // 10 minutos
 export const SYNC_COOLDOWN_MANUAL_SEG = 15; // respeita rate limit do Discord
-export const SYNC_TTL_PADRAO_SEG = 60 * 5; // 5 minutos
+ // 5 minutos
 
 /** IDs oficiais dos cargos administrativos no servidor SW3. */
 export const ADMIN_ROLE_IDS = {

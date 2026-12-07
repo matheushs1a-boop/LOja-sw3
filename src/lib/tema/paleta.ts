@@ -40,35 +40,6 @@ export interface PaletaGerada {
   [variavel: `--${string}`]: string;
 }
 
-/** Variáveis do ambiente geradas pelo motor SW3Paleta. */
-export const VARIAVEIS_AMBIENTE = [
-  "--acc-soft",
-  "--heading",
-  "--heading-stroke",
-  "--bg",
-  "--surface",
-  "--surface-3",
-  "--paper",
-  "--paper-2",
-  "--line",
-  "--outline",
-  "--ol",
-  "--sombra",
-  "--text",
-  "--text-2",
-  "--text-3",
-  "--txt",
-  "--txt-2",
-  "--txt-3",
-  "--top-bg",
-  "--top-text",
-  "--board-bg",
-  "--footer-bg",
-  "--ticket-bg",
-  "--ticket-text",
-  "--dot-color",
-  "--scrim",
-] as const;
 
 export function normalizarNivel(n?: string | null): NivelAdaptacao {
   return n === "sutil" || n === "imersiva" ? n : "harmonica";

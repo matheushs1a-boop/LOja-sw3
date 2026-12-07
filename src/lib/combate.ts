@@ -4,26 +4,6 @@ import type { EstadoRecursos, RecursoCombate } from "@/types";
 
 export const DELTA_MAX = 9_999_999;
 
-/** Aplica um delta a um recurso. Dano em HP (delta < 0) consome o Escudo primeiro. */
-export function aplicarRecurso<T extends EstadoRecursos>(
-  estado: T,
-  recurso: RecursoCombate,
-  delta: number,
-): T {
-  const prox = { ...estado };
-  if (recurso === "hp" && delta < 0) {
-    const absorvido = Math.min(estado.escudo, -delta);
-    prox.escudo = estado.escudo - absorvido;
-    prox.hp = Math.max(0, estado.hp - (-delta - absorvido));
-  } else if (recurso === "hp") {
-    prox.hp = Math.min(estado.hpMax, estado.hp + delta);
-  } else if (recurso === "chakra") {
-    prox.chakra = Math.min(estado.chakraMax, Math.max(0, estado.chakra + delta));
-  } else {
-    prox.escudo = Math.min(estado.escudoMax, Math.max(0, estado.escudo + delta));
-  }
-  return prox;
-}
 
 export type StatusVida = "pronto" | "ferido" | "critico" | "inconsciente";
 
