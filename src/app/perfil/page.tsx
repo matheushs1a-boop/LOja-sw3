@@ -10,6 +10,8 @@ import { CarteirinhaNinja } from "@/components/CarteirinhaNinja";
 import { BarraNivel } from "@/components/BarraNivel";
 import { BottomSheet } from "@/components/BottomSheet";
 import { PerfilCargosDiscord } from "@/components/PerfilCargosDiscord";
+import { InventarioLootbox } from "@/components/lootbox/InventarioLootbox";
+import { CuponsCodigos } from "@/components/lootbox/CuponsCodigos";
 import "@/app/cartao-player.css";
 import "@/components/spin/spin-clas.css";
 
@@ -31,7 +33,7 @@ import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 
 const CHAVE_KEKKEI_DESPERTADA = "sw3:kekkei-despertada";
 
-type AbaPerfil = "inv" | "hist";
+type AbaPerfil = "inv" | "hist" | "cupons";
 
 export default function PerfilPage() {
   const {
@@ -44,13 +46,14 @@ export default function PerfilPage() {
     isAdminPainel,
     mostrarToast,
   } = useApp();
-  const [aba, setAba] = useState<AbaPerfil>("inv");
+  const searchParams = useSearchParams();
+  // "/perfil?aba=cupons" abre direto em Cupons e Códigos (link do aviso da Loja).
+  const [aba, setAba] = useState<AbaPerfil>(() => (searchParams.get("aba") === "cupons" ? "cupons" : "inv"));
   const [limiteInv, setLimiteInv] = useState(24);
   const [limiteExtrato, setLimiteExtrato] = useState(20);
   const [cartao, setCartao] = useState<CartaoPlayer | null>(null);
   const [sincronizandoDiscord, setSincronizandoDiscord] = useState(false);
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [giro, setGiro] = useState<TipoGiro | null>(null);
   // Spin de Clãs: mesma roleta dos outros giros, com clãs e sorteio do banco (0045).
   const [spinCla, setSpinCla] = useState<{ fonte: FonteGiro; quantidade: number } | null>(null);
@@ -441,7 +444,17 @@ export default function PerfilPage() {
                 >
                   <NarutoText>Extrato</NarutoText>
                 </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={aba === "cupons"}
+                  onClick={() => setAba("cupons")}
+                >
+                  <NarutoText>Cupons e Códigos</NarutoText>
+                </button>
               </div>
+
+              {aba === "cupons" ? <CuponsCodigos onLootbox={() => setAba("inv")} /> : null}
 
               {aba === "inv" ? (
                 <>
@@ -461,6 +474,7 @@ export default function PerfilPage() {
                       </div>
                     </div>
                   ) : null}
+                  <InventarioLootbox />
                   {kekkeiDespertada ? (
                     <div
                       className="kg-atual"
@@ -569,7 +583,7 @@ export default function PerfilPage() {
                     </div>
                   )}
                 </>
-              ) : extrato.length > 0 ? (
+              ) : aba === "cupons" ? null : extrato.length > 0 ? (
                 <>
                   <div className="rows">
                     {extrato.slice(0, limiteExtrato).map((row) => (

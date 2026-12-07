@@ -1,0 +1,66 @@
+/* Aba "Cupons e Códigos" do perfil. */
+.cc { display: grid; gap: 18px; }
+.cc-form { display: grid; gap: 8px; }
+.cc-rot { font-weight: 800; }
+.cc-linha { display: flex; gap: 8px; }
+.cc-linha input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  font-family: var(--mono, monospace);
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cc-linha .btn { min-height: 48px; }
+.cc-dica { margin: 0; color: var(--text-2); font-size: 0.9rem; }
+.cc-erro {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border-left: 5px solid var(--neg);
+  background: color-mix(in srgb, var(--neg) 10%, var(--surface));
+  font-weight: 700;
+  animation: cc-balanca 0.35s ease-out;
+}
+.cc-erro.e-so_desconto { border-left-color: var(--acc); background: color-mix(in srgb, var(--acc) 10%, var(--surface)); animation: none; }
+@keyframes cc-balanca {
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+.cc-ok {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--pos);
+  background: color-mix(in srgb, var(--pos) 10%, var(--surface));
+  animation: cc-surge 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.cc-ok ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.cc-ok li { font-weight: 800; font-size: 1.05rem; animation: cc-surge 0.35s ease-out both; }
+.cc-nota { margin: 0; font-size: 0.85rem; color: var(--text-2); }
+@keyframes cc-surge {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.cc-hist h3 { margin: 0 0 8px; font-size: 1rem; }
+.cc-hist ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.cc-hist li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-3);
+}
+.cc-hist small { color: var(--text-3); white-space: nowrap; }
+@media (max-width: 480px) {
+  .cc-hist li { grid-template-columns: 1fr auto; }
+  .cc-hist li span { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-erro, .cc-ok, .cc-ok li { animation: none; }
+}
