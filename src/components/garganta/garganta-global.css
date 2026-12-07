@@ -2927,3 +2927,11 @@ html[data-garganta="ativo"] [role="button"] {
   background: var(--surface-3);
 }
 
+
+@media (max-width: 768px) {
+  .gg-modal-back,
+  .gg-abismo-back {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

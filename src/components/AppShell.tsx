@@ -11,6 +11,7 @@ import { Footer } from "@/components/Footer";
 import { Toast } from "@/components/Toast";
 import { KanaFundo } from "@/components/KanaFundo";
 import { LateraisDecorativas } from "@/components/LateraisDecorativas";
+import { AvisoNavegadorDiscord } from "@/components/AvisoNavegadorDiscord";
 
 const FendaGarganta = dynamic(
   () => import("@/components/garganta/FendaGarganta").then((m) => m.FendaGarganta),
@@ -175,6 +176,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ) : null}
 
         <main className="sw-main">
+          <AvisoNavegadorDiscord autenticado={autenticado} carregando={carregandoDiscord} />
           {bancoIndisponivel ? (
             <div className="empty sw-aviso-banco" role="alert">
               <b>A loja está sem conexão com o banco</b>

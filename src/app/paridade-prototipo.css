@@ -2227,6 +2227,47 @@ body.sheet-open {
   backdrop-filter: blur(5px);
   overscroll-behavior: contain;
 }
+@media (max-width: 768px) {
+  .scrim {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .scrim {
+    background: rgba(12, 8, 5, 0.72);
+  }
+}
+
+.sw-discord-wv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ol);
+  background: var(--paper);
+  box-shadow: 3px 3px 0 var(--sombra);
+}
+.sw-discord-wv-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 220px;
+  font-size: 0.9rem;
+}
+.sw-discord-wv-txt span {
+  color: var(--text-2);
+}
+.sw-discord-wv-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .sheet .grab {
   cursor: grab;
   touch-action: pan-y;
