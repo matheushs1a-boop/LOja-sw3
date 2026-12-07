@@ -12,8 +12,14 @@ export default async function RecompensasPage() {
   if (!supabase) return null; // o layout já redireciona
 
   const [tipos, premios, entregas, aberturas, combates, missoes] = await Promise.all([
-    supabase.from("lootbox_tipos").select("*").order("id"),
-    supabase.from("lootbox_premios").select("*").order("ordem"),
+    supabase
+      .from("lootbox_tipos")
+      .select("id, nome, descricao, cor, raridade, esferas, limite_por_jogador, limite_global, ativa, valida_ate")
+      .order("id"),
+    supabase
+      .from("lootbox_premios")
+      .select("lootbox_id, tipo, item_id, nome, qtd_min, qtd_max, raridade, peso")
+      .order("ordem"),
     supabase.from("recompensas_entregas").select("id, jogador_id, autor_id, origem, motivo, recompensas, resultado, criado_em").order("criado_em", { ascending: false }).limit(400),
     supabase.from("lootbox_jogador").select("id, jogador_id, lootbox_id, origem, aberta_em, resultado").not("aberta_em", "is", null).order("aberta_em", { ascending: false }).limit(300),
     supabase.from("combates").select("id, boss_nome, status, aberto_em, missoes(titulo), combate_participantes(jogador_id)").order("aberto_em", { ascending: false }).limit(20),

@@ -346,7 +346,10 @@ export function AppProvider({
         router.refresh();
       }
     };
-    const timer = setInterval(() => void buscar(), INTERVALO_SYNC_MS);
+    let realtimeConectado = false;
+    const timer = setInterval(() => {
+      if (!document.hidden && !realtimeConectado) void buscar();
+    }, INTERVALO_SYNC_MS);
     document.addEventListener("visibilitychange", aoMudarVisibilidade);
     window.addEventListener("focus", aoFocar);
 
@@ -361,6 +364,7 @@ export function AppProvider({
         // Ao reconectar depois de queda, relê: avisos podem ter sido perdidos.
         // Na 1ª conexão logo após SSR o dado inicial já está fresco.
         .subscribe((status) => {
+          realtimeConectado = status === "SUBSCRIBED";
           if (status === "SUBSCRIBED") {
             if (jaConectou) pedir();
             jaConectou = true;

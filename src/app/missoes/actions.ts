@@ -35,8 +35,7 @@ export async function carregarMinhasMissoes(): Promise<
         const [misRes, regRes] = await Promise.all([
           service
             .from("missoes")
-            // "*" inclui recompensas_extras quando a migration 0035 já rodou, sem quebrar antes dela.
-            .select("*")
+            .select("id, titulo, descricao, tipo, rank, recompensa_ryo, recompensa_tipo, recompensa_valor, recompensas_extras, ativa")
             .eq("ativa", true)
             .order("tipo", { ascending: true })
             .order("ordem", { ascending: true })

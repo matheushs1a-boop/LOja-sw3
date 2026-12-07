@@ -81,8 +81,7 @@ export async function listarMissoesAdmin(): Promise<Resultado<MissaoAdmin[]>> {
   if (!supabase) return negado;
   const { data, error } = await supabase
     .from("missoes")
-    // "*" inclui recompensas_extras quando a migration 0035 já rodou, sem quebrar antes dela.
-    .select("*")
+    .select("id, titulo, descricao, tipo, rank, recompensa_ryo, recompensa_tipo, recompensa_valor, recompensas_extras, ativa")
     .order("tipo")
     .order("ordem")
     .order("id");

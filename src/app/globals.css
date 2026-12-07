@@ -3507,6 +3507,12 @@ html.kana-pausa .kana-row {
   animation-play-state: paused;
 }
 
+html.sw-aba-oculta *,
+html.sw-aba-oculta *::before,
+html.sw-aba-oculta *::after {
+  animation-play-state: paused !important;
+}
+
 @media print {
   .kana-fundo {
     display: none;

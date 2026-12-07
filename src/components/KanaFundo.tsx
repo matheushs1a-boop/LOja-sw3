@@ -49,12 +49,14 @@ export const KanaFundo = memo(function KanaFundo() {
   useEffect(() => {
     const sync = () => {
       document.documentElement.classList.toggle("kana-pausa", document.hidden);
+      document.documentElement.classList.toggle("sw-aba-oculta", document.hidden);
     };
     sync();
     document.addEventListener("visibilitychange", sync);
     return () => {
       document.removeEventListener("visibilitychange", sync);
       document.documentElement.classList.remove("kana-pausa");
+      document.documentElement.classList.remove("sw-aba-oculta");
     };
   }, []);
 

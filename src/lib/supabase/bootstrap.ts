@@ -234,6 +234,10 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       "id, nome, descricao, inicio, fim, desconto_pct, ativo, recompensa, requisito, local_rp, detalhes, kanji, thumb, thumb_img";
     const EVENTOS_SELECT_LEGADO =
       "id, nome, descricao, inicio, fim, desconto_pct, ativo";
+    const GARGANTA_ITENS_FULL =
+      "id, nome, descricao, moeda, preco, estoque, raridade, efeito_texto, imagem_url, ativo, ordem, preco_sryo, preco_stoken, categoria, limite_por_player, expira_em, recompensa, arquivado";
+    const GARGANTA_ITENS_LEGADO =
+      "id, nome, descricao, moeda, preco, estoque, raridade, efeito_texto, imagem_url, ativo, ordem";
     const PERFIL_SELECT_FULL =
       "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo, tema_modo, tema_cor, cadastro_completo";
     const PERFIL_SELECT_LEGADO =
@@ -247,7 +251,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       postsRes,
       vitrineRes,
       gargantaCfgRes,
-      gargantaItensRes,
+      gargantaItensResInicial,
       userBundle,
     ] = await Promise.all([
       supabase
@@ -268,8 +272,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         .maybeSingle(),
       supabase
         .from("garganta_itens")
-        // "*": traz as colunas da 0048 quando ela já foi aplicada, sem quebrar antes dela.
-        .select("*")
+        .select(GARGANTA_ITENS_FULL)
         .order("ordem", { ascending: true })
         .order("id", { ascending: true }),
       user
@@ -307,6 +310,14 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       eventosResInicial.error?.code === "42703"
         ? await supabase.from("eventos").select(EVENTOS_SELECT_LEGADO).order("inicio", { ascending: true })
         : eventosResInicial;
+    const gargantaItensRes =
+      gargantaItensResInicial.error?.code === "42703"
+        ? await supabase
+            .from("garganta_itens")
+            .select(GARGANTA_ITENS_LEGADO)
+            .order("ordem", { ascending: true })
+            .order("id", { ascending: true })
+        : gargantaItensResInicial;
 
     // Só "migration não aplicada" quando a tabela/função não existe; qualquer outro
     // erro é temporário: devolve undefined e o cliente mantém o estado que já tinha.

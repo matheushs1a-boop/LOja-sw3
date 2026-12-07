@@ -340,6 +340,7 @@ export default function MissoesPage() {
         </div>
       ) : null}
 
+      <div style={{ minHeight: 540 }}>
       {carregando ? (
         <div className="mis-grid" aria-busy="true" aria-label="Carregando missões">
           {[1, 2, 3].map((n) => (
@@ -481,6 +482,7 @@ export default function MissoesPage() {
           );
         })
       )}
+      </div>
 
       <BottomSheet
         aberto={modalDesistirAberto}

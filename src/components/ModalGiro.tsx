@@ -18,8 +18,6 @@ import "./giro-animacao.css";
 const PASSOS = 38;
 const ALTURA_CELULA = 76;
 const DURACAO_ANIMACAO = 4200;
-/** Com "reduzir animações" no sistema a roleta ainda gira, só que mais curta. */
-const DURACAO_ANIMACAO_REDUZIDA = 1800;
 
 const KICKER_TIPO: Record<TipoGiro, string> = {
   kekkei: "血継限界 · Linhagem",
@@ -198,10 +196,17 @@ export function ModalGiro({
         requestAnimationFrame(() => fecharRef.current?.focus());
       };
 
-      const duracao = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? DURACAO_ANIMACAO_REDUZIDA
-        : DURACAO_ANIMACAO;
-      setDuracaoGiro(duracao);
+      const reduzido =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduzido) {
+        setDuracaoGiro(0);
+        setTransicaoAtiva(false);
+        setOffsetY((PASSOS - 1) * ALTURA_CELULA);
+        revelar();
+        return;
+      }
+      setDuracaoGiro(DURACAO_ANIMACAO);
       setFase("animando");
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -209,7 +214,7 @@ export function ModalGiro({
           setOffsetY((PASSOS - 1) * ALTURA_CELULA);
         });
       });
-      timer.current = setTimeout(revelar, duracao);
+      timer.current = setTimeout(revelar, DURACAO_ANIMACAO);
     } catch {
       setErro("A conexão caiu. Tente novamente para confirmar o mesmo giro.");
       setFitaAnimacao(opcoes.slice(0, 3));
