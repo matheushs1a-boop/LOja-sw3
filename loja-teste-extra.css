@@ -1,0 +1,467 @@
+/* ============================================================================
+   ESTILOS EXTRAS DO MODO TESTE — loja-sw3-teste.html
+   (Carregado apenas na cópia de teste; nenhum CSS original é alterado.)
+   ============================================================================ */
+
+/* Faixa discreta de acesso rápido no topo do modo teste */
+.sw3t-bar {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  background: #141218;
+  color: #f6efe2;
+  border-bottom: 2px solid #f4641e;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+.sw3t-bar-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sw3t-bar button {
+  padding: 5px 10px;
+  background: #24202b;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sw3t-bar button:hover {
+  background: #f4641e;
+  color: #140a03;
+  border-color: #f4641e;
+}
+
+/* Remove de vez botões de luz e som no Mercado Negro + corrige barra superior (320px–desktop) */
+#ggBtnLuz,
+#ggBtnSom,
+.gg-btn-luz,
+.gg-btn-som {
+  display: none !important;
+}
+
+#lojaNegraWrap .gg-hero-top {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+#lojaNegraWrap .gg-selo-abismo {
+  flex: 1 1 240px;
+  max-width: 100%;
+  white-space: normal !important;
+  line-height: 1.35;
+  text-align: left;
+  word-break: break-word;
+}
+#lojaNegraWrap .gg-hero-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 100%;
+}
+#lojaNegraWrap .gg-btn-staff-abismo,
+#lojaNegraWrap .gg-btn-sair {
+  white-space: nowrap;
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  #lojaNegraWrap .gg-hero-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #lojaNegraWrap .gg-selo-abismo {
+    text-align: center;
+    justify-content: center;
+  }
+  #lojaNegraWrap .gg-hero-acoes {
+    width: 100%;
+    justify-content: stretch;
+  }
+  #lojaNegraWrap .gg-btn-staff-abismo,
+  #lojaNegraWrap .gg-btn-sair {
+    flex: 1 1 140px;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* Nova Criatura Central com fendas luminosas, névoa cinza e partículas */
+.sw3t-ent-palco {
+  position: relative;
+  width: min(320px, 86vw);
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  transition: transform 2.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sw3t-ent-palco.is-aprox {
+  transform: scale(1.14) translateY(7px);
+}
+.sw3t-ent-nevoa {
+  position: absolute;
+  inset: -14% -20%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, rgba(168, 175, 186, 0.18), rgba(85, 92, 102, 0.08) 46%, transparent 74%);
+  animation: sw3t-nevoa 11s ease-in-out infinite alternate;
+}
+@keyframes sw3t-nevoa {
+  0% { transform: translate3d(-10px, 2px, 0) scale(0.96); opacity: 0.55; }
+  100% { transform: translate3d(12px, -5px, 0) scale(1.07); opacity: 0.95; }
+}
+.sw3t-ent-parts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.sw3t-ent-part {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  animation: sw3t-part-up 7s linear infinite;
+}
+@keyframes sw3t-part-up {
+  0% { transform: translate3d(0, 14px, 0) scale(0.6); opacity: 0; }
+  22% { opacity: 0.8; }
+  80% { opacity: 0.45; }
+  100% { transform: translate3d(6px, -46px, 0) scale(1.1); opacity: 0; }
+}
+.sw3t-fio {
+  transform-origin: 180px 105px;
+  animation: sw3t-fio-sway 6.4s ease-in-out infinite alternate;
+}
+@keyframes sw3t-fio-sway {
+  0% { transform: rotate(-4.5deg) translateY(0); }
+  100% { transform: rotate(4.8deg) translateY(-3px); }
+}
+.sw3t-halo {
+  transform-origin: 180px 102px;
+  animation: sw3t-halo-pulse 3.8s ease-in-out infinite;
+}
+@keyframes sw3t-halo-pulse {
+  0%, 100% { opacity: 0.72; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* Frases aleatórias nas paredes */
+.sw3t-paredes {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+.sw3t-parede-txt {
+  position: absolute;
+  max-width: min(230px, 38vw);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(0.68rem, 1.15vw, 0.84rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: lowercase;
+  color: rgba(232, 230, 224, 0.92);
+  text-shadow: 0 0 10px #000;
+  opacity: 0;
+  transform: rotate(var(--r, 0deg)) translateY(5px);
+  animation: sw3t-tinta 1.8s ease forwards;
+  transition: opacity 1.2s ease, filter 1.2s ease;
+}
+.sw3t-parede-txt.is-out {
+  opacity: 0 !important;
+  filter: blur(2.5px);
+}
+@keyframes sw3t-tinta {
+  0% { opacity: 0; filter: blur(3px); transform: rotate(var(--r, 0deg)) translateY(5px); }
+  100% { opacity: var(--o, 0.45); filter: blur(0); transform: rotate(var(--r, 0deg)) translateY(0); }
+}
+
+/* Tentáculos SVG em TODOS os cards do Mercado Negro */
+.sw3t-tent-wrap {
+  position: absolute;
+  inset: -24px -22px;
+  pointer-events: none;
+  z-index: 4;
+}
+.sw3t-tent-wrap svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 4px rgba(185, 192, 202, 0.24));
+}
+.sw3t-tent-react {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sw3t-tent-sway {
+  animation: sw3t-tent-b 6s ease-in-out infinite alternate;
+}
+@keyframes sw3t-tent-b {
+  0% { transform: rotate(var(--a, -7deg)); }
+  100% { transform: rotate(var(--b, 7deg)); }
+}
+.sw3t-tent-wrap.is-off * {
+  animation-play-state: paused !important;
+}
+
+/* Barra Staff inline no Mercado Negro + Modal de criação com prévia */
+.sw3t-staff-tb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  background: rgba(18, 8, 10, 0.94);
+  border: 1.5px dashed rgba(214, 74, 80, 0.7);
+  color: #f0eee8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.sw3t-staff-tb button,
+.sw3t-modal button {
+  padding: 7px 12px;
+  border: 1.5px solid #fff;
+  background: #0c0c0e;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.sw3t-staff-tb button.prim,
+.sw3t-modal button.prim {
+  background: #fff;
+  color: #000;
+}
+.sw3t-card-stf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.22);
+  position: relative;
+  z-index: 6;
+}
+.sw3t-card-stf button {
+  flex: 1 1 65px;
+  padding: 4px 6px;
+  font-size: 10px;
+  font-family: ui-monospace, monospace;
+  font-weight: 800;
+  text-transform: uppercase;
+  background: #0c0d10;
+  color: #eee;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+}
+.sw3t-card-stf button:hover {
+  background: #fff;
+  color: #000;
+}
+
+.sw3t-modal-back {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  background: rgba(0, 0, 0, 0.85);
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  overflow-y: auto;
+}
+.sw3t-modal {
+  width: min(920px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #070709;
+  color: #f0eee8;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  padding: 18px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.sw3t-ed-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(250px, 0.9fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 780px) {
+  .sw3t-ed-grid { grid-template-columns: 1fr; }
+}
+.sw3t-modal input,
+.sw3t-modal select,
+.sw3t-modal textarea {
+  width: 100%;
+  padding: 7px 9px;
+  background: #101115;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  font-family: inherit;
+  font-size: 13px;
+}
+.sw3t-modal label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #ccc;
+}
+
+/* Painel de Sons em Ajustes */
+.sw3t-som-box {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+.sw3t-som-linha {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line, #555);
+  border-radius: 10px;
+  background: var(--bg, #111);
+}
+.sw3t-som-linha header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+}
+.sw3t-som-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sw3t-som-ctrl input[type="range"] {
+  flex: 1;
+  accent-color: var(--acc, #f4641e);
+}
+
+/* Overlay Lootbox Eclipse (Teste) */
+.sw3t-lbx {
+  position: fixed;
+  inset: 0;
+  z-index: 9995;
+  background: #040406;
+  color: #f4f1ea;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+.sw3t-lbx-pedra {
+  position: absolute;
+  inset: -24px;
+  background-color: #161518;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 0),
+    radial-gradient(rgba(0, 0, 0, 0.65) 1.5px, transparent 0),
+    repeating-linear-gradient(127deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 11px);
+  background-size: 19px 19px, 29px 29px, 100% 100%;
+}
+.sw3t-lbx-cv {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sw3t-lbx-ui {
+  position: relative;
+  z-index: 4;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px;
+  pointer-events: none;
+}
+.sw3t-lbx-ui header,
+.sw3t-lbx-ui footer {
+  text-align: center;
+  pointer-events: auto;
+}
+.sw3t-lbx-esf {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.sw3t-lbx-coroa {
+  position: absolute;
+  inset: -24%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--c, #fff) 34%, transparent 72%);
+  filter: blur(12px);
+  opacity: 0.85;
+}
+.sw3t-lbx-nuc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #23242a, #060608 65%, #000 100%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.92), 0 0 22px var(--c, #fff), inset 0 0 18px rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.sw3t-lbx-nuc svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sw3t-lbx-card {
+  position: fixed;
+  z-index: 6;
+  transform: translate(-50%, -50%);
+  width: 120px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 2px solid var(--c, #fff);
+  background: rgba(12, 12, 16, 0.94);
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 0 24px var(--c, #fff);
+  cursor: pointer;
+}
+.sw3t-lbx-card small {
+  display: block;
+  opacity: 0.78;
+  font-size: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw3t-ent-nevoa,
+  .sw3t-ent-part,
+  .sw3t-fio,
+  .sw3t-halo,
+  .sw3t-tent-sway,
+  .sw3t-parede-txt {
+    animation: none !important;
+  }
+  .sw3t-parede-txt {
+    opacity: var(--o, 0.45);
+    transform: rotate(var(--r, 0deg));
+  }
+}
