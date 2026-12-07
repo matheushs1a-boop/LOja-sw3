@@ -66,8 +66,8 @@ export function FendaViva() {
       const larg = Math.max(200, Math.round(faixa.clientWidth));
       const alturaFaixa = Math.max(48, faixa.clientHeight);
       // As linhas escapam para cima, por trás do texto do banner (sem cobri-lo: ficam atrás).
-      acima = Math.round(Math.min(260, Math.max(60, (hero?.clientHeight ?? 300) - alturaFaixa) * 0.75));
-      const abaixo = 4;
+      acima = Math.round(Math.min(320, Math.max(80, (hero?.clientHeight ?? 360) - alturaFaixa) * 0.85));
+      const abaixo = 8;
       const alturaTotal = alturaFaixa + acima + abaixo;
       for (const c of [tintaC, vivaC]) {
         c.style.top = `${-acima}px`;
@@ -78,7 +78,7 @@ export function FendaViva() {
         motor = new MotorFenda(tintaC, vivaC, {
           largura: larg,
           altura: alturaTotal,
-          eixoY: acima + alturaFaixa / 2,
+          eixoY: acima + alturaFaixa * 0.56,
           faixa: alturaFaixa,
           dpr,
           semente,
