@@ -237,8 +237,13 @@ export function AppProvider({
     setInitialData(dadosServidor);
   }, [dadosServidor]);
 
+  const sheetsAbertasRef = useRef(0);
+  const ultimoRefreshAbaRef = useRef(0);
+  const ultimoPathnameRef = useRef(pathname);
+  const pedirSyncRef = useRef<(() => void) | null>(null);
+
   // Sincronização automática com o banco (edições no Supabase e do bot Iro):
-  // aviso do Realtime (migration 0016) na hora + releitura periódica como garantia.
+  // aviso do Realtime (migration 0016) na hora + releitura periódica + refresh ao trocar de aba.
   const sincronizar = Boolean(dadosServidor);
   useEffect(() => {
     if (!sincronizar) return;
@@ -294,8 +299,21 @@ export function AppProvider({
         void buscar();
       }, espera);
     };
+    pedirSyncRef.current = () => {
+      void buscar();
+    };
     const aoVoltar = () => {
-      if (pendente || Date.now() - ultima > 2000) void buscar();
+      if (document.visibilityState !== "visible") return;
+      const agora = Date.now();
+      if (pendente || agora - ultima > 1500) {
+        void buscar();
+      }
+      // Ao voltar de outra aba/janela do navegador, dá refresh suave nos Server Components
+      // (evita interromper quando há um modal/editor aberto).
+      if (sheetsAbertasRef.current === 0 && agora - ultimoRefreshAbaRef.current > 2500) {
+        ultimoRefreshAbaRef.current = agora;
+        router.refresh();
+      }
     };
     const timer = setInterval(() => void buscar(), INTERVALO_SYNC_MS);
     document.addEventListener("visibilitychange", aoVoltar);
@@ -324,13 +342,26 @@ export function AppProvider({
 
     return () => {
       ativo = false;
+      pedirSyncRef.current = null;
       clearInterval(timer);
       if (agendado) clearTimeout(agendado);
       document.removeEventListener("visibilitychange", aoVoltar);
       window.removeEventListener("focus", aoVoltar);
       desligarCanal();
     };
-  }, [sincronizar]);
+  }, [router, sincronizar]);
+
+  // Ao trocar de aba dentro do site (Loja, Eventos, Mural, Meu Ninja, Staff...),
+  // atualiza os dados da página automaticamente.
+  useEffect(() => {
+    if (!sincronizar) return;
+    if (ultimoPathnameRef.current === pathname) return;
+    ultimoPathnameRef.current = pathname;
+    const agora = Date.now();
+    ultimoRefreshAbaRef.current = agora;
+    pedirSyncRef.current?.();
+    router.refresh();
+  }, [pathname, router, sincronizar]);
 
   const autenticado = Boolean(initialData?.autenticado);
   const [tema, setTema] = useState<PreferenciasTema>(
@@ -717,8 +748,10 @@ export function AppProvider({
   }, [mostrarToast, persistirTemaServidor, usuarioChave]);
 
   const registrarSheetAberta = useCallback(() => {
+    sheetsAbertasRef.current += 1;
     setSheetsAbertas((c) => c + 1);
     return () => {
+      sheetsAbertasRef.current = Math.max(0, sheetsAbertasRef.current - 1);
       setSheetsAbertas((c) => Math.max(0, c - 1));
     };
   }, []);
@@ -776,6 +809,16 @@ export function AppProvider({
             : it,
         ),
       );
+      // Revalida o cupom ativo após o uso: mantém ativo se ainda houver usos por pessoa,
+      // ou limpa automaticamente se o limite da pessoa foi atingido.
+      if (cupomAtivo && !res.data.idempotente) {
+        void validarCupomAction(cupomAtivo).then((chk) => {
+          if (!chk.ok) {
+            setCupomAtivo("");
+            setDescontoCupom(0);
+          }
+        });
+      }
       router.refresh();
       return { ok: true, modoPreview: false, compra: res.data };
     },

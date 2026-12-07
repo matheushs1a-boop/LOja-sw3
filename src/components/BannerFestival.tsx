@@ -6,9 +6,20 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { Countdown } from "@/components/Countdown";
 import { NarutoText } from "@/components/NarutoText";
 import { useApp } from "@/context/AppContext";
+import { salvarCupomStaff } from "@/app/admin/cupons/actions";
 import { LIMITES } from "@/lib/limites";
 
 import type { EventoAgenda } from "@/types";
+
+const USOS_PESSOA_ILIMITADO = 999_999;
+const USOS_PESSOA_ATALHOS: Array<{ valor: number; rotulo: string }> = [
+  { valor: 1, rotulo: "1×" },
+  { valor: 2, rotulo: "2×" },
+  { valor: 3, rotulo: "3×" },
+  { valor: 5, rotulo: "5×" },
+  { valor: 10, rotulo: "10×" },
+  { valor: USOS_PESSOA_ILIMITADO, rotulo: "Ilimitado" },
+];
 
 export interface BannerFestivalProps {
   /** Evento acontecendo agora (vem do Supabase). Sem evento, o painel mostra a agenda. */
@@ -17,11 +28,19 @@ export interface BannerFestivalProps {
 }
 
 export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestivalProps) {
-  const { aplicarCupom, cupomAtivo, descontoCupom } = useApp();
+  const { aplicarCupom, cupomAtivo, descontoCupom, isAdminPainel, mostrarToast } = useApp();
   const [cuponsAberto, setCuponsAberto] = useState(false);
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState("");
   const [aplicando, iniciarAplicacao] = useTransition();
+
+  // Criação rápida de cupom no Modo Staff (com escolha de usos por pessoa)
+  const [novoCodigo, setNovoCodigo] = useState("");
+  const [novoDesconto, setNovoDesconto] = useState("10");
+  const [novoUsosPessoa, setNovoUsosPessoa] = useState("1");
+  const [novoUsosMax, setNovoUsosMax] = useState("");
+  const [erroNovo, setErroNovo] = useState("");
+  const [criandoCupom, setCriandoCupom] = useState(false);
 
   function enviarCupom(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,6 +58,56 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
         setErro("Não foi possível validar o cupom. Tente novamente.");
       }
     });
+  }
+
+  async function criarCupomRapido(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (criandoCupom) return;
+    const cod = novoCodigo.trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{3,24}$/.test(cod)) {
+      setErroNovo("Use de 3 a 24 letras, números, _ ou - (sem espaços).");
+      return;
+    }
+    const desc = parseInt(novoDesconto, 10);
+    if (!Number.isInteger(desc) || desc < 1 || desc > 90) {
+      setErroNovo("O desconto vai de 1% a 90%.");
+      return;
+    }
+    const usosPorJogador = parseInt(novoUsosPessoa, 10);
+    if (!Number.isInteger(usosPorJogador) || usosPorJogador < 1 || usosPorJogador > USOS_PESSOA_ILIMITADO) {
+      setErroNovo("Informe quantos usos por pessoa (mínimo 1).");
+      return;
+    }
+    const usosMax = novoUsosMax.trim() === "" ? null : parseInt(novoUsosMax, 10);
+    if (usosMax !== null && (!Number.isInteger(usosMax) || usosMax < 1)) {
+      setErroNovo("Limite total deve ser vazio (ilimitado) ou maior que zero.");
+      return;
+    }
+    setErroNovo("");
+    setCriandoCupom(true);
+    try {
+      const r = await salvarCupomStaff({
+        codigo: cod,
+        descontoPct: desc,
+        inicioIso: null,
+        fimIso: null,
+        usosMax,
+        usosPorJogador,
+        ativo: true,
+      });
+      if (!r.ok) {
+        setErroNovo(r.mensagem);
+        return;
+      }
+      const rotuloUsos = usosPorJogador >= USOS_PESSOA_ILIMITADO ? "usos ilimitados" : `${usosPorJogador}× por pessoa`;
+      mostrarToast(`Cupom ${cod} (${desc}% · ${rotuloUsos}) criado!`);
+      setNovoCodigo("");
+      setNovoDesconto("10");
+      setNovoUsosPessoa("1");
+      setNovoUsosMax("");
+    } finally {
+      setCriandoCupom(false);
+    }
   }
 
   const fimMs = evento?.fimIso ? new Date(evento.fimIso).getTime() : NaN;
@@ -111,6 +180,7 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
             onClick={() => {
               setCodigo(cupomAtivo);
               setErro("");
+              setErroNovo("");
               setCuponsAberto(true);
             }}
           >
@@ -126,7 +196,7 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
         aberto={cuponsAberto}
         tituloId="h-cupons-loja"
         onFechar={() => {
-          if (!aplicando) setCuponsAberto(false);
+          if (!aplicando && !criandoCupom) setCuponsAberto(false);
         }}
       >
         <form className="cupom-loja-form" onSubmit={enviarCupom}>
@@ -157,6 +227,83 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
             <button type="submit" className="btn" disabled={aplicando}>{aplicando ? "Validando…" : "Aplicar cupom"}</button>
           </div>
         </form>
+
+        {isAdminPainel ? (
+          <details className="ficha-editor-manual" style={{ marginTop: 16 }}>
+            <summary>Criar cupom rápido (Modo Staff)</summary>
+            <form className="tform" onSubmit={(e) => void criarCupomRapido(e)} style={{ marginTop: 10 }}>
+              <div className="row2">
+                <label>
+                  Código
+                  <input
+                    required
+                    maxLength={24}
+                    placeholder="Ex.: FESTIVAL20"
+                    value={novoCodigo}
+                    onChange={(e) => setNovoCodigo(e.target.value.toUpperCase())}
+                  />
+                </label>
+                <label>
+                  Desconto (%)
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    max={90}
+                    value={novoDesconto}
+                    onChange={(e) => setNovoDesconto(e.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="row2">
+                <label>
+                  Usos por pessoa
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    max={USOS_PESSOA_ILIMITADO}
+                    value={novoUsosPessoa}
+                    onChange={(e) => setNovoUsosPessoa(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Limite total (vazio = ∞)
+                  <input
+                    type="number"
+                    min={1}
+                    max={999_999}
+                    placeholder="Ilimitado"
+                    value={novoUsosMax}
+                    onChange={(e) => setNovoUsosMax(e.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="presets">
+                {USOS_PESSOA_ATALHOS.map((op) => (
+                  <button
+                    key={op.valor}
+                    type="button"
+                    className="btn sec sm"
+                    aria-pressed={Number(novoUsosPessoa) === op.valor}
+                    onClick={() => setNovoUsosPessoa(String(op.valor))}
+                  >
+                    {op.rotulo} / pessoa
+                  </button>
+                ))}
+              </div>
+              {erroNovo ? <p className="field-err" role="alert">{erroNovo}</p> : null}
+              <div className="acts">
+                <button type="submit" className="btn sm" disabled={criandoCupom}>
+                  {criandoCupom ? "Criando..." : "Criar cupom"}
+                </button>
+                <Link href="/admin/cupons" className="btn sec sm" onClick={() => setCuponsAberto(false)}>
+                  Gerenciar todos os cupons
+                </Link>
+              </div>
+            </form>
+          </details>
+        ) : null}
       </BottomSheet>
     </>
   );

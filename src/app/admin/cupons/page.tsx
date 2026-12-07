@@ -41,6 +41,16 @@ interface EdicaoCupom {
   ativo: boolean;
 }
 
+const USOS_PESSOA_ILIMITADO = 999_999;
+const USOS_PESSOA_ATALHOS: Array<{ valor: number; rotulo: string }> = [
+  { valor: 1, rotulo: "1×" },
+  { valor: 2, rotulo: "2×" },
+  { valor: 3, rotulo: "3×" },
+  { valor: 5, rotulo: "5×" },
+  { valor: 10, rotulo: "10×" },
+  { valor: USOS_PESSOA_ILIMITADO, rotulo: "Ilimitado" },
+];
+
 const NOVO_CUPOM: EdicaoCupom = {
   codigo: "",
   descontoPct: "10",
@@ -117,8 +127,8 @@ export default function AdminCuponsPage() {
       return setErro("O desconto vai de 1% a 90%.");
     }
     const usosPorJogador = parseInt(editando.usosPorJogador, 10);
-    if (!Number.isInteger(usosPorJogador) || usosPorJogador < 1) {
-      return setErro("Informe pelo menos 1 uso por jogador.");
+    if (!Number.isInteger(usosPorJogador) || usosPorJogador < 1 || usosPorJogador > USOS_PESSOA_ILIMITADO) {
+      return setErro("Informe pelo menos 1 uso por pessoa.");
     }
     const usosMax = editando.usosMax.trim() === "" ? null : parseInt(editando.usosMax, 10);
     if (usosMax !== null && (!Number.isInteger(usosMax) || usosMax < 1)) {
@@ -193,7 +203,7 @@ export default function AdminCuponsPage() {
       renderizar: (c) => (
         <span className="stf-ninja">
           <b><code>{c.codigo}</code></b>
-          <small>{c.usosPorJogador}× por ninja</small>
+          <small>{c.usosPorJogador >= USOS_PESSOA_ILIMITADO ? "∞ por pessoa" : `${c.usosPorJogador}× por pessoa`}</small>
         </span>
       ),
     },
@@ -391,15 +401,28 @@ export default function AdminCuponsPage() {
                 />
               </label>
               <label>
-                Usos por jogador
+                Usos por pessoa
                 <input
                   type="number"
                   required
                   min={1}
-                  max={999}
+                  max={USOS_PESSOA_ILIMITADO}
                   value={editando.usosPorJogador}
                   onChange={(e) => setEditando({ ...editando, usosPorJogador: e.target.value })}
                 />
+                <span className="presets" style={{ marginTop: 6 }}>
+                  {USOS_PESSOA_ATALHOS.map((op) => (
+                    <button
+                      key={op.valor}
+                      type="button"
+                      className="stf-btn sec sm"
+                      aria-pressed={Number(editando.usosPorJogador) === op.valor}
+                      onClick={() => setEditando({ ...editando, usosPorJogador: String(op.valor) })}
+                    >
+                      {op.rotulo}
+                    </button>
+                  ))}
+                </span>
               </label>
             </div>
             <div className="stf-form-linha">

@@ -22,7 +22,7 @@ const cupomSchema = z
     inicioIso: z.string().datetime({ offset: true }).nullable(),
     fimIso: z.string().datetime({ offset: true }).nullable(),
     usosMax: z.number().int().min(1).max(999_999).nullable(),
-    usosPorJogador: z.number().int().min(1).max(999),
+    usosPorJogador: z.number().int().min(1).max(999_999),
     ativo: z.boolean(),
   })
   .strict()
