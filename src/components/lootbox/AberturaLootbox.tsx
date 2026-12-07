@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent as PE } from "react";
 import { NarutoText } from "@/components/NarutoText";
 import {
@@ -44,6 +45,10 @@ const ICONE: Record<PremioSorteado["tipo"], string> = {
   xp: "経",
   item: "品",
   rp: "巻",
+};
+const MOEDA_IMG: Partial<Record<PremioSorteado["tipo"], string>> = {
+  sryo: "/arte/s-ryo.webp",
+  stoken: "/arte/s-token.webp",
 };
 const DESCRICAO: Record<PremioSorteado["tipo"], string> = {
   sryo: "S Ryō, a moeda da loja. Já está no seu saldo.",
@@ -761,12 +766,13 @@ export function AberturaLootbox({
 
   const carta = (p: PremioSorteado, i: number, naFileira: boolean) => {
     const moeda = p.tipo === "sryo" || p.tipo === "stoken" || p.tipo === "xp";
+    const imgMoeda = MOEDA_IMG[p.tipo];
     const raro = ehRaro(p.raridade);
     const virada = viradas.has(i);
     return (
       <button
         type="button"
-        className={`lbx-carta r-${p.raridade}${raro ? " forte" : ""}${virada ? " virada" : ""}${naFileira ? " mini" : ""}`}
+        className={`lbx-carta r-${p.raridade}${raro ? " forte" : ""}${virada ? " virada" : ""}${naFileira ? " na-fileira" : ""}`}
         style={{ "--rc": css(COR_RARIDADE[p.raridade]) } as CSSProperties}
         aria-label={`${textoPremio(p)}, ${ROTULO_RARIDADE[p.raridade]}. ${virada ? DESCRICAO[p.tipo] : "Toque para ver a descrição."}`}
         onClick={() =>
@@ -782,8 +788,14 @@ export function AberturaLootbox({
       >
         <span className="lbx-carta-gira">
           <span className="lbx-carta-face">
+            <small className="lbx-carta-r">{ROTULO_RARIDADE[p.raridade]}</small>
             <span className="lbx-carta-ico" aria-hidden="true">
-              {ICONE[p.tipo]}
+              {imgMoeda ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={imgMoeda} alt="" className="lbx-carta-moeda" />
+              ) : (
+                ICONE[p.tipo]
+              )}
             </span>
             <b className={`lbx-carta-n${raro ? " naruto" : ""}`}>
               {moeda ? (
@@ -801,23 +813,25 @@ export function AberturaLootbox({
                   ? "S Token"
                   : p.tipo === "xp"
                     ? "XP"
-                    : `× ${p.valor}`}
+                    : `× ${p.valor.toLocaleString("pt-BR")}`}
             </span>
-            <small className="lbx-carta-r">{ROTULO_RARIDADE[p.raridade]}</small>
+            {naFileira ? <span className="lbx-carta-dica" aria-hidden="true">Toque p/ detalhes</span> : null}
           </span>
           <span className="lbx-carta-verso" aria-hidden="true">
             <small className="lbx-carta-r">{ROTULO_RARIDADE[p.raridade]}</small>
-            <span>{DESCRICAO[p.tipo]}</span>
+            <strong className="lbx-carta-verso-n">{textoPremio(p)}</strong>
+            <span className="lbx-carta-verso-d">{DESCRICAO[p.tipo]}</span>
+            <span className="lbx-carta-dica">Toque p/ voltar</span>
           </span>
         </span>
       </button>
     );
   };
 
-  return (
+  const conteudo = (
     <div
       ref={raiz}
-      className={`lbx r-${cabecalho.raridade}${pausado ? " pausado" : ""}${calmo ? " calmo" : ""}${pronto ? " pronto" : ""}`}
+      className={`lbx r-${cabecalho.raridade}${pausado ? " pausado" : ""}${calmo ? " calmo" : ""}${pronto ? " pronto" : ""}${resumo ? " com-resumo" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby={tituloId}
@@ -836,23 +850,25 @@ export function AberturaLootbox({
       {!calmo ? <div className="lbx-acende" aria-hidden="true" /> : null}
 
       <div ref={palco} className="lbx-palco">
-        <header className="lbx-topo">
-          <p className="lbx-sub">{ROTULO_RARIDADE[cabecalho.raridade]}</p>
-          <h2 id={tituloId} className="lbx-titulo">
-            <NarutoText>{cabecalho.nome}</NarutoText>
-          </h2>
-          <p className="lbx-dica" aria-live="polite">
-            {erro
-              ? ""
-              : tudoAberto
-                ? "Tudo aberto!"
-                : !pronto
-                  ? "Toque para pular"
-                  : calmo
-                    ? "Toque numa esfera para revelar."
-                    : `Toque ${toquesNecessarios}× ou segure a esfera`}
-          </p>
-        </header>
+        {!resumo ? (
+          <header className="lbx-topo">
+            <p className="lbx-sub">{ROTULO_RARIDADE[cabecalho.raridade]}</p>
+            <h2 id={tituloId} className="lbx-titulo">
+              <NarutoText>{cabecalho.nome}</NarutoText>
+            </h2>
+            <p className="lbx-dica" aria-live="polite">
+              {erro
+                ? ""
+                : tudoAberto
+                  ? "Tudo aberto!"
+                  : !pronto
+                    ? "Toque para pular"
+                    : calmo
+                      ? "Toque numa esfera para revelar."
+                      : `Toque ${toquesNecessarios}× ou segure a esfera`}
+            </p>
+          </header>
+        ) : null}
         <button
           type="button"
           className="lbx-som"
@@ -1029,6 +1045,16 @@ export function AberturaLootbox({
 
       {resumo && resultado ? (
         <div className="lbx-fim">
+          <header className="lbx-fim-topo">
+            <p className="lbx-fim-eyebrow">
+              {cabecalho.nome} · {resultado.premios.length} {resultado.premios.length === 1 ? "recompensa" : "recompensas"}
+            </p>
+            <h2 id={tituloId} className="lbx-fim-titulo">
+              <NarutoText>Você ganhou</NarutoText>
+            </h2>
+            <span className="lbx-fim-linha" aria-hidden="true" />
+          </header>
+
           <div
             className="lbx-fileira"
             ref={fileira}
@@ -1041,21 +1067,19 @@ export function AberturaLootbox({
               </div>
             ))}
           </div>
-          <section className="lbx-resumo" aria-labelledby="lbx-resumo-t">
-            <h3 id="lbx-resumo-t">
-              <NarutoText>Você ganhou</NarutoText>
-            </h3>
+
+          <section className="lbx-resumo" aria-label="Resumo e ações">
             <p className="lbx-resumo-nota">
               {resultado.premios.some((p) => p.tipo === "rp")
                 ? "Prêmios de RP foram avisados à staff, que entrega no RP. O resto já está na sua conta."
                 : "Tudo já está na sua conta."}{" "}
-              Toque num card para ver a descrição.
+              Toque em qualquer card para ver a descrição.
             </p>
             <div className="lbx-rodape">
               {sobram > 0 && onAbrirOutra ? (
                 <button
                   type="button"
-                  className="lbx-btn"
+                  className="lbx-btn destaque"
                   onClick={onAbrirOutra}
                   autoFocus
                 >
@@ -1076,4 +1100,6 @@ export function AberturaLootbox({
       ) : null}
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(conteudo, document.body) : conteudo;
 }
