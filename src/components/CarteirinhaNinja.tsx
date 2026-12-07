@@ -25,6 +25,7 @@ import {
   VILAS_INFO,
 } from "@/components/VilaIcone";
 import {
+  carregarEditorFichaAction,
   carregarMembrosEquipeAction,
   salvarFichaNinjaAction,
   type MembroEquipeResumo,
@@ -202,6 +203,61 @@ function BarraVital({ rotulo, atual, max, tipo }: { rotulo: string; atual: numbe
   );
 }
 
+function CapacidadesEditorFicha({ cartao, escudoBase, kekkei }: {
+  cartao: CartaoPlayer;
+  escudoBase: number | null;
+  kekkei?: string | null;
+}) {
+  const { progresso, identidade, vitais } = cartao;
+  const { atual } = vitais;
+  const kekkeiNomes = [...new Set([kekkei, ...cartao.girosKekkei].filter(Boolean))];
+  const grupos = [
+    { nome: "Clãs", cargos: identidade.clas },
+    { nome: "Vilas", cargos: identidade.vilas },
+    { nome: "Raças", cargos: identidade.racas },
+    { nome: "Afiliações", cargos: identidade.afiliacoes },
+    { nome: "Especialidades", cargos: cartao.especialidades },
+    { nome: "Elementos", cargos: cartao.elementos },
+    ...cartao.especiais,
+    { nome: "Conquistas", cargos: cartao.conquistas },
+    { nome: "Benefícios", cargos: cartao.beneficios },
+  ].filter(({ cargos }) => cargos.length);
+  const valorVital = (valor: number | null | undefined, maximo: number | null) =>
+    maximo == null ? "—" : valor == null ? formatarRyo(maximo) : `${formatarRyo(valor)} / ${formatarRyo(maximo)}`;
+
+  return (
+    <section className="ficha-editor-capacidades" aria-labelledby="h-capacidades-ficha">
+      <h3 id="h-capacidades-ficha"><NarutoText>Capacidades do jogador</NarutoText></h3>
+      <p className="note-s">{cartao.fonteConfirmada
+        ? "Dados da última sincronização com o Discord. Ajuste os cargos do jogador no Discord para atualizar as capacidades."
+        : "Este jogador ainda não tem uma sincronização de cargos confirmada."}</p>
+      <dl>
+        <div><dt>Patente</dt><dd>{progresso.patente ?? (progresso.patentes.join(" · ") || "—")}</dd></div>
+        <div><dt>Limit Break</dt><dd>{cartao.limitBreak?.nome ?? "—"}</dd></div>
+        {grupos.map(({ nome, cargos }) => (
+          <div key={nome}><dt>{nome}</dt><dd>{cargos.map((cargo) => cargo.nome).join(" · ")}</dd></div>
+        ))}
+        {kekkeiNomes.length ? <div><dt>Kekkei da ficha e dos giros</dt><dd>{kekkeiNomes.join(" · ")}</dd></div> : null}
+        <div><dt>HP</dt><dd>{valorVital(atual?.hp, atual?.hpMax ?? vitais.hpMax)}</dd></div>
+        <div><dt>Chakra</dt><dd>{valorVital(atual?.chakra, atual?.chakraMax ?? vitais.chakraMax)}</dd></div>
+        <div><dt>Escudo</dt><dd>{valorVital(atual?.escudo, atual?.escudoMax ?? escudoBase)}</dd></div>
+        {atual ? <div><dt>Combate</dt><dd>{atual.combate}</dd></div> : null}
+      </dl>
+      {cartao.fonteConfirmada ? (
+        <details>
+          <summary>Atributos e fichas liberadas</summary>
+          <dl>
+            {progresso.atributos.map(({ id, nome, valor }) => (
+              <div key={id}><dt>{nome}</dt><dd>{valor == null ? "—" : `${valor}/5`}</dd></div>
+            ))}
+            <div><dt>Fichas liberadas</dt><dd>{cartao.recursos.map((recurso) => recurso.label).join(" · ") || "Nenhuma"}</dd></div>
+          </dl>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
 export interface CarteirinhaNinjaProps {
   jogador: JogadorPerfil;
   cartao?: CartaoPlayer;
@@ -210,6 +266,7 @@ export interface CarteirinhaNinjaProps {
   podeEditar?: boolean;
   onSincronizar?: () => void;
   onEditarAvatar?: () => void;
+  onFichaSalva?: () => void;
   sincronizando?: boolean;
 }
 
@@ -224,15 +281,17 @@ export function CarteirinhaNinja({
   podeEditar = false,
   onSincronizar,
   onEditarAvatar,
+  onFichaSalva,
   sincronizando = false,
 }: CarteirinhaNinjaProps) {
   const router = useRouter();
-  const { mostrarToast } = useApp();
+  const { mostrarToast, isAdminPainel } = useApp();
   const [membros, setMembros] = useState<MembroEquipeResumo[]>(
     membrosEquipeIniciais ?? [],
   );
   const [editAberto, setEditAberto] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [editor, setEditor] = useState<Extract<Awaited<ReturnType<typeof carregarEditorFichaAction>>, { ok: true }> | { ok: false; mensagem: string } | null>(null);
 
   const mis = jogador.missoes ?? { S: 0, A: 0, B: 0, C: 0, D: 0 };
   const totalMis =
@@ -349,21 +408,31 @@ export function CarteirinhaNinja({
     };
   }, [jogador.equipe, membrosEquipeIniciais]);
 
-  const abrirEditor = () => {
-    setFRank(jogador.rank || "Genin");
-    setFCla(jogador.cla ?? "");
-    setFVila(jogador.vila || "Folha");
-    setFKanji(kanjiVila);
-    setFEquipe(jogador.equipe ?? "");
-    setFEsp(especialidades[0] ?? "");
-    setFElems(elementos);
-    setFMS(mis.S);
-    setFMA(mis.A);
-    setFMB(mis.B);
-    setFMC(mis.C);
-    setFMD(mis.D);
-    setFObs(jogador.observacao ?? "");
+  const abrirEditor = async () => {
+    setEditor(null);
     setEditAberto(true);
+    try {
+      const resultado = await carregarEditorFichaAction(jogador.id);
+      if (resultado.ok) {
+        const { ficha } = resultado.data;
+        setFRank(ficha.rank);
+        setFCla(ficha.cla ?? "");
+        setFVila(ficha.vila);
+        setFKanji(ficha.kanji_vila ?? "");
+        setFEquipe(ficha.equipe ?? "");
+        setFEsp(ficha.especialidade ?? "");
+        setFElems(ficha.elementos);
+        setFMS(ficha.missoes_s);
+        setFMA(ficha.missoes_a);
+        setFMB(ficha.missoes_b);
+        setFMC(ficha.missoes_c);
+        setFMD(ficha.missoes_d);
+        setFObs(ficha.observacao ?? "");
+      }
+      setEditor(resultado);
+    } catch {
+      setEditor({ ok: false, mensagem: "Não foi possível carregar a ficha. Tente novamente." });
+    }
   };
 
   const toggleElem = (id: string) => {
@@ -374,11 +443,13 @@ export function CarteirinhaNinja({
 
   const salvarFicha = async (e: FormEvent) => {
     e.preventDefault();
+    if (salvando || !editor?.ok || editor.data.cartao.jogadorId !== jogador.id) return;
     setSalvando(true);
     try {
       const r = await salvarFichaNinjaAction({
         jogadorId: jogador.id,
-        vila: fVila.trim() || "Folha",
+        atualizadoEm: editor.data.ficha.updated_at,
+        vila: fVila.trim(),
         kanjiVila: fKanji.trim() || null,
         cla: fCla.trim() || null,
         rank: fRank,
@@ -398,11 +469,16 @@ export function CarteirinhaNinja({
       }
       setEditAberto(false);
       mostrarToast("Ficha shinobi atualizada.");
-      router.refresh();
+      if (onFichaSalva) onFichaSalva();
+      else router.refresh();
+    } catch {
+      mostrarToast("Não foi possível salvar a ficha. Tente novamente.", { erro: true });
     } finally {
       setSalvando(false);
     }
   };
+
+  const dadosEditor = editor?.ok && editor.data.cartao.jogadorId === jogador.id ? editor.data : null;
 
   return (
     <>
@@ -774,7 +850,7 @@ export function CarteirinhaNinja({
                 </button>
               ) : null}
               {podeEditar ? (
-                <button type="button" className="btn sec sm" onClick={abrirEditor}>
+                <button type="button" className="btn sec sm" onClick={() => void abrirEditor()}>
                   <SwIcon name="i-edit" />
                   <NarutoText>Editar ficha</NarutoText>
                 </button>
@@ -789,161 +865,188 @@ export function CarteirinhaNinja({
         <BottomSheet
           aberto={editAberto}
           tituloId="h-edit-ficha"
-          onFechar={() => setEditAberto(false)}
+          onFechar={() => {
+            if (!salvando && editor) setEditAberto(false);
+          }}
         >
           <h2 id="h-edit-ficha" style={{ fontSize: "1.4rem", marginBottom: 12 }}>
-            <NarutoText>{`Editar ficha de ${jogador.nome}`}</NarutoText>
+            <NarutoText>{`Editar ficha de ${dadosEditor?.cartao.nome ?? nomeExibido}`}</NarutoText>
           </h2>
-          <form className="tform" onSubmit={(e) => void salvarFicha(e)}>
-            <div className="row2">
-              <label>
-                Rank
-                <select value={fRank} onChange={(e) => setFRank(e.target.value)}>
-                  {RANKS_LISTA.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Clã
-                <input
-                  value={fCla}
-                  maxLength={30}
-                  onChange={(e) => setFCla(e.target.value)}
-                />
-              </label>
-            </div>
-
-            <div className="row2">
-              <label>
-                Vila
-                <input
-                  value={fVila}
-                  maxLength={30}
-                  required
-                  onChange={(e) => setFVila(e.target.value)}
-                />
-              </label>
-              <label>
-                Kanji da vila
-                <input
-                  value={fKanji}
-                  maxLength={4}
-                  onChange={(e) => setFKanji(e.target.value)}
-                />
-              </label>
-            </div>
-
-            <fieldset>
-              <legend>Atalho de símbolo da vila</legend>
-              <div className="vila-simb-grid">
-                {VILAS_INFO.map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    className="vila-simb-btn"
-                    aria-pressed={inferirSimboloVila(fVila) === v.id}
-                    onClick={() => {
-                      setFVila(v.nome);
-                      setFKanji(v.kanji);
-                    }}
-                  >
-                    <VilaIcone simbolo={v.id} />
-                    <span>{v.nome}</span>
-                  </button>
-                ))}
+          {editor === null ? <p role="status">Carregando ficha do Supabase…</p> : !dadosEditor ? (
+            <div className="tform">
+              <p className="field-err" role="alert">{editor.ok ? "A ficha aberta é de outro jogador." : editor.mensagem}</p>
+              <div className="acts">
+                <button type="button" className="btn sec" onClick={() => setEditAberto(false)}>Fechar</button>
+                <button type="button" className="btn" onClick={() => void abrirEditor()}>Tentar novamente</button>
               </div>
-            </fieldset>
-
-            <div className="row2">
-              <label>
-                Equipe
-                <input
-                  value={fEquipe}
-                  maxLength={40}
-                  onChange={(e) => setFEquipe(e.target.value)}
-                />
-              </label>
-              <label>
-                Especialidade
-                <select value={fEsp} onChange={(e) => setFEsp(e.target.value)}>
-                  <option value="">Nenhuma</option>
-                  {ESPECIALIDADES_DB.map((sp) => (
-                    <option key={sp} value={sp}>
-                      {sp}
-                    </option>
-                  ))}
-                </select>
-              </label>
             </div>
-
-            <fieldset>
-              <legend>Elementos</legend>
-              <div className="presets">
-                {ELEMENTOS_LISTA.map((el) => (
-                  <button
-                    key={el.id}
-                    type="button"
-                    className={`el-toggle-btn ${el.id}`}
-                    aria-pressed={fElems.includes(el.id)}
-                    onClick={() => toggleElem(el.id)}
-                  >
-                    {el.kanji} {el.nome}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset>
-              <legend>Missões concluídas</legend>
-              <div className="mis-grid">
-                {(
-                  [
-                    ["S", fMS, setFMS],
-                    ["A", fMA, setFMA],
-                    ["B", fMB, setFMB],
-                    ["C", fMC, setFMC],
-                    ["D", fMD, setFMD],
-                  ] as const
-                ).map(([rk, val, setVal]) => (
-                  <label key={rk}>
-                    Rank {rk}
+          ) : (
+            <form className="tform" onSubmit={(e) => void salvarFicha(e)}>
+              <CapacidadesEditorFicha
+                cartao={dadosEditor.cartao}
+                escudoBase={dadosEditor.ficha.escudo_max}
+                kekkei={jogador.kekkei}
+              />
+              {isAdminPainel ? (
+                <div className="acts">
+                  <Link href={`/admin/jogadores?j=${encodeURIComponent(jogador.id)}`} className="btn sec sm">Ficha de combate</Link>
+                  {dadosEditor.cartao.vitais.combates[0] ? (
+                    <Link href={`/admin/combate?c=${dadosEditor.cartao.vitais.combates[0].id}`} className="btn sec sm">Combate ativo</Link>
+                  ) : null}
+                </div>
+              ) : null}
+              <details className="ficha-editor-manual" open={!dadosEditor.cartao.fonteConfirmada}>
+                <summary>Rank, clã, vila e especialidades da ficha manual</summary>
+                <p className="note-s">Estes campos são usados nas telas que exibem a ficha manual. As capacidades sincronizadas são alteradas pelos cargos do jogador no Discord.</p>
+                <div className="row2">
+                  <label>
+                    Rank
+                    <select value={fRank} onChange={(e) => setFRank(e.target.value)}>
+                      {RANKS_LISTA.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Clã
                     <input
-                      type="number"
-                      min={0}
-                      max={9999}
-                      value={val}
-                      onChange={(e) => setVal(Math.max(0, Number(e.target.value) || 0))}
+                      value={fCla}
+                      maxLength={30}
+                      onChange={(e) => setFCla(e.target.value)}
                     />
                   </label>
-                ))}
+                </div>
+
+                <div className="row2">
+                  <label>
+                    Vila
+                    <input
+                      value={fVila}
+                      maxLength={30}
+                      required
+                      onChange={(e) => setFVila(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Kanji da vila
+                    <input
+                      value={fKanji}
+                      maxLength={4}
+                      onChange={(e) => setFKanji(e.target.value)}
+                    />
+                  </label>
+                </div>
+
+                <fieldset>
+                  <legend>Atalho de símbolo da vila</legend>
+                  <div className="vila-simb-grid">
+                    {VILAS_INFO.map((v) => (
+                      <button
+                        key={v.id}
+                        type="button"
+                        className="vila-simb-btn"
+                        aria-pressed={inferirSimboloVila(fVila) === v.id}
+                        onClick={() => {
+                          setFVila(v.nome);
+                          setFKanji(v.kanji);
+                        }}
+                      >
+                        <VilaIcone simbolo={v.id} />
+                        <span>{v.nome}</span>
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <div className="row2">
+                  <label>
+                    Especialidade
+                    <select value={fEsp} onChange={(e) => setFEsp(e.target.value)}>
+                      <option value="">Nenhuma</option>
+                      {ESPECIALIDADES_DB.map((sp) => (
+                        <option key={sp} value={sp}>
+                          {sp}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <fieldset>
+                  <legend>Elementos</legend>
+                  <div className="presets">
+                    {ELEMENTOS_LISTA.map((el) => (
+                      <button
+                        key={el.id}
+                        type="button"
+                        className={`el-toggle-btn ${el.id}`}
+                        aria-pressed={fElems.includes(el.id)}
+                        onClick={() => toggleElem(el.id)}
+                      >
+                        {el.kanji} {el.nome}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              </details>
+
+              <label>
+                Equipe
+                <input value={fEquipe} maxLength={40} onChange={(e) => setFEquipe(e.target.value)} />
+              </label>
+
+              <fieldset>
+                <legend>Missões concluídas</legend>
+                <div className="mis-grid">
+                  {(
+                    [
+                      ["S", fMS, setFMS],
+                      ["A", fMA, setFMA],
+                      ["B", fMB, setFMB],
+                      ["C", fMC, setFMC],
+                      ["D", fMD, setFMD],
+                    ] as const
+                  ).map(([rk, val, setVal]) => (
+                    <label key={rk}>
+                      Rank {rk}
+                      <input
+                        type="number"
+                        min={0}
+                        max={9999}
+                        value={val}
+                        onChange={(e) => setVal(Math.max(0, Number(e.target.value) || 0))}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <label>
+                Observação
+                <input
+                  value={fObs}
+                  maxLength={120}
+                  onChange={(e) => setFObs(e.target.value)}
+                />
+              </label>
+
+              <div className="acts" style={{ marginTop: 10 }}>
+                <button
+                  type="button"
+                  className="btn sec"
+                  disabled={salvando}
+                  onClick={() => setEditAberto(false)}
+                >
+                  <NarutoText>Cancelar</NarutoText>
+                </button>
+                <button type="submit" className="btn" disabled={salvando}>
+                  <NarutoText>{salvando ? "Salvando..." : "Salvar ficha"}</NarutoText>
+                </button>
               </div>
-            </fieldset>
-
-            <label>
-              Observação
-              <input
-                value={fObs}
-                maxLength={120}
-                onChange={(e) => setFObs(e.target.value)}
-              />
-            </label>
-
-            <div className="acts" style={{ marginTop: 10 }}>
-              <button
-                type="button"
-                className="btn sec"
-                onClick={() => setEditAberto(false)}
-              >
-                <NarutoText>Cancelar</NarutoText>
-              </button>
-              <button type="submit" className="btn" disabled={salvando}>
-                <NarutoText>{salvando ? "Salvando..." : "Salvar ficha"}</NarutoText>
-              </button>
-            </div>
-          </form>
+            </form>
+          )}
         </BottomSheet>
       ) : null}
     </>

@@ -122,7 +122,7 @@ async function carregarVitaisBruto(userId: string) {
   const [ficha, participantes] = await Promise.all([
     service.from("ninja_fichas").select("hp_max, chakra_max").eq("jogador_id", userId).maybeSingle(),
     service.from("combate_participantes")
-      .select("combate_id, hp, hp_max, chakra, chakra_max, combates!inner(boss_nome, status)")
+      .select("combate_id, hp, hp_max, chakra, chakra_max, escudo, escudo_max, combates!inner(boss_nome, status)")
       .eq("jogador_id", userId).eq("combates.status", "em_andamento").order("combate_id", { ascending: false }),
   ]);
   return {
@@ -138,9 +138,9 @@ function montarVitais(
   conflito: boolean,
 ) {
   const vitais = { hpMax: hpCargo, chakraMax: chakraCargo, conflito, atual: null as null | {
-    hp: number; hpMax: number; chakra: number; chakraMax: number; combate: string;
+    hp: number; hpMax: number; chakra: number; chakraMax: number; escudo: number | null; escudoMax: number | null; combate: string;
   }, combates: [] as Array<{
-    id: number; nome: string; hp: number; hpMax: number; chakra: number; chakraMax: number;
+    id: number; nome: string; hp: number; hpMax: number; chakra: number; chakraMax: number; escudo: number | null; escudoMax: number | null;
   }> };
   if (!conflito) {
     vitais.hpMax ??= bruto.ficha?.hp_max ?? null;
@@ -157,13 +157,16 @@ function montarVitais(
       hpMax: Number(p.hp_max),
       chakra: Number(p.chakra),
       chakraMax: Number(p.chakra_max),
+      escudo: p.escudo == null ? null : Number(p.escudo),
+      escudoMax: p.escudo_max == null ? null : Number(p.escudo_max),
     });
   }
   // Valor atual: o do combate em andamento mais recente (gravado no banco pelo
   // combate). A sincronização de cargos nunca mexe nesses números.
   const ultimo = vitais.combates[0];
   if (ultimo) {
-    vitais.atual = { hp: ultimo.hp, hpMax: ultimo.hpMax, chakra: ultimo.chakra, chakraMax: ultimo.chakraMax, combate: ultimo.nome };
+    const { hp, hpMax, chakra, chakraMax, escudo, escudoMax, nome } = ultimo;
+    vitais.atual = { hp, hpMax, chakra, chakraMax, escudo, escudoMax, combate: nome };
   }
   return vitais;
 }

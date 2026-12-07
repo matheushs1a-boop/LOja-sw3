@@ -26,6 +26,7 @@ export default function FichaPublicaNinjaPage() {
   } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [versaoFicha, setVersaoFicha] = useState(0);
 
   const idParam = typeof params?.id === "string" ? params.id : "";
 
@@ -51,7 +52,7 @@ export default function FichaPublicaNinjaPage() {
     return () => {
       vivo = false;
     };
-  }, [idParam]);
+  }, [idParam, versaoFicha]);
 
   const primeiroNome = dados?.jogador.nome.split(/\s+/)[0] ?? "Ninja";
 
@@ -85,6 +86,7 @@ export default function FichaPublicaNinjaPage() {
             progressaoPublica={dados.progressao ?? undefined}
             membrosEquipeIniciais={dados.membrosEquipe}
             podeEditar={isAdmin}
+            onFichaSalva={() => setVersaoFicha((versao) => versao + 1)}
           />
           {isAdmin && usuarioAtual?.id !== dados.jogador.id ? (
             <RecompensaJogadorStaff jogadorId={dados.jogador.id} jogadorNome={dados.jogador.nome} />

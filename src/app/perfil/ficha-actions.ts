@@ -7,6 +7,8 @@ import { parseNumeroBot, supabaseBridgeDisponivel } from "@/lib/discord/supabase
 import { progressoNivel } from "@/lib/nivel";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
+import { getModeradorContext } from "@/lib/supabase/staff";
+import { carregarCartaoPlayer } from "@/lib/discord/roles/cartao";
 import { getUserRoles } from "@/lib/discord/roles/permissions";
 import { calcularProgressao } from "@/lib/discord/roles/progressao";
 import type { JogadorPerfil } from "@/types";
@@ -33,6 +35,7 @@ const ELEMENTOS_VALIDOS = ["fogo", "agua", "terra", "vento", "raio"] as const;
 
 const fichaSchema = z.object({
   jogadorId: z.string().uuid(),
+  atualizadoEm: z.string().datetime({ offset: true }),
   vila: z.string().trim().min(2).max(30),
   kanjiVila: z.string().trim().max(4).nullable().optional(),
   cla: z.string().trim().max(30).nullable().optional(),
@@ -47,6 +50,22 @@ const fichaSchema = z.object({
   missoesC: z.number().int().min(0).max(9999),
   missoesD: z.number().int().min(0).max(9999),
 });
+
+export async function carregarEditorFichaAction(jogadorId: unknown) {
+  const { supabase } = await getModeradorContext();
+  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." } as const;
+  const id = z.string().uuid().safeParse(jogadorId);
+  if (!id.success) return { ok: false, mensagem: "Jogador inválido." } as const;
+
+  const { data: ficha, error } = await supabase.from("ninja_fichas")
+    .select("vila, kanji_vila, cla, rank, especialidade, elementos, equipe, observacao, missoes_s, missoes_a, missoes_b, missoes_c, missoes_d, escudo_max, updated_at")
+    .eq("jogador_id", id.data)
+    .maybeSingle();
+  if (error || !ficha) return { ok: false, mensagem: "Não foi possível carregar a ficha do Supabase." } as const;
+
+  const { cartao } = await carregarCartaoPlayer(id.data);
+  return { ok: true, data: { ficha, cartao } } as const;
+}
 
 export interface MembroEquipeResumo {
   id: string;
@@ -186,10 +205,11 @@ export async function salvarFichaNinjaAction(
     };
   }
   const d = parsed.data;
-  const supabase = await createServerSupabase();
+  const { supabase } = await getModeradorContext();
+  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
   const claLimpo = d.cla && d.cla.length >= 2 ? d.cla : null;
   const equipeLimpa = d.equipe && d.equipe.length >= 2 ? d.equipe : null;
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("ninja_fichas")
     .update({
       vila: d.vila,
@@ -206,13 +226,19 @@ export async function salvarFichaNinjaAction(
       missoes_c: d.missoesC,
       missoes_d: d.missoesD,
     })
-    .eq("jogador_id", d.jogadorId);
+    .eq("jogador_id", d.jogadorId)
+    .eq("updated_at", d.atualizadoEm)
+    .select("jogador_id")
+    .maybeSingle();
 
   if (error) {
     return {
       ok: false,
       mensagem: mensagemDoErro(error, "Não foi possível salvar a ficha."),
     };
+  }
+  if (!data) {
+    return { ok: false, mensagem: "A ficha foi atualizada em outra sessão. Feche e abra o editor para carregar os dados atuais." };
   }
 
   revalidatePath("/perfil");

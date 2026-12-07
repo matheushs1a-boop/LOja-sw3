@@ -154,7 +154,7 @@ test("sessão Discord resolve o perfil correto e a leitura repetida reflete os c
     discord_oauth_tokens: [],
     ninja_fichas: [{ jogador_id: "a", hp_max: 100, chakra_max: 100 }],
     combate_participantes: [
-      { jogador_id: "a", combate_id: 7, hp: 35, hp_max: 95, chakra: 20, chakra_max: 90, combates: { boss_nome: "Boss", status: "em_andamento" } },
+      { jogador_id: "a", combate_id: 7, hp: 35, hp_max: 95, chakra: 20, chakra_max: 90, escudo: 5, escudo_max: 30, combates: { boss_nome: "Boss", status: "em_andamento" } },
       { jogador_id: "b", combate_id: 7, hp: 15, hp_max: 90, chakra: 10, chakra_max: 90, combates: { boss_nome: "Boss", status: "em_andamento" } },
     ],
     giros_jogador: [],
@@ -189,7 +189,7 @@ test("sessão Discord resolve o perfil correto e a leitura repetida reflete os c
   };
   const permissoesComDb = carregar("permissions", {
     "server-only": {},
-    "../config": { possuiEscopoLeituraCargos: () => true, ADMIN_ROLE_IDS: {} },
+    "../config": { possuiEscopoLeituraCargos: () => true, possuiCargoMod: () => false, ADMIN_ROLE_IDS: {} },
     "../sessao": { lerSessaoDiscord: async () => ({ user: { id: discord } }) },
     "../supabase-bridge": bridge,
     "@/lib/supabase/server": db,
@@ -215,6 +215,8 @@ test("sessão Discord resolve o perfil correto e a leitura repetida reflete os c
   assert.deepEqual(inicial.vitais.combates.map((combate) => combate.hp), [35]);
   assert.equal(inicial.vitais.hpMax, 100);
   assert.equal(inicial.vitais.combates[0].hpMax, 95);
+  assert.equal(inicial.vitais.atual.escudo, 5);
+  assert.equal(inicial.vitais.atual.escudoMax, 30);
   assert.deepEqual(await lerMeuCartao(), inicial);
 
   tabelas.user_roles = tabelas.user_roles.filter((r) => r.discord_role_id !== idsEspecialidade[0]);
@@ -228,6 +230,7 @@ test("sessão Discord resolve o perfil correto e a leitura repetida reflete os c
   assert.equal(outro.progresso.atributos[0].valor, 3);
   assert.equal(outro.recursos.length, 0);
   assert.deepEqual(outro.vitais.combates.map((combate) => combate.hp), [15]);
+  assert.equal(outro.vitais.atual.escudo, null);
 });
 
 test("o cartão renderiza o radar proporcional e as sete pontuações do servidor, sem inventar notas ausentes", () => {
@@ -240,6 +243,7 @@ test("o cartão renderiza o radar proporcional e as sete pontuações do servido
     "next/navigation": { useRouter: () => ({}) },
     "@/context/AppContext": { useApp: () => ({}) },
     "@/components/BottomSheet": { BottomSheet: vazio },
+    "@/components/BarraNivel": { BarraNivel: vazio },
     "@/components/Icons": { SwIcon: vazio },
     "@/components/NarutoText": { NarutoText: ({ children }) => children },
     "@/components/VilaIcone": {
