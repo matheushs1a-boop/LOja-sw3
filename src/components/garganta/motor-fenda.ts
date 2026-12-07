@@ -90,6 +90,8 @@ export interface OpcoesMotor {
   faixa: number; // altura da faixa da fenda (limite da abertura)
   dpr: number;
   semente: number;
+  /** "portal" = fenda clicável flutuante (FendaGarganta), ajustada para dimensões compactas e temas claros/escuros. */
+  modo?: "banner" | "portal";
 }
 
 export class MotorFenda {
@@ -133,16 +135,17 @@ export class MotorFenda {
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
     }
+    const portal = o.modo === "portal";
     this.rng = mulberry32(o.semente);
-    // Celular: menos traços, proporcional à largura.
-    this.escala = Math.min(1, Math.max(0.36, o.largura / 1200));
+    // Celular e portal compacto: menos traços, proporcional à largura.
+    this.escala = Math.min(1, Math.max(portal ? 0.28 : 0.36, o.largura / 1200));
     this.limites = {
-      rabiscos: Math.round(4200 * this.escala),
-      pelos: Math.round(1350 * this.escala),
-      verticais: Math.max(18, Math.round(54 * this.escala)),
-      rachas: Math.max(8, Math.round(24 * this.escala)),
-      curvas: Math.max(7, Math.round(16 * this.escala)),
-      fios: Math.max(44, Math.round(160 * this.escala)),
+      rabiscos: Math.round((portal ? 3800 : 4200) * this.escala),
+      pelos: Math.round((portal ? 1200 : 1350) * this.escala),
+      verticais: Math.max(portal ? 20 : 18, Math.round(54 * this.escala)),
+      rachas: Math.max(6, Math.round(24 * this.escala)),
+      curvas: Math.max(portal ? 8 : 7, Math.round(16 * this.escala)),
+      fios: Math.max(portal ? 38 : 44, Math.round(160 * this.escala)),
     };
     this.montarForma();
     this.montarGrao();
@@ -158,12 +161,13 @@ export class MotorFenda {
   }
 
   private montarForma() {
-    const { largura, faixa } = this.o;
-    const margem = largura * (largura < 560 ? 0.08 : 0.14);
+    const { largura, faixa, modo } = this.o;
+    const portal = modo === "portal";
+    const margem = largura * (portal ? 0.12 : largura < 560 ? 0.08 : 0.14);
     const x0 = margem;
     const x1 = largura - margem;
     // Blocos distintos tipo "cidade" / gráfico de áudio (7 a 13 colunas encorpadas).
-    const nb = Math.round(Math.min(13, Math.max(7, (x1 - x0) / 68)));
+    const nb = portal ? 8 : Math.round(Math.min(13, Math.max(7, (x1 - x0) / 68)));
     const larguraMedia = (x1 - x0) / nb;
 
     // Larguras levemente irregulares entre blocos para parecer orgânico.
@@ -311,9 +315,11 @@ export class MotorFenda {
 
   private passo(t: number) {
     const p = progresso(t);
-    const { eixoY, largura, altura } = this.o;
+    const { eixoY, largura, altura, modo } = this.o;
+    const portal = modo === "portal";
     const ctx = this.tinta;
     const r = this.rng;
+    const tracoEsc = portal ? 0.65 : 1;
 
     // 1) Massa densa de rabiscos de tinta preta nos blocos ("cidade" / onda sonora).
     const alvoRabiscos = Math.floor(this.limites.rabiscos * (p.massa * 0.92 + p.racha * 0.08));
@@ -341,17 +347,17 @@ export class MotorFenda {
           y = Math.min(yMax + 2, Math.max(yMin - 2, y + (r() * 2 - 1) * Math.max(7, (cima + baixo) * 0.34)));
           ctx.lineTo(x, y);
         }
-        ctx.lineWidth = 0.9 + r() * 1.65;
+        ctx.lineWidth = (0.9 + r() * 1.65) * tracoEsc;
         ctx.strokeStyle = `rgba(3, 3, 4, ${0.65 + r() * 0.32})`;
       } else if (tipo < 0.8) {
         // Rabisco horizontal/cruzado cerrando o interior do bloco em preto sólido.
         const passos = 4 + Math.floor(r() * 6);
         for (let k = 0; k < passos; k++) {
-          x = Math.min(b.x1 + 1.5, Math.max(b.x0 - 1.5, x + (r() * 2 - 1) * Math.max(8, w * 0.42)));
-          y = Math.min(yMax + 1.5, Math.max(yMin - 1.5, y + (r() * 2 - 1) * 4.5));
+          x = Math.min(b.x1 + 1.5, Math.max(b.x0 - 1.5, x + (r() * 2 - 1) * Math.max(portal ? 4 : 8, w * 0.42)));
+          y = Math.min(yMax + 1.5, Math.max(yMin - 1.5, y + (r() * 2 - 1) * (portal ? 3 : 4.5)));
           ctx.lineTo(x, y);
         }
-        ctx.lineWidth = 1.0 + r() * 1.9;
+        ctx.lineWidth = (1.0 + r() * 1.9) * tracoEsc;
         ctx.strokeStyle = `rgba(2, 2, 3, ${0.72 + r() * 0.26})`;
       } else {
         // Mancha de tinta densa próxima ao eixo para unir a base da silhueta.
@@ -359,11 +365,11 @@ export class MotorFenda {
         y = eixoY + (r() * 2 - 1) * Math.min(10, (cima + baixo) * 0.3);
         ctx.moveTo(x, y);
         for (let k = 0; k < passos; k++) {
-          x = Math.min(b.x1 + 3, Math.max(b.x0 - 3, x + (r() * 2 - 1) * 9));
+          x = Math.min(b.x1 + 3, Math.max(b.x0 - 3, x + (r() * 2 - 1) * (portal ? 5 : 9)));
           y = eixoY + (r() * 2 - 1) * Math.min(12, (cima + baixo) * 0.4);
           ctx.lineTo(x, y);
         }
-        ctx.lineWidth = 1.2 + r() * 2.1;
+        ctx.lineWidth = (1.2 + r() * 2.1) * tracoEsc;
         ctx.strokeStyle = `rgba(2, 2, 3, ${0.78 + r() * 0.2})`;
       }
       ctx.stroke();
@@ -413,14 +419,17 @@ export class MotorFenda {
       const sobe = r() < 0.54;
       const distMax = sobe ? eixoY * (0.48 + r() * 0.5) : (altura - eixoY) * (0.62 + r() * 0.36);
 
-      // Linha longa em cinza claro fino escapando no fundo escuro.
+      // Linha longa escapando para fora da fenda (no portal, alterna claro e escuro para destacar em qualquer tema).
+      const linhaEscura = portal && r() < 0.42;
       this.crescendo.push({
         x,
         y: eixoY,
         dir: sobe ? -Math.PI / 2 : Math.PI / 2,
         restante: distMax,
-        largura: 0.42 + r() * 0.55,
-        cor: `rgba(226, 222, 212, ${0.18 + r() * 0.24})`,
+        largura: (0.42 + r() * 0.55) * (portal ? 0.9 : 1),
+        cor: linhaEscura
+          ? `rgba(10, 10, 12, ${0.38 + r() * 0.35})`
+          : `rgba(226, 222, 212, ${(portal ? 0.28 : 0.18) + r() * 0.26})`,
         ramifica: 0,
         jitter: 0.18,
       });

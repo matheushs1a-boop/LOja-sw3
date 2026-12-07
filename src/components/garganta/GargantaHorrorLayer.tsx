@@ -887,16 +887,24 @@ export function GargantaHorrorLayer() {
               transform: `rotate(${f.rot}deg) scale(${f.escala})`,
             }}
           >
-            <svg viewBox="0 0 80 140" fill="none">
+            <svg viewBox="0 0 140 100" fill="none">
+              <line x1="4" y1="50" x2="136" y2="50" stroke="rgba(232,228,218,0.45)" strokeWidth="0.8" />
               <path
-                d="M40 4 L47 36 L41 64 L50 96 L40 136 L31 98 L38 66 L33 34 Z"
-                fill="#020202"
-                stroke="rgba(242,238,228,0.85)"
-                strokeWidth="1.5"
+                d="M22 46 L36 36 L44 38 L52 24 L68 25 L72 40 L84 18 L100 20 L106 42 L118 46 L118 55 L106 60 L98 76 L82 74 L74 62 L62 72 L46 68 L36 58 L22 54 Z"
+                fill="rgba(222,218,208,0.32)"
               />
-              <path className="gg-mini-tent t1" d="M40 48 Q56 42 64 52" stroke="#ede9e0" strokeWidth="1.2" fill="none" />
-              <path className="gg-mini-tent t2" d="M39 74 Q22 68 14 78" stroke="#ede9e0" strokeWidth="1.2" fill="none" />
-              <path className="gg-mini-tent t3" d="M41 96 Q58 94 66 106" stroke="#ede9e0" strokeWidth="1.1" fill="none" />
+              <path
+                d="M28 47 H40 V39 H52 V28 H66 V43 H85 V22 H98 V44 H112 V54 H100 V72 H85 V59 H66 V67 H50 V57 H28 Z"
+                fill="#020202"
+              />
+              <path
+                d="M40 8 V92 M52 4 V86 M66 12 V94 M85 3 V96 M98 7 V90"
+                stroke="rgba(232,228,218,0.4)"
+                strokeWidth="0.7"
+              />
+              <path className="gg-mini-tent t1" d="M58 28 Q62 16 56 10" stroke="#ede9e0" strokeWidth="0.9" fill="none" />
+              <path className="gg-mini-tent t2" d="M90 22 Q96 12 92 6" stroke="#ede9e0" strokeWidth="0.9" fill="none" />
+              <path className="gg-mini-tent t3" d="M92 72 Q98 84 90 92" stroke="#ede9e0" strokeWidth="0.9" fill="none" />
             </svg>
           </div>
         ))}

@@ -9598,50 +9598,49 @@ html[data-garganta="ativo"] .sw-shell {
 }
 
 .gg-fenda-sutil {
-  width: 44px;
-  height: 78px;
-  opacity: 0.72;
+  width: 136px;
+  height: 122px;
+  opacity: 0.84;
 }
 
 .gg-fenda-media {
-  width: 58px;
-  height: 106px;
-  opacity: 0.9;
+  width: 184px;
+  height: 164px;
+  opacity: 0.94;
 }
 
 .gg-fenda-visivel {
-  width: 80px;
-  height: 146px;
+  width: 236px;
+  height: 210px;
   opacity: 1;
+}
+
+@media (max-width: 520px) {
+  .gg-fenda-sutil { width: 114px; height: 102px; }
+  .gg-fenda-media { width: 154px; height: 138px; }
+  .gg-fenda-visivel { width: 198px; height: 176px; }
 }
 
 .gg-fenda-aura {
   position: absolute;
-  inset: -12px;
+  inset: -4px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.25) 48%, transparent 72%);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.26) 0%, rgba(0, 0, 0, 0.08) 38%, transparent 64%);
   pointer-events: none;
-  animation: gg-aura-respirar 2.8s ease-in-out infinite;
+  animation: gg-aura-respirar 3.2s ease-in-out infinite;
 }
 
-.gg-fenda-svg {
-  position: relative;
+.gg-fenda-cv {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 0 8px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.8));
-  transition: transform 0.2s ease;
-}
-
-.gg-fenda-olho {
-  opacity: 0;
-  transform-origin: 60px 110px;
-  transform: scaleY(0.05);
-  transition: opacity 0.22s ease, transform 0.24s ease;
+  pointer-events: none;
 }
 
 .gg-fenda-dica {
   position: absolute;
-  bottom: -18px;
+  bottom: -10px;
   padding: 2px 8px;
   background: #000000;
   color: #ffffff;
@@ -9659,20 +9658,22 @@ html[data-garganta="ativo"] .sw-shell {
 .gg-fenda:hover,
 .gg-fenda:focus-visible {
   opacity: 1;
-  transform: translate(-50%, -50%) scale(1.18);
-  animation: gg-fenda-tremer 0.18s linear infinite;
-}
-
-.gg-fenda:hover .gg-fenda-olho,
-.gg-fenda:focus-visible .gg-fenda-olho {
-  opacity: 1;
-  transform: scaleY(1);
+  transform: translate(-50%, -50%) scale(1.07);
+  animation: gg-fenda-tremer 0.22s linear infinite;
 }
 
 .gg-fenda:hover .gg-fenda-dica,
 .gg-fenda:focus-visible .gg-fenda-dica {
   opacity: 1;
   transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-fenda,
+  .gg-fenda:hover,
+  .gg-fenda-aura {
+    animation: none;
+  }
 }
 
 @keyframes gg-fenda-pulso {
@@ -9691,11 +9692,11 @@ html[data-garganta="ativo"] .sw-shell {
 }
 
 @keyframes gg-fenda-tremer {
-  0% { transform: translate(-50%, -50%) scale(1.18) translate(0, 0); }
-  25% { transform: translate(-50%, -50%) scale(1.19) translate(-1.5px, 1px); }
-  50% { transform: translate(-50%, -50%) scale(1.17) translate(1.5px, -1px); }
-  75% { transform: translate(-50%, -50%) scale(1.2) translate(-1px, -1px); }
-  100% { transform: translate(-50%, -50%) scale(1.18) translate(0, 0); }
+  0% { transform: translate(-50%, -50%) scale(1.07) translate(0, 0); }
+  25% { transform: translate(-50%, -50%) scale(1.08) translate(-1.2px, 0.8px); }
+  50% { transform: translate(-50%, -50%) scale(1.06) translate(1.2px, -0.8px); }
+  75% { transform: translate(-50%, -50%) scale(1.08) translate(-0.8px, -0.8px); }
+  100% { transform: translate(-50%, -50%) scale(1.07) translate(0, 0); }
 }
 
 @keyframes gg-aura-respirar {
@@ -11687,8 +11688,8 @@ html[data-garganta="ativo"] .top,
 /* Fendas finas brancas aleatórias no fundo com tentáculos minúsculos dentro */
 .gg-fenda-fundo {
   position: fixed;
-  width: 68px;
-  height: 120px;
+  width: 120px;
+  height: 86px;
   pointer-events: none;
   z-index: 4;
   animation: gg-fenda-ciclo 4.6s ease-in-out forwards;
