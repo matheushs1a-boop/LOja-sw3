@@ -125,16 +125,21 @@ export default function AdminMissoesPage() {
       return setErroEd("A recompensa precisa ficar entre 0 e 1.000.000.");
     if (extrasIncompletas(editando.recompensasExtras))
       return setErroEd("Preencha o valor de cada recompensa extra ou remova a que estiver vazia.");
-    const dados = { ...editando, titulo: t, descricao: d };
+    const { id, tipo, rank, recompensaTipo, recompensaValor, recompensasExtras, ativa } = editando;
+    const dados = { id, titulo: t, descricao: d, tipo, rank, recompensaTipo, recompensaValor, ativa };
     // Só manda as extras quando há alguma (ou a missão tinha e foram removidas):
     // assim missões sem extras continuam salvando mesmo antes da migration 0035.
-    const tinhaExtras = (missoes.find((m) => m.id === editando.id)?.recompensasExtras.length ?? 0) > 0;
-    const { recompensasExtras, ...semExtras } = dados;
+    const tinhaExtras = (missoes.find((m) => m.id === id)?.recompensasExtras.length ?? 0) > 0;
     setSalvandoEdicao(true);
     try {
-      const r = await salvarMissao(recompensasExtras.length || tinhaExtras ? dados : semExtras);
+      const r = await salvarMissao(recompensasExtras.length || tinhaExtras ? { ...dados, recompensasExtras } : dados);
       if (!r.ok) return setErroEd(r.mensagem);
-      const final = { ...dados, id: r.data.id };
+      const final = {
+        ...dados,
+        id: r.data.id,
+        recompensaRyo: recompensaTipo === "sryo" ? recompensaValor : 0,
+        recompensasExtras,
+      };
       setMissoes((prev) => (prev.some((m) => m.id === final.id) ? prev.map((m) => (m.id === final.id ? final : m)) : [...prev, final]));
       mostrarToast(editando.id ? "Missão salva" : "Missão criada");
       setEditando(null);
@@ -463,7 +468,7 @@ export default function AdminMissoesPage() {
                   value={editando.recompensaValor}
                   onChange={(e) => {
                     const valor = parseInt(e.target.value || "0", 10);
-                    setEditando({ ...editando, recompensaValor: valor, recompensaRyo: editando.recompensaTipo === "sryo" ? valor : 0 });
+                    setEditando({ ...editando, recompensaValor: valor });
                   }}
                 />
               </label>
