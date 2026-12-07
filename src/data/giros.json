@@ -429,5 +429,404 @@
         "imagem": "/giros/fanmade-yamazaki.webp"
       }
     ]
+  },
+  "celulas": {
+    "item": "005",
+    "titulo": "Spin de Clãs",
+    "opcoes": [
+      {
+        "id": "uzumaki",
+        "nome": "Uzumaki",
+        "peso": 1,
+        "imagem": "/giros/cla-uzumaki.webp",
+        "cor": "#c62f2f"
+      },
+      {
+        "id": "uchiha",
+        "nome": "Uchiha",
+        "peso": 1,
+        "imagem": "/giros/cla-uchiha.webp",
+        "cor": "#8e1b24"
+      },
+      {
+        "id": "hyuuga",
+        "nome": "Hyuuga",
+        "peso": 1,
+        "imagem": "/giros/cla-hyuuga.webp",
+        "cor": "#8d86c9"
+      },
+      {
+        "id": "namikaze",
+        "nome": "Namikaze",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#c6b32f",
+        "emblema": "N"
+      },
+      {
+        "id": "kaguya",
+        "nome": "Kaguya",
+        "peso": 1,
+        "imagem": "/giros/cla-kaguya.webp",
+        "cor": "#2fadc6"
+      },
+      {
+        "id": "aburame",
+        "nome": "Aburame",
+        "peso": 1,
+        "imagem": "/giros/cla-aburame.webp",
+        "cor": "#c62f81"
+      },
+      {
+        "id": "lee",
+        "nome": "Lee",
+        "peso": 1,
+        "imagem": "/giros/cla-lee.webp",
+        "cor": "#54c62f"
+      },
+      {
+        "id": "kazekage",
+        "nome": "Kazekage",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#352fc6",
+        "emblema": "K"
+      },
+      {
+        "id": "senju",
+        "nome": "Senju",
+        "peso": 1,
+        "imagem": "/giros/cla-senju.webp",
+        "cor": "#2e7d4f"
+      },
+      {
+        "id": "kamizuru",
+        "nome": "Kamizuru",
+        "peso": 1,
+        "imagem": "/giros/cla-kamizuru.webp",
+        "cor": "#2fc68e"
+      },
+      {
+        "id": "hebi",
+        "nome": "Hebi",
+        "peso": 1,
+        "imagem": "/giros/cla-hebi.webp",
+        "cor": "#ba2fc6"
+      },
+      {
+        "id": "shimura",
+        "nome": "Shimura",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#a6c62f",
+        "emblema": "S"
+      },
+      {
+        "id": "sarutobi",
+        "nome": "Sarutobi",
+        "peso": 1,
+        "imagem": "/giros/cla-sarutobi.webp",
+        "cor": "#2f7ac6"
+      },
+      {
+        "id": "haruno",
+        "nome": "Haruno",
+        "peso": 1,
+        "imagem": "/giros/cla-haruno.webp",
+        "cor": "#c62f4e"
+      },
+      {
+        "id": "terumi",
+        "nome": "Terumi",
+        "peso": 1,
+        "imagem": "/giros/cla-terumi.webp",
+        "cor": "#2fc63b"
+      },
+      {
+        "id": "inuzuka",
+        "nome": "Inuzuka",
+        "peso": 1,
+        "imagem": "/giros/cla-inuzuka.webp",
+        "cor": "#682fc6"
+      },
+      {
+        "id": "chinoike",
+        "nome": "Chinoike",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#c6942f",
+        "emblema": "C"
+      },
+      {
+        "id": "bakurei",
+        "nome": "Bakurei",
+        "peso": 1,
+        "imagem": "/giros/cla-bakurei.webp",
+        "cor": "#2fc6c0"
+      },
+      {
+        "id": "akasuna",
+        "nome": "Akasuna",
+        "peso": 1,
+        "imagem": "/giros/cla-akasuna.webp",
+        "cor": "#c62fa0"
+      },
+      {
+        "id": "shiin",
+        "nome": "Shiin",
+        "peso": 1,
+        "imagem": "/giros/cla-shiin.webp",
+        "cor": "#74c62f"
+      },
+      {
+        "id": "mitsash",
+        "nome": "Mitsash",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#2f47c6",
+        "emblema": "M"
+      },
+      {
+        "id": "kamaitachi",
+        "nome": "Kamaitachi",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#c6422f",
+        "emblema": "K"
+      },
+      {
+        "id": "yamanaka",
+        "nome": "Yamanaka",
+        "peso": 1,
+        "imagem": "/giros/cla-yamanaka.webp",
+        "cor": "#2fc66e"
+      },
+      {
+        "id": "akimichi",
+        "nome": "Akimichi",
+        "peso": 1,
+        "imagem": "/giros/cla-akimichi.webp",
+        "cor": "#c97a2b"
+      },
+      {
+        "id": "nara",
+        "nome": "Nara",
+        "peso": 1,
+        "imagem": "/giros/cla-nara.webp",
+        "cor": "#5d6b2f"
+      },
+      {
+        "id": "hatake",
+        "nome": "Hatake",
+        "peso": 1,
+        "imagem": "/giros/cla-hatake.webp",
+        "cor": "#7f8c99"
+      },
+      {
+        "id": "jugo",
+        "nome": "Jugo",
+        "peso": 1,
+        "imagem": "/giros/cla-juugo.webp",
+        "cor": "#c62f6d"
+      },
+      {
+        "id": "hoshikage",
+        "nome": "Hoshikage",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#41c62f",
+        "emblema": "H"
+      },
+      {
+        "id": "hozuki",
+        "nome": "Hozuki",
+        "peso": 1,
+        "imagem": "/giros/cla-hozuki.webp",
+        "cor": "#482fc6"
+      },
+      {
+        "id": "momoshi",
+        "nome": "Momoshi",
+        "peso": 1,
+        "imagem": "/giros/cla-momochi.webp",
+        "cor": "#c6752f"
+      },
+      {
+        "id": "yuki",
+        "nome": "Yuki",
+        "peso": 1,
+        "imagem": "/giros/cla-yuki.webp",
+        "cor": "#2fc6a1"
+      },
+      {
+        "id": "fuuma",
+        "nome": "Fuuma",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#c62fbf",
+        "emblema": "F"
+      },
+      {
+        "id": "tsushigumo",
+        "nome": "Tsushigumo",
+        "peso": 1,
+        "imagem": "/giros/cla-tsuchigumo.webp",
+        "cor": "#93c62f"
+      },
+      {
+        "id": "watari-ninja",
+        "nome": "Watari Ninja",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#2f67c6",
+        "emblema": "W"
+      },
+      {
+        "id": "otenki",
+        "nome": "Otenki",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#c62f3a",
+        "emblema": "O"
+      },
+      {
+        "id": "iburi",
+        "nome": "Iburi",
+        "peso": 1,
+        "imagem": "/giros/cla-iburi.webp",
+        "cor": "#2fc64f"
+      },
+      {
+        "id": "shirogane",
+        "nome": "Shirogane",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#7b2fc6",
+        "emblema": "S"
+      },
+      {
+        "id": "tatsushiru",
+        "nome": "Tatsushiru",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#c6a72f",
+        "emblema": "T"
+      },
+      {
+        "id": "tenro",
+        "nome": "Tenro",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#2fb9c6",
+        "emblema": "T"
+      },
+      {
+        "id": "maito",
+        "nome": "Maito",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#c62f8d",
+        "emblema": "M"
+      },
+      {
+        "id": "rinha",
+        "nome": "Rinha",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#60c62f",
+        "emblema": "R"
+      },
+      {
+        "id": "amagiri",
+        "nome": "Amagiri",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#2f34c6",
+        "emblema": "A"
+      },
+      {
+        "id": "suikazan",
+        "nome": "Suikazan",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#c6552f",
+        "emblema": "S"
+      },
+      {
+        "id": "kurama",
+        "nome": "Kurama",
+        "peso": 1,
+        "imagem": "/giros/cla-kurama.webp",
+        "cor": "#2fc682"
+      },
+      {
+        "id": "yamanazaki",
+        "nome": "Yamanazaki",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#ae2fc6",
+        "emblema": "Y"
+      },
+      {
+        "id": "kenichi",
+        "nome": "Kenichi",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#b2c62f",
+        "emblema": "K"
+      },
+      {
+        "id": "funato",
+        "nome": "Funato",
+        "peso": 1,
+        "imagem": "/giros/cla-funato.webp",
+        "cor": "#2f86c6"
+      },
+      {
+        "id": "kohinata",
+        "nome": "Kohinata",
+        "peso": 1,
+        "imagem": "/giros/cla-konihata.webp",
+        "cor": "#c62f5a"
+      },
+      {
+        "id": "kagetsu",
+        "nome": "Kagetsu",
+        "peso": 1,
+        "imagem": "/giros/cla-kagetsu.webp",
+        "cor": "#2fc62f"
+      },
+      {
+        "id": "onikuma",
+        "nome": "Onikuma",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#5c2fc6",
+        "emblema": "O"
+      },
+      {
+        "id": "yuuih",
+        "nome": "Yuuih",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#c6882f",
+        "emblema": "Y"
+      },
+      {
+        "id": "taketori",
+        "nome": "Taketori",
+        "peso": 1,
+        "imagem": "",
+        "cor": "#2fc6b4",
+        "emblema": "T"
+      },
+      {
+        "id": "izunu",
+        "nome": "Izunu",
+        "peso": 1,
+        "imagem": "/giros/cla-izuno.webp",
+        "cor": "#c62fac"
+      }
+    ]
   }
 }

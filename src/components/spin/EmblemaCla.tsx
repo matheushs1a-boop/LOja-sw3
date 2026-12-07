@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
-import { iconeEhImagem } from "@/lib/spin-clas";
+import "./emblema-cla.css";
+
+const iconeEhImagem = (icone: string) => /^\/giros\/[a-z0-9-]+\.webp$/.test(icone);
 
 /** Emblema do clã: imagem de /giros ou a letra/kanji curto no círculo da cor do clã. */
 export function EmblemaCla({

@@ -9,6 +9,9 @@ export interface OpcaoGiro {
   peso: number;
   imagem: string;
   raridade?: Raridade;
+  /** Opção sem imagem (alguns clãs do Spin de Clãs): emblema com letra na cor do clã. */
+  cor?: string;
+  emblema?: string;
 }
 
 export const GIROS = dados as Record<TipoGiro, {

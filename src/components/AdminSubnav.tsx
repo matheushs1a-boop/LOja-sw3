@@ -19,7 +19,6 @@ const LINKS_ADMIN = [
   { href: "/admin/notas", label: "Notas" },
   { href: "/admin/missoes", label: "Missões" },
   { href: "/admin/jogadores", label: "Jogadores" },
-  { href: "/admin/spin", label: "Spin" },
   { href: "/admin/itens", label: "Itens" },
   { href: "/admin/cupons", label: "Cupons" },
   { href: "/admin/garganta", label: "Garganta" },

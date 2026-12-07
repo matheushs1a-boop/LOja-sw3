@@ -10,6 +10,7 @@ import { formatarRyo, RARIDADE_LABEL } from "@/lib/format";
 import { criarChaveIdempotencia } from "@/lib/idempotencia";
 import { GIROS, type OpcaoGiro, type TipoGiro } from "@/lib/giros";
 import { NarutoText } from "./NarutoText";
+import { EmblemaCla } from "./spin/EmblemaCla";
 import { ThumbItem } from "./ThumbItem";
 import "./giro-animacao.css";
 
@@ -23,6 +24,7 @@ const KICKER_TIPO: Record<TipoGiro, string> = {
   kekkei: "血継限界 · Linhagem",
   cla: "一族 · Clã Ninja",
   fanmade: "秘伝 · Clã Exclusivo",
+  celulas: "一族 · Tubo Células",
 };
 
 export interface ModalGiroProps {
@@ -257,7 +259,11 @@ export function ModalGiro({
                     } as CSSProperties
                   }
                 >
-                  <ThumbItem src={opcao.imagem} alt="" size={56} />
+                  {opcao.imagem || !opcao.cor ? (
+                    <ThumbItem src={opcao.imagem} alt="" size={56} />
+                  ) : (
+                    <EmblemaCla nome={opcao.nome} cor={opcao.cor} icone={opcao.emblema ?? ""} tamanho={56} carregarJa />
+                  )}
                   <span>
                     <b>{opcao.nome}</b>
                     {opcao.raridade ? (
@@ -282,6 +288,8 @@ export function ModalGiro({
                     width={96}
                     height={96}
                   />
+                ) : premio.cor ? (
+                  <EmblemaCla nome={premio.nome} cor={premio.cor} icone={premio.emblema ?? ""} tamanho={96} />
                 ) : null}
                 {premio.raridade ? (
                   <span

@@ -11,14 +11,12 @@ import { BarraNivel } from "@/components/BarraNivel";
 import { BottomSheet } from "@/components/BottomSheet";
 import { PerfilCargosDiscord } from "@/components/PerfilCargosDiscord";
 import "@/app/cartao-player.css";
-import "@/components/spin/spin-clas.css";
 
 const ModalGiro = dynamic(() => import("@/components/ModalGiro").then((m) => m.ModalGiro), {
   ssr: false,
 });
 import { MoedaRyo } from "@/components/MoedaRyo";
 import { GIROS, tipoGiroDoItem, type TipoGiro } from "@/lib/giros";
-import { ITEM_TUBO_CELULAS } from "@/lib/spin-clas";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import { formatarRyo, RARIDADE_LABEL } from "@/lib/format";
@@ -377,13 +375,6 @@ export default function PerfilPage() {
 
               {aba === "inv" ? (
                 <>
-                  <Link href="/spin" className="inv-spin-cla">
-                    <span aria-hidden="true">一族</span>
-                    <span>
-                      <b><NarutoText>Spin de Clãs</NarutoText></b>
-                      <small>Sorteie o clã do seu ninja (1 spin grátis).</small>
-                    </span>
-                  </Link>
                   {kekkeiDespertada ? (
                     <div
                       className="kg-atual"
@@ -418,10 +409,9 @@ export default function PerfilPage() {
                       <div className="inv">
                         {inventario.slice(0, limiteInv).map((item) => {
                           const tipo = tipoGiroDoItem(item.lethItemId);
-                          const tuboCelulas = item.lethItemId === ITEM_TUBO_CELULAS;
                           return (
                             <div
-                              className={tipo || tuboCelulas ? "inv-item inv-giro inv-item-giro" : "inv-item"}
+                              className={tipo ? "inv-item inv-giro inv-item-giro" : "inv-item"}
                               key={item.id}
                               style={
                                 {
@@ -442,11 +432,6 @@ export default function PerfilPage() {
                                     : ""}
                                 </small>
                               </span>
-                              {tuboCelulas ? (
-                                <Link className="btn sm" href="/spin">
-                                  <NarutoText>Girar</NarutoText>
-                                </Link>
-                              ) : null}
                               {tipo ? (
                                 <button
                                   type="button"
