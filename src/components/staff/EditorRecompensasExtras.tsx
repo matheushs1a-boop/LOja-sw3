@@ -1,104 +1,134 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { SwIcon } from "@/components/Icons";
+import { listarLootboxTiposAction } from "@/app/lootbox/actions";
 import { ROTULO_MOEDA, textoExtra } from "@/lib/recompensas";
 import type { RecompensaExtra } from "@/types";
 import "./recompensas-extras.css";
 
 type Tipo = RecompensaExtra["tipo"];
+type TipoLootbox = { id: number; nome: string; ativa: boolean };
 
 const OPCOES: { tipo: Tipo; rotulo: string }[] = [
   { tipo: "sryo", rotulo: ROTULO_MOEDA.sryo },
   { tipo: "stoken", rotulo: ROTULO_MOEDA.stoken },
   { tipo: "xp", rotulo: ROTULO_MOEDA.xp },
   { tipo: "item", rotulo: "Item" },
+  { tipo: "lootbox", rotulo: "Lootbox" },
+  { tipo: "rp", rotulo: "Prêmio de RP" },
 ];
 
-const MAX_EXTRAS = 8;
+const MAX_QTD: Record<Tipo, number> = { sryo: 1_000_000, stoken: 1_000_000, xp: 1_000_000, item: 999, lootbox: 50, rp: 999 };
+
+// Uma busca só por página: vários editores abertos dividem a mesma lista.
+let cacheLootboxes: Promise<TipoLootbox[]> | null = null;
+function carregarLootboxes() {
+  cacheLootboxes ??= listarLootboxTiposAction().catch(() => {
+    cacheLootboxes = null;
+    return [];
+  });
+  return cacheLootboxes;
+}
 
 /**
- * Lista editável de recompensas extras (S Ryō, S Token, XP, itens do catálogo).
- * Itens só aparecem se existirem no estoque do bot (lethItemId), porque a entrega
- * grava no inventário do bot.
+ * Lista editável de recompensas no formato único (S Ryō, S Token, XP, item do bot, lootbox,
+ * prêmio de RP). Itens só aparecem se existirem no estoque do bot (lethItemId), porque a entrega
+ * grava no inventário do bot. Prêmio de RP vira nota para a staff entregar.
  */
 export function EditorRecompensasExtras({
   valor,
   onChange,
   titulo = "Recompensas extras",
+  max = 8,
+  opcional = true,
 }: {
   valor: RecompensaExtra[];
   onChange: (extras: RecompensaExtra[]) => void;
   titulo?: string;
+  max?: number;
+  opcional?: boolean;
 }) {
   const { itens } = useApp();
   const itensBot = useMemo(
     () => itens.filter((i) => i.lethItemId).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
     [itens],
   );
+  const [lootboxes, setLootboxes] = useState<TipoLootbox[]>([]);
+  useEffect(() => {
+    let vivo = true;
+    void carregarLootboxes().then((l) => vivo && setLootboxes(l));
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
-  const adicionar = (tipo: Tipo) => {
-    if (valor.length >= MAX_EXTRAS) return;
+  const indisponivel = (tipo: Tipo) => (tipo === "item" && !itensBot.length) || (tipo === "lootbox" && !lootboxes.length);
+
+  const novo = (tipo: Tipo, anterior?: RecompensaExtra): RecompensaExtra | null => {
     if (tipo === "item") {
       const primeiro = itensBot[0];
-      if (!primeiro) return;
-      onChange([...valor, { tipo: "item", valor: 1, itemId: primeiro.id, nome: primeiro.nome }]);
-    } else {
-      onChange([...valor, { tipo, valor: tipo === "stoken" ? 1 : 100 }]);
+      return primeiro ? { tipo: "item", valor: 1, itemId: primeiro.id, nome: primeiro.nome } : null;
     }
+    if (tipo === "lootbox") {
+      const primeira = lootboxes.find((l) => l.ativa) ?? lootboxes[0];
+      return primeira ? { tipo: "lootbox", valor: 1, lootboxId: primeira.id, nome: primeira.nome } : null;
+    }
+    if (tipo === "rp") return { tipo: "rp", valor: 1, nome: "" };
+    const valorAnterior = anterior && (anterior.tipo === "sryo" || anterior.tipo === "stoken" || anterior.tipo === "xp") ? anterior.valor : 0;
+    return { tipo, valor: valorAnterior || (tipo === "stoken" ? 1 : 100) };
+  };
+
+  const adicionar = (tipo: Tipo) => {
+    if (valor.length >= max) return;
+    const e = novo(tipo);
+    if (e) onChange([...valor, e]);
+  };
+
+  const trocar = (i: number, e: RecompensaExtra) => {
+    const lista = [...valor];
+    lista[i] = e;
+    onChange(lista);
   };
 
   const mudarTipo = (i: number, tipo: Tipo) => {
-    const lista = [...valor];
-    if (tipo === "item") {
-      const primeiro = itensBot[0];
-      if (!primeiro) return;
-      lista[i] = { tipo: "item", valor: 1, itemId: primeiro.id, nome: primeiro.nome };
-    } else {
-      lista[i] = { tipo, valor: lista[i].tipo === "item" ? 100 : lista[i].valor };
-    }
-    onChange(lista);
+    const e = novo(tipo, valor[i]);
+    if (e) trocar(i, e);
   };
 
   const mudarValor = (i: number, bruto: string) => {
     const atual = valor[i];
-    const max = atual.tipo === "item" ? 999 : 1_000_000;
-    const n = Math.min(max, Math.max(0, parseInt(bruto.replace(/\D/g, "") || "0", 10)));
-    const lista = [...valor];
-    lista[i] = { ...atual, valor: n };
-    onChange(lista);
+    const n = Math.min(MAX_QTD[atual.tipo], Math.max(0, parseInt(bruto.replace(/\D/g, "") || "0", 10)));
+    trocar(i, { ...atual, valor: n });
   };
-
-  const mudarItem = (i: number, id: number) => {
-    const item = itensBot.find((x) => x.id === id);
-    if (!item) return;
-    const lista = [...valor];
-    lista[i] = { tipo: "item", valor: valor[i].valor || 1, itemId: item.id, nome: item.nome };
-    onChange(lista);
-  };
-
-  const remover = (i: number) => onChange(valor.filter((_, j) => j !== i));
 
   return (
     <fieldset className="rex">
       <legend className="rex-t">
-        {titulo} <span className="rex-opc">opcional</span>
+        {titulo} {opcional ? <span className="rex-opc">opcional</span> : null}
       </legend>
 
       {valor.length ? (
         <ul className="rex-lista">
           {valor.map((e, i) => (
             <li key={i} className={`rex-linha t-${e.tipo}`}>
-              <select aria-label="Tipo da recompensa extra" value={e.tipo} onChange={(ev) => mudarTipo(i, ev.target.value as Tipo)}>
+              <select aria-label="Tipo da recompensa" value={e.tipo} onChange={(ev) => mudarTipo(i, ev.target.value as Tipo)}>
                 {OPCOES.map((o) => (
-                  <option key={o.tipo} value={o.tipo} disabled={o.tipo === "item" && !itensBot.length}>
+                  <option key={o.tipo} value={o.tipo} disabled={indisponivel(o.tipo)}>
                     {o.rotulo}
                   </option>
                 ))}
               </select>
               {e.tipo === "item" ? (
-                <select aria-label="Item" value={e.itemId} onChange={(ev) => mudarItem(i, Number(ev.target.value))}>
+                <select
+                  aria-label="Item"
+                  value={e.itemId}
+                  onChange={(ev) => {
+                    const item = itensBot.find((x) => x.id === Number(ev.target.value));
+                    if (item) trocar(i, { tipo: "item", valor: e.valor || 1, itemId: item.id, nome: item.nome });
+                  }}
+                >
                   {!itensBot.some((x) => x.id === e.itemId) ? <option value={e.itemId}>{e.nome ?? "Item removido"}</option> : null}
                   {itensBot.map((it) => (
                     <option key={it.id} value={it.id}>
@@ -106,17 +136,42 @@ export function EditorRecompensasExtras({
                     </option>
                   ))}
                 </select>
+              ) : e.tipo === "lootbox" ? (
+                <select
+                  aria-label="Lootbox"
+                  value={e.lootboxId}
+                  onChange={(ev) => {
+                    const lb = lootboxes.find((x) => x.id === Number(ev.target.value));
+                    if (lb) trocar(i, { tipo: "lootbox", valor: e.valor || 1, lootboxId: lb.id, nome: lb.nome });
+                  }}
+                >
+                  {!lootboxes.some((x) => x.id === e.lootboxId) ? <option value={e.lootboxId}>{e.nome ?? "Lootbox"}</option> : null}
+                  {lootboxes.map((lb) => (
+                    <option key={lb.id} value={lb.id}>
+                      {lb.nome}
+                      {lb.ativa ? "" : " (inativa)"}
+                    </option>
+                  ))}
+                </select>
+              ) : e.tipo === "rp" ? (
+                <input
+                  aria-label="Nome do prêmio de RP"
+                  placeholder="Ex.: Colírio Especial"
+                  maxLength={60}
+                  value={e.nome}
+                  onChange={(ev) => trocar(i, { ...e, nome: ev.target.value })}
+                />
               ) : (
                 <span className="rex-moeda" aria-hidden="true">{ROTULO_MOEDA[e.tipo]}</span>
               )}
               <input
-                aria-label={e.tipo === "item" ? "Quantidade" : `Valor em ${ROTULO_MOEDA[e.tipo]}`}
+                aria-label={e.tipo === "sryo" || e.tipo === "stoken" || e.tipo === "xp" ? `Valor em ${ROTULO_MOEDA[e.tipo]}` : "Quantidade"}
                 inputMode="numeric"
                 value={e.valor ? String(e.valor) : ""}
-                placeholder={e.tipo === "item" ? "Qtd." : "Valor"}
+                placeholder={e.tipo === "sryo" || e.tipo === "stoken" || e.tipo === "xp" ? "Valor" : "Qtd."}
                 onChange={(ev) => mudarValor(i, ev.target.value)}
               />
-              <button type="button" className="rex-x" aria-label={`Remover ${textoExtra(e)}`} onClick={() => remover(i)}>
+              <button type="button" className="rex-x" aria-label={`Remover ${textoExtra(e)}`} onClick={() => onChange(valor.filter((_, j) => j !== i))}>
                 <SwIcon name="i-x" />
               </button>
             </li>
@@ -124,28 +179,22 @@ export function EditorRecompensasExtras({
         </ul>
       ) : null}
 
-      {valor.length < MAX_EXTRAS ? (
-        <div className="rex-chips" role="group" aria-label="Adicionar recompensa extra">
+      {valor.length < max ? (
+        <div className="rex-chips" role="group" aria-label="Adicionar recompensa">
           {OPCOES.map((o) => (
-            <button
-              key={o.tipo}
-              type="button"
-              className={`rex-chip t-${o.tipo}`}
-              disabled={o.tipo === "item" && !itensBot.length}
-              onClick={() => adicionar(o.tipo)}
-            >
+            <button key={o.tipo} type="button" className={`rex-chip t-${o.tipo}`} disabled={indisponivel(o.tipo)} onClick={() => adicionar(o.tipo)}>
               + {o.rotulo}
             </button>
           ))}
         </div>
       ) : (
-        <p className="rex-dica">Limite de {MAX_EXTRAS} recompensas extras.</p>
+        <p className="rex-dica">Limite de {max} recompensas.</p>
       )}
     </fieldset>
   );
 }
 
-/** true se alguma extra está sem valor (0). */
+/** true se alguma recompensa está sem valor (0) ou prêmio de RP sem nome. */
 export function extrasIncompletas(extras: RecompensaExtra[]): boolean {
-  return extras.some((e) => !e.valor || e.valor <= 0);
+  return extras.some((e) => !e.valor || e.valor <= 0 || (e.tipo === "rp" && e.nome.trim().length < 2));
 }

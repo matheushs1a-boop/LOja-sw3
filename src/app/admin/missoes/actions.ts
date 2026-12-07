@@ -1,6 +1,7 @@
 "use server";
 
 import { extrasParaBanco, normalizarExtras } from "@/lib/recompensas";
+import { recompensaSchema } from "@/lib/recompensas-schema";
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -103,15 +104,8 @@ export async function listarMissoesAdmin(): Promise<Resultado<MissaoAdmin[]>> {
   };
 }
 
-const extraSchema = z.discriminatedUnion("tipo", [
-  z.object({ tipo: z.enum(["sryo", "stoken", "xp"]), valor: z.number().int().min(1).max(1_000_000) }).strict(),
-  z.object({
-    tipo: z.literal("item"),
-    valor: z.number().int().min(1).max(999),
-    itemId: z.number().int().positive().safe(),
-    nome: z.string().trim().max(80).optional(),
-  }).strict(),
-]);
+// Missões aceitam o formato único (0046): também lootbox e prêmio de RP.
+const extraSchema = recompensaSchema;
 
 const missao = z
   .object({

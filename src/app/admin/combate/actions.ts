@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { extrasParaBanco } from "@/lib/recompensas";
+import { recompensaSchema } from "@/lib/recompensas-schema";
 import { z } from "zod";
 import { getStaffContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
@@ -484,6 +486,8 @@ const encerrar = z
     combateId: idCombate,
     pagar: z.array(z.string().uuid()).max(200),
     recompensaOverride: z.number().int().min(0).max(1_000_000).nullable().optional(),
+    /** Recompensas extras para cada pago (lootbox, S Token, XP, item, prêmio de RP). Migration 0046. */
+    extras: z.array(recompensaSchema).max(8).optional(),
   })
   .strict();
 
@@ -492,6 +496,20 @@ export async function encerrarCombate(entrada: unknown): Promise<Resultado<{ pag
   if (!supabase) return negado;
   const parsed = encerrar.safeParse(entrada);
   if (!parsed.success) return invalido;
+  // Grava as extras antes de encerrar (sempre, mesmo vazia, para não pagar extras de uma tentativa anterior).
+  const extras = parsed.data.extras ?? [];
+  const ex = await supabase.rpc("staff_combate_extras", { p_combate: parsed.data.combateId, p_lista: extrasParaBanco(extras) });
+  if (ex.error) {
+    const semMigration = ["PGRST202", "42883"].includes(ex.error.code ?? "");
+    if (!semMigration || extras.length) {
+      return {
+        ok: false,
+        mensagem: semMigration
+          ? "Recompensas extras no combate precisam da migration 0046. Tire as extras ou rode a migration."
+          : mensagemDoErro(ex.error, "Não foi possível gravar as recompensas extras."),
+      };
+    }
+  }
   const { data, error } = await supabase.rpc("combate_encerrar", {
     p_combate: parsed.data.combateId,
     p_pagar: parsed.data.pagar,

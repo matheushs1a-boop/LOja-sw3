@@ -7,20 +7,27 @@ export const ROTULO_MOEDA = { sryo: "S Ryō", stoken: "S Token", xp: "XP" } as c
 const formato = new Intl.NumberFormat("pt-BR");
 
 /** JSON do banco → lista segura (ignora o que não tiver formato válido). */
-export function normalizarExtras(bruto: unknown): RecompensaExtra[] {
+export function normalizarExtras(bruto: unknown, max = 10): RecompensaExtra[] {
   if (!Array.isArray(bruto)) return [];
   const lista: RecompensaExtra[] = [];
-  for (const e of bruto.slice(0, 8)) {
+  for (const e of bruto.slice(0, max)) {
     if (!e || typeof e !== "object") continue;
     const o = e as Record<string, unknown>;
     const valor = Math.trunc(Number(o.valor));
     if (!Number.isFinite(valor) || valor <= 0) continue;
+    const nome = typeof o.nome === "string" ? o.nome : undefined;
     if (o.tipo === "sryo" || o.tipo === "stoken" || o.tipo === "xp") {
       lista.push({ tipo: o.tipo, valor });
     } else if (o.tipo === "item") {
       const itemId = Math.trunc(Number(o.item_id ?? o.itemId));
       if (!Number.isFinite(itemId) || itemId <= 0) continue;
-      lista.push({ tipo: "item", valor, itemId, nome: typeof o.nome === "string" ? o.nome : undefined });
+      lista.push({ tipo: "item", valor, itemId, nome });
+    } else if (o.tipo === "lootbox") {
+      const lootboxId = Math.trunc(Number(o.lootbox_id ?? o.lootboxId));
+      if (!Number.isFinite(lootboxId) || lootboxId <= 0) continue;
+      lista.push({ tipo: "lootbox", valor, lootboxId, nome });
+    } else if (o.tipo === "rp" && nome && nome.trim().length >= 2) {
+      lista.push({ tipo: "rp", valor, nome: nome.trim() });
     }
   }
   return lista;
@@ -28,15 +35,24 @@ export function normalizarExtras(bruto: unknown): RecompensaExtra[] {
 
 /** Lista do site → JSON gravado no banco. */
 export function extrasParaBanco(extras: RecompensaExtra[]) {
-  return extras.map((e) =>
-    e.tipo === "item"
-      ? { tipo: "item", item_id: e.itemId, valor: e.valor, nome: e.nome ?? null }
-      : { tipo: e.tipo, valor: e.valor },
-  );
+  return extras.map((e) => {
+    switch (e.tipo) {
+      case "item":
+        return { tipo: "item", item_id: e.itemId, valor: e.valor, nome: e.nome ?? null };
+      case "lootbox":
+        return { tipo: "lootbox", lootbox_id: e.lootboxId, valor: e.valor, nome: e.nome ?? null };
+      case "rp":
+        return { tipo: "rp", nome: e.nome, valor: e.valor };
+      default:
+        return { tipo: e.tipo, valor: e.valor };
+    }
+  });
 }
 
 export function textoExtra(e: RecompensaExtra): string {
   if (e.tipo === "item") return `${e.valor}× ${e.nome ?? "item"}`;
+  if (e.tipo === "lootbox") return `${e.valor}× ${e.nome ?? "Lootbox"}`;
+  if (e.tipo === "rp") return `${e.valor}× ${e.nome}`;
   return `${formato.format(e.valor)} ${ROTULO_MOEDA[e.tipo]}`;
 }
 

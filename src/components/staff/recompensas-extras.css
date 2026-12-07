@@ -72,6 +72,8 @@
 .t-stoken { --rex-tom: var(--raro); }
 .t-xp { --rex-tom: var(--pos); }
 .t-item { --rex-tom: var(--acc-t); }
+.t-lootbox { --rex-tom: var(--epico, var(--raro)); }
+.t-rp { --rex-tom: var(--text-3); }
 
 .rex-x {
   display: grid;

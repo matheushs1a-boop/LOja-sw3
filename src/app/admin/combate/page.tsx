@@ -10,6 +10,8 @@ import { FichaCombate } from "@/components/FichaCombate";
 import { NarutoText } from "@/components/NarutoText";
 import { BOSS_SLOT, RodaTurnos, type EstadoTurnosSync } from "@/components/RodaTurnos";
 import { Selo, Vazio } from "@/components/staff/ui";
+import { EditorRecompensasExtras, extrasIncompletas } from "@/components/staff/EditorRecompensasExtras";
+import { textoExtra } from "@/lib/recompensas";
 import {
   adicionarParticipantesCombate,
   alternarPassivaCombate,
@@ -35,6 +37,7 @@ import type {
   CombateDetalhe,
   ParticipanteCombate,
   PassivaCombate,
+  RecompensaExtra,
   RecursoCombate,
 } from "@/types";
 
@@ -58,6 +61,7 @@ export default function AdminCombatePage() {
 
   const [abrirAberto, setAbrirAberto] = useState(false);
   const [encerrarAberto, setEncerrarAberto] = useState(false);
+  const [extrasEncerrar, setExtrasEncerrar] = useState<RecompensaExtra[]>([]);
   const [pagarIds, setPagarIds] = useState<Set<string>>(new Set());
   const [recompensaFinal, setRecompensaFinal] = useState("1500");
 
@@ -511,11 +515,13 @@ export default function AdminCombatePage() {
     if (!combate) return;
     setPagarIds(new Set(combate.lista.map((p) => p.jogadorId)));
     setRecompensaFinal(String(combate.recompensaRyo));
+    setExtrasEncerrar([]);
     setEncerrarAberto(true);
   };
 
   const confirmarEncerrar = async () => {
     if (!combate) return;
+    if (extrasIncompletas(extrasEncerrar)) return mostrarToast("Preencha a quantidade de cada recompensa extra.", { erro: true });
     setOcupado(true);
     const listaPagar = Array.from(pagarIds);
     const recN = Math.max(0, Math.min(1_000_000, parseInt(recompensaFinal, 10) || 0));
@@ -524,6 +530,7 @@ export default function AdminCombatePage() {
         combateId: combate.id,
         pagar: listaPagar,
         recompensaOverride: recN,
+        extras: extrasEncerrar,
       });
       if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
       mostrarToast(
@@ -1343,9 +1350,15 @@ export default function AdminCombatePage() {
               <p className="stf-meta">Nenhum participante inscrito.</p>
             )}
 
+            <EditorRecompensasExtras
+              valor={extrasEncerrar}
+              onChange={setExtrasEncerrar}
+              titulo="Recompensas extras para cada pago"
+            />
+
             <p className="stf-meta">
               Desmarque quem não deve receber. Total a pagar:{" "}
-              <b className="num">両 {formatarRyo(pagarIds.size * (parseInt(recompensaFinal, 10) || 0))} S Ryō</b>. O pagamento entra direto no saldo e fica na auditoria.
+              <b className="num">両 {formatarRyo(pagarIds.size * (parseInt(recompensaFinal, 10) || 0))} S Ryō</b>. {extrasEncerrar.length ? ` Mais, para cada um: ${extrasEncerrar.map(textoExtra).join(", ")}.` : ""} O pagamento entra direto no saldo e fica na auditoria.
             </p>
 
             <div className="stf-acoes">

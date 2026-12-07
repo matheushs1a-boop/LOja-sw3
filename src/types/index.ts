@@ -68,9 +68,13 @@ export type MissaoRank = "S" | "A" | "B" | "C" | "D";
 export type MissaoEstado = "disponivel" | "em_andamento" | "aguardando" | "recarga";
 
 /** Recompensa extra de missão (migration 0035). Item = public.itens.id + quantidade. */
+/** Formato único de recompensa (missoes.recompensas_extras e conceder_recompensas, 0035/0046). */
 export type RecompensaExtra =
   | { tipo: "sryo" | "stoken" | "xp"; valor: number }
-  | { tipo: "item"; valor: number; itemId: number; nome?: string };
+  | { tipo: "item"; valor: number; itemId: number; nome?: string }
+  | { tipo: "lootbox"; valor: number; lootboxId: number; nome?: string }
+  /** Item de RP sem cadastro no bot: vira nota para a staff entregar. */
+  | { tipo: "rp"; valor: number; nome: string };
 
 export interface MissaoPainel {
   id: number;
