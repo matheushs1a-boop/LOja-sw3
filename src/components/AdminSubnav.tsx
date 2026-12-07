@@ -19,7 +19,7 @@ const LINKS_ADMIN = [
   { href: "/admin/notas", label: "Notas" },
   { href: "/admin/missoes", label: "Missões" },
   { href: "/admin/jogadores", label: "Jogadores" },
-  { href: "/admin/spin", label: "Spin" },
+  { href: "/admin/moderacao", label: "Moderação" },
   { href: "/admin/itens", label: "Itens" },
   { href: "/admin/cupons", label: "Cupons" },
   { href: "/admin/garganta", label: "Garganta" },
@@ -42,7 +42,8 @@ export function AdminSubnav({
           const ativo =
             pathname === link.href ||
             pathname.startsWith(`${link.href}/`) ||
-            (link.href === "/admin/combate" && pathname === "/admin");
+            (link.href === "/admin/combate" && pathname === "/admin") ||
+            (link.href === "/admin/moderacao" && pathname.startsWith("/admin/spin"));
           const combateAoVivo = link.href === "/admin/combate" && combatesAtivos > 0;
           const gargantaAberta = link.href === "/admin/garganta" && gargantaAtiva;
           return (

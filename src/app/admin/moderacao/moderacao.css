@@ -1,0 +1,137 @@
+/* Aba Moderação: categorias internas (Spin, Recompensas, …) e painel de Recompensas. */
+.mod-area { display: grid; gap: 14px; }
+
+.mod-cats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mod-cat {
+  min-height: 40px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  border: 2px solid var(--ol);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-family: var(--ui);
+  font-weight: 700;
+  box-shadow: 0 2px 0 var(--sombra);
+}
+.mod-cat:hover { color: var(--text); }
+.mod-cat[aria-current="page"] {
+  background: var(--acc);
+  color: var(--on-acc);
+}
+
+.mod-sub { margin-bottom: 4px; }
+
+.rcp-bloco { display: grid; gap: 12px; padding: 16px; }
+.rcp-acoes-sel { display: flex; flex-wrap: wrap; gap: 8px; }
+.rcp-grupo { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.rcp-grupo .stf-campo { flex: 1 1 260px; }
+
+.rcp-jogadores {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+  max-height: 340px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.rcp-jog {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  background: var(--surface);
+}
+.rcp-jog.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 12%, var(--surface)); }
+.rcp-jog input { grid-row: span 2; width: 20px; height: 20px; accent-color: var(--acc); }
+.rcp-jog-n { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rcp-jog-u { font-size: 0.8rem; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.rcp-confirmar {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 3px solid var(--acc);
+}
+.rcp-conf-lista { margin: 0; padding-left: 1.2em; font-weight: 700; }
+.rcp-conf-nomes { margin: 6px 0 0; color: var(--text-2); }
+.rcp-conf-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.rcp-erros { padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--neg, #c0392b) 12%, var(--surface)); }
+.rcp-erros ul { margin: 4px 0; padding-left: 1.2em; }
+
+.rcp-lb-grade {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+.rcp-lb {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+}
+.rcp-lb-orbe {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #0b0b0d 56%, transparent 60%);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lb-cor) 80%, #fff), 0 0 14px 4px color-mix(in srgb, var(--lb-cor) 70%, transparent);
+}
+.rcp-lb-n { margin: 0; font-weight: 800; }
+.rcp-lb-txt p { margin: 0; }
+.rcp-lb-selos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px !important; }
+.rcp-lb-top { font-size: 0.8rem; }
+
+.rcp-ed-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.rcp-cor { display: flex; align-items: center; gap: 8px; }
+.rcp-cor input[type="color"] { width: 52px; height: 40px; padding: 2px; }
+.rcp-ativa { min-height: 44px; }
+.rcp-h4 { margin: 6px 0 0; font-size: 1rem; }
+
+.rcp-premios { display: grid; gap: 6px; overflow-x: auto; }
+.rcp-pr {
+  display: grid;
+  grid-template-columns: 110px minmax(150px, 1fr) 84px 84px 104px 72px 60px 40px;
+  gap: 6px;
+  align-items: center;
+  min-width: 760px;
+}
+.rcp-pr :is(select, input) { min-height: 40px; padding: 6px 8px; border-radius: 8px; border-width: 1px; box-shadow: none; }
+.rcp-pr-cab { font-size: 0.75rem; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; }
+.rcp-pr-moeda { color: var(--text-3); font-weight: 700; }
+.rcp-pr-pct { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+.rcp-pr.r-raro > select:first-child, .rcp-ganho.r-raro { border-left: 4px solid var(--raro); }
+.rcp-pr.r-epico > select:first-child, .rcp-ganho.r-epico { border-left: 4px solid var(--epico); }
+.rcp-pr.r-lendario > select:first-child, .rcp-ganho.r-lendario { border-left: 4px solid var(--lendario); }
+
+.rcp-ganhos { display: flex; flex-wrap: wrap; gap: 4px; }
+.rcp-ganho {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface-3);
+  border-left: 4px solid var(--line);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}

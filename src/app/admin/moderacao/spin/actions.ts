@@ -20,7 +20,7 @@ const extraSchema = z.object({ jogadorId: z.string().uuid(), qtd: z.number().int
 const resetSchema = z.object({ jogadorId: z.string().uuid(), devolverGratis: z.boolean() }).strict();
 
 function feito<T>(data: T): Resultado<T> {
-  revalidatePath("/admin/spin");
+  revalidatePath("/admin/moderacao/spin");
   revalidatePath("/spin");
   return { ok: true, data };
 }
