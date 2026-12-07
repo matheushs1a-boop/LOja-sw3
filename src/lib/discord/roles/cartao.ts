@@ -66,12 +66,13 @@ async function carregarNome(userId: string): Promise<string | null> {
 }
 
 export async function carregarCartaoPlayer(userId: string) {
-  const [{ snapshot, resources, adminPolicy }, config, nome, vitaisBruto, girosKekkei] = await Promise.all([
+  const [{ snapshot, resources, adminPolicy }, config, nome, vitaisBruto, girosKekkei, claSpin] = await Promise.all([
     getUnlockedResources(userId, { requireFreshSync: true }),
     carregarConfigSistemaCargos(),
     carregarNome(userId),
     carregarVitaisBruto(userId),
     carregarGiros(userId),
+    carregarClaSpin(userId),
   ]);
   const cargos = cargosPersonagem(snapshot);
   const ajustes = snapshot.ajustesLocais ?? [];
@@ -135,9 +136,13 @@ export async function carregarCartaoPlayer(userId: string) {
   ].filter(({ cargos: itens }) => itens.length);
 
   // Aplica overrides de identidade, especialidades e elementos (preservando IDs de cargos para abrir fichas).
-  const clasFinal = Array.isArray(overrides.clas)
+  const clasSemSpin = Array.isArray(overrides.clas)
     ? mapearListaComPreservacao(overrides.clas, clasBase, "staff:cla")
     : clasBase;
+  // Clã do Spin de Clãs (0045): soma aos clãs do Discord/staff sem repetir.
+  const clasFinal = claSpin && !clasSemSpin.some((c) => normTexto(c.nome).replace(/^cla\s+/, "") === normTexto(claSpin))
+    ? [...clasSemSpin, { id: `spin:cla:${claSpin}`, nome: claSpin, original: claSpin }]
+    : clasSemSpin;
   const vilasFinal = overrides.vila
     ? mapearListaComPreservacao([overrides.vila], vilasBase, "staff:vila")
     : vilasBase;
@@ -373,6 +378,15 @@ async function carregarGiros(userId: string): Promise<string[]> {
     const opcao = Array.isArray(giro_opcoes) ? giro_opcoes[0] : giro_opcoes;
     return opcao?.nome ? [String(opcao.nome)] : [];
   }))];
+}
+
+/** Clã sorteado no Spin de Clãs; null sem sorteio ou sem a migration 0045. */
+async function carregarClaSpin(userId: string): Promise<string | null> {
+  if (!supabaseBridgeDisponivel() || userId.startsWith("discord:")) return null;
+  const { data, error } = await createServiceSupabase().from("spin_clas_jogador")
+    .select("cla_nome").eq("jogador_id", userId).maybeSingle();
+  if (error) return null;
+  return typeof data?.cla_nome === "string" && data.cla_nome ? data.cla_nome : null;
 }
 
 export type CartaoPlayer = Awaited<ReturnType<typeof carregarCartaoPlayer>>["cartao"];
