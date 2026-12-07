@@ -6,8 +6,10 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { NarutoText } from "@/components/NarutoText";
 import { TabelaStaff, type ColunaStaff } from "@/components/staff/Tabela";
 import { CampoBusca, CampoSelect, Filtros, Resultado, Selo, Vazio, contemBusca } from "@/components/staff/ui";
+import { EditorRecompensasExtras, extrasIncompletas } from "@/components/staff/EditorRecompensasExtras";
+import { textoExtra } from "@/lib/recompensas";
 import { formatarDataBrasilia } from "@/lib/format";
-import type { CupomAdmin } from "@/types";
+import type { CupomAdmin, RecompensaExtra } from "@/types";
 import {
   alternarCupomStaff,
   excluirCupomStaff,
@@ -41,6 +43,8 @@ interface EdicaoCupom {
   ativo: boolean;
   /** Usos já consumidos (só ao editar) — o novo limite total não pode ficar abaixo disso. */
   usosAtuais?: number;
+  /** Prêmios entregues ao resgatar em "Cupons e Códigos" (S Ryō, S Token, lootbox…). */
+  premios: RecompensaExtra[];
 }
 
 const MSG_FALHA_REDE = "Falha de conexão com o servidor. Confira a internet e tente de novo.";
@@ -63,6 +67,7 @@ const NOVO_CUPOM: EdicaoCupom = {
   usosMax: "",
   usosPorJogador: "1",
   ativo: true,
+  premios: [],
 };
 
 export default function AdminCuponsPage() {
@@ -125,7 +130,9 @@ export default function AdminCuponsPage() {
       usosMax: c.usosMax === null ? "" : String(c.usosMax),
       usosPorJogador: String(c.usosPorJogador),
       ativo: c.ativo,
-      usosAtuais: c.usos,
+      // Cupom de prêmio conta resgates; de desconto conta compras.
+      usosAtuais: Math.max(c.usos, c.resgates),
+      premios: c.premios,
     });
   };
 
@@ -136,9 +143,15 @@ export default function AdminCuponsPage() {
     if (!/^[A-Z0-9_-]{3,24}$/.test(codigo)) {
       return setErro("Use de 3 a 24 letras, números, _ ou - (sem espaços).");
     }
-    const descontoPct = parseInt(editando.descontoPct, 10);
-    if (!Number.isInteger(descontoPct) || descontoPct < 1 || descontoPct > 90) {
-      return setErro("O desconto vai de 1% a 90%.");
+    const descontoPct = editando.descontoPct.trim() === "" ? 0 : parseInt(editando.descontoPct, 10);
+    if (!Number.isInteger(descontoPct) || descontoPct < 0 || descontoPct > 90) {
+      return setErro("O desconto vai de 0% a 90%.");
+    }
+    if (descontoPct === 0 && !editando.premios.length) {
+      return setErro("Dê um desconto (1–90%) ou adicione ao menos um prêmio.");
+    }
+    if (extrasIncompletas(editando.premios)) {
+      return setErro("Preencha a quantidade de cada prêmio (e o nome do prêmio de RP).");
     }
     const usosPorJogador = parseInt(editando.usosPorJogador, 10);
     if (!Number.isInteger(usosPorJogador) || usosPorJogador < 1 || usosPorJogador > USOS_PESSOA_ILIMITADO) {
@@ -171,6 +184,7 @@ export default function AdminCuponsPage() {
         usosMax,
         usosPorJogador,
         ativo: editando.ativo,
+        premios: editando.premios,
       });
       if (!r.ok) return setErro(r.mensagem);
       mostrarToast(editando.id ? `Cupom ${codigo} atualizado.` : `Cupom ${codigo} criado.`);
@@ -184,7 +198,7 @@ export default function AdminCuponsPage() {
   };
 
   const excluir = async (c: CupomAdmin) => {
-    if (!window.confirm(`Excluir o cupom “${c.codigo}”? Se já foi usado em compras, ele será desativado preservando o histórico.`)) {
+    if (!window.confirm(`Excluir o cupom “${c.codigo}”? Se já foi usado em compras ou resgatado, ele será desativado preservando o histórico.`)) {
       return;
     }
     setOcupado(true);
@@ -194,7 +208,7 @@ export default function AdminCuponsPage() {
       mostrarToast(
         r.data.excluido
           ? `Cupom ${c.codigo} excluído.`
-          : `Cupom ${c.codigo} desativado (possui compras registradas).`,
+          : `Cupom ${c.codigo} desativado (já foi usado ou resgatado).`,
       );
       if (editando?.id === c.id) setEditando(null);
       await recarregar();
@@ -244,21 +258,33 @@ export default function AdminCuponsPage() {
     },
     {
       chave: "desconto",
-      titulo: "Desconto",
-      alinhamento: "right",
-      largura: "7rem",
+      titulo: "Dá",
       ordenar: (a, b) => a.descontoPct - b.descontoPct,
-      renderizar: (c) => <b className="num">{c.descontoPct}%</b>,
+      renderizar: (c) => (
+        <span className="stf-ninja">
+          {c.descontoPct > 0 ? <b className="num">{c.descontoPct}% de desconto</b> : null}
+          {c.premios.length ? <small>Prêmio: {c.premios.map(textoExtra).join(", ")}</small> : null}
+        </span>
+      ),
     },
     {
       chave: "usos",
       titulo: "Usos",
       alinhamento: "right",
       largura: "8rem",
-      ordenar: (a, b) => a.usos - b.usos,
+      ordenar: (a, b) => Math.max(a.usos, a.resgates) - Math.max(b.usos, b.resgates),
       renderizar: (c) => (
-        <span className="num">
-          {c.usos} / {c.usosMax === null ? "∞" : c.usosMax}
+        <span className="stf-ninja num">
+          {c.premios.length ? (
+            <>
+              <b>{c.resgates} / {c.usosMax === null ? "∞" : c.usosMax}</b>
+              <small>resgates{c.descontoPct > 0 ? ` · ${c.usos} compras` : ""}</small>
+            </>
+          ) : (
+            <>
+              {c.usos} / {c.usosMax === null ? "∞" : c.usosMax}
+            </>
+          )}
         </span>
       ),
     },
@@ -311,10 +337,11 @@ export default function AdminCuponsPage() {
       <div className="stf-sec-cab">
         <div>
           <h2 className="stf-h2">
-            <NarutoText>Cupons de desconto</NarutoText>
+            <NarutoText>Cupons e códigos</NarutoText>
           </h2>
           <p className="stf-meta">
-            Crie, edite, ative ou apague cupons aplicáveis na loja.
+            Desconto vale na Loja (&quot;Aplicar cupom&quot;). Prêmio (S Ryō, S Token, lootbox…) é resgatado em Meu ninja → Cupons e Códigos.
+            Um código pode ter os dois.
           </p>
         </div>
         <button
@@ -356,7 +383,7 @@ export default function AdminCuponsPage() {
         <p className="stf-meta">Carregando cupons…</p>
       ) : (
         <TabelaStaff
-          legenda="Lista de cupons de desconto da Loja SW3"
+          legenda="Lista de cupons e códigos da Loja SW3"
           colunas={colunas}
           linhas={filtrados}
           chave={(c) => c.id}
@@ -413,11 +440,10 @@ export default function AdminCuponsPage() {
                 />
               </label>
               <label>
-                Desconto (%)
+                Desconto (%) — 0 = só prêmio
                 <input
                   type="number"
-                  required
-                  min={1}
+                  min={0}
                   max={90}
                   value={editando.descontoPct}
                   onChange={(e) => setEditando({ ...editando, descontoPct: e.target.value })}
@@ -479,6 +505,16 @@ export default function AdminCuponsPage() {
                 />
               </label>
             </div>
+            <EditorRecompensasExtras
+              valor={editando.premios}
+              onChange={(premios) => setEditando({ ...editando, premios })}
+              titulo="Prêmios ao resgatar"
+              max={10}
+            />
+            <p className="stf-meta">
+              Com prêmio, cada resgate conta 1 uso do limite total e o jogador recebe na hora. O desconto (se houver) continua
+              contando na compra.
+            </p>
             <label className="stf-check">
               <input
                 type="checkbox"

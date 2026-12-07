@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getStaffContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
+import { extrasParaBanco, normalizarExtras } from "@/lib/recompensas";
+import { recompensaSchema } from "@/lib/recompensas-schema";
 import type { CupomAdmin } from "@/types";
 
 const negado = { ok: false, mensagem: "Área restrita à staff." } as const;
@@ -18,14 +20,20 @@ const cupomSchema = z
       .trim()
       .transform((v) => v.toUpperCase())
       .refine((v) => /^[A-Z0-9_-]{3,24}$/.test(v), "Use de 3 a 24 letras, números, _ ou -."),
-    descontoPct: z.number().int().min(1).max(90),
+    // 0 = cupom só de prêmio (0046); com desconto continua de 1 a 90%.
+    descontoPct: z.number().int().min(0).max(90),
     inicioIso: z.string().datetime({ offset: true }).nullable(),
     fimIso: z.string().datetime({ offset: true }).nullable(),
     usosMax: z.number().int().min(1).max(999_999).nullable(),
     usosPorJogador: z.number().int().min(1).max(999_999),
     ativo: z.boolean(),
+    premios: z.array(recompensaSchema).max(10).optional(),
   })
   .strict()
+  .refine((c) => c.descontoPct > 0 || (c.premios?.length ?? 0) > 0, {
+    message: "Dê um desconto (1–90%) ou ao menos um prêmio.",
+    path: ["descontoPct"],
+  })
   .refine(
     (c) => !c.inicioIso || !c.fimIso || Date.parse(c.fimIso) > Date.parse(c.inicioIso),
     { message: "A data final precisa ser depois da inicial.", path: ["fimIso"] },
@@ -35,17 +43,22 @@ export async function listarCuponsStaff(): Promise<Resultado<CupomAdmin[]>> {
   const { supabase } = await getStaffContext();
   if (!supabase) return negado;
 
-  const { data, error } = await supabase
-    .from("cupons")
-    .select("id, codigo, desconto_pct, inicio, fim, usos_max, usos, usos_por_jogador, ativo, created_at")
-    .order("ativo", { ascending: false })
-    .order("created_at", { ascending: false });
+  const colunas = "id, codigo, desconto_pct, inicio, fim, usos_max, usos, usos_por_jogador, ativo, created_at";
+  const consultar = (cols: string) =>
+    supabase.from("cupons").select(cols).order("ativo", { ascending: false }).order("created_at", { ascending: false });
+  let { data, error } = await consultar(`${colunas}, premios`);
+  // Sem a migration 0046 a coluna premios não existe: lista como antes.
+  if (error?.code === "42703" || error?.code === "PGRST204") ({ data, error } = await consultar(colunas));
 
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível carregar os cupons.") };
 
+  const resgates = new Map<number, number>();
+  const r = await supabase.from("cupom_resgates").select("cupom_id").not("cupom_id", "is", null).limit(20000);
+  for (const x of r.data ?? []) resgates.set(Number(x.cupom_id), (resgates.get(Number(x.cupom_id)) ?? 0) + 1);
+
   return {
     ok: true,
-    data: (data ?? []).map((row) => ({
+    data: ((data ?? []) as unknown as Record<string, unknown>[]).map((row) => ({
       id: Number(row.id),
       codigo: String(row.codigo),
       descontoPct: Number(row.desconto_pct),
@@ -56,6 +69,8 @@ export async function listarCuponsStaff(): Promise<Resultado<CupomAdmin[]>> {
       usosPorJogador: Number(row.usos_por_jogador ?? 1),
       ativo: Boolean(row.ativo),
       criadoEm: String(row.created_at),
+      premios: normalizarExtras(row.premios),
+      resgates: resgates.get(Number(row.id)) ?? 0,
     })),
   };
 }
@@ -79,10 +94,17 @@ export async function salvarCupomStaff(entrada: unknown): Promise<Resultado<{ id
     usos_max: d.usosMax,
     usos_por_jogador: d.usosPorJogador,
     ativo: d.ativo,
+    ...(d.premios !== undefined ? { premios: extrasParaBanco(d.premios) } : {}),
   };
+  // Sem a migration 0046 a coluna premios não existe: cupom só de desconto salva sem ela.
+  const semColunaPremios = (e: { code?: string } | null) =>
+    Boolean(e && (e.code === "42703" || e.code === "PGRST204") && !d.premios?.length);
+  const { premios: _premios, ...camposSemPremios } = campos as typeof campos & { premios?: unknown };
+  void _premios;
 
   if (d.id) {
-    const { data: alterados, error } = await supabase.from("cupons").update(campos).eq("id", d.id).select("id");
+    let { data: alterados, error } = await supabase.from("cupons").update(campos).eq("id", d.id).select("id");
+    if (semColunaPremios(error)) ({ data: alterados, error } = await supabase.from("cupons").update(camposSemPremios).eq("id", d.id).select("id"));
     if (!error && (alterados ?? []).length === 0) {
       return { ok: false, mensagem: "Cupom não encontrado (pode ter sido excluído). Recarregue a página." };
     }
@@ -100,7 +122,8 @@ export async function salvarCupomStaff(entrada: unknown): Promise<Resultado<{ id
     return { ok: true, data: { id: d.id } };
   }
 
-  const { data, error } = await supabase.from("cupons").insert(campos).select("id").single();
+  let { data, error } = await supabase.from("cupons").insert(campos).select("id").single();
+  if (semColunaPremios(error)) ({ data, error } = await supabase.from("cupons").insert(camposSemPremios).select("id").single());
   if (error || !data) {
     return {
       ok: false,

@@ -878,6 +878,34 @@ begin
   return v_resumo;
 end $function$;
 
+-- Cupom já resgatado (prêmio) também só é desativado: mantém o histórico e impede
+-- que recriar o mesmo código libere um segundo resgate.
+create or replace function public.staff_excluir_cupom(p_id bigint)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_staff() then
+    raise exception 'sem_permissao' using detail = 'Só a staff pode excluir cupons.';
+  end if;
+
+  perform 1 from public.cupons where id = p_id for update;
+  if not found then
+    raise exception 'cupom_nao_encontrado' using detail = 'Cupom não encontrado.';
+  end if;
+
+  if exists (select 1 from public.compras where cupom_id = p_id)
+     or exists (select 1 from public.cupom_usos where cupom_id = p_id)
+     or exists (select 1 from public.cupom_resgates where cupom_id = p_id) then
+    update public.cupons set ativo = false where id = p_id;
+    return false;
+  end if;
+
+  delete from public.cupons where id = p_id;
+  return true;
+end;
+$$;
+
+
 
 -- ---------------------------------------------------------------- tipo inicial: Orbes de LOOT
 -- Recriado do !lootdrop do bot (5 orbes, mesma tabela de pesos). Começa INATIVO: a staff

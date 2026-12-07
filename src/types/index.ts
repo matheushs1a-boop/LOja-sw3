@@ -599,4 +599,8 @@ export interface CupomAdmin {
   usosPorJogador: number;
   ativo: boolean;
   criadoEm: string;
+  /** Prêmios entregues no resgate (0046). Vazio = cupom só de desconto. */
+  premios: RecompensaExtra[];
+  /** Resgates de prêmio já feitos (cupom_resgates). */
+  resgates: number;
 }
