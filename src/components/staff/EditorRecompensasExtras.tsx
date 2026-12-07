@@ -20,7 +20,7 @@ const OPCOES: { tipo: Tipo; rotulo: string }[] = [
   { tipo: "rp", rotulo: "Prêmio de RP" },
 ];
 
-const MAX_QTD: Record<Tipo, number> = { sryo: 1_000_000, stoken: 1_000_000, xp: 1_000_000, item: 999, lootbox: 50, rp: 999 };
+const MAX_QTD: Record<Tipo, number> = { sryo: 1_000_000, stoken: 1_000_000, xp: 1_000_000, item: 999, lootbox: 50, rp: 1_000_000 };
 
 // Uma busca só por página: vários editores abertos dividem a mesma lista.
 let cacheLootboxes: Promise<TipoLootbox[]> | null = null;

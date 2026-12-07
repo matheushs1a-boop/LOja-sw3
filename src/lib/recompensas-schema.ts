@@ -17,7 +17,7 @@ export const recompensaSchema = z.discriminatedUnion("tipo", [
   }).strict(),
   z.object({
     tipo: z.literal("rp"),
-    valor: z.number().int().min(1).max(999),
+    valor: z.number().int().min(1).max(1_000_000),
     nome: z.string().trim().min(2).max(60),
   }).strict(),
 ]);

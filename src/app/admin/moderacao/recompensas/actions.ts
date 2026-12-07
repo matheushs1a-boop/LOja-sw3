@@ -88,6 +88,32 @@ export async function salvarLootboxAction(entrada: unknown): Promise<Resultado<{
   return { ok: true, data: { id: Number(data) } };
 }
 
+const ativarSchema = z
+  .object({
+    id: z.number().int().positive().safe(),
+    ativa: z.boolean(),
+  })
+  .strict();
+
+export async function alternarAtivaLootboxAction(entrada: unknown): Promise<Resultado<{ ativa: boolean }>> {
+  const { supabase } = await getStaffContext();
+  if (!supabase) return negado;
+  const p = ativarSchema.safeParse(entrada);
+  if (!p.success) return { ok: false, mensagem: "Dados inválidos." };
+  const { data, error } = await supabase.rpc("staff_lootbox_ativar", {
+    p_id: p.data.id,
+    p_ativa: p.data.ativa,
+  });
+  if (error) {
+    if (["42883", "PGRST202"].includes(error.code ?? "")) {
+      return { ok: false, mensagem: "Rode a migration 0049 no Supabase para ativar em 1 clique." };
+    }
+    return { ok: false, mensagem: erroRpc(error, "Não foi possível alterar o status da lootbox.") };
+  }
+  atualizar();
+  return { ok: true, data: { ativa: Boolean(data) } };
+}
+
 const entregaSchema = z
   .object({
     jogadores: z.array(z.string().uuid()).min(1).max(300),

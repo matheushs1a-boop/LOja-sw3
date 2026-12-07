@@ -10,7 +10,7 @@ import { CampoBusca, CampoSelect, Filtros, Resultado, Selo, Vazio, contemBusca }
 import { RARIDADES, ROTULO_TIPO_PREMIO, textoPremio, type LootboxTipo, type PremioLootbox, type TipoPremioLootbox } from "@/lib/lootbox";
 import { textoExtra } from "@/lib/recompensas";
 import type { Raridade, RecompensaExtra } from "@/types";
-import { entregarRecompensasAction, salvarLootboxAction, type ResumoEntrega } from "./actions";
+import { alternarAtivaLootboxAction, entregarRecompensasAction, salvarLootboxAction, type ResumoEntrega } from "./actions";
 import "../moderacao.css";
 
 export type LootboxComPremios = LootboxTipo & { premios: PremioLootbox[] };
@@ -331,7 +331,26 @@ const NOVA: LootboxComPremios = {
 };
 
 function Lootboxes({ lootboxes }: { lootboxes: LootboxComPremios[] }) {
+  const router = useRouter();
+  const { mostrarToast } = useApp();
   const [editando, setEditando] = useState<LootboxComPremios | null>(null);
+  const [alternandoId, setAlternandoId] = useState<number | null>(null);
+
+  const alternar = async (l: LootboxComPremios) => {
+    if (alternandoId !== null) return;
+    setAlternandoId(l.id);
+    try {
+      const novoEstado = !l.ativa;
+      const res = await alternarAtivaLootboxAction({ id: l.id, ativa: novoEstado });
+      if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
+      mostrarToast(`${l.nome} ${novoEstado ? "ativada" : "desativada"}.`);
+      router.refresh();
+    } catch {
+      mostrarToast(MSG_REDE, { erro: true });
+    } finally {
+      setAlternandoId(null);
+    }
+  };
 
   if (editando) return <EditorLootbox inicial={editando} aoFechar={() => setEditando(null)} />;
 
@@ -369,9 +388,19 @@ function Lootboxes({ lootboxes }: { lootboxes: LootboxComPremios[] }) {
                     </p>
                   ) : null}
                 </div>
-                <button type="button" className="stf-btn sec sm" onClick={() => setEditando(structuredClone(l))}>
-                  Editar
-                </button>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                  <button
+                    type="button"
+                    className={`stf-btn sm ${l.ativa ? "fantasma" : "sucesso"}`}
+                    disabled={alternandoId === l.id}
+                    onClick={() => void alternar(l)}
+                  >
+                    {alternandoId === l.id ? "…" : l.ativa ? "Desativar" : "Ativar"}
+                  </button>
+                  <button type="button" className="stf-btn sec sm" onClick={() => setEditando(structuredClone(l))}>
+                    Editar
+                  </button>
+                </div>
               </li>
             );
           })}
