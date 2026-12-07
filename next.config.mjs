@@ -27,6 +27,13 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,
+  // O Worker e o navegador já têm fetch: o polyfill do Supabase vira o fetch nativo
+  // (ver src/lib/shims/node-fetch-nativo.mjs).
+  turbopack: {
+    resolveAlias: {
+      "@supabase/node-fetch": "./src/lib/shims/node-fetch-nativo.mjs",
+    },
+  },
   experimental: {
     serverActions: {
       // 1 MB acima do limite de arquivo (8 MB) para a sobra do multipart: assim o

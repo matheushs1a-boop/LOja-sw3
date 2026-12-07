@@ -20,10 +20,11 @@ export async function generateMetadata({
   const item = dados?.itens.find(
     (i) => itemVisivelNaLoja(i) && (i.slug === chave || i.estiloId === chave || String(i.id) === chave),
   );
-  if (!item) return { title: "Item da loja" };
+  // "absolute": o layout de /loja não repassa o modelo "%s · Loja SW3" do layout raiz.
+  if (!item) return { title: { absolute: "Item da loja · Loja SW3" } };
   const descricao = (item.descricaoCatalogo || item.descricao || "").replace(/\s+/g, " ").trim().slice(0, 160);
   return {
-    title: item.nome,
+    title: { absolute: `${item.nome} · Loja SW3` },
     ...(descricao ? { description: descricao } : {}),
   };
 }
