@@ -37,4 +37,16 @@ next-env.d.ts
 .wrangler
 .dev.vars
 .dev.vars.*
-!.dev.vars.example
+
+# material-fonte local (artes brutas, prompts, pacotes) — fica só no disco
+/PROMPTS/
+/IMAGENS/
+/IMAGENS KOMITIS/
+*.zip
+*.patch
+
+# estado local do Supabase CLI
+supabase/.temp/
+
+# gerado por `npm run cf-typegen`
+cloudflare-env.d.ts

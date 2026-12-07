@@ -2,7 +2,7 @@
 
 Esquema completo em PostgreSQL + RLS para o **Shinobi World 3 (Ninja Trinity)**, com 12 migrations versionadas e 8 suítes de testes em `tests/`.
 
-O site roda **no mesmo Supabase do bot Iro** (projeto `irobrain`). Desde a 0012, o bot é a fonte da verdade de saldo (`player_status.sryo` e `s_token`), preço e estoque (`leth_shop_stock`), inventário (`player_vars.vars` → `leth_shop_<id>`) e histórico da loja (`leth_shop_log`). Regras completas em `PROMPTS/Iro_contexto_site_loja_e_status.md`.
+O site roda **no mesmo Supabase do bot Iro** (projeto `irobrain`). Desde a 0012, o bot é a fonte da verdade de saldo (`player_status.sryo` e `s_token`), preço e estoque (`leth_shop_stock`), inventário (`player_vars.vars` → `leth_shop_<id>`) e histórico da loja (`leth_shop_log`). Regras completas em `docs/iro-contexto-site-loja.md`.
 
 ## Arquivos
 
