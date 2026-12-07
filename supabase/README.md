@@ -1,6 +1,6 @@
 # Banco de dados da Loja SW3 (Supabase)
 
-Esquema completo em PostgreSQL + RLS para o **Shinobi World 3 (Ninja Trinity)**, com 12 migrations versionadas e 8 suítes de testes em `tests/`.
+Esquema completo em PostgreSQL + RLS para o **Shinobi World 3 (Ninja Trinity)**, com as migrations versionadas em `migrations/` e suítes de testes em `tests/`.
 
 O site roda **no mesmo Supabase do bot Iro** (projeto `irobrain`). Desde a 0012, o bot é a fonte da verdade de saldo (`player_status.sryo` e `s_token`), preço e estoque (`leth_shop_stock`), inventário (`player_vars.vars` → `leth_shop_<id>`) e histórico da loja (`leth_shop_log`). Regras completas em `docs/iro-contexto-site-loja.md`.
 
@@ -20,6 +20,8 @@ O site roda **no mesmo Supabase do bot Iro** (projeto `irobrain`). Desde a 0012,
 | `migrations/20261129000010_correcoes.sql` | Correções da auditoria: `inventario_ajustar`, `compra_estornar`, idempotência (`p_chave`), `mural_apagar_meu`, `perfis_publicos` privada para `authenticated`, validação de `nome_ninja`, índices de FKs, RLS otimizada, teto diário da staff, rate limit de cupom, `anonimizar_minha_conta` |
 | `migrations/20261129000011_combate.sql` | Combate ao vivo: `hp_max`/`chakra_max`/`escudo_max` na ficha, `combates`, `combate_participantes`, `combate_eventos` (só staff lê, Realtime) e RPCs `combate_*` |
 | `migrations/20261129000012_ponte_iro.sql` | Ponte com o bot Iro: tira `profiles.ryo` e a tabela `inventario` (vira view do jsonb do bot), liga `itens.leth_item_id` ao `leth_shop_stock`, importa os 93 itens e troca as categorias pelas do bot, recria compra/estorno/ajustes/recompensas gravando nas tabelas do bot, remove os dados de exemplo e corrige o limite de tentativas de cupom |
+| `migrations/20261202…` até `20261207000044_…` | Garganta, giros, missões por código, XP/nível, cargo Mod, edição completa da ficha e demais evoluções. A lista comentada, na ordem de aplicação, fica em `DEPLOY.md` |
+| `scripts/importar-estoque-001-093.sql` | Importação avulsa do estoque 001–093 do bot (já rodada; guardada como referência) |
 | `seed.sql` | Só garante as categorias reais do bot (sem jogadores, itens, compras, eventos ou anúncios) |
 | `tests/00_supabase_stub.sql` e `tests/00b_iro_stub.sql` | Simulam o Supabase e as tabelas do bot (com o catálogo real) num banco local. **Não rodar em produção.** |
 | `tests/01_testes.sql` até `07_combate.sql` | Suíte das migrations 0001–0011 (antes da ponte com o bot) |

@@ -1,6 +1,6 @@
 # Contexto do Projeto — Loja SW3 (Shinobi World 3: Ninja Trinity)
 
-> Fonte de contexto atualizada do projeto. Quando houver conflito entre documentos e banco, valem `PROMPT_MELHORIA_GERAL.md` e `supabase/migrations/*.sql`.
+> Fonte de contexto atualizada do projeto. Quando houver conflito entre documentos e banco, valem `supabase/migrations/*.sql` e `docs/iro-contexto-site-loja.md` (contrato com o bot Iro).
 
 ## 1. O que é
 Site de **loja, ficha ninja, missões e mural** para o **SW3 (Shinobi World 3: Ninja Trinity)**, um RPG de tema ninja jogado em um **servidor de Discord**.
@@ -17,9 +17,9 @@ Os jogadores ganham e gastam **S Ryō**, a moeda fictícia do RPG. **Não existe
 ## 3. Stack
 - **Next.js** (App Router) + **TypeScript** + **Tailwind CSS** + **Zod**
 - **Supabase**: PostgreSQL, Auth (**Discord OAuth**), Storage (`item-midia`, `retratos`) e RLS em todas as tabelas
-- **Vercel** para hospedagem
+- **Cloudflare Workers** (via `@opennextjs/cloudflare`) para hospedagem, com deploy automático no push da `main`
 - Bot do Discord integrado via `/api/bot` com `service_role` exclusivamente no servidor
-- O protótipo `loja-sw3.html` foi removido em 06/12/2026 (está no histórico do Git); o site é o app Next em `src/`.
+- O protótipo `loja-sw3.html` fica na raiz só como referência visual; o site é o app Next em `src/`.
 
 ## 4. Funcionalidades
 1. **Loja (`/loja` e `/loja/[slug]`)**: vitrine com filtros por categoria e raridade, selos de estado (Esgotado em carimbo hanko, Novo, Restam X), página do item com trilha de navegação, descrição em Markdown seguro, notas coloridas, abas de técnicas/moveset e recibo de pergaminho com idempotência.
@@ -68,4 +68,4 @@ Cargos: `jogador`, `admin`, `dono`.
 | 2026-11-29 | Raridade Épico em roxo-tinta `#6B3FA0` | Evitar confusão visual com vermelho das notas/rodapé | `src/lib/tema.ts`, `src/app/globals.css`, `loja-sw3.html` |
 | 2026-11-29 | Teto diário de ajuste de Ryō por admin em `50.000` | Mitigar abuso de conta admin mantendo autonomia | `0010_correcoes.sql` (`loja_config.teto_ajuste_ryo_diario`) |
 | 2026-11-29 | Cookie único `sw3-tema` com `{ modo, cor, kana }` | Sem FOUC em tema e letras de fundo, sem `data-accent` | `src/lib/tema.ts`, `src/app/layout.tsx` |
-| 2026-11-29 | Regras avançadas de desconto de evento (`evento_regras`) | Mantido pendente de confirmação do dono do projeto | `PROMPT_MELHORIA_GERAL.md` §2.1 |
+| 2026-11-29 | Regras avançadas de desconto de evento (`evento_regras`) | Mantido pendente de confirmação do dono do projeto | decisão pendente (o antigo PROMPT_MELHORIA_GERAL.md saiu do repositório) |

@@ -40,7 +40,7 @@ git push -u origin main
 
 ## 2. Preparar o banco (Supabase → SQL Editor)
 
-No banco `irobrain`, confira quais migrations já foram aplicadas e execute as pendentes em ordem até a **0038**. Em 06/12/2026 todas já estavam aplicadas no `irobrain`.
+No banco `irobrain`, confira quais migrations já foram aplicadas e execute as pendentes em ordem até a **0044**. Em 07/12/2026 estavam aplicadas no `irobrain` até a 0043; a 0044 é a próxima.
 
 1. **Faça um backup antes:** Supabase → **Database → Backups**, ou peça para eu rodar um `pg_dump`.
 2. Abra **SQL Editor → New query**.
@@ -73,6 +73,12 @@ No banco `irobrain`, confira quais migrations já foram aplicadas e execute as p
    | 23 | `20261206000036_eventos_autor_capa.sql` | Eventos guardam quem criou e a staff pode enviar a capa do evento (pasta `eventos/` no Storage) |
    | 24 | `20261206000037_timer_individual_missoes.sql` | Timers individuais de missão (era a segunda `0028`; renomeada para não repetir versão) |
    | 25 | `20261206000038_mod_staff_limitado.sql` | Desfaz o "Mod = ADM" da 0034: `is_staff()` volta a ser só ADM/DONO. O Mod edita o site pelo Modo Staff (`is_moderador()`), sem o painel `/admin` |
+   | 26 | `20261206000039_visualizador_cargo_mod.sql` | Visualização dos cargos do Mod no site |
+   | 27 | `20261206000040_reparar_esquema_tecnicas.sql` | Repara o esquema das técnicas dos estilos |
+   | 28 | `20261206000041_ajustes_capacidades_jogador.sql` | Ajustes de capacidades da loja por jogador |
+   | 29 | `20261206000042_doguinho_staff_dono.sql` | Permissões de DONO para a conta Doguinho da Staff |
+   | 30 | `20261206000043_staff_edicao_completa_ficha.sql` | Edição completa da ficha pelo Modo Staff (`staff_overrides` + `staff_salvar_ficha_completa`) |
+   | 31 | `20261207000044_garganta_extrato_moeda.sql` | Compra da Garganta em S Token passa a aparecer como S Token no extrato |
 
 4. (Opcional) Rode o `supabase/seed.sql`. Ele só garante que as 8 categorias reais do bot existam e não cria jogador, item, compra, evento nem anúncio.
 
