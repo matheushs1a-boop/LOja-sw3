@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/item-wiki.css";
 import { useEffect, useId, useState } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { WikiEstilo } from "@/components/golpes/WikiEstilo";

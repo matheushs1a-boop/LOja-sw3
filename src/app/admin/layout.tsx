@@ -1,3 +1,4 @@
+import "@/components/staff-combate.css";
 import { redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 import { getStaffContext } from "@/lib/supabase/staff";

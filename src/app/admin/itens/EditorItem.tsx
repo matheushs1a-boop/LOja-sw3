@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/staff-combate.css";
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { useApp } from "@/context/AppContext";

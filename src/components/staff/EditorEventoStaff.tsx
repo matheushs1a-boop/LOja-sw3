@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/staff-combate.css";
 import { useId, useMemo, useRef, useState, useTransition } from "react";
 import type { DragEvent, FormEvent, ReactNode } from "react";
 import { useRouter } from "next/navigation";

@@ -1,5 +1,6 @@
 "use client";
 
+import "./garganta-global.css";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";

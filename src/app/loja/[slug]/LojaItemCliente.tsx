@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/item-wiki.css";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, useTransition } from "react";

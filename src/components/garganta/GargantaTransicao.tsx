@@ -1,5 +1,6 @@
 "use client";
 
+import "./garganta-global.css";
 import { useApp } from "@/context/AppContext";
 
 /**

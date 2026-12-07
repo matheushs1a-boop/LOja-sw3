@@ -1,5 +1,6 @@
 "use client";
 
+import "./garganta-global.css";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppContext";

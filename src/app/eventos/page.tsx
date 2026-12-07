@@ -9,10 +9,13 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { Countdown } from "@/components/Countdown";
 import { formatarDataBrasilia } from "@/lib/format";
 import { NarutoText } from "@/components/NarutoText";
-import { RaidEventosScroll } from "@/components/RaidEventosScroll";
 import { SwIcon } from "@/components/Icons";
 import type { EventoAgenda } from "@/types";
 
+const RaidEventosScroll = dynamic(
+  () => import("@/components/RaidEventosScroll").then((m) => m.RaidEventosScroll),
+  { ssr: false },
+);
 const ArquivoShinobiArkham = dynamic(
   () => import("@/components/ArquivoShinobiArkham").then((m) => m.ArquivoShinobiArkham),
   { ssr: false },

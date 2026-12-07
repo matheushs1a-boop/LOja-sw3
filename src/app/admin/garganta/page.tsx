@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/garganta/garganta-global.css";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";

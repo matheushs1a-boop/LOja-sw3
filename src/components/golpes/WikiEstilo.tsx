@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/item-wiki.css";
 import { useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { CardGolpe } from "@/components/golpes/CardGolpe";

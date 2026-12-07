@@ -1,5 +1,6 @@
 "use client";
 
+import "./garganta-global.css";
 import { useEffect, useRef, useState } from "react";
 import { emitirTickGarganta, lerAlvoFenda } from "@/lib/garganta-tick";
 import { usePathname } from "next/navigation";

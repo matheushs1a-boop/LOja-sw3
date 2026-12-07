@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/arquivo-arkham.css";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
