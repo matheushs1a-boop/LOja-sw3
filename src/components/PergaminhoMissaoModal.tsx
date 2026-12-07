@@ -1,6 +1,6 @@
 "use client";
 
-import { sufixoExtras } from "@/lib/recompensas";
+import { textoRecompensasMissao } from "@/lib/recompensas";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -13,7 +13,6 @@ import {
   RoloPergaminho,
   tituloTipoPergaminho,
 } from "@/components/RoloPergaminho";
-import { formatarRyo } from "@/lib/format";
 import type { MissaoPainel, MissaoTipo } from "@/types";
 import { MoedaRyo } from "@/components/MoedaRyo";
 
@@ -281,7 +280,7 @@ export function PergaminhoMissaoModal({
                 Rank {missao.rank}
               </span>
               <span className="mscroll-ryo">
-                {missao.recompensaTipo === "sryo" ? <MoedaRyo /> : null} {formatarRyo(missao.recompensaValor)} {missao.recompensaTipo === "xp" ? "XP" : missao.recompensaTipo === "stoken" ? "S Token" : "S Ryō"}{sufixoExtras(missao.recompensasExtras)}
+                {missao.recompensaTipo === "sryo" && missao.recompensaValor > 0 ? <MoedaRyo /> : null} {textoRecompensasMissao(missao)}
               </span>
             </div>
 

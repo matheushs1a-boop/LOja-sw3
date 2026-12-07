@@ -1,6 +1,6 @@
 "use client";
 
-import { sufixoExtras, textoExtra, textoRecompensasMissao } from "@/lib/recompensas";
+import { textoExtra, textoRecompensasMissao } from "@/lib/recompensas";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,7 +19,7 @@ import {
   RoloPergaminho,
   tituloTipoPergaminho,
 } from "@/components/RoloPergaminho";
-import { formatarDataBrasilia, formatarRyo } from "@/lib/format";
+import { formatarDataBrasilia } from "@/lib/format";
 import {
   carregarMinhasMissoes,
   desistirMissaoAction,
@@ -283,7 +283,7 @@ export default function MissoesPage() {
             </span>
             <span className="mis-rank">Rank {missaoAtual.rank}</span>
             <span className="mis-ryo">
-              {missaoAtual.recompensaTipo === "sryo" ? <MoedaRyo /> : null} {formatarRyo(missaoAtual.recompensaValor)} {missaoAtual.recompensaTipo === "xp" ? "XP" : missaoAtual.recompensaTipo === "stoken" ? "S Token" : "S Ryō"}{sufixoExtras(missaoAtual.recompensasExtras)}
+              {missaoAtual.recompensaTipo === "sryo" && missaoAtual.recompensaValor > 0 ? <MoedaRyo /> : null} {textoRecompensasMissao(missaoAtual)}
             </span>
           </div>
           <h2 style={{ fontSize: "1.6rem", marginBottom: 6 }}>
@@ -404,7 +404,7 @@ export default function MissoesPage() {
                               <NarutoText>{`Rank ${m.rank}`}</NarutoText>
                             </span>
                             <span className="perg-ryo">
-                {m.recompensaTipo === "sryo" ? <MoedaRyo /> : null} {formatarRyo(m.recompensaValor)} {m.recompensaTipo === "xp" ? "XP" : m.recompensaTipo === "stoken" ? "S Token" : "S Ryō"}{sufixoExtras(m.recompensasExtras)}
+                {m.recompensaTipo === "sryo" && m.recompensaValor > 0 ? <MoedaRyo /> : null} {textoRecompensasMissao(m)}
                             </span>
                           </div>
                           <h3 style={{ fontSize: "1.3rem", margin: "4px 0 0" }}>

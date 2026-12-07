@@ -15,7 +15,7 @@ import { avaliarMissaoAction } from "@/app/missoes/actions";
 import { carregarMissoesEmAndamentoStaff, excluirMissao, salvarMissao } from "@/app/admin/missoes/actions";
 import { AbrirCombate } from "@/app/admin/combate/AbrirCombate";
 import { EditorRecompensasExtras, extrasIncompletas } from "@/components/staff/EditorRecompensasExtras";
-import { sufixoExtras } from "@/lib/recompensas";
+import { textoRecompensasMissao } from "@/lib/recompensas";
 import { useAdminDados } from "@/app/admin/AdminDados";
 import type { MissaoAdmin, MissaoEmAndamentoStaff, MissaoRank, MissaoTipo, RelatoMissaoFila } from "@/types";
 
@@ -27,8 +27,7 @@ const TIPO_LABEL: Record<MissaoTipo, string> = {
 const RANKS: MissaoRank[] = ["S", "A", "B", "C", "D"];
 
 type Edicao = Omit<MissaoAdmin, "id"> & { id?: number };
-const ROTULO_RECOMPENSA = { xp: "XP", sryo: "S Ryō", stoken: "S Token" } as const;
-const NOVA: Edicao = { titulo: "", descricao: "", tipo: "diaria", rank: "C", recompensaRyo: 0, recompensaTipo: "sryo", recompensaValor: 500, recompensasExtras: [], ativa: true };
+const NOVA: Edicao = { titulo: "", descricao: "", tipo: "diaria", rank: "C", recompensaRyo: 0, recompensaTipo: "sryo", recompensaValor: 0, recompensasExtras: [], ativa: true };
 
 export default function AdminMissoesPage() {
   const { mostrarToast } = useApp();
@@ -192,7 +191,7 @@ export default function AdminMissoesPage() {
       alinhamento: "right",
       largura: "12rem",
       ordenar: (a, b) => a.recompensaValor - b.recompensaValor,
-      renderizar: (m) => `${formatarRyo(m.recompensaValor)} ${ROTULO_RECOMPENSA[m.recompensaTipo]}${sufixoExtras(m.recompensasExtras)}`,
+      renderizar: textoRecompensasMissao,
     },
     {
       chave: "sit",
@@ -445,32 +444,6 @@ export default function AdminMissoesPage() {
                     </option>
                   ))}
                 </select>
-              </label>
-              <label htmlFor="ed-rec-tipo">
-                Recompensa principal
-                <select
-                  id="ed-rec-tipo"
-                  value={editando.recompensaTipo}
-                  onChange={(e) => setEditando({ ...editando, recompensaTipo: e.target.value as MissaoAdmin["recompensaTipo"] })}
-                >
-                  <option value="xp">XP</option>
-                  <option value="sryo">S Ryō</option>
-                  <option value="stoken">S Token</option>
-                </select>
-              </label>
-              <label htmlFor="ed-rec">
-                Valor da recompensa ({ROTULO_RECOMPENSA[editando.recompensaTipo]})
-                <input
-                  id="ed-rec"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  value={editando.recompensaValor}
-                  onChange={(e) => {
-                    const valor = parseInt(e.target.value || "0", 10);
-                    setEditando({ ...editando, recompensaValor: valor });
-                  }}
-                />
               </label>
             </div>
             <EditorRecompensasExtras

@@ -1,6 +1,6 @@
 "use client";
 
-import { sufixoExtras, textoExtra, textoRecompensasMissao } from "@/lib/recompensas";
+import { textoExtra, textoRecompensasMissao } from "@/lib/recompensas";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -23,7 +23,6 @@ import {
   desistirMissaoAction,
   iniciarMissaoAction,
 } from "@/app/missoes/actions";
-import { formatarRyo } from "@/lib/format";
 import type { MissaoPainel, MissaoRank, MissaoTipo } from "@/types";
 
 const DIA_MS = 24 * 3600 * 1000;
@@ -353,7 +352,7 @@ export function MissoesAtivasLoja() {
                         Rank {m.rank}
                       </span>
                       <span className="mscroll-ryo">
-                        {m.recompensaTipo === "sryo" ? <MoedaRyo /> : null} {formatarRyo(m.recompensaValor)} {m.recompensaTipo === "xp" ? "XP" : m.recompensaTipo === "stoken" ? "S Token" : "S Ryō"}{sufixoExtras(m.recompensasExtras)}
+                        {m.recompensaTipo === "sryo" && m.recompensaValor > 0 ? <MoedaRyo /> : null} {textoRecompensasMissao(m)}
                       </span>
                     </div>
                     <h3 className="mscroll-title">
