@@ -70,7 +70,7 @@ export async function abrirLootboxAction(id: unknown): Promise<{ ok: true; resul
 }
 
 export type RespostaResgate =
-  | { ok: true; codigo: string; entregues: RecompensaExtra[]; pendentes: number }
+  | { ok: true; codigo: string; entregues: RecompensaExtra[]; pendentes: number; descontoPct?: number }
   | { ok: false; erro: string; mensagem: string; descontoPct?: number };
 
 export async function resgatarCodigoAction(codigo: unknown): Promise<RespostaResgate> {
@@ -99,11 +99,13 @@ export async function resgatarCodigoAction(codigo: unknown): Promise<RespostaRes
     };
   }
   revalidatePath("/perfil");
+  revalidatePath("/loja");
   return {
     ok: true,
     codigo: String(r.codigo),
     entregues: normalizarExtras(r.entregues, 20),
     pendentes: Array.isArray(r.pendentes) ? r.pendentes.length : 0,
+    descontoPct: typeof r.desconto_pct === "number" ? r.desconto_pct : undefined,
   };
 }
 

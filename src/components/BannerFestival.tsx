@@ -1,15 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Countdown } from "@/components/Countdown";
 import { NarutoText } from "@/components/NarutoText";
 import { useApp } from "@/context/AppContext";
 import { salvarCupomStaff } from "@/app/admin/moderacao/cupons/actions";
+import { resgatarCodigoAction } from "@/app/lootbox/actions";
 import { LIMITES } from "@/lib/limites";
+import { textoExtra } from "@/lib/recompensas";
+import "@/components/lootbox/cupons-codigos.css";
 
-import type { EventoAgenda } from "@/types";
+import type { EventoAgenda, RecompensaExtra } from "@/types";
 
 const USOS_PESSOA_ILIMITADO = 999_999;
 const USOS_PESSOA_ATALHOS: Array<{ valor: number; rotulo: string }> = [
@@ -28,10 +32,17 @@ export interface BannerFestivalProps {
 }
 
 export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestivalProps) {
+  const router = useRouter();
   const { aplicarCupom, cupomAtivo, descontoCupom, isAdminPainel, mostrarToast } = useApp();
   const [cuponsAberto, setCuponsAberto] = useState(false);
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState("");
+  const [resgate, setResgate] = useState<{
+    codigo: string;
+    entregues: RecompensaExtra[];
+    pendentes: number;
+    descontoAplicado?: number;
+  } | null>(null);
   const [aplicando, iniciarAplicacao] = useTransition();
 
   // Criação rápida de cupom no Modo Staff (com escolha de usos por pessoa)
@@ -45,18 +56,49 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
   function enviarCupom(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (aplicando) return;
+    const cod = codigo.trim().toUpperCase();
+    if (!cod) {
+      setErro("Digite o código.");
+      return;
+    }
     setErro("");
+    setResgate(null);
     iniciarAplicacao(async () => {
       try {
-        const resultado = await aplicarCupom(codigo);
-        if (!resultado.ok) {
-          setErro(resultado.erro ?? "Não foi possível aplicar o cupom.");
+        const r = await resgatarCodigoAction(cod);
+        if (r.ok) {
+          let descontoAplicado: number | undefined;
+          if (r.descontoPct && r.descontoPct > 0) {
+            const d = await aplicarCupom(cod);
+            if (d.ok) descontoAplicado = r.descontoPct;
+          }
+          setCodigo("");
+          setResgate({
+            codigo: r.codigo,
+            entregues: r.entregues,
+            pendentes: r.pendentes,
+            descontoAplicado,
+          });
+          mostrarToast(`Código ${r.codigo} resgatado!`);
+          router.refresh();
           return;
         }
-        setCuponsAberto(false);
-        window.location.reload();
+
+        // Cupom só de desconto (ou híbrido cujo prêmio já foi resgatado): aplica o desconto na loja.
+        if (r.erro === "so_desconto" || r.erro === "ja_usado") {
+          const resultado = await aplicarCupom(cod);
+          if (resultado.ok) {
+            setCuponsAberto(false);
+            window.location.reload();
+            return;
+          }
+          setErro(r.erro === "ja_usado" ? r.mensagem : (resultado.erro ?? "Não foi possível aplicar o cupom."));
+          return;
+        }
+
+        setErro(r.mensagem || "Não foi possível usar este código.");
       } catch {
-        setErro("Não foi possível validar o cupom. Tente novamente.");
+        setErro("Não foi possível validar o código. Tente novamente.");
       }
     });
   }
@@ -182,12 +224,13 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
               setCodigo(cupomAtivo);
               setErro("");
               setErroNovo("");
+              setResgate(null);
               setCuponsAberto(true);
             }}
           >
-            <span className="hero-cupons-titulo"><NarutoText>Cupons</NarutoText></span>
-            <span>{cupomAtivo ? `${descontoCupom}% de desconto aplicado` : "Use um código de desconto na loja."}</span>
-            <span className="evlink"><NarutoText>{cupomAtivo ? "Trocar cupom" : "Aplicar cupom"}</NarutoText></span>
+            <span className="hero-cupons-titulo"><NarutoText>Cupons e códigos</NarutoText></span>
+            <span>{cupomAtivo ? `${descontoCupom}% de desconto aplicado` : "Use um cupom de desconto ou resgate um código."}</span>
+            <span className="evlink"><NarutoText>{cupomAtivo ? "Trocar cupom" : "Usar código"}</NarutoText></span>
           </button>
         </div>
       </div>
@@ -201,16 +244,19 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
         }}
       >
         <form className="cupom-loja-form" onSubmit={enviarCupom}>
-          <h2 id="h-cupons-loja"><NarutoText>Cupons</NarutoText></h2>
+          <h2 id="h-cupons-loja"><NarutoText>Cupons e códigos</NarutoText></h2>
+          <p className="cc-dica">Digite um cupom de desconto ou um código de prêmios e lootbox.</p>
           {cupomAtivo ? <p>Cupom ativo: <strong>{cupomAtivo}</strong> ({descontoCupom}% de desconto)</p> : null}
-          <label htmlFor="codigo-cupom-loja">Código do cupom</label>
+          <label htmlFor="codigo-cupom-loja">Código</label>
           <input
             id="codigo-cupom-loja"
             value={codigo}
             onChange={(event) => {
-              setCodigo(event.target.value.toUpperCase());
+              setCodigo(event.target.value.toUpperCase().replace(/\s/g, ""));
               setErro("");
+              setResgate(null);
             }}
+            placeholder="EX.: SHINOBI2026"
             minLength={LIMITES.CUPOM_CODIGO.min}
             maxLength={LIMITES.CUPOM_CODIGO.max}
             autoCapitalize="characters"
@@ -223,9 +269,34 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
             data-focus
           />
           {erro ? <p className="field-err" id="erro-cupom-loja" role="alert">{erro}</p> : null}
+          {resgate ? (
+            <div className="cc-ok" role="status" style={{ marginTop: 10 }}>
+              <b>Código {resgate.codigo} resgatado!</b>
+              {resgate.entregues.length ? (
+                <ul>
+                  {resgate.entregues.map((x, i) => (
+                    <li key={i} style={{ animationDelay: `${120 + i * 90}ms` }}>
+                      + {textoExtra(x)}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {resgate.descontoAplicado ? (
+                <p className="cc-nota">Desconto de {resgate.descontoAplicado}% também aplicado na loja.</p>
+              ) : null}
+              {resgate.pendentes ? (
+                <p className="cc-nota">Parte do prêmio não pôde ser entregue agora; a staff foi avisada e entrega depois.</p>
+              ) : null}
+              {resgate.entregues.some((x) => x.tipo === "lootbox") ? (
+                <Link href="/perfil" className="btn sec sm" onClick={() => setCuponsAberto(false)}>
+                  Ver lootbox no inventário
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
           <div className="acts">
             <button type="button" className="btn sec" disabled={aplicando} onClick={() => setCuponsAberto(false)}>Fechar</button>
-            <button type="submit" className="btn" disabled={aplicando}>{aplicando ? "Validando…" : "Aplicar cupom"}</button>
+            <button type="submit" className="btn" disabled={aplicando}>{aplicando ? "Validando…" : "Usar código"}</button>
           </div>
         </form>
 
