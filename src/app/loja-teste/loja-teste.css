@@ -1,0 +1,254 @@
+/* Estilos isolados do ambiente /loja-teste (sem tocar em nenhum CSS original) */
+
+.ljt-wrap {
+  display: grid;
+  gap: 18px;
+}
+
+.ljt-banner {
+  display: grid;
+  gap: 14px;
+}
+
+.ljt-banner-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ljt-pill {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--acc);
+  color: var(--on-acc);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.ljt-staff-toggle {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.ljt-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ljt-tab {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 2px solid var(--ol);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.ljt-tab:hover {
+  transform: translateY(-1px);
+}
+
+.ljt-tab.is-ativo {
+  background: var(--acc);
+  color: var(--on-acc);
+}
+
+.ljt-sec-grid {
+  display: grid;
+  gap: 18px;
+}
+
+/* Cartões de lootbox de teste */
+.ljt-caixas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.ljt-caixa-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 2px solid var(--ol);
+  background: var(--bg);
+}
+
+/* Painel de sons (Ajustes) */
+.ljt-som-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ljt-som-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.ljt-som-row {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+}
+
+.ljt-som-row.is-master {
+  border-color: var(--ol);
+}
+
+.ljt-som-row label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.ljt-som-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ljt-som-ctrl input[type="range"] {
+  flex: 1;
+  accent-color: var(--acc);
+}
+
+/* Soundboard */
+.ljt-sons-grupos {
+  display: grid;
+  gap: 16px;
+}
+
+.ljt-som-grupo h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.ljt-som-botoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.ljt-som-btn {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 2px solid var(--ol);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+
+.ljt-som-btn:hover {
+  transform: translateY(-1px);
+  background: var(--surface);
+}
+
+.ljt-som-btn small {
+  color: var(--text-2);
+  font-size: 0.76rem;
+}
+
+.ljt-som-btn code {
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+/* Spin de Clãs de teste */
+.ljt-spin-card {
+  display: grid;
+  gap: 12px;
+}
+
+.ljt-spin-janela {
+  position: relative;
+  height: 168px;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 2.5px solid var(--ol);
+  background: var(--bg);
+}
+
+.ljt-spin-fita {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  will-change: transform;
+}
+
+.ljt-spin-cel {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.ljt-spin-cel small {
+  text-transform: uppercase;
+  font-weight: 800;
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+.ljt-spin-cel.r-lendario b { color: #d98600; }
+.ljt-spin-cel.r-epico b { color: #7e49c4; }
+.ljt-spin-cel.r-raro b { color: #1a73d9; }
+
+.ljt-spin-mira {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 56px;
+  height: 56px;
+  border-top: 2.5px solid var(--acc);
+  border-bottom: 2.5px solid var(--acc);
+  background: color-mix(in srgb, var(--acc) 10%, transparent);
+  pointer-events: none;
+}
+
+.ljt-spin-res {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.ljt-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .ljt-staff-toggle {
+    justify-items: start;
+  }
+  .ljt-tab {
+    flex: 1 1 140px;
+    text-align: center;
+  }
+}
