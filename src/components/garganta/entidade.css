@@ -38,8 +38,8 @@
 .gg-ent-fios path {
   animation: gg-ent-fio var(--d) ease-in-out var(--dl) infinite alternate;
 }
-.gg-ent-fios.tras path { fill: #141414; stroke: rgba(150, 150, 150, 0.22); stroke-width: 0.8; }
-.gg-ent-fios.frente path { fill: #000; stroke: rgba(210, 210, 210, 0.2); stroke-width: 0.7; }
+.gg-ent-fios.tras path { fill: #0c0d0d; stroke: rgba(150, 150, 150, 0.13); stroke-width: 0.8; }
+.gg-ent-fios.frente path { fill: #000; stroke: rgba(210, 210, 210, 0.11); stroke-width: 0.7; }
 @keyframes gg-ent-fio {
   0% { transform: rotate(-9deg) skewX(5deg); }
   50% { transform: rotate(2deg) skewX(-4deg); }

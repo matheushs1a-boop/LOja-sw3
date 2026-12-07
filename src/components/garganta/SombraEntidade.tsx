@@ -35,9 +35,9 @@ const FALAS_TOQUE: { expressao: ExpressaoSombra; fala: string }[] = [
 
 /** Fio de sombra afinando até a ponta, com a base em (0,0) apontando para cima. */
 function fio(len: number, curva: number, largura: number): string {
-  const c1 = [-curva * len * 0.28, -len * 0.33];
-  const c2 = [curva * len * 0.62, -len * 0.68];
-  const fim = [curva * len * 0.5, -len];
+  const c1 = [-curva * len * 0.95, -len * 0.27];
+  const c2 = [curva * len * 1.22, -len * 0.79];
+  const fim = [-curva * len * 0.22, -len];
   const ponto = (t: number) => {
     const u = 1 - t;
     return [
@@ -83,21 +83,21 @@ function gerarFios(qtd: number, semente: number, frente: boolean): Fio[] {
   const r = sementeAleatoria(semente);
   const lista: Fio[] = [];
   for (let i = 0; i < qtd; i++) {
-    // Espalha da crista às têmporas, espelhando lados alternados (de frente, simétrica).
+    // Os fios partem do alto e das têmporas, em duas massas de sombra desiguais.
     const lado = i % 2 === 0 ? -1 : 1;
     const k = Math.floor(i / 2) / Math.max(1, Math.ceil(qtd / 2) - 1);
     const ang = lado * (frente ? 30 + k * 125 : 8 + k * 112) + (r() - 0.5) * 16;
     const raio = frente ? 0.92 : 0.8;
     const rad = ((ang - 90) * Math.PI) / 180;
-    const x = 160 + Math.cos(rad) * 62 * raio;
-    const y = 128 + Math.sin(rad) * 96 * raio;
-    const len = frente ? 46 + r() * 52 : 80 + r() * 70;
+    const x = 156 + Math.cos(rad) * (lado < 0 ? 67 : 48) * raio;
+    const y = 135 + Math.sin(rad) * 77 * raio + lado * k * 12;
+    const len = (frente ? 54 + r() * 42 : 72 + r() * 53) * (lado < 0 ? 1.1 : 0.88);
     const curva = lado * (0.35 + r() * 0.55) * (r() < 0.25 ? -1 : 1);
     lista.push({
       x: Number(x.toFixed(1)),
       y: Number(y.toFixed(1)),
       a: Number(ang.toFixed(1)),
-      d: fio(len, curva, frente ? 5 + r() * 3 : 7 + r() * 5),
+      d: fio(len, curva, frente ? 6 + r() * 7 : 8 + r() * 7),
       dur: Number((3.2 + r() * 3.6).toFixed(2)),
       del: Number((-r() * 6).toFixed(2)),
     });
@@ -119,34 +119,26 @@ const PARTICULAS = Array.from({ length: 14 }, (_, i) => {
   };
 });
 
-/** Fendas de luz no lugar dos olhos: quatro listras curvas de cada lado, espelhadas. */
+/** Fendas oblíquas. A face em três quartos encurta as marcas do lado direito. */
 const FENDAS = [
-  "M110 112 C125 100 145 100 157 108 C145 112 128 117 112 122 Z",
-  "M115 130 C128 121 145 121 155 127 C144 131 130 135 117 139 Z",
-  "M121 147 C131 140 145 140 153 145 C144 148 133 152 123 154 Z",
-  "M128 163 C136 158 145 158 151 162 C144 164 136 167 130 169 Z",
+  "M104 132 C123 130 139 139 151 155 C127 153 113 147 104 132 Z",
+  "M111 154 C132 155 144 164 156 177 C136 175 121 169 111 154 Z",
+  "M125 177 C140 177 152 185 163 194 C146 194 133 190 125 177 Z",
+  "M144 198 Q161 196 174 209 Q154 211 144 198 Z",
+  "M173 149 C171 132 178 118 192 110 C193 128 184 141 173 149 Z",
+  "M182 168 C182 154 191 142 203 136 C202 152 194 162 182 168 Z",
+  "M190 185 C191 174 198 167 207 162 C206 173 200 180 190 185 Z",
 ];
 
 function Fendas() {
-  return (
-    <>
-      {FENDAS.map((d, i) => (
-        <path key={`e${i}`} d={d} />
-      ))}
-      <g transform="translate(320 0) scale(-1 1)">
-        {FENDAS.map((d, i) => (
-          <path key={`d${i}`} d={d} />
-        ))}
-      </g>
-    </>
-  );
+  return FENDAS.map((d) => <path key={d} d={d} />);
 }
 
 /** Parado no escuro por muito tempo, ela se aproxima (nível 1 e 2). */
 const PERTO_MS: [number, number] = [9000, 22000];
 
 /**
- * Entidade de sombra do Hero, de frente: máscara escura, fios de sombra ondulando
+ * Entidade de sombra do Hero: máscara escura, fios de sombra ondulando
  * como cabelo/fumaça e fendas de luz branca no lugar dos olhos (que seguem o ponteiro
  * pela GargantaHorrorLayer). Também: piscada rara, respiração da luz e, se o player
  * fica parado, ela chega mais perto. Antes: sombra com dois olhos brancos expressivos (respiração sutil, olhos
@@ -373,17 +365,14 @@ export function SombraEntidade() {
           </g>
 
           <g className="gg-ent-cabeca">
-            {/* Máscara de sombra, de frente */}
+            {/* Máscara de sombra em três quartos */}
             <path
               className="gg-ent-mascara"
-              d="M160 34 C190 38 216 60 224 96 C232 130 224 164 208 190 C194 214 178 232 160 244 C142 232 126 214 112 190 C96 164 88 130 96 96 C104 60 130 38 160 34 Z"
+              d="M81 52 C102 77 122 55 142 61 C168 67 189 50 199 33 C198 68 221 77 224 108 C229 150 219 193 196 230 C192 238 180 239 169 235 C115 218 91 189 87 155 C83 123 102 96 81 52 Z"
               fill="url(#ggEntPele)"
             />
-            {/* Sobrancelha/crista: duas pontas de sombra subindo da testa */}
-            <path d="M160 44 C150 30 136 20 118 8 C134 26 144 40 148 58 Z M160 44 C170 30 184 20 202 8 C186 26 176 40 172 58 Z" fill="#000" />
-
             {/* Luz das fendas iluminando a sombra em volta */}
-            <ellipse className="gg-ent-luz" cx="160" cy="138" rx="86" ry="58" fill="url(#ggEntLuzRosto)" />
+            <ellipse className="gg-ent-luz" cx="162" cy="157" rx="77" ry="67" fill="url(#ggEntLuzRosto)" />
 
             <g id="ggEntOlhosReact">
               <g className="gg-ent-fendas">
@@ -396,7 +385,7 @@ export function SombraEntidade() {
               </g>
             </g>
             {/* Sorriso: uma fenda fina que só abre quando ela gosta do negócio */}
-            <path className="gg-ent-boca" d="M128 200 C146 214 174 214 192 200 C174 208 146 208 128 200 Z" fill="#fff" />
+            <path className="gg-ent-boca" d="M155 212 C170 224 188 222 202 201 C190 222 173 232 155 212 Z" fill="#fff" />
           </g>
 
           {/* Fios de sombra da frente, ondulando como cabelo/fumaça */}
