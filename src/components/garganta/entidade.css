@@ -1,0 +1,110 @@
+/* Entidade de sombra do Hero (SombraEntidade.tsx): fios, fendas de luz, névoa e partículas. */
+.gg-entidade {
+  position: relative;
+  z-index: 43; /* as fendas brilham por cima da escuridão da lanterna */
+}
+.gg-entidade .gg-entidade-btn {
+  width: min(300px, 78vw);
+  filter: none;
+  transform: scale(var(--gg-ent-perto, 1)) translateY(var(--gg-ent-desce, 0px));
+  transition: transform 5s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.gg-entidade .gg-entidade-btn:hover { transform: scale(calc(var(--gg-ent-perto, 1) * 1.03)) translateY(var(--gg-ent-desce, 0px)); transition-duration: 0.4s; }
+.gg-entidade .gg-entidade-btn:focus-visible { outline: 2px dashed #fff; outline-offset: 6px; }
+.gg-entidade.is-perto-1 { --gg-ent-perto: 1.1; --gg-ent-desce: 8px; }
+.gg-entidade.is-perto-2 { --gg-ent-perto: 1.24; --gg-ent-desce: 18px; }
+.gg-ent2 { overflow: visible; }
+
+/* Névoa cinza respirando e partículas brancas subindo */
+.gg-ent-nevoa { transform-box: fill-box; transform-origin: center; animation: gg-ent-nevoa 11s ease-in-out infinite alternate; }
+.gg-ent-nevoa.n2 { animation-duration: 15s; animation-direction: alternate-reverse; opacity: 0.7; }
+@keyframes gg-ent-nevoa {
+  from { transform: translateX(-10px) scale(1); opacity: 0.75; }
+  to { transform: translateX(12px) scale(1.08); opacity: 1; }
+}
+.gg-ent-particulas circle {
+  fill: #fff;
+  transform-box: fill-box;
+  animation: gg-ent-particula var(--d) linear var(--dl) infinite;
+}
+@keyframes gg-ent-particula {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.7; }
+  100% { transform: translate(6px, -46px); opacity: 0; }
+}
+
+/* Fios de sombra: cada um balança no próprio ritmo, sem parar */
+.gg-ent-fios path {
+  animation: gg-ent-fio var(--d) ease-in-out var(--dl) infinite alternate;
+}
+.gg-ent-fios.tras path { fill: #141414; stroke: rgba(150, 150, 150, 0.22); stroke-width: 0.8; }
+.gg-ent-fios.frente path { fill: #000; stroke: rgba(210, 210, 210, 0.2); stroke-width: 0.7; }
+@keyframes gg-ent-fio {
+  0% { transform: rotate(-9deg) skewX(5deg); }
+  50% { transform: rotate(2deg) skewX(-4deg); }
+  100% { transform: rotate(10deg) skewX(3deg); }
+}
+
+.gg-ent-mascara { stroke: rgba(200, 200, 200, 0.16); stroke-width: 1.2; }
+.gg-ent-cabeca { transform-box: fill-box; transform-origin: 50% 40%; animation: gg-ent-cabeca 7s ease-in-out infinite alternate; }
+@keyframes gg-ent-cabeca {
+  from { transform: translateY(0) rotate(-0.8deg); }
+  to { transform: translateY(3px) rotate(0.8deg); }
+}
+
+/* Fendas de luz: branco intenso + halo (bloom) que pulsa devagar, como respiração */
+.gg-ent-nucleo path { fill: #fff; }
+.gg-ent-bloom path { fill: #fff; stroke: #fff; stroke-width: 5; }
+.gg-ent-bloom { animation: gg-ent-respira 4.2s ease-in-out infinite; }
+.gg-ent-luz { animation: gg-ent-respira 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes gg-ent-respira {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.gg-ent-fendas {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.12s ease, opacity 0.2s ease;
+}
+.gg-entidade.is-perto-2 .gg-ent-bloom { animation-duration: 2.2s; }
+
+/* Expressões (as mesmas de antes, agora nas fendas) */
+.gg-exp-piscando .gg-ent-fendas { transform: scaleY(0.06); }
+.gg-exp-cerrado .gg-ent-fendas { transform: scaleY(0.42); }
+.gg-exp-sumido .gg-ent-fendas,
+.gg-exp-sumido .gg-ent-luz { opacity: 0; }
+.gg-exp-arregalado .gg-ent-fendas { transform: scale(1.12); }
+.gg-exp-arregalado .gg-ent-luz { opacity: 1; animation: none; }
+.gg-exp-encolhido .gg-ent-fendas { transform: scale(0.86); animation: gg-ent-tremer-olho 0.14s linear infinite; }
+.gg-exp-inclinado .gg-ent-cabeca { animation: none; transform: rotate(-7deg); transition: transform 0.4s ease; }
+.gg-ent-boca { opacity: 0; transform-box: fill-box; transform-origin: center; transform: scaleY(0.2); transition: opacity 0.3s ease, transform 0.3s ease; }
+.gg-exp-sorriso .gg-ent-boca { opacity: 1; transform: none; }
+
+@media (max-width: 640px) {
+  .gg-entidade { margin-top: 10px; }
+  .gg-entidade .gg-entidade-btn { width: min(240px, 70vw); }
+  .gg-entidade.is-perto-2 { --gg-ent-perto: 1.16; --gg-ent-desce: 12px; }
+}
+
+/* Aba oculta: pausa todas as animações da criatura para poupar CPU/bateria. */
+html[data-garganta-oculta] .gg-ent-nevoa,
+html[data-garganta-oculta] .gg-ent-particulas circle,
+html[data-garganta-oculta] .gg-ent-fios path,
+html[data-garganta-oculta] .gg-ent-cabeca,
+html[data-garganta-oculta] .gg-ent-bloom,
+html[data-garganta-oculta] .gg-ent-luz {
+  animation-play-state: paused !important;
+}
+
+/* Menos movimento: entidade parada, fendas acesas sem pulsar, sem se aproximar. */
+@media (prefers-reduced-motion: reduce) {
+  .gg-ent-nevoa,
+  .gg-ent-particulas circle,
+  .gg-ent-fios path,
+  .gg-ent-cabeca,
+  .gg-ent-bloom,
+  .gg-ent-luz { animation: none !important; }
+  .gg-ent-particulas circle { opacity: 0.6; }
+  .gg-entidade .gg-entidade-btn { transition: none; }
+}
