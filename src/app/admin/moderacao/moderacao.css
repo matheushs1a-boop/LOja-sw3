@@ -135,3 +135,5 @@
   font-size: 0.85rem;
   white-space: nowrap;
 }
+
+.rcp-editor > .stf-btn { justify-self: start; }

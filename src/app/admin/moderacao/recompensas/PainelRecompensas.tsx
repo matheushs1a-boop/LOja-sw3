@@ -11,6 +11,7 @@ import { RARIDADES, ROTULO_TIPO_PREMIO, textoPremio, type LootboxTipo, type Prem
 import { textoExtra } from "@/lib/recompensas";
 import type { Raridade, RecompensaExtra } from "@/types";
 import { entregarRecompensasAction, salvarLootboxAction, type ResumoEntrega } from "./actions";
+import "../moderacao.css";
 
 export type LootboxComPremios = LootboxTipo & { premios: PremioLootbox[] };
 export interface GrupoParticipantes {
