@@ -55,6 +55,11 @@
     "lootbox-carregar": 90,
     "garganta-tentaculo": 140,
     "garganta-sussurro": 1800,
+    "pergaminho-abrir": 180,
+    "pergaminho-fechar": 180,
+    carimbo: 180,
+    "modal-abrir": 140,
+    "modal-fechar": 140,
   };
 
   const clamp01 = (v, fb) => {
@@ -390,6 +395,7 @@
       if (agora - (ultimo.get(nome) || 0) < cd) return;
       ultimo.set(nome, agora);
 
+      if (nome !== "hover") interagiu = true;
       const c = garantirCtx(nome === "hover");
       if (!c || !whiteBuf || !pinkBuf) return;
 

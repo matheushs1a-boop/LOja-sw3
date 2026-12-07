@@ -17364,7 +17364,24 @@ html[data-garganta-luz="acesa"] .gg-segredos-layer {
       tocarSussurroFantasma();
     }
 
-    return { tocarEstalador, tocarAbertura, tocarBloqueio, tocarHover, tocarTentaculoUmido, tocarSussurroFantasma, tocarCapturaAbismo, definirVolumeMaster, tocarPacto, tocarSaida, iniciarAmbiente, pararAmbiente, alternarMudo, estaMutado: () => mutado };
+    const _sw = () => window.SW3Sons;
+    const _play = (n, o) => window.tocar && window.tocar(n, o);
+    return {
+      tocarEstalador: (o) => _play("garganta-sussurro", { pan: o && typeof o.pan === "number" ? o.pan : undefined, volume: 0.55 }),
+      tocarAbertura: () => _play("garganta-fenda"),
+      tocarBloqueio: () => _play("erro"),
+      tocarHover: () => _sw() && _sw().tocarHover && _sw().tocarHover(),
+      tocarTentaculoUmido: () => _play("garganta-tentaculo"),
+      tocarSussurroFantasma: () => _play("garganta-sussurro", { volume: 0.65 }),
+      tocarCapturaAbismo: () => _play("garganta-compra"),
+      definirVolumeMaster: () => {},
+      tocarPacto: () => _play("garganta-compra"),
+      tocarSaida: () => { _play("modal-fechar"); if (_sw() && _sw().pararAmbienteGarganta) _sw().pararAmbienteGarganta(); },
+      iniciarAmbiente: () => _sw() && _sw().iniciarAmbienteGarganta && _sw().iniciarAmbienteGarganta(),
+      pararAmbiente: () => _sw() && _sw().pararAmbienteGarganta && _sw().pararAmbienteGarganta(),
+      alternarMudo: () => false,
+      estaMutado: () => Boolean(_sw() && _sw().obterPrefs && _sw().obterPrefs().mudo),
+    };
   })();
 
   /* --- Sombra dos Dois Olhos Brancos (interativa) --- */
@@ -18809,9 +18826,7 @@ html[data-garganta-luz="acesa"] .gg-segredos-layer {
               </span>
               <div class="gg-hero-acoes">
                 ${S.isAdmin ? `<button type="button" class="gg-btn-staff-abismo" id="ggBtnStaffAbismo" title="Painel Staff: Intensidade do Abismo">⚙ ABISMO (${esc(ggPrefs.modo.toUpperCase())})</button>` : ""}
-                <button type="button" class="gg-btn-luz" id="ggBtnLuz" aria-pressed="${ggLuzAcesa ? "true" : "false"}" title="Acessibilidade: alternar escuridão da lanterna">${ggLuzAcesa ? "🕯️ APAGAR A LUZ" : "🕯️ ACENDER A LUZ"}</button>
-                <button type="button" class="gg-btn-som" id="ggBtnSom">${ggAudio.estaMutado() ? "🔇 SOM OFF" : "🔊 ESTALADORES ON"}</button>
-                <button type="button" class="gg-btn-sair" id="ggBtnSairHero">✕ Fechar os olhos e sair</button>
+                <button type="button" class="gg-btn-sair" id="ggBtnSairHero">✕ Fechar os olhos · Sair</button>
               </div>
             </div>
             <div id="ggEntidade" class="gg-entidade gg-exp-${ggEntExp}">
@@ -18905,13 +18920,6 @@ html[data-garganta-luz="acesa"] .gg-segredos-layer {
       };
       btnSair.onclick = ggSair;
     }
-    const btnLuz = $("#ggBtnLuz");
-    if (btnLuz) btnLuz.onclick = ggAlternarLuz;
-    const btnSom = $("#ggBtnSom");
-    if (btnSom) btnSom.onclick = () => {
-      const mudo = ggAudio.alternarMudo();
-      btnSom.textContent = mudo ? "🔇 SOM OFF" : "🔊 ESTALADORES ON";
-    };
     const entBtn = $("#ggEntBtn");
     if (entBtn) entBtn.onclick = () => {
       const f = GG_FALAS_TOQUE[ggEntToqueIdx % GG_FALAS_TOQUE.length];

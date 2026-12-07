@@ -1,13 +1,14 @@
 /**
  * Patch isolado do MODO TESTE para `loja-sw3-teste.html`.
- * Aplica:
- * 1. Remoção dos botões de luz e som no Mercado Negro + correção da barra superior.
- * 2. Nova criatura central original (fendas brancas luminosas, névoa, partículas, idle approach).
- * 3. 36 frases aleatórias nas paredes (localStorage sem repetir + troca periódica + gestão staff).
- * 4. Tentáculos SVG animados em TODOS os cards do Mercado Negro (por raridade, mouse, compra, IO).
- * 5. Modo STAFF para criar/editar/duplicar/ocultar/arquivar itens (WebP + prévia ao vivo).
- * 6. Sons unificados (`sons-teste.js`) em todo o site + controles em Ajustes.
- * 7. Animação de Lootbox Eclipse interativa com órbita, luz na pedra, trincas, física e sons.
+ * Conecta TODOS os sons do site (`sons-teste.js`) aos elementos reais da loja:
+ * - Navegação/UI: abas, abrir/fechar modais (#scrim), hover desktop, toasts sucesso/erro.
+ * - Missões e Combate: pergaminho abrindo/fechando (.sopen), entregar/aprovar (carimbo hanko),
+ *   troca de turno (taiko), turno do Boss (taiko grave + ronco), dano (impacto), cura/chakra.
+ * - Loja: comprar (#confirmPreviewBuy -> moedas + selo), guardar no inventário (kunai), cupons.
+ * - Spin de Clãs (.kg-ov / #kgReel): cliques de madeira sincronizados em rAF a cada célula + vento + resultado.
+ * - Lootbox Eclipse: órbita + chakra hum, flutuação, rachar por toque, segurar p/ carregar, romper + raro.
+ * - Mercado Negro: sem botões de luz/som, barra corrigida, nova criatura, 36 frases nas paredes,
+ *   tentáculos SVG em todos os cards e Modo Staff completo (CRUD + WebP + prévia ao vivo).
  */
 (function () {
   "use strict";
@@ -113,7 +114,7 @@
       </div>`;
   }
 
-  /* ==================== 1. Barra de Teste + Sons Globais ==================== */
+  /* ==================== 1. Barra de Teste + Painel de Sons ==================== */
   function instalarBarraTeste() {
     if (document.getElementById("sw3tBar")) return;
     const bar = document.createElement("div");
@@ -125,17 +126,17 @@
         <button type="button" id="sw3tGoGarganta">👁 Abrir Mercado Negro</button>
         <button type="button" id="sw3tGoLootbox">✦ Testar Lootbox (Eclipse)</button>
         <button type="button" id="sw3tGoAjustes">🔊 Ajustes de Som</button>
-        <button type="button" id="sw3tTestTaiko">🥁 Testar Taiko</button>
+        <button type="button" id="sw3tAbrirPainelSons">🎵 Ouvir Todos os Sons</button>
       </div>`;
     document.body.prepend(bar);
 
     bar.querySelector("#sw3tGoLootbox").onclick = () => abrirLootboxEclipse();
+    bar.querySelector("#sw3tAbrirPainelSons").onclick = () => abrirPainelTodosSons();
     bar.querySelector("#sw3tGoAjustes").onclick = () => {
       tocar("aba");
       const btn = document.querySelector('[data-go="ajustes"]');
       if (btn) btn.click();
     };
-    bar.querySelector("#sw3tTestTaiko").onclick = () => tocar("combate-turno");
     bar.querySelector("#sw3tGoGarganta").onclick = () => {
       tocar("garganta-fenda");
       const prevBtn = Array.from(document.querySelectorAll("button")).find((b) =>
@@ -145,7 +146,6 @@
         prevBtn.click();
         return;
       }
-      // Se não estiver no painel Staff, alterna para Staff → Garganta e abre a prévia
       const modoStaff = document.querySelector("#protoBtn, .proto");
       if (modoStaff && modoStaff.getAttribute("aria-pressed") !== "true") modoStaff.click();
       setTimeout(() => {
@@ -167,50 +167,285 @@
     };
   }
 
-  /* ==================== 2. Sons em todo o site ==================== */
+  function abrirPainelTodosSons() {
+    tocar("modal-abrir");
+    const grupos = [
+      ["Navegação & Interface", [
+        ["aba", "Mudar de aba (papel)"],
+        ["modal-abrir", "Abrir modal (puf fumaça)"],
+        ["modal-fechar", "Fechar modal (papel dobrando)"],
+        ["hover", "Hover desktop (madeira)"],
+        ["sucesso", "Toast sucesso (sino)"],
+        ["erro", "Erro (madeira + grave)"],
+      ]],
+      ["Missões & Combate", [
+        ["pergaminho-abrir", "Pergaminho abrindo"],
+        ["pergaminho-fechar", "Pergaminho fechando"],
+        ["carimbo", "Carimbo selo (hanko)"],
+        ["combate-turno", "Troca de turno (taiko)"],
+        ["combate-boss", "Turno do Boss (taiko+ronco)"],
+        ["combate-dano", "Dano (impacto seco)"],
+        ["combate-cura", "Cura / Chakra (subindo)"],
+      ]],
+      ["Loja & Spin de Clãs", [
+        ["compra", "Comprar (Ryō + selo)"],
+        ["inventario", "Guardar no inventário (kunai)"],
+        ["cupom", "Resgatar cupom (rasgar + sino)"],
+        ["spin-clique", "Spin clique madeira"],
+        ["spin-vento", "Spin vento shuriken"],
+        ["spin-resultado", "Spin resultado (taiko + sino)"],
+        ["spin-resultado-raro", "Spin clã raro (épico + gongo)"],
+      ]],
+      ["Lootbox & Mercado Negro", [
+        ["lootbox-rachar", "Lootbox rachar"],
+        ["lootbox-carregar", "Lootbox segurar/carregar"],
+        ["lootbox-romper", "Lootbox romper"],
+        ["lootbox-romper-raro", "Lootbox raro (taiko+gongo)"],
+        ["garganta-fenda", "Fenda crescendo/rangendo"],
+        ["garganta-compra", "Compra na Garganta"],
+        ["garganta-aba", "Aba na Garganta (papel úmido)"],
+      ]],
+    ];
+    const back = document.createElement("div");
+    back.className = "sw3t-modal-back";
+    back.innerHTML = `
+      <div class="sw3t-modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h3 style="margin:0">Todos os Efeitos Sonoros SW3 (Web Audio API · 0 KB)</h3>
+          <button type="button" id="sw3tClSnd">✕</button>
+        </div>
+        <p style="margin:0 0 14px;font-size:12px;color:#ccc">Todos estes sons também tocam automaticamente ao usar a loja (abrir pergaminhos, comprar, girar clã, combate, modais, abas, etc.).</p>
+        ${grupos.map(([t, list]) => `
+          <div style="margin-bottom:14px">
+            <div style="font-size:11px;letter-spacing:0.14em;color:#f4a261;margin-bottom:6px;text-transform:uppercase">${t}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              ${list.map(([id, lbl]) => `<button type="button" data-play="${id}" style="text-transform:none;font-size:12px">${lbl}</button>`).join("")}
+            </div>
+          </div>`).join("")}
+      </div>`;
+    document.body.appendChild(back);
+    back.querySelector("#sw3tClSnd").onclick = () => { tocar("modal-fechar"); back.remove(); };
+    back.onclick = (e) => { if (e.target === back) { tocar("modal-fechar"); back.remove(); } };
+    back.querySelectorAll("[data-play]").forEach((b) => {
+      b.onclick = () => tocar(b.dataset.play, b.dataset.play === "lootbox-rachar" ? { intensidade: 2 } : undefined);
+    });
+  }
+
+  /* ==================== 2. TODOS os Sons Conectados aos Eventos Reais ==================== */
+  let spinRaf = 0;
+  function acompanharCliquesRoleta(reelEl) {
+    if (spinRaf) cancelAnimationFrame(spinRaf);
+    const ALTURA = 76;
+    let ultimaCel = -1;
+    const inicio = performance.now();
+    const tick = () => {
+      if (!reelEl || !reelEl.isConnected || performance.now() - inicio > 4600) {
+        spinRaf = 0;
+        return;
+      }
+      const tr = getComputedStyle(reelEl).transform;
+      if (tr && tr !== "none") {
+        let ty = 0;
+        try {
+          const m = new DOMMatrix(tr);
+          ty = Math.abs(m.m42);
+        } catch {
+          const parts = tr.match(/matrix\(([^)]+)\)/);
+          if (parts) ty = Math.abs(parseFloat(parts[1].split(",")[5]) || 0);
+        }
+        const cel = Math.floor((ty + ALTURA * 0.5) / ALTURA);
+        if (cel !== ultimaCel) {
+          ultimaCel = cel;
+          const prog = Math.min(1, (performance.now() - inicio) / 4200);
+          tocar("spin-clique", { intensidade: 1 - prog * 0.7 });
+        }
+      }
+      spinRaf = requestAnimationFrame(tick);
+    };
+    spinRaf = requestAnimationFrame(tick);
+  }
+
   function instalarSonsSite() {
+    // 2.1 Cliques diretos em toda a interface
     document.addEventListener(
       "click",
       (e) => {
-        const el = e.target && e.target.closest ? e.target.closest("a, button") : null;
+        const raw = e.target;
+        const el = raw && raw.closest ? raw.closest("a, button, [data-card-ms]") : null;
         if (!el) return;
         const txt = (el.textContent || "").toLowerCase();
         const naGarganta = document.documentElement.getAttribute("data-garganta") === "ativo";
-        if (el.matches("[data-go], .tabs button, .dnav a, .tabbar a")) {
-          tocar(naGarganta ? "garganta-aba" : "aba");
-        } else if (el.matches(".x, [data-close]")) {
-          tocar("modal-fechar");
-        } else if (/comprar|selar pacto/.test(txt)) {
-          tocar(naGarganta ? "garganta-compra" : "compra");
-        } else if (/resgatar|aplicar cupom/.test(txt)) {
-          tocar("cupom");
-        } else if (/enviar relato|aprovar|entregar/.test(txt)) {
+
+        // Fenda dimensional da Garganta
+        if (el.id === "ggFendaBtn") {
+          tocar("garganta-fenda");
+          return;
+        }
+
+        // Pergaminho de missão: abrir / fechar / aceitar / entregar
+        if (el.matches("[data-open-ms]") || (el.matches("[data-card-ms]") && !raw.closest("button,a"))) {
+          tocar("pergaminho-abrir");
+          return;
+        }
+        if (el.matches("[data-so-close], .sopen-x, .sopen-back")) {
+          tocar("pergaminho-fechar");
+          return;
+        }
+        if (el.matches("[data-accept-ms], [data-so-accept], [data-mis-aprovar], [data-stf-note-st='feito']")) {
           tocar("carimbo");
-        } else if (/próximo turno|avançar turno/.test(txt)) {
-          tocar("combate-turno");
-        } else if (/dano|atacar/.test(txt)) {
-          tocar("combate-dano");
-        } else if (/curar|chakra/.test(txt)) {
-          tocar("combate-cura");
-        } else if (/girar/.test(txt)) {
+          return;
+        }
+
+        // Compra na Loja normal (#confirmPreviewBuy)
+        if (el.id === "confirmPreviewBuy") {
+          if (el.disabled) {
+            tocar("erro");
+          } else {
+            tocar("compra");
+            setTimeout(() => tocar("inventario"), 340);
+          }
+          return;
+        }
+        if (/guardar no inventário/.test(txt)) {
+          tocar("inventario");
+          return;
+        }
+
+        // Compra no Mercado Negro
+        if (naGarganta && /selar pacto|ofertar/.test(txt)) {
+          tocar("garganta-compra");
+          return;
+        }
+
+        // Spin de Clãs (#kgGirar)
+        if (el.id === "kgGirar" && !el.disabled) {
           tocar("spin-vento");
+          setTimeout(() => {
+            const reel = document.getElementById("kgReel");
+            if (reel) acompanharCliquesRoleta(reel);
+          }, 30);
+          return;
+        }
+
+        // Combate: turno, Boss, dano, cura/chakra
+        if (el.matches("[data-stf-ate-boss]")) {
+          tocar("combate-boss");
+          return;
+        }
+        if (el.matches("[data-stf-passo], [data-stf-ir-vez]")) {
+          setTimeout(() => {
+            const bossVez = Boolean(
+              document.querySelector(".stf-carta.boss-c.atual, .raid-boss-card.navez"),
+            );
+            tocar(bossVez ? "combate-boss" : "combate-turno");
+          }, 30);
+          return;
+        }
+        if (el.matches("[data-stf-boss='dano'], [data-stf-lote='dano'], [data-stf-lote='gasto']")) {
+          tocar("combate-dano");
+          return;
+        }
+        if (el.matches("[data-stf-boss='cura'], [data-stf-lote='cura'], [data-stf-lote='chakra'], [data-stf-lote='escudo']")) {
+          tocar("combate-cura");
+          return;
+        }
+        if (el.dataset && el.dataset.stfInd) {
+          const tipo = el.dataset.stfInd.split(":")[1];
+          tocar(tipo === "dano" || tipo === "gasto" ? "combate-dano" : "combate-cura");
+          return;
+        }
+
+        // Cupons
+        if (/cupom|resgatar código|aplicar código/.test(txt)) {
+          tocar("cupom");
+          return;
+        }
+
+        // Mudar de aba
+        if (el.matches("[data-go], .tabs button, .dnav a, .tabbar a, #adminSubnav button, #tecTabs button")) {
+          tocar(naGarganta ? "garganta-aba" : "aba");
+          return;
         }
       },
       true,
     );
 
-    // Hover sutil de madeira apenas em desktop (nunca no toque)
+    // 2.2 Submit de formulários (relato de missão = carimbo hanko; cupom = papel rasgando + sino)
+    document.addEventListener(
+      "submit",
+      (e) => {
+        const f = e.target;
+        if (!f || !f.id) return;
+        if (f.id === "fEntregaMis" || /missao|relato/i.test(f.id)) {
+          tocar("carimbo");
+        } else if (/cupom|codigo/i.test(f.id)) {
+          tocar("cupom");
+        }
+      },
+      true,
+    );
+
+    // 2.3 Hover sutil de madeira SÓ no desktop (nunca no toque)
     document.addEventListener(
       "pointerenter",
       (e) => {
         if (e.pointerType !== "mouse") return;
-        const el = e.target && e.target.closest ? e.target.closest(".btn, .dnav a, .tabs button") : null;
+        const el =
+          e.target && e.target.closest
+            ? e.target.closest(".btn, .dnav a, .tabs button, .card, .mscroll-open, .stf-btn")
+            : null;
         if (el && sons()) sons().tocarHover();
       },
       true,
     );
 
-    // Toast sucesso / erro
+    // 2.4 Abrir e fechar modais (#scrim / openSheet / closeSheet)
+    const scrim = document.getElementById("scrim");
+    if (scrim) {
+      let estavaAberto = !scrim.classList.contains("off");
+      new MutationObserver(() => {
+        const abertoAgora = !scrim.classList.contains("off");
+        if (abertoAgora && !estavaAberto) {
+          tocar("modal-abrir");
+        } else if (!abertoAgora && estavaAberto) {
+          tocar("modal-fechar");
+        }
+        estavaAberto = abertoAgora;
+      }).observe(scrim, { attributes: true, attributeFilter: ["class"] });
+    }
+
+    // 2.5 Observa pergaminhos (.sopen) e Spin de Clãs (.kg-ov) adicionados/removidos no body
+    new MutationObserver((muts) => {
+      for (const m of muts) {
+        m.addedNodes.forEach((n) => {
+          if (!(n instanceof HTMLElement)) return;
+          if (n.classList.contains("sopen")) {
+            tocar("pergaminho-abrir");
+          } else if (n.classList.contains("kg-ov")) {
+            tocar("pergaminho-abrir");
+            // Observa revelação do resultado do Spin de Clãs
+            const scr = n.querySelector(".kg-scroll");
+            if (scr) {
+              new MutationObserver(() => {
+                if (scr.classList.contains("revelou")) {
+                  const rarTxt = (n.querySelector(".kg-rar")?.textContent || "").toLowerCase();
+                  const ehRaro = /épico|epico|lendário|lendario|raro/.test(rarTxt);
+                  tocar(ehRaro ? "spin-resultado-raro" : "spin-resultado");
+                }
+              }).observe(scr, { attributes: true, attributeFilter: ["class"] });
+            }
+          }
+        });
+        m.removedNodes.forEach((n) => {
+          if (!(n instanceof HTMLElement)) return;
+          if (n.classList.contains("sopen") || n.classList.contains("kg-ov")) {
+            tocar("pergaminho-fechar");
+          }
+        });
+      }
+    }).observe(document.body, { childList: true });
+
+    // 2.6 Toast de sucesso / erro
     const toast = document.getElementById("toast");
     if (toast) {
       new MutationObserver(() => {
@@ -253,7 +488,7 @@
         </div>
       </div>
       <div class="sw3t-som-linha">
-        <header><span>Efeitos (loja, lootbox, spin, combate)</span><b id="sw3tValFx">${Math.round(p.efeitos * 100)}%</b></header>
+        <header><span>Efeitos (loja, lootbox, spin, combate, missões)</span><b id="sw3tValFx">${Math.round(p.efeitos * 100)}%</b></header>
         <div class="sw3t-som-ctrl">
           <input type="range" id="sw3tRanFx" min="0" max="100" value="${Math.round(p.efeitos * 100)}">
           <button type="button" class="btn sec sm" data-test-cat="efeitos">Testar</button>
@@ -391,10 +626,8 @@
     if (!wrap || wrap.classList.contains("hidden")) return;
     document.documentElement.removeAttribute("data-garganta-luz");
 
-    // Remove botões de luz e som
     wrap.querySelectorAll("#ggBtnLuz, #ggBtnSom, .gg-btn-luz, .gg-btn-som").forEach((b) => b.remove());
 
-    // Substitui a criatura central pelo novo SVG original com olhos em fendas muito iluminadas
     const entBtn = wrap.querySelector("#ggEntBtn");
     if (entBtn && !entBtn.dataset.sw3tNew) {
       entBtn.dataset.sw3tNew = "1";
@@ -411,7 +644,6 @@
       window.addEventListener("pointermove", resetIdle, { passive: true });
     }
 
-    // Barra de Modo Staff para criar itens com prévia ao vivo + frases
     const root = wrap.querySelector("#ggLojaRoot");
     if (root && !root.querySelector("#sw3tStaffTb")) {
       const tb = document.createElement("div");
@@ -431,7 +663,6 @@
       tb.querySelector("#sw3tBtnFrases").onclick = () => abrirModalFrases();
     }
 
-    // Injeta itens criados no modo teste + tentáculos SVG em TODOS os cards
     const extras = lerItensExtras().filter((x) => !x.arquivado);
     let grid = wrap.querySelector(".gg-grid");
     if (!grid && extras.length > 0) {
@@ -480,7 +711,6 @@
         grid.prepend(card);
       });
 
-      // Tentáculos SVG animados em TODOS os cards
       const io = typeof IntersectionObserver !== "undefined"
         ? new IntersectionObserver((ents) => {
             ents.forEach((en) => en.target.classList.toggle("is-off", !en.isIntersecting));
@@ -679,7 +909,7 @@
     document.body.appendChild(back);
   }
 
-  /* ==================== 6. Lootbox Eclipse Interativa ==================== */
+  /* ==================== 6. Lootbox Eclipse Interativa (toque + segurar + sons) ==================== */
   function abrirLootboxEclipse() {
     tocar("modal-abrir");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -730,14 +960,14 @@
       btn.style.setProperty("--c", `rgb(${pr.cor.join(",")})`);
       btn.innerHTML = `<span class="sw3t-lbx-coroa"></span><span class="sw3t-lbx-nuc"><svg viewBox="0 0 100 100"></svg></span>`;
       root.appendChild(btn);
-      return { pr, i, d, fx, fy, x: cx, y: cy, toques: 0, aberta: false, btn, fase: i * 1.3, seg: false, carga: 0 };
+      return { pr, i, d, fx, fy, x: cx, y: cy, toques: 0, aberta: false, btn, fase: i * 1.3, seg: false, segIni: 0, carga: 0, ultSomC: 0 };
     });
 
     const parts = Array.from({ length: 42 }, () => ({ x: Math.random() * w, y: Math.random() * h, vy: -(8 + Math.random() * 14) }));
     const frags = [];
     let pular = reduced;
     let pronto = reduced;
-    let t0 = performance.now();
+    const t0 = performance.now();
     let raf = 0;
 
     if (!reduced && sons()) sons().iniciarOrbita();
@@ -771,18 +1001,28 @@
     };
 
     esfs.forEach((e) => {
-      e.btn.onclick = (ev) => {
+      e.btn.onpointerdown = (ev) => {
         ev.stopPropagation();
         if (!pronto) { pular = true; return; }
-        e.toques += 1;
-        tocar("lootbox-rachar", { intensidade: e.toques });
-        const svg = e.btn.querySelector("svg");
-        if (svg) {
-          const a = Math.random() * Math.PI * 2;
-          svg.innerHTML += `<path d="M50 50 L${(50 + Math.cos(a) * 44).toFixed(0)} ${(50 + Math.sin(a) * 44).toFixed(0)}" stroke="#fff" stroke-width="2" opacity="0.9"/>`;
-        }
-        if (reduced || e.toques >= 3) revelarEsf(e);
+        e.seg = true;
+        e.segIni = performance.now();
       };
+      e.btn.onpointerup = (ev) => {
+        ev.stopPropagation();
+        if (!e.seg) return;
+        e.seg = false;
+        if (performance.now() - e.segIni < 260) {
+          e.toques += 1;
+          tocar("lootbox-rachar", { intensidade: e.toques });
+          const svg = e.btn.querySelector("svg");
+          if (svg) {
+            const a = Math.random() * Math.PI * 2;
+            svg.innerHTML += `<path d="M50 50 L${(50 + Math.cos(a) * 44).toFixed(0)} ${(50 + Math.sin(a) * 44).toFixed(0)}" stroke="#fff" stroke-width="2" opacity="0.9"/>`;
+          }
+          if (reduced || e.toques >= 3) revelarEsf(e);
+        }
+      };
+      e.btn.onpointercancel = () => { e.seg = false; };
     });
 
     root.addEventListener("pointerdown", () => { if (!pronto) pular = true; });
@@ -817,10 +1057,9 @@
         if (sons()) { sons().pararOrbita(); sons().iniciarFlutua(); }
         tocar("sucesso");
         const dica = root.querySelector("#sw3tLbxDica");
-        if (dica) dica.textContent = "Toque 3× na esfera para romper!";
+        if (dica) dica.textContent = "Toque 3× ou segure a esfera para romper!";
       }
 
-      // 1) Escuridão com furos de luz na pedra acompanhando as esferas
       ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = "rgba(3,3,5,0.9)";
@@ -829,6 +1068,21 @@
       ctx.globalCompositeOperation = "destination-out";
       esfs.forEach((e) => {
         if (!e.aberta) {
+          if (e.seg && agora - e.segIni > 260) {
+            e.carga = Math.min(1, e.carga + dt);
+            if (agora - e.ultSomC > 130) {
+              e.ultSomC = agora;
+              tocar("lootbox-carregar", { intensidade: e.carga });
+            }
+            if (e.carga >= 1) {
+              e.seg = false;
+              revelarEsf(e);
+              return;
+            }
+          } else {
+            e.carga = Math.max(0, e.carga - dt * 2.5);
+          }
+
           if (u < 1) {
             const angF = Math.atan2(e.fy - cy, e.fx - cx);
             const ang = angF - Math.PI * 3.2 * (1 - ease);
@@ -836,12 +1090,13 @@
             e.x = cx + Math.cos(ang) * r;
             e.y = cy + Math.sin(ang) * r;
           } else {
-            e.x = e.fx + Math.cos(t * 1.2 + e.fase) * 3;
-            e.y = e.fy + Math.sin(t * 1.7 + e.fase) * 7;
+            const tr = e.carga * 4;
+            e.x = e.fx + Math.cos(t * 1.2 + e.fase) * 3 + (tr ? (Math.random() - 0.5) * tr : 0);
+            e.y = e.fy + Math.sin(t * 1.7 + e.fase) * 7 + (tr ? (Math.random() - 0.5) * tr : 0);
           }
-          e.btn.style.transform = `translate3d(${(e.x - e.d / 2).toFixed(1)}px,${(e.y - e.d / 2).toFixed(1)}px,0)`;
+          e.btn.style.transform = `translate3d(${(e.x - e.d / 2).toFixed(1)}px,${(e.y - e.d / 2).toFixed(1)}px,0) scale(${(1 + e.carga * 0.14).toFixed(2)})`;
         }
-        const rad = e.d * 2.1;
+        const rad = e.d * (2.1 + e.carga * 0.7);
         const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, rad);
         g.addColorStop(0, "rgba(0,0,0,0.92)");
         g.addColorStop(1, "rgba(0,0,0,0)");
@@ -849,7 +1104,6 @@
         ctx.fillRect(e.x - rad, e.y - rad, rad * 2, rad * 2);
       });
 
-      // 2) Partículas e fragmentos
       ctx.globalCompositeOperation = "lighter";
       parts.forEach((pt) => {
         pt.y += pt.vy * dt;
@@ -880,7 +1134,6 @@
     instalarSonsSite();
     montarAjustesSom();
 
-    // Observa entrada/saída do Mercado Negro
     new MutationObserver(() => {
       const ativo = document.documentElement.getAttribute("data-garganta") === "ativo";
       montarParedes(ativo);
