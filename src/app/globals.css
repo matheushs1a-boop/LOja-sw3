@@ -8,6 +8,17 @@
    nuvens creme com espirais laranja e céu coral. Padrão: claro + #F4641E.
    ========================================================================== */
 
+/* A Ninja Naruto tem um espaço de só 0,19em: em caixa alta as palavras grudam
+   ("ADICIONARNOTA"). A licença da fonte proíbe modificá-la, então o espaço
+   (U+0020 e U+00A0) vem de uma fonte do sistema e as letras continuam na
+   Ninja Naruto. Se nenhuma dessas fontes existir, vale a fonte seguinte. */
+@font-face {
+  font-family: "SW3 Espaco";
+  src: local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("Roboto"),
+    local("Segoe UI"), local("Liberation Sans"), local("DejaVu Sans"), local("Noto Sans");
+  unicode-range: U+0020, U+00A0;
+}
+
 :root {
   /* Cores fixas da marca */
   --tinta: #2b1505;
@@ -43,12 +54,45 @@
   --accent-rgb: 244, 100, 30;
 
   /* Tipografia */
-  --display: var(--font-naruto), var(--font-bangers), "Bangers", Impact, "Arial Black", sans-serif;
+  --display: "SW3 Espaco", var(--font-naruto), var(--font-bangers), "Bangers", Impact, "Arial Black", sans-serif;
   --ui: var(--font-ui), "Zen Kaku Gothic New", system-ui, -apple-system,
     "Segoe UI", sans-serif;
   --mincho: var(--font-mincho), "Shippori Mincho", "Yu Mincho", "Noto Serif JP", serif;
   --bad: #c8281c;
   --tabbar: 64px;
+
+  /* Escalas do sistema de design (use estas em CSS novo) */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 20px;
+  --esp-6: 24px;
+  --esp-8: 32px;
+  --esp-10: 40px;
+  --esp-12: 48px;
+  --esp-16: 64px;
+
+  --raio-p: 8px;
+  --raio-m: 12px;
+  --raio-g: 18px;
+  --raio-pilula: 999px;
+
+  /* Camadas: nada de z-index solto acima de --z-sticky fora desta lista */
+  --z-base: 1;
+  --z-dropdown: 20;
+  --z-sticky: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+  --z-tela-cheia: 9000; /* lootbox e transições da Garganta, acima de tudo */
+
+  --dur-rapida: 150ms;
+  --dur-media: 250ms;
+  --dur-lenta: 400ms;
+  --ease-padrao: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ease-saida: cubic-bezier(0.4, 0, 1, 1);
 }
 
 /* Modo CLARO (padrão Ninja Trinity) */
@@ -402,7 +446,7 @@ html[data-mode="escuro"] .top {
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.01em;
-  color: color-mix(in srgb, var(--top-text) 82%, transparent);
+  color: var(--top-text);
 }
 
 @media (max-width: 560px) {
@@ -580,7 +624,7 @@ html[data-mode="escuro"] .top {
   justify-content: center;
   gap: 2px;
   color: var(--top-text);
-  opacity: 0.78;
+  /* opacidade 1: com 0,78 o rótulo ficava abaixo de 4,5:1 sobre o coral */
   font-size: 0.82rem;
   letter-spacing: 0.05em;
   position: relative;
@@ -627,6 +671,10 @@ html[data-mode="escuro"] .top {
 main.sw-main {
   flex: 1;
   width: 100%;
+  /* O rodapé começa abaixo da dobra: conteúdo que chega depois (eventos,
+     missões) não empurra o rodapé dentro da tela (CLS). */
+  min-height: calc(100vh - 140px);
+  min-height: calc(100svh - 140px);
   max-width: 1280px;
   margin: 0 auto;
   padding: 24px 16px 32px;
@@ -1190,7 +1238,8 @@ html[data-mode="escuro"] .feat .fart {
   box-shadow: 3px 3px 0 var(--ol);
 }
 
-.chip[aria-pressed="true"] {
+.chip[aria-pressed="true"],
+.chip[data-pressed="true"] {
   background: var(--acc);
   color: var(--on-acc);
   box-shadow: 3px 3px 0 var(--ol);
@@ -1659,6 +1708,7 @@ html[data-mode="escuro"] .btn.sec:hover {
   width: 100%;
   max-width: 480px;
   max-height: 92vh;
+  max-height: 92dvh;
   overflow: auto;
   border-radius: 20px 20px 0 0;
   padding: 12px 18px calc(20px + env(safe-area-inset-bottom));
@@ -1798,6 +1848,107 @@ html[data-mode="escuro"] .sh-art {
 .acts {
   display: flex;
   gap: 10px;
+}
+
+/* ==========================================================================
+   FORMULÁRIO PADRÃO (.tform) — rótulo acima, campo, grupo de opções
+   Usado nos modais da staff (nota do item, técnicas, recompensas, evento…).
+   ========================================================================== */
+
+.sheet > h2:first-of-type,
+.sheet > .sh-head h2 {
+  text-wrap: balance;
+}
+
+.tform {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.tform label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.tform fieldset {
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.tform legend {
+  padding: 0;
+  margin-bottom: var(--esp-2);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.tform .acts {
+  margin-top: var(--esp-1);
+}
+
+/* Ação principal um pouco mais larga: "Adicionar nota" cabe em 1 linha a 360px */
+.tform .acts .btn[type="submit"],
+.tform .acts .btn:not(.sec):last-child {
+  flex: 1.5 1 0;
+  white-space: nowrap;
+}
+
+.row2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-3);
+}
+
+@media (max-width: 460px) {
+  .row2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Grupo de opções: bolinha + 8px + rótulo; 10px entre opções; alvo de 44px */
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.presets > button:not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--raio-pilula);
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--ui);
+  font-size: 0.92rem;
+  font-weight: 700;
+  transition: border-color var(--dur-rapida), box-shadow var(--dur-rapida),
+    background-color var(--dur-rapida);
+}
+
+.presets > button:not(.btn) .cor-dot {
+  margin-right: 0;
+}
+
+.presets > button:not(.btn)[aria-pressed="true"] {
+  border-color: var(--ol);
+  background: color-mix(in srgb, var(--acc) 16%, var(--paper));
+  box-shadow: 0 0 0 2px var(--acc-b);
+}
+
+@media (hover: hover) {
+  .presets > button:not(.btn):hover {
+    border-color: var(--ol);
+  }
 }
 
 .acts .btn {
@@ -5075,7 +5226,7 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
   border-radius: 999px;
   border: 2px solid var(--acc-b);
   background: var(--acc-soft, color-mix(in srgb, var(--acc) 18%, var(--paper)));
-  color: var(--acc-t);
+  color: var(--text);
   font-size: 0.8rem;
   font-weight: 800;
 }
@@ -5118,5 +5269,15 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
   .gg-titulo,
   .gg-loja.gg-batimento-ativo {
     animation: none !important;
+  }
+}
+
+/* iPhone/Safari dá zoom automático ao focar campo com fonte < 16px. Em telas de
+   toque todo campo fica com 16px, mesmo os compactos da staff (13–15px no desktop). */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
   }
 }

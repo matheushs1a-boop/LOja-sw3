@@ -1579,7 +1579,7 @@ html[data-mode="escuro"] .ticket label {
   border-radius: 999px;
   border: 2px solid var(--acc-b);
   background: var(--acc-soft);
-  color: var(--acc-t);
+  color: var(--text);
   font-size: 0.8rem;
   font-weight: 800;
 }
@@ -2024,6 +2024,7 @@ p,
   .hero-art {
     aspect-ratio: 21 / 8;
     max-height: 58vh;
+    max-height: 58dvh;
   }
   .tools { position: static; }
   .sheet { max-height: 96dvh; }
@@ -2228,9 +2229,12 @@ body.sheet-open {
   overscroll-behavior: contain;
 }
 @media (max-width: 768px) {
+  /* Sem desfoque no celular (custa GPU): o fundo escurece mais para o conteúdo
+     de trás não parecer parte do modal. */
   .scrim {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    background: rgba(20, 10, 4, 0.72);
   }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

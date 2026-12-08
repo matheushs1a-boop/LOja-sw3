@@ -432,7 +432,7 @@ export function AjustesTema({
           <button type="button" className="btn sec sm" tabIndex={-1}>
             <NarutoText>Secundário</NarutoText>
           </button>
-          <span className="chip" aria-pressed="true">
+          <span className="chip" data-pressed="true">
             <NarutoText>Filtro ativo</NarutoText>
           </span>
           <span className="pal-badge">Contraste AA {paleta.contrasteBotao.replace(".", ",")}:1</span>
