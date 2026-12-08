@@ -8,6 +8,7 @@ import { ConteudoCardGarganta } from "@/components/garganta/ConteudoCardGarganta
 import { EFEITO_TEXTO_META, RARIDADE_GARGANTA_LABEL } from "@/lib/garganta";
 import type { GargantaEfeitoTexto, GargantaItem, Raridade } from "@/types";
 import "./editor-item-garganta.css";
+import { campoBrasiliaParaIso, isoParaCampoBrasilia } from "@/lib/campo-data";
 
 const LADO_MAX = 640; // px do maior lado da imagem final
 const RARIDADES: Raridade[] = ["comum", "raro", "epico", "lendario"];
@@ -34,11 +35,7 @@ async function paraWebp(arquivo: File): Promise<Blob> {
 }
 
 function isoParaLocal(iso: string | null): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  return isoParaCampoBrasilia(iso);
 }
 
 const numOuNull = (v: string) => {
@@ -97,7 +94,7 @@ export function EditorItemGarganta({
 
   const pSryo = numOuNull(precoSryo);
   const pStoken = numOuNull(precoStoken);
-  const validadeIso = validade ? new Date(validade).toISOString() : null;
+  const validadeIso = campoBrasiliaParaIso(validade);
 
   // O mesmo objeto que vai para a vitrine: a prévia é o card real.
   const previa: GargantaItem = useMemo(
