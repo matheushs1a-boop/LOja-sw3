@@ -1,14 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { NarutoText } from "@/components/NarutoText";
+import { recarregarSeVersaoAntiga } from "@/lib/versao-nova";
 
 export default function ErrorPage({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // Aba aberta antes de um deploy: recarrega sozinha para pegar a versão nova.
+  useEffect(() => {
+    recarregarSeVersaoAntiga(error);
+  }, [error]);
+
   return (
     <section className="panel" style={{ maxWidth: 560, margin: "24px auto" }}>
       <h1 style={{ fontSize: "1.8rem", marginBottom: 8 }}>

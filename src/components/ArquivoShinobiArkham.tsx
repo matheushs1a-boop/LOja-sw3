@@ -640,6 +640,7 @@ export function ArquivoShinobiArkham() {
                       role="option"
                       aria-selected={ativo}
                       className="ark-item"
+                      data-som="ui_modal_abrir"
                       onClick={() => selecionarItem(p)}
                     >
                       <span className="ark-thumb" aria-hidden="true">
