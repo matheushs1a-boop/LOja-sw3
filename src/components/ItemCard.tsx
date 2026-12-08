@@ -14,6 +14,7 @@ import {
 import type { ItemLoja } from "@/types";
 import { MoedaRyo } from "@/components/MoedaRyo";
 import { useApp } from "@/context/AppContext";
+import { Sons } from "@/lib/sons";
 
 export interface ItemCardProps {
   item: ItemLoja;
@@ -38,7 +39,7 @@ export const ItemCard = memo(function ItemCard({ item, descontoCupom = 0, priori
   return (
     <Link
       href={`/loja/${encodeURIComponent(item.slug)}`}
-      data-som="ui_modal_abrir"
+      onClick={() => Sons.tocar("ui_modal_abrir", { volume: 0.65 })}
       className={`ofuda r-${item.raridade}${esgotado ? " out" : ""}${item.semDadosZip ? " is-falhando" : ""}`}
       style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
       aria-label={`${item.nome}, ${RARIDADE_LABEL[item.raridade]}, ${precoFinal > 0 ? `${formatarRyo(precoFinal)} S Ryō` : "sem preço"}${indisponivel ? ", fora de venda" : ""}${esgotado ? ", esgotado" : ""}${item.semDadosZip ? `, ${rotuloFalha.toLowerCase()}` : ""}`}

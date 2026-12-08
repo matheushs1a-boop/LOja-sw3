@@ -2,12 +2,14 @@
 
 import { useEffect, useRef } from "react";
 import { Sons } from "@/lib/sons";
+import { Musica } from "@/lib/musica";
 
 /**
  * Liga o gerenciador de sons uma vez e cuida dos sons "de moldura" do site:
  * - troca de aba: elementos role="tab" e links marcados com data-som-aba (só se não estiverem ativos);
  * - nova pendência da staff (só quando o número SOBE depois que a página abriu);
- * - modo Garganta: troca os sons normais pelas versões garganta_* e cala sino/koto.
+ * - modo Garganta: troca os sons normais pelas versões garganta_* e cala sino/koto;
+ * - música de fundo em loop no site todo (src/lib/musica.ts, trilhas em src/lib/musicas.ts).
  */
 export function SonsGlobais({
   dentroDaGarganta,
@@ -24,6 +26,7 @@ export function SonsGlobais({
 }) {
   useEffect(() => {
     Sons.iniciar();
+    Musica.iniciar();
     const aoClicar = (e: MouseEvent) => {
       const el = (e.target as Element | null)?.closest?.('[role="tab"], [data-som-aba]') as HTMLElement | null;
       if (!el) return;

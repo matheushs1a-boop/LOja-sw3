@@ -253,7 +253,7 @@ export const Header = memo(function Header({
 
           <div className="auth-menu-sep" role="separator" />
 
-          <a
+          <Link
             href="/perfil"
             className={`auth-menu-item${dentroDaGarganta ? " gg-nav-bloq" : ""}`}
             role="menuitem"
@@ -264,9 +264,9 @@ export const Header = memo(function Header({
           >
             <SwIcon name="i-perfil" />
             <span>Meu ninja</span>
-          </a>
+          </Link>
 
-          <a
+          <Link
             href="/ajustes"
             className={`auth-menu-item${dentroDaGarganta ? " gg-nav-bloq" : ""}`}
             role="menuitem"
@@ -277,7 +277,7 @@ export const Header = memo(function Header({
           >
             <SwIcon name="i-ajustes" />
             <span>Ajustes</span>
-          </a>
+          </Link>
 
           {contasLembradas.length > 1 ? (
             <>
@@ -393,7 +393,7 @@ export const Header = memo(function Header({
                 );
               }
               return (
-                <a
+                <Link
                   key={item.key}
                   href={item.href}
                   data-som-aba=""
@@ -416,7 +416,7 @@ export const Header = memo(function Header({
                       !
                     </span>
                   ) : null}
-                </a>
+                </Link>
               );
             })}
           </nav>
@@ -525,7 +525,7 @@ export const Header = memo(function Header({
             );
           }
           return (
-            <a
+            <Link
               key={item.key}
               href={item.href}
               data-som-aba=""
@@ -548,7 +548,7 @@ export const Header = memo(function Header({
                   !
                 </span>
               ) : null}
-            </a>
+            </Link>
           );
         })}
       </nav>
