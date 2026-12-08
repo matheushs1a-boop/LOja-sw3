@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import { EditorItem } from "./EditorItem";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
@@ -233,6 +234,7 @@ export default function AdminItensPage() {
 
       {edicao && <EditorItem item={edicao.item} fechar={() => setEdicao(null)} concluido={(mensagem) => {
         setEdicao(null);
+        Sons.tocar("ui_sucesso");
         mostrarToast(mensagem);
         router.refresh();
       }} />}

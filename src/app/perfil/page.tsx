@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -238,6 +239,7 @@ export default function PerfilPage() {
       }
       setEditorAvatarAberto(false);
       router.refresh();
+      Sons.tocar("ui_sucesso");
       mostrarToast(form.get("acao") === "restaurar" ? "Foto do Discord restaurada." : "Foto de perfil atualizada.");
     } catch {
       mostrarToast("Não foi possível atualizar sua foto. Tente novamente.", { erro: true });

@@ -46,7 +46,7 @@ export function AdminSubnav({
           const combateAoVivo = link.href === "/admin/combate" && combatesAtivos > 0;
           const gargantaAberta = link.href === "/admin/garganta" && gargantaAtiva;
           return (
-            <a key={link.href} href={link.href} aria-current={ativo ? "page" : undefined}>
+            <a key={link.href} href={link.href} data-som-aba="" aria-current={ativo ? "page" : undefined}>
               {combateAoVivo ? (
                 <span className="stf-aovivo" aria-hidden="true" title="Combate em andamento" />
               ) : null}

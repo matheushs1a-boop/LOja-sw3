@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { AjustesTema } from "@/components/AjustesTema";
+import { AjustesSons } from "@/components/AjustesSons";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import { UsarComoApp } from "@/components/UsarComoApp";
@@ -42,6 +43,10 @@ export default function AjustesPage() {
         onNivelChange={definirNivelTema}
         onRestaurar={restaurarTemaPadrao}
       />
+
+      <div style={{ marginTop: 18 }}>
+        <AjustesSons />
+      </div>
 
       <UsarComoApp />
 

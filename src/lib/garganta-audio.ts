@@ -2,76 +2,73 @@
 
 import type { GargantaIntensidade } from "@/types";
 import { GARGANTA_ABISMO_CFG } from "@/lib/garganta-abismo-config";
+import { Sons } from "@/lib/sons";
 
 /**
- * Motor de áudio procedural de terror da Garganta (Web Audio API; sussurros gravados em /audio/garganta).
- * Sintetiza:
- * - Estaladores (estilo The Last of Us): rajadas irregulares de estalos ósseos/guturais
- *   com eco espacial e pan estéreo (ouvido esquerdo/direito)
- * - Drone opressivo do abismo + vento fino atravessando a fenda
- * - Rasgo dimensional de abertura, rosnado de bloqueio de aba, hover corrompido e pacto.
+ * Sons da Garganta (Mercado Negro), em cima do gerenciador único `Sons` (src/lib/sons.ts).
+ * - Álbum SW3: ambiente em loop, sussurros, fenda (rangido/estalo/coração), criatura,
+ *   tentáculo, compra e aba (todos no grupo "ambiente" de Ajustes).
+ * - Síntese própria da Garganta (Estaladores, rasgo de abertura, bloqueio, hover corrompido),
+ *   tocada no MESMO AudioContext e no grupo "ambiente": obedece ao Mudo e aos volumes de Ajustes.
+ * - `definirVolumeMaster` é o ajuste fino da própria Garganta (preferências do abismo).
  */
-const SUSSURROS_URL = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/audio/garganta/sussurro-${n}.mp3`);
-const CAMA_URL = "/audio/garganta/cama-sussurros.mp3";
+const SUSSURRO_MIN_MS = 25_000;
+const SUSSURRO_MAX_MS = 70_000;
+const SUSSURRO_INTERVALO_MIN_MS = 15_000;
+const ESTALO_INTERVALO_MIN_MS = 8_000;
+const CRIATURA_INTERVALO_MIN_MS = 20_000;
+const TENTACULO_INTERVALO_MIN_MS = 3_000;
 
 class GargantaAudioEngine {
-  private gravacoes = new Map<string, Promise<AudioBuffer | null>>();
-  private sussurrosTocando = new Set<AudioBufferSourceNode>();
-  private ultimoSussurroUrl = "";
-  private ultimoSussurroMs = 0;
-  private sessao = 0;
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
-  private droneNodes: AudioNode[] = [];
-  private droneGain: GainNode | null = null;
   private clickerTimer: ReturnType<typeof setTimeout> | null = null;
-  private suspenderTimer: ReturnType<typeof setTimeout> | null = null;
-  private ultimoUsoCtxMs = 0;
+  private sussurroTimer: ReturnType<typeof setTimeout> | null = null;
+  private ultimoSussurroMs = -1e9;
+  private ultimoEstaloMs = -1e9;
+  private ultimaCriaturaMs = -1e9;
+  private ultimoTentaculoMs = -1e9;
+  private comprando = false;
+  private coracao = false;
   private ativo = false;
   private intensidade: GargantaIntensidade = "pesadelo";
+  private fatorGarganta = 1;
 
   private volumeMasterAtual: number = GARGANTA_ABISMO_CFG.audio.volumeMaster;
 
+  /** Contexto compartilhado do Sons + barramento da Garganta ligado ao grupo "ambiente". */
   private garantirContexto(): AudioContext | null {
-    if (typeof window === "undefined") return null;
-    this.ultimoUsoCtxMs = Date.now();
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return null;
-
-    if (!this.ctx) {
-      this.ctx = new AudioCtx();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.volumeMasterAtual;
-      this.masterGain.connect(this.ctx.destination);
-
-      // Buffer de ruído branco reutilizável (2s)
-      const len = this.ctx.sampleRate * 2;
-      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const ctx = Sons.contexto();
+    if (!ctx) return null;
+    if (this.ctx !== ctx || !this.masterGain) {
+      const saida = Sons.saida("ambiente");
+      if (!saida) return null;
+      this.ctx = ctx;
+      this.masterGain = ctx.createGain();
+      // O grupo "ambiente" começa em 0,5: a síntese compensa para manter o peso que tinha.
+      this.masterGain.gain.value = this.volumeMasterAtual * 2 * this.fatorGarganta;
+      this.masterGain.connect(saida);
+      const len = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
       const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       this.noiseBuf = buf;
     }
-
-    if (this.ctx.state === "suspended") {
-      void this.ctx.resume().catch(() => {});
-    }
-    return this.ctx;
+    return ctx;
   }
 
   public definirVolumeMaster(vol: number): void {
     this.volumeMasterAtual = Math.max(0, Math.min(1, vol));
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(
-        this.volumeMasterAtual,
-        this.ctx.currentTime,
-        0.06,
-      );
+      this.masterGain.gain.setTargetAtTime(this.volumeMasterAtual * 2 * this.fatorGarganta, this.ctx.currentTime, 0.06);
     }
+  }
+
+  /** Volume relativo dos sons do álbum (0..1), seguindo o ajuste fino da Garganta. */
+  private get volAlbum(): number {
+    const base = GARGANTA_ABISMO_CFG.audio.volumeMaster || 1;
+    return Math.max(0, Math.min(1.4, this.volumeMasterAtual / base));
   }
 
   /** Sussurro breve sintetizado (easter egg do rosto na lanterna). */
@@ -96,29 +93,10 @@ class GargantaAudioEngine {
     src.start(now, Math.random() * 0.5, 1.0);
   }
 
-  /** Som de captura quando tentáculos puxam o item na compra. */
+  /** Tentáculos apertando o card (início da compra). */
   public tocarCapturaAbismo(): void {
-    const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain || !this.noiseBuf) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(92, now);
-    osc.frequency.exponentialRampToValueAtTime(26, now + 0.92);
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.setValueAtTime(280, now);
-    lp.frequency.exponentialRampToValueAtTime(65, now + 0.92);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.45, now + 0.08);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.98);
-    osc.connect(lp);
-    lp.connect(g);
-    g.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + 1.0);
-    this.tocarSussurroFantasma();
+    this.ultimoTentaculoMs = performance.now();
+    Sons.tocar("garganta_tentaculo", { volume: this.volAlbum });
   }
 
   /**
@@ -274,65 +252,64 @@ class GargantaAudioEngine {
     }
   }
 
-  private carregarGravacao(url: string): Promise<AudioBuffer | null> {
-    const pronta = this.gravacoes.get(url);
-    if (pronta) return pronta;
-    const ctx = this.ctx;
-    if (!ctx) return Promise.resolve(null);
-    const nova = fetch(url)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-      .then((b) => ctx.decodeAudioData(b))
-      .catch(() => {
-        this.gravacoes.delete(url); // permite tentar de novo
-        return null;
-      });
-    this.gravacoes.set(url, nova);
-    return nova;
+  /** Sussurro do álbum (família garganta_sussurro_1..3), no máx. 1 a cada 15 s e nunca durante a compra. */
+  public tocarSussurro(opcoes?: { pan?: number; volume?: number }): void {
+    if (!this.ativo || this.comprando) return;
+    const agora = performance.now();
+    if (agora - this.ultimoSussurroMs < SUSSURRO_INTERVALO_MIN_MS) return;
+    this.ultimoSussurroMs = agora;
+    Sons.tocar("garganta_sussurro", {
+      pan: opcoes?.pan ?? (Math.random() < 0.5 ? -0.7 : 0.7),
+      volume: (opcoes?.volume ?? 1) * this.volAlbum,
+    });
   }
 
-  /** Sussurro gravado que passa de um ouvido para o centro. */
-  public tocarSussurro(opcoes?: { pan?: number; volume?: number }): void {
-    const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain || !this.ativo) return;
-    // Várias criaturas juntas não viram uma massa de vozes.
-    const agora = performance.now();
-    if (agora - this.ultimoSussurroMs < 2200 || this.sussurrosTocando.size >= 2) return;
-    this.ultimoSussurroMs = agora;
+  /** Frase nova nas paredes: sussurra em ~50% das vezes. */
+  public fraseNova(): void {
+    if (Math.random() < 0.5) this.tocarSussurro();
+  }
 
-    const opcoesUrl = SUSSURROS_URL.filter((u) => u !== this.ultimoSussurroUrl);
-    const url = opcoesUrl[Math.floor(Math.random() * opcoesUrl.length)];
-    this.ultimoSussurroUrl = url;
-    const sessao = this.sessao;
-
-    void this.carregarGravacao(url).then((buf) => {
-      if (!buf || !this.ativo || sessao !== this.sessao || !this.masterGain) return;
-      const t = ctx.currentTime;
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.playbackRate.value = 0.86 + Math.random() * 0.2;
-      const g = ctx.createGain();
-      g.gain.value = opcoes?.volume ?? 0.75;
-      src.connect(g);
-      let pan: StereoPannerNode | null = null;
-      if (typeof ctx.createStereoPanner === "function") {
-        pan = ctx.createStereoPanner();
-        const p = opcoes?.pan ?? (Math.random() < 0.5 ? -0.8 : 0.8);
-        pan.pan.setValueAtTime(p, t);
-        pan.pan.linearRampToValueAtTime(p * 0.25, t + buf.duration);
-        g.connect(pan);
-        pan.connect(this.masterGain);
-      } else {
-        g.connect(this.masterGain);
+  /** Fenda mudou de estágio (1..5). 2–4: rangido; 5 (máximo): batimento em loop. */
+  public fendaEstagio(estagio: number, inicial = false): void {
+    if (!this.ativo && !inicial) return;
+    if (estagio >= 5) {
+      if (!inicial) Sons.tocar("garganta_fenda_rangido", { volume: this.volAlbum });
+      if (!this.coracao) {
+        this.coracao = true;
+        Sons.loop("garganta_coracao_loop", { fadeIn: 4, volume: Math.min(1, this.volAlbum) });
       }
-      this.sussurrosTocando.add(src);
-      src.onended = () => {
-        this.sussurrosTocando.delete(src);
-        src.disconnect();
-        g.disconnect();
-        pan?.disconnect();
-      };
-      src.start(t);
-    });
+      return;
+    }
+    this.pararCoracao();
+    if (!inicial && estagio >= 2) Sons.tocar("garganta_fenda_rangido", { volume: this.volAlbum });
+  }
+
+  /** Rachadura nova e visível na fenda: no máximo 1 a cada 8 s. */
+  public fendaEstalo(): void {
+    const agora = performance.now();
+    if (agora - this.ultimoEstaloMs < ESTALO_INTERVALO_MIN_MS) return;
+    this.ultimoEstaloMs = agora;
+    Sons.tocar("garganta_fenda_estalo", { volume: this.volAlbum });
+  }
+
+  /** A criatura se aproxima (player parado): no máximo 1 a cada 20 s. */
+  public criaturaRespirar(pan?: number): void {
+    if (!this.ativo) return;
+    const agora = performance.now();
+    if (agora - this.ultimaCriaturaMs < CRIATURA_INTERVALO_MIN_MS) return;
+    this.ultimaCriaturaMs = agora;
+    Sons.tocar("garganta_criatura_respirar", { pan, volume: this.volAlbum });
+  }
+
+  /** Compra em andamento: segura os sussurros até terminar. */
+  public definirComprando(sim: boolean): void {
+    this.comprando = sim;
+  }
+
+  private pararCoracao(): void {
+    if (!this.coracao) return;
+    this.coracao = false;
+    Sons.pararLoop("garganta_coracao_loop", 2);
   }
 
   /** Som dramático quando a fenda da Garganta se rasga */
@@ -430,68 +407,18 @@ class GargantaAudioEngine {
     }
   }
 
-  /** Som úmido/viscoso de tinta viva quando os tentáculos emergem do card */
+  /** Tentáculos reagindo ao mouse: raro (1 a cada 3 s) e só com mouse. */
   public tocarTentaculoUmido(): void {
-    const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain || !this.noiseBuf) return;
-    const now = ctx.currentTime;
-    const vol = GARGANTA_ABISMO_CFG.audio.volumeTentaculo;
-
-    // Ruído filtrado com sweep líquido (squelch úmido)
-    const n = ctx.createBufferSource();
-    n.buffer = this.noiseBuf;
-    const bp = ctx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.setValueAtTime(260, now);
-    bp.frequency.exponentialRampToValueAtTime(1180, now + 0.14);
-    bp.frequency.exponentialRampToValueAtTime(340, now + 0.34);
-    bp.Q.value = 5.5;
-
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(vol, now + 0.05);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
-
-    n.connect(bp);
-    bp.connect(g);
-    g.connect(this.masterGain);
-    n.start(now, Math.random() * 0.9, 0.42);
-
-    // Sub-bolha orgânica grave
-    const o = ctx.createOscillator();
-    o.type = "sine";
-    o.frequency.setValueAtTime(110, now);
-    o.frequency.exponentialRampToValueAtTime(52, now + 0.24);
-    const og = ctx.createGain();
-    og.gain.setValueAtTime(0.0001, now);
-    og.gain.linearRampToValueAtTime(vol * 0.5, now + 0.04);
-    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
-    o.connect(og);
-    og.connect(this.masterGain);
-    o.start(now);
-    o.stop(now + 0.28);
+    if (typeof window === "undefined" || !window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) return;
+    const agora = performance.now();
+    if (agora - this.ultimoTentaculoMs < TENTACULO_INTERVALO_MIN_MS) return;
+    this.ultimoTentaculoMs = agora;
+    Sons.tocar("garganta_tentaculo", { volume: 0.55 * this.volAlbum });
   }
 
-  /** Som ritualístico ao concluir compra na Garganta */
+  /** Compra confirmada pelo servidor no Mercado Negro. */
   public tocarPacto(): void {
-    const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain) return;
-    const now = ctx.currentTime;
-    [55, 77.78, 116.54].forEach((freq, i) => {
-      const o = ctx.createOscillator();
-      o.type = i === 0 ? "sine" : "triangle";
-      o.frequency.setValueAtTime(freq, now);
-      o.frequency.exponentialRampToValueAtTime(freq * 0.88, now + 1.4);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(0.22 / (i + 1), now + 0.05);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
-      o.connect(g);
-      g.connect(this.masterGain!);
-      o.start(now);
-      o.stop(now + 1.55);
-    });
-    setTimeout(() => this.tocarEstalador({ volume: 0.45 }), 320);
+    Sons.tocar("garganta_comprar", { volume: Math.min(1, this.volAlbum) });
   }
 
   /** Som breve ao sair da Garganta */
@@ -514,77 +441,29 @@ class GargantaAudioEngine {
     this.pararAmbiente();
   }
 
-  /** Inicia drone abissal + loop aleatório de Estaladores enquanto dentro da Garganta */
+  /** Ambiente do álbum em loop + Estaladores e sussurros em intervalos aleatórios. */
   public iniciarAmbiente(intensidade: GargantaIntensidade): void {
     this.intensidade = intensidade;
     if (this.ativo) return;
-    const ctx = this.garantirContexto();
-    if (!ctx || !this.masterGain || !this.noiseBuf) return;
-
     this.ativo = true;
-    const now = ctx.currentTime;
-
-    const dg = ctx.createGain();
-    dg.gain.setValueAtTime(0.0001, now);
-    dg.gain.linearRampToValueAtTime(
-      intensidade === "abismo" ? 0.24 : intensidade === "pesadelo" ? 0.18 : 0.12,
-      now + 1.2,
-    );
-    dg.connect(this.masterGain);
-    this.droneGain = dg;
-
-    // Drone binaural opressivo (41 Hz + 43.3 Hz)
-    const o1 = ctx.createOscillator();
-    o1.type = "sine";
-    o1.frequency.value = 41;
-    const o2 = ctx.createOscillator();
-    o2.type = "triangle";
-    o2.frequency.value = 43.3;
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = 110;
-
-    o1.connect(lp);
-    o2.connect(lp);
-    lp.connect(dg);
-    o1.start(now);
-    o2.start(now);
-
-    // Vento agudo fantasmagórico vazando pela rachadura
-    const wind = ctx.createBufferSource();
-    wind.buffer = this.noiseBuf;
-    wind.loop = true;
-    const windBp = ctx.createBiquadFilter();
-    windBp.type = "bandpass";
-    windBp.frequency.value = 640;
-    windBp.Q.value = 7.5;
-    const windG = ctx.createGain();
-    windG.gain.value = 0.08;
-    wind.connect(windBp);
-    windBp.connect(windG);
-    windG.connect(dg);
-    wind.start(now);
-
-    this.droneNodes = [o1, o2, wind, lp, windBp, windG];
-
-    // Cama de sussurros quase inaudível, em loop
-    const sessao = ++this.sessao;
-    void this.carregarGravacao(CAMA_URL).then((buf) => {
-      if (!buf || !this.ativo || sessao !== this.sessao || this.droneGain !== dg) return;
-      const cama = ctx.createBufferSource();
-      cama.buffer = buf;
-      cama.loop = true;
-      const camaG = ctx.createGain();
-      camaG.gain.setValueAtTime(0.0001, ctx.currentTime);
-      camaG.gain.linearRampToValueAtTime(0.9, ctx.currentTime + 4);
-      cama.connect(camaG);
-      camaG.connect(dg);
-      cama.start();
-      this.droneNodes.push(cama, camaG);
-    });
-    SUSSURROS_URL.forEach((u) => void this.carregarGravacao(u));
-
+    this.fatorGarganta = intensidade === "abismo" ? 1.15 : intensidade === "pesadelo" ? 1 : 0.8;
+    if (this.masterGain && this.ctx) this.definirVolumeMaster(this.volumeMasterAtual);
+    Sons.loop("garganta_ambiente_loop", { fadeIn: 3, volume: Math.min(1, this.volAlbum) });
+    Sons.preparar(["garganta_sussurro", "garganta_aba_papel", "garganta_tentaculo", "garganta_comprar"]);
+    this.ultimoSussurroMs = performance.now() - SUSSURRO_INTERVALO_MIN_MS + 8_000; // 1º sussurro não colado na entrada
+    this.agendarProximoSussurro();
     this.agendarProximoEstalador();
+  }
+
+  private agendarProximoSussurro(): void {
+    if (this.sussurroTimer) clearTimeout(this.sussurroTimer);
+    if (!this.ativo) return;
+    const espera = SUSSURRO_MIN_MS + Math.random() * (SUSSURRO_MAX_MS - SUSSURRO_MIN_MS);
+    this.sussurroTimer = setTimeout(() => {
+      if (!this.ativo) return;
+      if (typeof document === "undefined" || !document.hidden) this.tocarSussurro();
+      this.agendarProximoSussurro();
+    }, espera);
   }
 
   private agendarProximoEstalador(): void {
@@ -613,69 +492,17 @@ class GargantaAudioEngine {
 
   public pararAmbiente(): void {
     this.ativo = false;
-    this.sessao += 1;
-    for (const s of Array.from(this.sussurrosTocando)) {
-      try {
-        s.stop();
-      } catch {
-        // ignore
-      }
-    }
-    this.sussurrosTocando.clear();
+    this.comprando = false;
     if (this.clickerTimer) {
       clearTimeout(this.clickerTimer);
       this.clickerTimer = null;
     }
-    if (this.droneGain && this.ctx) {
-      const g = this.droneGain;
-      const nodes = this.droneNodes;
-      this.droneGain = null;
-      this.droneNodes = [];
-      try {
-        g.gain.cancelScheduledValues(this.ctx.currentTime);
-        g.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.08);
-      } catch {
-        // ignore
-      }
-      setTimeout(() => {
-        for (const n of nodes) {
-          try {
-            if ("stop" in n && typeof (n as OscillatorNode).stop === "function") {
-              (n as OscillatorNode).stop();
-            }
-            n.disconnect();
-          } catch {
-            // ignore
-          }
-        }
-        try {
-          g.disconnect();
-        } catch {
-          // ignore
-        }
-      }, 260);
+    if (this.sussurroTimer) {
+      clearTimeout(this.sussurroTimer);
+      this.sussurroTimer = null;
     }
-    this.agendarSuspensao(this.sessao);
-  }
-
-  /**
-   * Depois do fade do drone, suspende o AudioContext para liberar a sessão de áudio
-   * do celular. Se algum efeito curto tocou há pouco, espera ele terminar; qualquer
-   * som novo chama garantirContexto(), que dá resume() automaticamente.
-   */
-  private agendarSuspensao(sessao: number, tentativas = 0): void {
-    if (this.suspenderTimer) clearTimeout(this.suspenderTimer);
-    this.suspenderTimer = setTimeout(() => {
-      this.suspenderTimer = null;
-      if (this.ativo || sessao !== this.sessao || !this.ctx) return;
-      if (Date.now() - this.ultimoUsoCtxMs < 2500 && tentativas < 8) {
-        this.agendarSuspensao(sessao, tentativas + 1);
-        return;
-      }
-      if (this.ctx.state === "running") {
-        void this.ctx.suspend().catch(() => {});
-      }
-    }, 1500);
+    Sons.pararLoop("garganta_ambiente_loop", 2);
+    this.pararCoracao();
   }
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import React, {
   createContext,
   useCallback,
@@ -211,7 +212,7 @@ interface AppContextValue {
   toast: EstadoToast;
   mostrarToast: (
     mensagem: string,
-    opcoes?: { erro?: boolean; acao?: ToastAcao; duracaoMs?: number },
+    opcoes?: { erro?: boolean; acao?: ToastAcao; duracaoMs?: number; som?: boolean },
   ) => void;
   pausarToast: () => void;
   retomarToast: () => void;
@@ -707,10 +708,12 @@ export function AppProvider({
   const mostrarToast = useCallback(
     (
       mensagem: string,
-      opcoes?: { erro?: boolean; acao?: ToastAcao; duracaoMs?: number },
+      opcoes?: { erro?: boolean; acao?: ToastAcao; duracaoMs?: number; som?: boolean },
     ) => {
       // §2.2 #4: 5s sem ação, 8s com "Desfazer"; pausa no hover e no foco.
       const duracao = opcoes?.duracaoMs ?? (opcoes?.acao ? 8000 : 5000);
+      // Som de apoio: cala se a própria ação já tocou o som dela (compra, cupom, selo...).
+      if (opcoes?.som !== false) Sons.tocar(opcoes?.erro ? "ui_erro" : "ui_toast_sino", { secundario: true });
       setToast({
         mensagem,
         erro: Boolean(opcoes?.erro),
@@ -1035,6 +1038,7 @@ export function AppProvider({
         mostrarToast(res.mensagem, { erro: true });
         return;
       }
+      if (novoStatus === "feito") Sons.tocar("missao_selo"); // entrega validada pela staff
       router.refresh();
       mostrarToast(`Nota marcada como ${labelNovo}`, {
         acao: {

@@ -203,6 +203,7 @@ export function GargantaHorrorLayer() {
             return saiu ? [...novas, { ...saiu, saindo: true }] : novas;
           });
           limpa = setTimeout(() => setFrases((atuais) => atuais.filter((f) => !f.saindo)), 2200);
+          gargantaAudio.fraseNova(); // frase nova surgindo: sussurra em ~50% das vezes
         }
         agendar();
       }, 14000 + Math.random() * 12000);
@@ -446,6 +447,7 @@ export function GargantaHorrorLayer() {
         }
         ultimaPresencaIdxRef.current = idx;
         setPresencaZonaIdx(idx);
+        gargantaAudio.criaturaRespirar(); // a Presença se aproxima do player parado
       }, GARGANTA_ABISMO_CFG.extras.presencaIdleMs);
     };
 

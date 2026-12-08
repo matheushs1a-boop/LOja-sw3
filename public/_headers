@@ -16,8 +16,9 @@
 /giros/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
-/audio/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+# Álbum de sons (src/lib/sons.ts): os pedidos levam ?v=N; troque VERSAO lá ao regerar os arquivos.
+/sons/*
+  Cache-Control: public, max-age=31536000, immutable
 
 /golpes/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

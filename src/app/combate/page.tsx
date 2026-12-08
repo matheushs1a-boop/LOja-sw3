@@ -1,5 +1,6 @@
 "use client";
 
+import { useSonsCombate } from "@/hooks/useSonsCombate";
 import "@/components/staff-combate.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -139,6 +140,21 @@ export default function CombateJogadorPage() {
       if (supa && canal) void supa.removeChannel(canal);
     };
   }, [aplicarEstado, combate?.id]);
+
+  useSonsCombate(
+    combate
+      ? {
+          id: combate.id,
+          status: combate.status,
+          posVisual: combate.posVisual,
+          ordem: combate.ordem,
+          vez: combate.vezAtual,
+          bossHp: combate.boss.hp,
+          participantes: combate.participantes,
+        }
+      : null,
+    meuId,
+  );
 
   const participantesOrdenados = useMemo(() => {
     if (!combate) return [];

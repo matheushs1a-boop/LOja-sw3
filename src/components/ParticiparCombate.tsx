@@ -74,6 +74,7 @@ export function ParticiparCombate({
     <button
       type="button"
       className="btn sm perg-combate-btn"
+      data-som-hover="ui_hover"
       disabled={ocupado === c.combateId}
       onClick={(e) => {
         e.stopPropagation();

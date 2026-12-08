@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import { useMemo, useState, type FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -76,11 +77,13 @@ export function RecompensaJogadorStaff({
           motivo: motivo.trim(),
         });
         if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+        if (numero > 0) Sons.tocar("loja_inventario_kunai"); // item guardado no inventário do jogador
         const nome = itens.find((i) => String(i.id) === itemId)?.nome ?? "item";
         mostrarToast(`${jogadorNome} agora tem ${r.data.quantidade}× ${nome}.`);
       } else if (tipo === "xp") {
         const r = await recompensarXpAction({ jogadorId, valor: numero, motivo: motivo.trim() });
         if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+        if (numero > 0) Sons.tocar("ui_sucesso");
         const nivel =
           r.data.nivel !== r.data.nivelAntes ? `nível ${r.data.nivelAntes} → ${r.data.nivel}` : `nível ${r.data.nivel}`;
         mostrarToast(
@@ -90,6 +93,7 @@ export function RecompensaJogadorStaff({
       } else {
         const r = await recompensarMoedaAction({ jogadorId, valor: numero, moeda: tipo, motivo: motivo.trim() });
         if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+        if (numero > 0) Sons.tocar("loja_moeda");
         const rotulo = tipo === "sryo" ? "S Ryō" : "S Token";
         mostrarToast(`${numero > 0 ? "Enviado" : "Retirado"}: ${Math.abs(numero)} ${rotulo}. Saldo novo: ${formatarRyo(Number(r.data.saldo))}.`);
       }

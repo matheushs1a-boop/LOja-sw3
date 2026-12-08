@@ -14,6 +14,7 @@ import { EmblemaCla } from "./spin/EmblemaCla";
 import "./spin/spin-clas.css";
 import { ThumbItem } from "./ThumbItem";
 import "./giro-animacao.css";
+import { Sons } from "@/lib/sons";
 
 const PASSOS = 38;
 const ALTURA_CELULA = 76;
@@ -84,6 +85,7 @@ export function ModalGiro({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const fecharRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const reelRef = useRef<HTMLUListElement>(null);
   const total = opcoes.reduce((soma, opcao) => soma + opcao.peso, 0);
 
   const fecharComReload = () => {
@@ -102,6 +104,62 @@ export function ModalGiro({
   }, [registrarSheetAberta]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Som do giro: um spin_tique por célula que cruza a mira, lido da posição REAL da fita
+  // (laço do servidor + freada) no mesmo requestAnimationFrame; o vento acompanha a velocidade
+  // e morre no último segundo da freada.
+  const girandoSom = fase === "enviando" || fase === "animando";
+  useEffect(() => {
+    if (!girandoSom) return;
+    const reel = reelRef.current;
+    // Reduzir animações: sem tiques nem vento, só o som do resultado.
+    if (!reel || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Aparelho fraco: em vez de sincronizar célula por célula, o giro pronto (spin_girar) na freada.
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    if ((nav.hardwareConcurrency ?? 8) <= 2 || (nav.deviceMemory ?? 8) <= 2) {
+      if (fase === "animando") Sons.tocar("spin_girar", { variar: false });
+      return;
+    }
+    Sons.preparar(["spin_tique", "spin_resultado", "spin_resultado_raro"]);
+    Sons.loop("spin_vento_loop", { fadeIn: 0.2, volume: 0.6 });
+    let raf = 0;
+    let celulaAnterior: number | null = null;
+    let yAnterior = 0;
+    let tAnterior = performance.now();
+    let velocidade = 0;
+    const lerY = () => {
+      const m = getComputedStyle(reel).transform;
+      if (!m || m === "none") return 0;
+      try {
+        return -new DOMMatrixReadOnly(m).m42;
+      } catch {
+        return 0;
+      }
+    };
+    const quadro = (agora: number) => {
+      const y = lerY();
+      const dt = Math.max(1, agora - tAnterior);
+      const v = Math.abs(y - yAnterior) / dt; // px/ms
+      velocidade += (v - velocidade) * 0.25;
+      const celula = Math.floor((y + ALTURA_CELULA / 2) / ALTURA_CELULA);
+      if (celulaAnterior !== null && celula > celulaAnterior) {
+        // rápido: até +2 semitons; voltando a 0 na freada
+        const tom = Math.min(2, velocidade * 1.6);
+        Sons.tocar("spin_tique", { variar: false, tom });
+      }
+      celulaAnterior = celula;
+      yAnterior = y;
+      tAnterior = agora;
+      Sons.volumeLoop("spin_vento_loop", Math.min(1, 0.15 + velocidade * 0.6), 0.1);
+      raf = requestAnimationFrame(quadro);
+    };
+    raf = requestAnimationFrame(quadro);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a fase só decide o spin_girar do aparelho fraco
+  }, [girandoSom, fase === "animando"]);
+
+  // Fechou o giro no meio (ou desmontou): nada de vento sobrando.
+  useEffect(() => () => Sons.pararLoop("spin_vento_loop", 0.3), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -161,6 +219,8 @@ export function ModalGiro({
         : await girarAction(tipo ?? "kekkei", chave.current);
       resultado = opcoes.find((opcao) => opcao.id === resposta.codigo);
       if (!resultado) {
+        Sons.pararLoop("spin_vento_loop", 0.3);
+        Sons.tocar("ui_erro");
         setErro(resposta.erro ?? "O resultado ainda não está disponível nesta versão da loja.");
         setFitaAnimacao(opcoes.slice(0, 3));
         setFase("pronto");
@@ -187,6 +247,10 @@ export function ModalGiro({
 
       const revelar = () => {
         jaGirouRef.current = true;
+        Sons.pararLoop("spin_vento_loop", 0.4);
+        // Clã raro (épico/lendário na configuração da staff) ganha o rufar com gongo.
+        const raro = resultado.raridade === "epico" || resultado.raridade === "lendario";
+        Sons.tocar(raro ? "spin_resultado_raro" : "spin_resultado", { variar: false });
         setFase("resultado");
         trava.current = false;
         onResultado?.(resultado);
@@ -215,7 +279,11 @@ export function ModalGiro({
         });
       });
       timer.current = setTimeout(revelar, DURACAO_ANIMACAO);
+      // O vento morre junto com a desaceleração: começa a sumir no último segundo.
+      setTimeout(() => Sons.pararLoop("spin_vento_loop", 1), DURACAO_ANIMACAO - 1000);
     } catch {
+      Sons.pararLoop("spin_vento_loop", 0.3);
+      Sons.tocar("ui_erro");
       setErro("A conexão caiu. Tente novamente para confirmar o mesmo giro.");
       setFitaAnimacao(opcoes.slice(0, 3));
       setFase("pronto");
@@ -267,6 +335,7 @@ export function ModalGiro({
 
           <div className="kg-janela" aria-hidden="true">
             <ul
+              ref={reelRef}
               className={`kg-reel${fase === "enviando" ? " girando" : ""}${transicaoAtiva ? " anima" : ""}`}
               style={
                 {
@@ -367,6 +436,7 @@ export function ModalGiro({
               type="button"
               className="btn"
               disabled={aguardando || quantidadeLocal <= 0}
+              data-som-hover="ui_hover"
               onClick={() => void girar()}
             >
               <NarutoText>

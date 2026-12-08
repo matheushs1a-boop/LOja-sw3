@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import { textoExtra, textoRecompensasMissao } from "@/lib/recompensas";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -203,6 +204,9 @@ export default function MissoesPage() {
         mostrarToast(res.mensagem, { erro: true });
         return false;
       }
+      // Código aceito e recompensa paga: pincel e selo do relato, depois a comemoração.
+      Sons.tocar("missao_relato_enviar");
+      Sons.tocar("missao_concluida", { atraso: 0.75 });
       await sincronizarServidor();
       setCodigoConclusao("");
       const recebido = textoRecompensasMissao({ recompensaTipo: res.data.tipo, recompensaValor: res.data.valor, recompensasExtras: res.data.extras });

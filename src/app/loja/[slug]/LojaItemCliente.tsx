@@ -474,6 +474,7 @@ export function LojaItemCliente({
             <button
               type="button"
               className="btn full"
+              data-som-hover="ui_hover"
               disabled={indisponivel || esgotado}
               onClick={() => setModalAberto(true)}
             >

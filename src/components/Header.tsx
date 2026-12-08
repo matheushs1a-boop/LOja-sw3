@@ -396,6 +396,7 @@ export const Header = memo(function Header({
                 <a
                   key={item.key}
                   href={item.href}
+                  data-som-aba=""
                   aria-current={estaAtivo(item.href) ? "page" : undefined}
                 >
                   <NarutoText>{item.label}</NarutoText>
@@ -527,6 +528,7 @@ export const Header = memo(function Header({
             <a
               key={item.key}
               href={item.href}
+              data-som-aba=""
               aria-current={estaAtivo(item.href) ? "page" : undefined}
             >
               <SwIcon name={item.icon} />

@@ -31,6 +31,7 @@ import {
   type AbismoPrefs,
 } from "@/lib/garganta-abismo-config";
 import { gargantaAudio } from "@/lib/garganta-audio";
+import { Sons } from "@/lib/sons";
 import {
   dispararTentaculosCompraFullscreen,
   motorTentaculos,
@@ -411,6 +412,7 @@ export function LojaNegraView() {
     const id = apertarAoFecharRef.current;
     apertarAoFecharRef.current = null;
     setApertandoId(id);
+    gargantaAudio.tocarCapturaAbismo(); // tentáculos apertando o card
     agendar(() => setApertandoId((x) => (x === id ? null : x)), 1600);
   }, [agendar, selecionado]);
 
@@ -519,6 +521,7 @@ export function LojaNegraView() {
   const confirmarCompra = useCallback(async () => {
     if (!selecionado || comprando) return;
     setComprando(true);
+    gargantaAudio.definirComprando(true);
     try {
       // Efeito dramático: tela escurece e tentáculos saem de TODAS as bordas (~1s)
       if (prefs.sustos && prefs.sustoCompraTentaculos) {
@@ -546,6 +549,7 @@ export function LojaNegraView() {
 
       const res = await comprarItemGarganta(selecionado, quantidade, moedaSelecionada);
       if (!res.ok) {
+        Sons.tocar(/saldo/i.test(res.mensagem ?? "") ? "loja_saldo_insuficiente" : "ui_erro");
         mostrarToast(res.mensagem ?? "A fenda recusou seu pagamento.", { erro: true });
         return;
       }
@@ -570,6 +574,7 @@ export function LojaNegraView() {
         { erro: true },
       );
     } finally {
+      gargantaAudio.definirComprando(false);
       setComprando(false);
       cancelarHold(false);
     }

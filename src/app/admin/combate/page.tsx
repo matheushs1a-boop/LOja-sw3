@@ -1,5 +1,7 @@
 "use client";
 
+import { useSonsCombate } from "@/hooks/useSonsCombate";
+import { Sons } from "@/lib/sons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import Link from "next/link";
@@ -533,6 +535,7 @@ export default function AdminCombatePage() {
         extras: extrasEncerrar,
       });
       if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
+      Sons.tocar("ninja_shuriken_lancar"); // recompensas despachadas para os participantes
       mostrarToast(
         `Combate encerrado. ${r.data.pagos} ${r.data.pagos === 1 ? "participante pago" : "participantes pagos"} (${formatarRyo(r.data.totalPago)} S Ryō).`,
       );
@@ -582,6 +585,20 @@ export default function AdminCombatePage() {
 
   const vezAtual = Math.max(0, Math.min(ordemAtual.length - 1, combate?.vezAtual ?? 0));
   const vezAtualId = ordemAtual[vezAtual] ?? BOSS_SLOT;
+
+  useSonsCombate(
+    combate
+      ? {
+          id: combate.id,
+          status: combate.status,
+          posVisual: combate.posVisual ?? vezAtual,
+          ordem: ordemAtual,
+          vez: vezAtual,
+          bossHp: combate.bossHp,
+          participantes: combate.lista,
+        }
+      : null,
+  );
   const bossNaVez = vezAtualId === BOSS_SLOT;
   const bossPct = combate ? pct(combate.bossHp, combate.bossHpMax) : 0;
   const passivas = combate?.passivas ?? [];

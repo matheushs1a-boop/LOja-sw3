@@ -20,6 +20,7 @@ import { ITEM_TUBO_CELULAS } from "@/lib/spin-clas";
 import type { ItemLoja, MoedaCompra } from "@/types";
 import "./pagamento-misto.css";
 import { MoedaRyo } from "@/components/MoedaRyo";
+import { Sons } from "@/lib/sons";
 
 export interface ModalCompraProps {
   aberto: boolean;
@@ -49,6 +50,7 @@ export function ModalCompra({
   const [erroCompra, setErroCompra] = useState<string | null>(null);
   const chaveIdempotenciaRef = useRef<string | undefined>(undefined);
   const enviando = useRef(false);
+  const avisouSemSaldo = useRef(false);
 
   useEffect(() => {
     if (!aberto) {
@@ -62,6 +64,28 @@ export function ModalCompra({
       chaveIdempotenciaRef.current = undefined;
     }
   }, [aberto, item?.id]);
+
+  // Tentou comprar sem saldo (o botão fica bloqueado): a bolsa vazia toca uma vez por abertura.
+  const semSaldoAgora = Boolean(
+    aberto && item && autenticado && (() => {
+      const p = calcularPrecoExibicao(item, descontoCupom) * quantidade;
+      const tok = Math.max(Math.trunc(usuarioAtual?.stoken ?? 0), 0);
+      const sry = Math.max(Math.trunc(saldo), 0);
+      if (moeda === "stoken") return p > tok;
+      if (moeda === "misto") return p > tok + sry;
+      return p > sry;
+    })(),
+  );
+  useEffect(() => {
+    if (!aberto) {
+      avisouSemSaldo.current = false;
+      return;
+    }
+    if (semSaldoAgora && !avisouSemSaldo.current) {
+      avisouSemSaldo.current = true;
+      Sons.tocar("loja_saldo_insuficiente");
+    }
+  }, [aberto, semSaldoAgora]);
 
   if (!item) return null;
 
@@ -147,15 +171,19 @@ export function ModalCompra({
       const res = await executarCompra(item, quantidade, chaveIdempotenciaRef.current, moeda, pagoStoken);
       setCompraPendente(false);
       if (!res.ok) {
+        Sons.tocar(/saldo/i.test(res.mensagem ?? "") ? "loja_saldo_insuficiente" : "ui_erro");
         setErroCompra(res.mensagem ?? "Não foi possível concluir a compra.");
         return;
       }
+      // Servidor confirmou: moedas no balcão (na Garganta o Sons troca por garganta_comprar).
+      Sons.tocar("loja_comprar");
       setConfirmado({
         quantidade,
         pagoSryo: res.compra ? Number(res.compra.pago_sryo) : pagoSryo,
         pagoStoken: res.compra ? Number(res.compra.pago_stoken) : pagoStoken,
       });
     } catch {
+      Sons.tocar("ui_erro");
       setCompraPendente(Boolean(chaveIdempotenciaRef.current));
       setErroCompra(chaveIdempotenciaRef.current
         ? "Não foi possível confirmar o pedido. Tente novamente para consultar a mesma compra."
@@ -426,6 +454,7 @@ export function ModalCompra({
                 type="button"
                 className="btn"
                 data-focus=""
+                data-som-hover="ui_hover"
                 disabled={bloqueado || comprando}
                 onClick={handleConfirmar}
               >

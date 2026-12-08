@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
@@ -102,6 +103,7 @@ export default function AdminMissoesPage() {
         recompensaOverride: valorFinal !== item.recompensaRyo ? valorFinal : null,
       });
       if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
+      Sons.tocar("missao_selo");
       tirarDaFila(item.registroId);
       mostrarToast(
         `Missão aprovada: +${formatarRyo(valorFinal)} S Ryō e +1 rank ${item.missaoRank} para ${item.jogadorUsuario}`,
@@ -123,7 +125,11 @@ export default function AdminMissoesPage() {
     setEnviando(rejeitando.registroId);
     try {
       const res = await avaliarMissaoAction({ registroId: rejeitando.registroId, aprovar: false, motivo: limpo });
-      if (!res.ok) return setErroMotivo(res.mensagem);
+      if (!res.ok) {
+        Sons.tocar("ui_erro");
+        return setErroMotivo(res.mensagem);
+      }
+      Sons.tocar("missao_recusada");
       tirarDaFila(rejeitando.registroId);
       mostrarToast(`Entrega rejeitada. A missão voltou disponível para ${rejeitando.jogadorUsuario}.`);
       setRejeitando(null);

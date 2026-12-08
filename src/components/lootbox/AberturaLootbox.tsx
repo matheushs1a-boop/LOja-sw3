@@ -20,7 +20,7 @@ import type { Raridade } from "@/types";
 import { CenaLootbox, hexParaRgb, type Luz, type Rgb } from "./cena";
 import { calcularLayout, type PosEsfera } from "./layout";
 import { gerarTrincas } from "./trincas";
-import { salvarSom, somLigado, sons } from "./som";
+import { Sons, type ControleSom } from "@/lib/sons";
 import "./lootbox.css";
 
 type Resposta =
@@ -157,7 +157,7 @@ export function AberturaLootbox({
   const [raios, setRaios] = useState<{ i: number; chave: number } | null>(null);
   const [viradas, setViradas] = useState<Set<number>>(new Set());
   const [resumo, setResumo] = useState(false);
-  const [som, setSom] = useState(false);
+  const [som, setSom] = useState(true);
   const [aviso, setAviso] = useState("");
   const [pausado, setPausado] = useState(false);
 
@@ -176,7 +176,10 @@ export function AberturaLootbox({
   const estadosRef = useRef<Estado[]>(estados);
   const resultadoRef = useRef<ResultadoAbertura | null>(null);
   const prontoRef = useRef(pronto);
-  const somRef = useRef(false);
+  /** Revelar tudo em andamento: romper e revelar mais baixos (guia de sons §2.5). */
+  const emRevelarTudo = useRef(false);
+  const somOrbita = useRef<ControleSom | null>(null);
+  const somCarga = useRef<ControleSom | null>(null);
   const pular = useRef(false);
   const relogio = useRef(0);
   const ponteiro = useRef<{ x: number; y: number; ativo: boolean }>({
@@ -189,6 +192,8 @@ export function AberturaLootbox({
   const chamou = useRef(false);
   const romperRef = useRef<(i: number) => void>(() => {});
   const revelando = useRef(false);
+  /** Esfera que rompeu pelo último toque (o romper espera a rachadura). */
+  const rompeuNoToque = useRef(-1);
   /** Quando cada card apareceu: o toque que quebrou a esfera não vira o card sem querer. */
   const reveladaEm = useRef<number[]>([]);
 
@@ -205,15 +210,47 @@ export function AberturaLootbox({
   useEffect(() => {
     prontoRef.current = pronto;
   }, [pronto]);
+  // Som: segue o Mudo global (Ajustes); o botão da tela liga/desliga o mesmo Mudo.
   useEffect(() => {
-    somRef.current = som;
-  }, [som]);
-
-  // Som: começa mudo; lembra a escolha salva no aparelho.
-  useEffect(() => {
-    const t = window.setTimeout(() => setSom(somLigado()), 0);
-    return () => window.clearTimeout(t);
+    const ler = () => setSom(!Sons.getPrefs().mudo);
+    const t = window.setTimeout(ler, 0);
+    window.addEventListener("sw3:sons-prefs", ler);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("sw3:sons-prefs", ler);
+    };
   }, []);
+
+  // Entrada da tela: fumaça, prepara os sons da abertura e a órbita começa junto com as esferas.
+  // Ao fechar: nenhum loop ou som longo fica tocando.
+  useEffect(() => {
+    Sons.preparar([
+      "loot_chakra_orbita",
+      "loot_chakra_flutuar_loop",
+      "loot_pulso_pronto",
+      "loot_rachar",
+      "loot_carregar",
+      "loot_romper",
+      "loot_revelar_comum",
+      "loot_revelar_raro",
+      "loot_revelar_epico",
+      "loot_revelar_lendario",
+    ]);
+    Sons.tocar("ninja_fumaca_grande", { volume: 0.7 });
+    // Sem animação (reduzir movimento): as esferas já nascem paradas, flutuando.
+    if (calmo) Sons.loop("loot_chakra_flutuar_loop", { fadeIn: 1.5 });
+    const t = calmo
+      ? 0
+      : window.setTimeout(() => {
+          somOrbita.current = Sons.tocar("loot_chakra_orbita");
+        }, T_ORBITA * 1000);
+    return () => {
+      if (t) window.clearTimeout(t);
+      somOrbita.current?.parar(0.3);
+      somCarga.current?.parar(0.1);
+      Sons.pararLoop("loot_chakra_flutuar_loop", 1);
+    };
+  }, [calmo]);
 
   // Uma chamada só ao servidor (abrir_lootbox também é idempotente).
   useEffect(() => {
@@ -221,7 +258,11 @@ export function AberturaLootbox({
     chamou.current = true;
     abrir()
       .then((r) => {
-        if (!r.ok) return setErro(r.mensagem);
+        if (!r.ok) {
+          Sons.pararLoop("loot_chakra_flutuar_loop", 0.6);
+          Sons.tocar("ui_erro");
+          return setErro(r.mensagem);
+        }
         resultadoRef.current = r.resultado;
         setResultado(r.resultado);
         // Esferas que já levaram o último toque estouram agora, uma de cada vez.
@@ -235,11 +276,13 @@ export function AberturaLootbox({
           }
         });
       })
-      .catch(() =>
+      .catch(() => {
+        Sons.pararLoop("loot_chakra_flutuar_loop", 0.6);
+        Sons.tocar("ui_erro");
         setErro(
           "Falha de conexão. Sua lootbox continua guardada: tente de novo.",
-        ),
-      );
+        );
+      });
   }, [abrir]);
 
   // Layout das esferas (e de novo se a tela mudar de tamanho).
@@ -495,6 +538,9 @@ export function AberturaLootbox({
         todasPousaram = true;
         c.limparRastros();
         c.onda(centro.x, centro.y, corBase, false); // pulso: "pode tocar"
+        somOrbita.current?.parar(0.5);
+        Sons.tocar("loot_pulso_pronto");
+        Sons.loop("loot_chakra_flutuar_loop", { fadeIn: 1.5 });
         setPronto(true);
       }
       raf = requestAnimationFrame(quadro);
@@ -566,14 +612,21 @@ export function AberturaLootbox({
         );
         setEstados(estadosRef.current);
       };
+      const lendario = premio.raridade === "lendario";
+      const tudo = emRevelarTudo.current;
       const revelar = () => {
+        // Lendário já começou a subida durante a hesitação.
+        if (!lendario) Sons.tocar(`loot_revelar_${premio.raridade}`, { volume: tudo ? 0.7 : 1 });
         marcar("revelada");
         reveladaEm.current[i] = performance.now();
         setAviso(
           `Esfera ${i + 1}: ${textoPremio(premio)} (${ROTULO_RARIDADE[premio.raridade]})`,
         );
       };
-      if (calmo) return revelar();
+      if (calmo) {
+        if (lendario) Sons.tocar("loot_revelar_lendario");
+        return revelar();
+      }
 
       const explodir = () => {
         marcar("estourando");
@@ -592,10 +645,14 @@ export function AberturaLootbox({
           c.onda(s.x, s.y, cor, raro);
         }
         vibrar(raro ? [40, 30, 90] : 45);
-        if (somRef.current) {
-          sons.romper();
-          if (raro) sons.raro();
-        }
+        somCarga.current?.parar(0.08);
+        somCarga.current = null;
+        // Se a esfera rompeu no último toque, a rachadura toca antes e o romper vem ~120 ms depois.
+        Sons.tocar("loot_romper", {
+          volume: tudo && !lendario ? 0.6 : 1,
+          atraso: rompeuNoToque.current === i ? 0.12 : 0,
+        });
+        if (rompeuNoToque.current === i) rompeuNoToque.current = -1;
         if (raro) {
           setRaios({ i, chave: Date.now() });
           palco.current?.animate?.(
@@ -610,6 +667,8 @@ export function AberturaLootbox({
 
       if (raro) {
         marcar("hesitando");
+        // O lendário tem ~1 s de subida antes do impacto: começa aqui, na hesitação.
+        if (lendario) Sons.tocar("loot_revelar_lendario", { variar: false });
         vibrar([15, 60, 15, 60, 25]);
         depois(950, explodir);
       } else explodir();
@@ -642,9 +701,12 @@ export function AberturaLootbox({
         260,
       );
       vibrar(14);
-      if (somRef.current) sons.rachar(n);
     }
-    if (n >= toquesNecessarios) romper(i);
+    Sons.tocar(`loot_rachar_${Math.min(3, n)}`);
+    if (n >= toquesNecessarios) {
+      rompeuNoToque.current = i;
+      romper(i);
+    }
   };
 
   // ---- Ponteiro: parallax, aproximar, tocar, segurar ----
@@ -674,15 +736,22 @@ export function AberturaLootbox({
     s.segurando = true;
     s.inicioSegurar = relogio.current;
     if (!calmo)
-      depois(
-        T_SEGURAR * 1000,
-        () => s.segurando && somRef.current && sons.carregar(),
-      );
+      depois(T_SEGURAR * 1000, () => {
+        if (s.segurando && estadosRef.current[i] === "fechada") {
+          somCarga.current?.parar(0.1);
+          somCarga.current = Sons.tocar("loot_carregar", { variar: false });
+        }
+      });
   };
   const soltar = (i: number, e: PE<HTMLButtonElement>) => {
     const s = sim.current[i];
     if (!s?.segurando) return;
     s.segurando = false;
+    // Soltou antes de completar: a carga some.
+    if (estadosRef.current[i] === "fechada") {
+      somCarga.current?.parar(0.15);
+      somCarga.current = null;
+    }
     if (relogio.current - s.inicioSegurar < T_SEGURAR) {
       const r = e.currentTarget.getBoundingClientRect();
       rachar(i, {
@@ -698,10 +767,18 @@ export function AberturaLootbox({
     if (!r || revelando.current) return;
     pular.current = true;
     revelando.current = true;
+    emRevelarTudo.current = true;
+    somOrbita.current?.parar(0.3);
+    // Lendário por último, com volume cheio.
     const fila = estadosRef.current
       .slice(0, total)
       .map((e, i) => (e === "fechada" ? i : -1))
-      .filter((i) => i >= 0);
+      .filter((i) => i >= 0)
+      .sort(
+        (a, b) =>
+          Number(r.premios[a]?.raridade === "lendario") -
+          Number(r.premios[b]?.raridade === "lendario"),
+      );
     // Uma depois da outra (as raras demoram mais por causa da hesitação).
     let atraso = prontoRef.current ? 0 : 350;
     for (const i of fila) {
@@ -714,6 +791,7 @@ export function AberturaLootbox({
     }
     depois(atraso, () => {
       revelando.current = false;
+      emRevelarTudo.current = false;
     });
   };
 
@@ -724,6 +802,7 @@ export function AberturaLootbox({
 
   useEffect(() => {
     if (!tudoAberto) return;
+    Sons.pararLoop("loot_chakra_flutuar_loop", 1.5);
     const t = window.setTimeout(() => setResumo(true), calmo ? 300 : 1100);
     return () => window.clearTimeout(t);
   }, [tudoAberto, calmo]);
@@ -760,8 +839,11 @@ export function AberturaLootbox({
   const alternarSom = () => {
     const novo = !som;
     setSom(novo);
-    salvarSom(novo);
-    if (novo) sons.rachar(1); // libera o áudio no toque e confirma que ligou
+    Sons.setMudo(!novo);
+    if (novo) {
+      Sons.tocar("ui_clique");
+      if (prontoRef.current && !tudoAberto) Sons.loop("loot_chakra_flutuar_loop", { fadeIn: 1 });
+    }
   };
 
   const carta = (p: PremioSorteado, i: number, naFileira: boolean) => {
