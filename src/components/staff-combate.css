@@ -4228,3 +4228,41 @@ html[data-mode="escuro"] .stf-vida.caido {
   .radar-data { animation: none; }
 }
 
+
+.stf-celula-rotulo { display: none; }
+
+@media (max-width: 768px) {
+  .stf-tabela-wrap { width: 100%; overflow: visible; }
+  .stf-tabela, .stf-tabela tbody { display: block; width: 100%; }
+  .stf-tabela colgroup { display: none; }
+  .stf-tabela thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .stf-tabela th { min-width: 0; white-space: normal; padding: 0; }
+  .stf-tabela th:not([aria-sort]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stf-tabela th button { min-height: 44px; padding: 0 8px; }
+  .stf-tabela tbody tr {
+    display: grid;
+    min-width: 0;
+    margin-block: 8px;
+    padding: 8px;
+    border: 1px solid var(--stf-borda-suave);
+    border-radius: 10px;
+  }
+  .stf-tabela tbody td,
+  .stf-tabela tbody td.so-largo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 8px;
+    min-width: 0;
+    padding: 4px;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  .stf-tabela tbody td button { min-width: 44px; min-height: 44px; }
+  .stf-celula-rotulo { display: inline; font-size: 14px; font-weight: 700; color: var(--text-2); }
+}

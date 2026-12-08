@@ -5303,3 +5303,51 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
     font-size: 16px;
   }
 }
+
+/* Área visível de diálogos compartilhados quando o teclado abre. */
+.sw-modal-fechar { display: none; }
+
+@media (max-width: 768px), (pointer: coarse) {
+  .sw-modal-viewport {
+    top: var(--sw-modal-topo, 0px);
+    height: var(--sw-modal-altura, 100dvh);
+    bottom: auto;
+  }
+
+  .sw-modal-viewport > [role="dialog"] {
+    max-width: 100%;
+    max-height: calc(var(--sw-modal-altura, 100dvh) - 8px);
+    overscroll-behavior: contain;
+    scroll-padding-block: 56px 16px;
+  }
+
+  .sw-modal-viewport :is(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+    font-size: max(16px, 1em);
+  }
+
+  .sw-modal-fechar {
+    display: flex;
+    justify-content: flex-end;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .sw-modal-fechar button {
+    min-width: 44px;
+    min-height: 44px;
+    pointer-events: auto;
+  }
+
+  .sw-main .btn-naruto-mais,
+  .sw-main .aj-bloco .aj-cores .swatch-btn,
+  .stf-combate-grid :is(.stf-btn, .stf-chip-val, .stf-campo),
+  .stf-boss-ctrl :is(.stf-btn, .stf-campo),
+  .stf-boss-rapido :is(.stf-btn, .stf-chip-val) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .sw-main .aj-bloco .aj-cores .swatch-btn { font-size: 14px; }
+}

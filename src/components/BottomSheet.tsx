@@ -39,6 +39,7 @@ export function BottomSheet({
   const { registrarSheetAberta } = useApp();
   const [montado, setMontado] = useState(false);
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  const scrimRef = useRef<HTMLDivElement | null>(null);
   const ultimoFocoRef = useRef<HTMLElement | null>(null);
   const onFecharRef = useRef(onFechar);
   const somRef = useRef(som);
@@ -144,6 +145,35 @@ export function BottomSheet({
     };
   }, [aberto, registrarSheetAberta]);
 
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const scrim = scrimRef.current;
+    if (!aberto || !montado || !viewport || !scrim) return;
+
+    const acomodarTeclado = () => {
+      const tecladoVisivel = viewport.scale === 1 && window.innerHeight - viewport.height > 100;
+      if (!tecladoVisivel) {
+        scrim.style.removeProperty("--sw-modal-altura");
+        scrim.style.removeProperty("--sw-modal-topo");
+        return;
+      }
+      scrim.style.setProperty("--sw-modal-altura", `${viewport.height}px`);
+      scrim.style.setProperty("--sw-modal-topo", `${viewport.offsetTop}px`);
+      const campo = document.activeElement;
+      if (campo && sheetRef.current?.contains(campo) && campo.matches("input, textarea, select")) {
+        campo.scrollIntoView({ block: "nearest" });
+      }
+    };
+
+    viewport.addEventListener("resize", acomodarTeclado);
+    viewport.addEventListener("scroll", acomodarTeclado);
+    acomodarTeclado();
+    return () => {
+      viewport.removeEventListener("resize", acomodarTeclado);
+      viewport.removeEventListener("scroll", acomodarTeclado);
+    };
+  }, [aberto, montado]);
+
   if (!aberto || !montado) return null;
 
   const scrimClasse =
@@ -161,7 +191,8 @@ export function BottomSheet({
 
   return createPortal(
     <div
-      className={scrimClasse}
+      ref={scrimRef}
+      className={`sw-modal-viewport ${scrimClasse}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onFechar();
       }}
@@ -175,6 +206,9 @@ export function BottomSheet({
         tabIndex={-1}
       >
         {variante === "sheet" ? <div className="grab" aria-hidden="true" /> : null}
+        <div className="sw-modal-fechar">
+          <button type="button" className="btn sec sm" onClick={onFechar}>Fechar</button>
+        </div>
         {children}
       </div>
     </div>,

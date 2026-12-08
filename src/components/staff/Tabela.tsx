@@ -126,6 +126,7 @@ export function TabelaStaff<T>({
                   key={c.chave}
                   className={[c.alinhamento === "right" ? "dir num" : "", c.ocultarNoCelular ? "so-largo" : ""].join(" ")}
                 >
+                  <span className="stf-celula-rotulo" aria-hidden="true">{c.titulo}</span>
                   {i === 0 && aoAbrir ? (
                     <button
                       type="button"
