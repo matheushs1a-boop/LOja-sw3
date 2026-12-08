@@ -363,9 +363,11 @@ export function CarteirinhaNinja({
   useEffect(() => {
     if (membrosEquipeIniciais || !jogador.equipe) return;
     let vivo = true;
-    void carregarMembrosEquipeAction(jogador.equipe).then((r) => {
-      if (vivo && r.ok) setMembros(r.data);
-    });
+    void carregarMembrosEquipeAction(jogador.equipe)
+      .then((r) => {
+        if (vivo && r.ok) setMembros(r.data);
+      })
+      .catch(() => {}); // sem rede: a equipe aparece só com os nomes já carregados
     return () => {
       vivo = false;
     };
