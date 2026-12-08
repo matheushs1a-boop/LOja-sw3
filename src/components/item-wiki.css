@@ -1528,7 +1528,8 @@ html[data-mode] .sh-art.tbs {
 .tmedia .ph.tec-falha {
   border: 2px dashed var(--bad, var(--neg, #c8281c));
   background: color-mix(in srgb, var(--bad, var(--neg, #c8281c)) 11%, var(--surface-3));
-  color: var(--bad, var(--neg, #c8281c));
+  /* vermelho escurecido só no texto: o puro dava 4,2:1 no fundo claro (AA pede 4,5:1) */
+  color: color-mix(in srgb, var(--bad, var(--neg, #c8281c)) 78%, #000);
   border-radius: 9px;
 }
 

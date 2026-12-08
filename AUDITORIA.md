@@ -57,6 +57,37 @@ Achados da medição:
   no ambiente de teste).
 - Rolagem horizontal: **nenhuma** em 360/768/1440 nas 12 rotas.
 
+## 1b. Medição DEPOIS (produção, 08/12/2026, `main` 0414f41, mesmo Lighthouse e mesmas rotas)
+
+| Página | Disp. | Perf | A11y | BP | SEO | LCP | CLS | TBT | FCP | TTFB | Peso |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| /loja | mobile | 98–99† | **100** | 100 | 100 | 2.1 s | 0.001 | 104 ms | 1.4 s | 166–388 ms† | 492 KiB |
+| /loja | desktop | 100 | **100** | 100 | 100 | 0.7 s | 0 | 0 ms | 0.4 s | 206 ms | 2579 KiB |
+| /loja/024-katon-ryu | mobile | 99 | 96‡ | 96 | 100 | 1.7 s | 0 | 82 ms | 1.6 s | 653 ms | 2497 KiB |
+| /eventos | mobile | **99** | **100** | 100 | 100 | 1.7 s | **0.001** | 74 ms | 1.6 s | 244 ms | 448 KiB |
+| /missoes | mobile | 99 | **100** | 100 | 92* | 1.6 s | 0 | 14 ms | 1.4 s | 645 ms | 425 KiB |
+| /mural | mobile | 99 | **100** | 100 | 100 | 1.7 s | 0 | 40 ms | 1.4 s | 783 ms | 434 KiB |
+| /spin | mobile | 98 | **100** | 100 | 92* | 1.9 s | 0 | 92 ms | 1.7 s | 159 ms | 462 KiB |
+| /combate | mobile | 99 | **100** | 100 | 100 | 1.7 s | 0 | 13 ms | 1.6 s | 194 ms | 430 KiB |
+| /ajustes | mobile | 99 | **100** | 100 | 92* | 1.7 s | 0.001 | 76 ms | 1.4 s | 338 ms | 405 KiB |
+| /perfil | mobile | 99 | **100** | 100 | 92* | 1.7 s | 0.001 | 16 ms | 1.6 s | 209 ms | 425 KiB |
+| /ajuda | mobile | 99 | **100** | 100 | 100 | 1.7 s | 0.001 | 18 ms | 1.4 s | 345 ms | 409 KiB |
+| /status | mobile | 99 | **100** | 100 | 92* | 1.6 s | 0.001 | 16 ms | 1.4 s | 186 ms | 401 KiB |
+| /privacidade | mobile | 99 | **100** | 100 | 100 | 1.6 s | 0 | 16 ms | 1.4 s | 195 ms | 392 KiB |
+| /termos | mobile | 99 | **100** | 100 | 100 | 1.7 s | 0.001 | 16 ms | 1.4 s | 310 ms | 392 KiB |
+
+Resumo ANTES → DEPOIS:
+- **Acessibilidade**: 96 → **100** em todas as páginas (90 → 100 em /ajustes), menos a do item.
+- **CLS de /eventos**: 0,101 → 0,001 (V8 resolvido).
+- **SEO 66 → 92** nas páginas pessoais: continuam `noindex` de propósito; o resto do SEO passou.
+- Performance igual (98–100). O peso de /loja desktop e da página do item continua ~2,5 MB:
+  são as imagens grandes que dependem da proposta de transformação de imagem.
+- TTFB varia entre execuções (160–780 ms): é o Worker do plano Free, não o código.
+
+† A 1ª execução em /loja pegou o Worker frio (TTFB 1,57 s, Perf 93); as duas seguintes deram 98 e 99.
+‡ Único item de A11y restante: o rótulo "Falhando" (GIF de técnica que não carrega) tinha
+contraste de 4,2:1. Corrigido depois desta medição em `item-wiki.css` (texto ~6:1).
+
 ## 2. Inconsistências visuais
 
 | # | Onde | Gravidade | Achado | Feito | Prova |
@@ -68,7 +99,7 @@ Achados da medição:
 | V5 | Spin de Clãs | baixo | Nomes longos sem controle de quebra | `line-height 1.1`, `text-wrap: balance`, quebra em até 2 linhas dentro dos 76px | código |
 | V6 | Mercado Negro, barra do topo | — | Conferido de 320 a 1280px: **não corta nem sobrepõe** no código atual | Só ajustes: botões em monoespaçada (estética da Garganta) e "PADRAO" → "PADRÃO" | capturas 320/360/768/1280 |
 | V7 | Rodapé riscado | — | **Intencional**: dentro da Garganta as saídas ficam "trancadas" (cabeçalho e rodapé). Opacidade 0,32 deixava ilegível | Opacidade 0,6, mantido riscado e sem clique. **Pendência P1** | código |
-| V8 | /eventos | médio | CLS 0,10 (rodapé) | `main` com altura mínima da tela | medir depois |
+| V8 | /eventos | médio | CLS 0,10 (rodapé) | `main` com altura mínima da tela | CLS 0,001 em produção (seção 1b) |
 
 ### Spin de Clãs — conferência da mecânica (código, sem login)
 - Célula = 76px com `border-box`; fita parada em `(PASSOS−1)·76px`; mira em `top: 76px`: a célula

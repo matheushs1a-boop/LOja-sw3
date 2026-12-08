@@ -1,6 +1,6 @@
 # Changelog
 
-## [otimizacao-total] — 07/12/2026 (aguardando aprovação)
+## [otimizacao-total] — 07/12/2026 (publicado na `main` em e6fd0c5; medição DEPOIS em 08/12)
 
 ### Corrigido
 - Espaço entre palavras nos títulos e botões com a fonte Ninja Naruto ("ADICIONARNOTA").
@@ -15,6 +15,7 @@
 - Ações da staff na Garganta destravam depois de erro de rede.
 - "PADRÃO" com acento no botão do Abismo; botões do topo da Garganta em monoespaçada.
 - Falha ao baixar o áudio da Garganta não gera mais erro no console.
+- Contraste AA do rótulo "Falhando" dos GIFs de técnica (4,2:1 → ~6:1), visto na medição DEPOIS.
 
 ### Adicionado
 - Prévia do link no Discord (Open Graph e Twitter Card), com a arte do item na página do item.
