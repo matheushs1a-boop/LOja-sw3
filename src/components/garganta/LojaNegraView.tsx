@@ -1030,7 +1030,8 @@ export function LojaNegraView() {
                 <p className="gg-modal-desc">
                   <TextoCorrompido
                     texto={selecionado.descricao || "Os registros deste objeto foram rasgados."}
-                    modo={selecionado.efeitoTexto === "frenetico" ? "borrado" : selecionado.efeitoTexto}
+                    modo={selecionado.efeitoTexto}
+                    intensidade="sutil"
                   />
                 </p>
 

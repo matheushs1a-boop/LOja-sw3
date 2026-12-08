@@ -649,27 +649,49 @@ html[data-garganta="ativo"] .sw-shell {
 }
 
 .gg-txt-frenetico {
-  display: inline-block;
+  display: inline;
   font-variant-ligatures: none;
 }
 
 .gg-txt-frenetico-vis {
   display: inline;
-  letter-spacing: 0.03em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.02em;
+}
+
+.gg-palavra {
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .gg-ch {
   display: inline-block;
-  white-space: pre;
+  width: 1ch;
+  text-align: center;
+  transform-origin: center 55%;
+  will-change: transform;
 }
 
 .gg-ch.is-blur {
-  filter: blur(1.6px);
-  text-shadow: 2px 0 0 rgba(255, 255, 255, 0.5);
+  filter: blur(1.35px);
+  text-shadow: 2px 0 0 rgba(255, 255, 255, 0.55);
 }
 
 .gg-ch.is-dim {
-  opacity: 0.42;
+  opacity: 0.4;
+}
+
+.gg-ch.is-fantasma {
+  text-shadow:
+    2.2px -0.8px 0 rgba(255, 255, 255, 0.65),
+    -2.2px 0.8px 0 rgba(160, 160, 160, 0.5);
+}
+
+.gg-ch.is-inverso {
+  background: #f0ece4;
+  color: #050505;
+  border-radius: 1px;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.45);
 }
 
 /* ---------- 6. Vitrine da Loja Negra (Mercado Negro) ---------- */
@@ -924,8 +946,9 @@ html[data-garganta="ativo"] .sw-shell {
   background: #101010;
 }
 
-.gg-card.gg-ef-frenetico:hover {
-  animation: gg-card-tremer 0.22s linear infinite;
+.gg-card.gg-ef-frenetico:hover .gg-card-corpo,
+.gg-card.gg-ef-frenetico:hover .gg-card-midia {
+  animation: gg-card-tremer-miolo 0.22s linear infinite;
 }
 
 .gg-card.is-out {
@@ -1050,6 +1073,13 @@ html[data-garganta="ativo"] .sw-shell {
   33% { transform: translate(-3px, -1px); }
   66% { transform: translate(-1px, -3px); }
   100% { transform: translate(-2px, -2px); }
+}
+
+@keyframes gg-card-tremer-miolo {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(-1px, 0.5px); }
+  66% { transform: translate(1px, -0.5px); }
+  100% { transform: translate(0, 0); }
 }
 
 /* Modal de compra da Garganta */
@@ -1432,7 +1462,8 @@ html[data-garganta="ativo"] .sw-shell {
   .gg-olho-wrap,
   .gg-sussurro,
   .gg-txt-borrado-vis,
-  .gg-card.gg-ef-frenetico:hover {
+  .gg-card.gg-ef-frenetico:hover .gg-card-corpo,
+  .gg-card.gg-ef-frenetico:hover .gg-card-midia {
     animation: none !important;
   }
 }
@@ -1909,60 +1940,31 @@ html[data-garganta="ativo"] footer a {
 
   .gg-horror-layer.is-flash { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .gg-susto-flash { display: none; }
-  .gg-card.gg-ef-frenetico:hover { animation: none; }
+  .gg-card.gg-ef-frenetico:hover .gg-card-corpo,
+  .gg-card.gg-ef-frenetico:hover .gg-card-midia { animation: none; }
 }
 
 
 /* ---------- 10. Abismo Hollow Knight: Lanterninha, Segredos, Tentáculos, Pálpebras ---------- */
 
-/* Esconde cursor padrão no abismo (mantém visível em links, botões, inputs e cards) */
-@media (pointer: fine) {
-  html[data-garganta="ativo"],
-  html[data-garganta="ativo"] body {
-    cursor: none !important;
-  }
-  html[data-garganta="ativo"] a,
-  html[data-garganta="ativo"] button,
-  html[data-garganta="ativo"] input,
-  html[data-garganta="ativo"] select,
-  html[data-garganta="ativo"] .gg-card {
-    cursor: pointer !important;
-  }
+/* Mantém o cursor nativo sempre visível e estável no abismo (sem cursor: none nem flicker) */
+html[data-garganta="ativo"],
+html[data-garganta="ativo"] body {
+  cursor: default;
 }
 
-/* Pontinho / brasa discreto no centro da lanterna (desktop apenas) */
-.gg-cursor-brasa {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 80;
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
-  margin-top: -3.5px;
-  border-radius: 50%;
-  background: #ede9e0;
-  box-shadow:
-    0 0 6px rgba(242, 238, 228, 0.9),
-    0 0 14px rgba(105, 14, 18, 0.55);
-  pointer-events: none;
-  will-change: transform;
-  transition: opacity 0.12s ease, background-color 0.12s ease;
+html[data-garganta="ativo"] a,
+html[data-garganta="ativo"] button,
+html[data-garganta="ativo"] select,
+html[data-garganta="ativo"] .gg-card,
+html[data-garganta="ativo"] [role="button"],
+html[data-garganta="ativo"] input:is([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]) {
+  cursor: pointer;
 }
 
-.gg-cursor-brasa.is-hover {
-  background: transparent;
-  box-shadow: 0 0 0 1px #f0ece4, 0 0 8px rgba(242, 238, 228, 0.65);
-}
-
-.gg-cursor-brasa.is-falha {
-  opacity: 0.22;
-}
-
-@media (hover: none) and (pointer: coarse), (pointer: coarse) {
-  .gg-cursor-brasa {
-    display: none;
-  }
+html[data-garganta="ativo"] textarea,
+html[data-garganta="ativo"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]) {
+  cursor: text;
 }
 
 /* Camada fixa de escuridão da lanterninha fraca (canvas GPU-cacheado cobrindo 100dvh) */
@@ -2975,14 +2977,6 @@ html[data-garganta="ativo"] .brand-logo {
 .gg-preco-mentira {
   color: #b8282c !important;
   text-shadow: 0 0 8px rgba(184, 40, 44, 0.55);
-}
-html[data-garganta="ativo"] a,
-html[data-garganta="ativo"] button,
-html[data-garganta="ativo"] input,
-html[data-garganta="ativo"] select,
-html[data-garganta="ativo"] textarea,
-html[data-garganta="ativo"] [role="button"] {
-  cursor: pointer;
 }
 .gg-adm-box {
   padding: 16px;

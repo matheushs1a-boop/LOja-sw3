@@ -39,6 +39,7 @@
 
 [data-gg-texto] { position: relative; }
 [data-gg-ruido] { color: transparent; }
+[data-gg-ruido] > * { opacity: 0; }
 [data-gg-ruido]::after {
   content: attr(data-gg-ruido);
   position: absolute;

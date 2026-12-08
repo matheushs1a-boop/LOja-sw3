@@ -185,7 +185,6 @@ export function GargantaHorrorLayer() {
 
   const lanternaCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const segredosLayerRef = useRef<HTMLDivElement | null>(null);
-  const brasaRef = useRef<HTMLDivElement | null>(null);
   const olhosRefs = useRef<(HTMLDivElement | null)[]>([]);
   const olhosTravadosRef = useRef(false);
   useEffect(() => {
@@ -595,8 +594,6 @@ export function GargantaHorrorLayer() {
     let repousoY = alvoY;
     let mouseRealX = alvoX;
     let mouseRealY = alvoY;
-    let interativoHover = false;
-    let ultimoHoverTarget: EventTarget | null = null;
     curPosRef.current = { x: curX, y: curY };
 
     // Estado de toque (Pointer Events puros)
@@ -714,7 +711,6 @@ export function GargantaHorrorLayer() {
       dpr: 0,
     };
     const ultimoSegredo = { x: Number.NaN, y: Number.NaN, r: Number.NaN, op: Number.NaN };
-    const ultimaBrasa = { x: Number.NaN, y: Number.NaN, hover: false, falha: false };
     let ultimoCardCurX = Number.NaN;
     let ultimoCardCurY = Number.NaN;
     let ultimoCardBlackout = false;
@@ -860,16 +856,6 @@ export function GargantaHorrorLayer() {
       inclinacaoRef.current.recalibrar = true;
     };
 
-    const onPointerOver = (e: PointerEvent) => {
-      if (isTouchPrimary || e.pointerType === "touch") return;
-      if (e.target === ultimoHoverTarget) return;
-      ultimoHoverTarget = e.target;
-      const target = e.target as HTMLElement | null;
-      interativoHover = Boolean(
-        target?.closest?.("a, button, input, select, textarea, .gg-card, [role='button']"),
-      );
-    };
-
     const onFocusIn = (e: FocusEvent) => {
       const el = e.target as HTMLElement | null;
       if (!el || typeof el.getBoundingClientRect !== "function") return;
@@ -911,7 +897,6 @@ export function GargantaHorrorLayer() {
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerup", onPointerUpOuCancel, { passive: true });
     window.addEventListener("pointercancel", onPointerUpOuCancel, { passive: true });
-    window.addEventListener("pointerover", onPointerOver, { passive: true });
     window.addEventListener("focusin", onFocusIn, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", recalcularGeometria, { passive: true });
@@ -1124,30 +1109,7 @@ export function GargantaHorrorLayer() {
         }
       }
 
-      // 3) Pontinho/brasa discreto do cursor (desktop apenas; usa apenas transform/class)
-      const brasa = brasaRef.current;
-      if (brasa && !isTouchPrimary) {
-        const emFalha = agoraMs < falhaAteMs || emBlackoutAbismo;
-        if (
-          Math.abs(mouseRealX - ultimaBrasa.x) >= 0.25 ||
-          Math.abs(mouseRealY - ultimaBrasa.y) >= 0.25 ||
-          interativoHover !== ultimaBrasa.hover
-        ) {
-          brasa.style.transform = `translate3d(${mouseRealX.toFixed(1)}px, ${mouseRealY.toFixed(1)}px, 0) scale(${interativoHover ? 1.9 : 1})`;
-          ultimaBrasa.x = mouseRealX;
-          ultimaBrasa.y = mouseRealY;
-          if (interativoHover !== ultimaBrasa.hover) {
-            brasa.classList.toggle("is-hover", interativoHover);
-            ultimaBrasa.hover = interativoHover;
-          }
-        }
-        if (emFalha !== ultimaBrasa.falha) {
-          brasa.classList.toggle("is-falha", emFalha);
-          ultimaBrasa.falha = emFalha;
-        }
-      }
-
-      // 4) Rastreamento dos olhos laterais (geometria e refs cacheadas; zero getBoundingClientRect)
+      // 3) Rastreamento dos olhos laterais (geometria e refs cacheadas; zero getBoundingClientRect)
       for (let i = 0; i < olhosCache.length; i++) {
         const o = olhosCache[i];
         const dx = curX - o.cx;
@@ -1306,7 +1268,6 @@ export function GargantaHorrorLayer() {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUpOuCancel);
       window.removeEventListener("pointercancel", onPointerUpOuCancel);
-      window.removeEventListener("pointerover", onPointerOver);
       window.removeEventListener("focusin", onFocusIn);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", recalcularGeometria);
@@ -1643,10 +1604,6 @@ export function GargantaHorrorLayer() {
           Ativar movimento
         </button>
       ) : null}
-
-      {/* Cursor customizado (brasa discreta — desktop apenas) */}
-      <div ref={brasaRef} className="gg-cursor-brasa" aria-hidden="true" />
-
     </>
   );
 }

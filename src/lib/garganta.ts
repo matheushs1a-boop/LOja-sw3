@@ -181,16 +181,16 @@ export function normalizarAbaGarganta(valor?: string | null): GargantaAbaAlvo {
 /* ===================== Motor de Corrupção de Texto (Glitch) ===================== */
 
 const MAPA_GLITCH: Record<string, string[]> = {
-  a: ["4", "A", "a", "@", "ã", "Δ", "ɐ"],
+  a: ["4", "A", "a", "@", "ã", "Δ", "Λ"],
   á: ["4", "Á", "a", "A", "@"],
   à: ["4", "A", "a", "À"],
-  â: ["4", "Â", "A", "ʌ"],
+  â: ["4", "Â", "A", "Λ"],
   ã: ["4", "A", "ã", "Ã", "a", "@", "ø"],
   b: ["8", "B", "b", "P", "6"],
   c: ["C", "c", "(", "Ç", "k"],
   ç: ["C", "c", "5", "Ç"],
   d: ["D", "d", "Ð", "b", "0"],
-  e: ["3", "E", "e", "€", "ǝ"],
+  e: ["3", "E", "e", "€", "£"],
   é: ["3", "É", "E", "e"],
   ê: ["3", "Ê", "E", "e"],
   f: ["F", "f", "7", "ƒ"],
@@ -207,7 +207,7 @@ const MAPA_GLITCH: Record<string, string[]> = {
   ó: ["0", "Ó", "O", "o"],
   ô: ["0", "Ô", "O", "o"],
   õ: ["0", "Õ", "O", "Ø"],
-  p: ["P", "p", "B", "q", "þ", "9"],
+  p: ["P", "p", "B", "q", "9"],
   q: ["Q", "q", "9", "p", "0"],
   r: ["R", "r", "Я", "2"],
   s: ["5", "S", "s", "$", "Z"],
@@ -215,7 +215,7 @@ const MAPA_GLITCH: Record<string, string[]> = {
   u: ["U", "u", "v", "n", "µ"],
   ú: ["U", "Ú", "v", "u"],
   v: ["V", "v", "Λ", "u"],
-  w: ["W", "w", "M", "Ш"],
+  w: ["W", "w", "M", "V"],
   x: ["X", "x", "×", "K"],
   y: ["Y", "y", "¥", "j"],
   z: ["2", "Z", "z", "5"],
@@ -231,72 +231,224 @@ const MAPA_GLITCH: Record<string, string[]> = {
   "9": ["g", "9", "P"],
 };
 
+const SIMBOLOS_RUIDO = ["#", "%", "?", "×", "Ø", "!", "¥", "§"];
+
+export type IntensidadeFrenetico = "forte" | "sutil";
+
 export interface CaractereCorrompido {
   ch: string;
   flipX: boolean;
   flipY: boolean;
+  rot: number;
+  shiftX: number;
   shiftY: number;
+  scale: number;
   blur: boolean;
   dim: boolean;
+  fantasma: boolean;
+  inverso: boolean;
+}
+
+export interface FrameFreneticoResultado {
+  chars: CaractereCorrompido[];
+  proximoMs: number;
+}
+
+function caractereNeutro(ch: string): CaractereCorrompido {
+  return {
+    ch,
+    flipX: false,
+    flipY: false,
+    rot: 0,
+    shiftX: 0,
+    shiftY: 0,
+    scale: 1,
+    blur: false,
+    dim: false,
+    fantasma: false,
+    inverso: false,
+  };
+}
+
+function embaralharPalavra(chars: string[], inicio: number, fim: number, surto: boolean): void {
+  const tam = fim - inicio;
+  if (tam < 2) return;
+  const qtdTrocas = surto
+    ? Math.max(1, Math.min(3, Math.ceil(tam / 3)))
+    : Math.max(1, Math.min(2, Math.floor(tam / 3) || 1));
+
+  for (let t = 0; t < qtdTrocas; t++) {
+    const pos = inicio + Math.floor(Math.random() * (tam - 1));
+    const salto = surto && tam >= 4 && pos + 2 < fim && Math.random() < 0.35 ? 2 : 1;
+    const tmp = chars[pos];
+    chars[pos] = chars[pos + salto];
+    chars[pos + salto] = tmp;
+  }
 }
 
 /**
- * Gera uma mutação frenética de texto: troca letras por números/parecidas,
- * inverte maiúsculas/minúsculas, permuta letras adjacentes e aplica inversões.
+ * Gera uma mutação frenética/bagunçada com ritmo orgânico:
+ * alterna entre instantes quase lúcidos (para manter legibilidade),
+ * embaralhamento ativo dentro das palavras e surtos de corrupção.
  * Ex.: "Pão" -> "pA0", "B4O", "ãPo", "P4Ø"
  */
-export function gerarFrameFrenetico(texto: string): CaractereCorrompido[] {
-  const chars = Array.from(texto);
+export function gerarFrameFreneticoDetalhado(
+  texto: string,
+  intensidade: IntensidadeFrenetico = "forte",
+  velocidadeBaseMs = 115,
+): FrameFreneticoResultado {
+  const origChars = Array.from(texto);
+  const sutil = intensidade === "sutil";
   const roll = Math.random();
 
-  // Em ~22% dos frames mostra quase intacto (com leve tremor) para continuar legível
-  if (roll < 0.22) {
-    return chars.map((ch) => ({
-      ch,
-      flipX: false,
-      flipY: false,
-      shiftY: ch === " " ? 0 : (Math.random() - 0.5) * 2,
-      blur: Math.random() < 0.1,
-      dim: false,
-    }));
+  // ~18% dos frames: instante quase lúcido (breve pausa para o olhar reconhecer a palavra)
+  if (roll < 0.18) {
+    const chars = origChars.map((ch) => {
+      if (/\s/.test(ch)) return caractereNeutro(ch);
+      const torto = Math.random() < (sutil ? 0.16 : 0.32);
+      return {
+        ch,
+        flipX: false,
+        flipY: false,
+        rot: torto ? (Math.random() - 0.5) * (sutil ? 8 : 12) : 0,
+        shiftX: 0,
+        shiftY: torto ? (Math.random() - 0.5) * 2.4 : 0,
+        scale: 1,
+        blur: Math.random() < 0.06,
+        dim: false,
+        fantasma: false,
+        inverso: false,
+      };
+    });
+    return {
+      chars,
+      proximoMs: Math.round((sutil ? 260 : 210) + Math.random() * 110),
+    };
   }
 
-  // Troca de posição entre letras adjacentes dentro da mesma palavra (~38% dos frames)
-  const mutado = [...chars];
-  if (roll > 0.62 && mutado.length >= 2) {
-    const trocas = Math.max(1, Math.min(3, Math.floor(mutado.length / 4)));
-    for (let t = 0; t < trocas; t++) {
-      const idx = Math.floor(Math.random() * (mutado.length - 1));
-      if (mutado[idx] !== " " && mutado[idx + 1] !== " ") {
-        const tmp = mutado[idx];
-        mutado[idx] = mutado[idx + 1];
-        mutado[idx + 1] = tmp;
+  const surto = roll > 0.72;
+  const mutado = [...origChars];
+
+  // Identifica intervalos de palavras para embaralhar letras dentro de cada palavra
+  const palavraAtiva = new Uint8Array(origChars.length);
+  let i = 0;
+  while (i < origChars.length) {
+    if (/\s/.test(origChars[i])) {
+      i++;
+      continue;
+    }
+    const inicio = i;
+    while (i < origChars.length && !/\s/.test(origChars[i])) i++;
+    const fim = i;
+
+    const chancePalavra = sutil ? (surto ? 0.58 : 0.36) : surto ? 0.94 : 0.76;
+    const ativa = Math.random() < chancePalavra;
+    if (ativa) {
+      for (let k = inicio; k < fim; k++) palavraAtiva[k] = 1;
+      const chanceTroca = sutil ? (surto ? 0.55 : 0.3) : surto ? 0.85 : 0.58;
+      if (fim - inicio >= 2 && Math.random() < chanceTroca) {
+        embaralharPalavra(mutado, inicio, fim, surto);
       }
     }
   }
 
-  return mutado.map((orig) => {
-    if (orig === " " || orig === "\n") {
-      return { ch: orig, flipX: false, flipY: false, shiftY: 0, blur: false, dim: false };
+  const chars = mutado.map((orig, idx) => {
+    if (/\s/.test(orig)) return caractereNeutro(orig);
+
+    const ativa = palavraAtiva[idx] === 1;
+    if (!ativa) {
+      // Mesmo palavras fora do foco do tick mantêm leve desalinhamento vivo
+      const leve = Math.random() < (sutil ? 0.14 : 0.35);
+      return {
+        ch: orig,
+        flipX: false,
+        flipY: false,
+        rot: leve ? (Math.random() - 0.5) * 9 : 0,
+        shiftX: 0,
+        shiftY: leve ? (Math.random() - 0.5) * 2 : 0,
+        scale: 1,
+        blur: false,
+        dim: false,
+        fantasma: false,
+        inverso: false,
+      };
     }
 
     const low = orig.toLowerCase();
     const candidatos = MAPA_GLITCH[low];
     let ch = orig;
 
-    if (candidatos && Math.random() < 0.68) {
+    const chanceRuidoPuro = sutil ? 0.03 : surto ? 0.11 : 0.04;
+    const chanceGlitch = sutil ? (surto ? 0.45 : 0.28) : surto ? 0.72 : 0.54;
+
+    if (Math.random() < chanceRuidoPuro) {
+      ch = SIMBOLOS_RUIDO[Math.floor(Math.random() * SIMBOLOS_RUIDO.length)];
+    } else if (candidatos && Math.random() < chanceGlitch) {
       ch = candidatos[Math.floor(Math.random() * candidatos.length)];
-    } else if (Math.random() < 0.45) {
+    } else if (Math.random() < (sutil ? 0.32 : 0.52)) {
       ch = orig === low ? orig.toUpperCase() : low;
     }
 
+    const ampRot = sutil ? (surto ? 14 : 9) : surto ? 22 : 15;
+    const ampY = sutil ? (surto ? 2.6 : 1.8) : surto ? 4.4 : 3.2;
+    const ampX = sutil ? 0.8 : surto ? 1.8 : 1.2;
+
     return {
       ch,
-      flipX: Math.random() < 0.22,
-      flipY: Math.random() < 0.12,
-      shiftY: (Math.random() - 0.5) * 4.5,
-      blur: Math.random() < 0.18,
-      dim: Math.random() < 0.14,
+      flipX: Math.random() < (sutil ? (surto ? 0.14 : 0.08) : surto ? 0.32 : 0.2),
+      flipY: Math.random() < (sutil ? (surto ? 0.08 : 0.04) : surto ? 0.18 : 0.11),
+      rot: (Math.random() - 0.5) * ampRot * 2,
+      shiftX: (Math.random() - 0.5) * ampX * 2,
+      shiftY: (Math.random() - 0.5) * ampY * 2,
+      scale: 0.9 + Math.random() * (sutil ? 0.18 : 0.26),
+      blur: Math.random() < (sutil ? 0.1 : surto ? 0.22 : 0.14),
+      dim: Math.random() < (sutil ? 0.08 : 0.13),
+      fantasma: Math.random() < (sutil ? (surto ? 0.18 : 0.1) : surto ? 0.34 : 0.18),
+      inverso: Math.random() < (sutil ? 0.02 : surto ? 0.11 : 0.04),
+    };
+  });
+
+  const base = sutil ? Math.max(145, velocidadeBaseMs * 1.45) : velocidadeBaseMs;
+  const fator = surto ? 0.68 : 1;
+  const proximoMs = Math.max(60, Math.round(base * fator + (Math.random() - 0.5) * 55));
+  return { chars, proximoMs };
+}
+
+/** Versão simples (compatível) que devolve apenas o array de caracteres corrompidos. */
+export function gerarFrameFrenetico(
+  texto: string,
+  intensidade: IntensidadeFrenetico = "forte",
+): CaractereCorrompido[] {
+  return gerarFrameFreneticoDetalhado(texto, intensidade).chars;
+}
+
+/**
+ * Versão determinística (sem animação) para prefers-reduced-motion:
+ * mantém a identidade visual "bagunçada" sem piscar nem se mover.
+ */
+export function gerarFrameFreneticoEstatico(
+  texto: string,
+  intensidade: IntensidadeFrenetico = "forte",
+): CaractereCorrompido[] {
+  const sutil = intensidade === "sutil";
+  return Array.from(texto).map((ch, idx) => {
+    if (/\s/.test(ch)) return caractereNeutro(ch);
+    const seed = (ch.charCodeAt(0) * 31 + idx * 17) % 100;
+    const low = ch.toLowerCase();
+    const candidatos = MAPA_GLITCH[low];
+    const trocar = candidatos && seed < (sutil ? 20 : 34);
+    return {
+      ch: trocar ? candidatos[seed % candidatos.length] : ch,
+      flipX: !sutil && seed >= 82 && seed < 92,
+      flipY: false,
+      rot: ((seed % 15) - 7) * (sutil ? 1.1 : 1.7),
+      shiftX: 0,
+      shiftY: ((seed % 7) - 3) * (sutil ? 0.45 : 0.75),
+      scale: 1,
+      blur: false,
+      dim: seed >= 92,
+      fantasma: !sutil && seed >= 64 && seed < 78,
+      inverso: false,
     };
   });
 }
