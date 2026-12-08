@@ -44,7 +44,15 @@ export function CriaturasGarganta({ intensidade }: { intensidade: GargantaIntens
   const chaveRef = useRef(0);
 
   useEffect(() => {
-    const ritmo = RITMO[intensidade];
+    const ritmoBase = RITMO[intensidade];
+    const ehMobile = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    const ritmo = ehMobile
+      ? {
+          vagas: Math.max(1, Math.floor(ritmoBase.vagas / 2)),
+          min: Math.round(ritmoBase.min * 1.6),
+          max: Math.round(ritmoBase.max * 1.6),
+        }
+      : ritmoBase;
     const ladosOcupados = new Set<string>();
     const naTela = new Set<string>();
     let saco: string[] = [];

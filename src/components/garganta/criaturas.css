@@ -32,7 +32,6 @@
   -webkit-mask-image: radial-gradient(ellipse closest-side at 50% 50%, #000 calc(var(--gg-alcance) * 0.45), transparent var(--gg-alcance));
   mask-image: radial-gradient(ellipse closest-side at 50% 50%, #000 calc(var(--gg-alcance) * 0.45), transparent var(--gg-alcance));
   filter: grayscale(1) contrast(1.7) brightness(0.78);
-  will-change: transform, opacity, filter;
 }
 .gg-criatura[data-fase="entrando"] img { animation: gg-cri-entrar 2.4s both; }
 .gg-criatura[data-fase="presente"] img { animation: gg-cri-respirar 3.4s ease-in-out infinite; }

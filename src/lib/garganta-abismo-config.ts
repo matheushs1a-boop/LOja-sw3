@@ -22,13 +22,21 @@ export interface ConfigTentaculoPerfil {
 
 export const GARGANTA_ABISMO_CFG = {
   lanterna: {
-    /** Raio base do feixe da lanterna (px). */
+    /** Raio base do feixe da lanterna no desktop (px). */
     raioBase: 148,
     /** Oscilação mínima/máxima do raio pelo ruído (px). */
     raioMin: 120,
     raioMax: 168,
-    /** Suavização da mão segurando a lanterna (0.10–0.22). */
-    lerp: 0.15,
+    /** Raio proporcional à menor dimensão da viewport no mobile (min(vw, vh) * fator). */
+    fatorRaioMobile: 0.35,
+    /** Suavização do cursor no desktop (~0.25–0.35 para resposta fluida sem atraso). */
+    lerp: 0.3,
+    /** Suavização da luz acompanhando o dedo no mobile. */
+    lerpToque: 0.34,
+    /** Deslocamento vertical para cima durante toque (px) para o dedo não cobrir a luz. */
+    deslocamentoToqueY: 52,
+    /** Tempo parado após soltar o toque (ms) antes da luz respirar/flutuar devagar. */
+    ociosoRespiracaoMs: 2500,
     /** Escuridão fora da luz (0.88–0.92 deixa ~8–12% visível). */
     escuridaoFora: 0.9,
     /** Opacidade residual no centro iluminado (~0.10 = 90% visível). */

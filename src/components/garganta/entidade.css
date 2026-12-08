@@ -97,6 +97,13 @@ html[data-garganta-oculta] .gg-ent-luz {
   animation-play-state: paused !important;
 }
 
+/* Mobile: reduz partículas extras pela metade */
+@media (hover: none) and (pointer: coarse) {
+  .gg-ent-particulas circle:nth-child(even) {
+    display: none;
+  }
+}
+
 /* Menos movimento: entidade parada, fendas acesas sem pulsar, sem se aproximar. */
 @media (prefers-reduced-motion: reduce) {
   .gg-ent-nevoa,

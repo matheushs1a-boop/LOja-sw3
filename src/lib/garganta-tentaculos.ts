@@ -33,11 +33,20 @@ interface InstanciaCardTentaculos {
   margem: number;
   larguraCard: number;
   alturaCard: number;
+  docLeft: number;
+  docTop: number;
   estado: "crescendo" | "ativo" | "recolhendo" | "mancha";
   progresso: number;
   manchaAlpha: number;
   ultimoTempo: number;
   reducedMotion: boolean;
+}
+
+function ehMobileToque(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(hover: none) and (pointer: coarse)").matches
+  );
 }
 
 function rand(min: number, max: number): number {
@@ -88,7 +97,7 @@ export class MotorTentaculosAbismo {
 
     card.appendChild(canvas);
 
-    const multQtd = obterPrefsAbismoAtuais().qtdTentaculos;
+    const multQtd = obterPrefsAbismoAtuais().qtdTentaculos * (ehMobileToque() ? 0.5 : 1);
     if (multQtd <= 0.05) {
       canvas.remove();
       return;
@@ -148,6 +157,8 @@ export class MotorTentaculosAbismo {
       margem,
       larguraCard: w,
       alturaCard: h,
+      docLeft: rect.left + window.scrollX,
+      docTop: rect.top + window.scrollY,
       estado: "crescendo",
       progresso: reducedMotion ? 1 : 0.02,
       manchaAlpha: 1,
@@ -213,10 +224,9 @@ export class MotorTentaculosAbismo {
     const totalH = alturaCard + margem * 2;
     ctx.clearRect(0, 0, totalW, totalH);
 
-    // Coordenada do mouse no espaço local do canvas
-    const rect = inst.card.getBoundingClientRect();
-    const localMx = mouseX - rect.left + margem;
-    const localMy = mouseY - rect.top + margem;
+    // Coordenada do mouse no espaço local do canvas (posição do card cacheada; sem reflow no rAF)
+    const localMx = mouseX - (inst.docLeft - window.scrollX) + margem;
+    const localMy = mouseY - (inst.docTop - window.scrollY) + margem;
 
     // Ease cúbico suave para crescimento/recolhimento
     const p =
@@ -386,7 +396,7 @@ export function dispararTentaculosCompraFullscreen(
     const cxAlvo = w * 0.5;
     const cyAlvo = h * 0.5;
     const diag = Math.hypot(w, h) * 0.62;
-    const total = 22;
+    const total = ehMobileToque() ? 11 : 22;
     const fios = Array.from({ length: total }, (_, i) => {
       const lado = i % 4;
       let bx = 0;
