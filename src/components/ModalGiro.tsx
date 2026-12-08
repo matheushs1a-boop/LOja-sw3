@@ -206,17 +206,36 @@ export function ModalGiro({
       let resultado: OpcaoGiro | undefined;
 
       const chavePendente = `sw3-giro-pendente-${idGiro}`;
-      if (!chave.current) {
+      const guardarChave = (valor: string | null) => {
+        chave.current = valor;
         try {
-          chave.current = sessionStorage.getItem(chavePendente) || criarChaveIdempotencia();
-          sessionStorage.setItem(chavePendente, chave.current);
+          if (valor) sessionStorage.setItem(chavePendente, valor);
+          else sessionStorage.removeItem(chavePendente);
         } catch {
-          chave.current ??= criarChaveIdempotencia();
+          // A referência em memória ainda protege as novas tentativas.
         }
+      };
+      let chaveAtual = chave.current;
+      if (!chaveAtual) {
+        let anterior: string | null = null;
+        try {
+          anterior = sessionStorage.getItem(chavePendente);
+        } catch {
+          // Armazenamento da sessão pode estar bloqueado.
+        }
+        chaveAtual = anterior || criarChaveIdempotencia();
+        guardarChave(chaveAtual);
       }
-      const resposta = fonte
-        ? await fonte.girar(chave.current)
-        : await girarAction(tipo ?? "kekkei", chave.current);
+      let resposta = fonte
+        ? await fonte.girar(chaveAtual)
+        : await girarAction(tipo ?? "kekkei", chaveAtual);
+      if ("chaveRecusada" in resposta && resposta.chaveRecusada) {
+        // Só troca a chave quando a tentativa anterior foi recusada sem consumir o item.
+        const novaChave = criarChaveIdempotencia();
+        guardarChave(novaChave);
+        resposta = await girarAction(tipo ?? "kekkei", novaChave);
+        if ("chaveRecusada" in resposta && resposta.chaveRecusada) guardarChave(null);
+      }
       resultado = opcoes.find((opcao) => opcao.id === resposta.codigo);
       if (!resultado) {
         Sons.pararLoop("spin_vento_loop", 0.3);
@@ -227,12 +246,7 @@ export function ModalGiro({
         trava.current = false;
         return;
       }
-      chave.current = null;
-      try {
-        sessionStorage.removeItem(chavePendente);
-      } catch {
-        // Armazenamento da sessão pode estar bloqueado.
-      }
+      guardarChave(null);
 
       setQuantidadeLocal((anterior) => Math.max(0, anterior - 1));
       setPremio(resultado);
