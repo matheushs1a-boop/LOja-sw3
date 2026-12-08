@@ -38,3 +38,7 @@ export function mesclarDados(atual: InitialAppData, novo: InitialAppData): Initi
   }
   return mudou ? (saida as unknown as InitialAppData) : atual;
 }
+
+/** Quanto tempo uma página já vista volta na hora pelo cache do navegador (igual a
+ *  experimental.staleTimes.dynamic no next.config.mjs). Depois disso ela é buscada de novo. */
+export const CACHE_PAGINA_MS = 30_000;

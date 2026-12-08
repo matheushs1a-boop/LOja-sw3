@@ -35,6 +35,9 @@ const nextConfig = {
     },
   },
   experimental: {
+    // Página já vista volta na hora por 30 s (o AppContext relê ela em segundo plano).
+    // Manter igual a CACHE_PAGINA_MS em src/lib/sincronizacao.ts.
+    staleTimes: { dynamic: 30 },
     serverActions: {
       // 1 MB acima do limite de arquivo (8 MB) para a sobra do multipart: assim o
       // arquivo grande demais recebe a mensagem amigável em vez de erro genérico.

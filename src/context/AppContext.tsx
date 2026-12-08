@@ -39,7 +39,7 @@ import {
   salvarConfigGargantaAction,
   salvarItemGargantaAction,
 } from "@/app/admin/garganta/actions";
-import { INTERVALO_SYNC_MS, mesclarDados, PAUSA_MINIMA_SYNC_MS } from "@/lib/sincronizacao";
+import { CACHE_PAGINA_MS, INTERVALO_SYNC_MS, mesclarDados, PAUSA_MINIMA_SYNC_MS } from "@/lib/sincronizacao";
 import { formatarRyo, STATUS_NOTA_META } from "@/lib/format";
 import {
   aplicarTemaNoDocumento,
@@ -249,19 +249,19 @@ export function AppProvider({
   const sheetsAbertasRef = useRef(0);
   const ultimoRefreshAbaRef = useRef(0);
   const ultimoPathnameRef = useRef(pathname);
-  const esteveOcultaRef = useRef(false);
-  const montadoEmRef = useRef(0);
+  // Quando cada página do site foi vista pela última vez (para saber se veio do cache do navegador).
+  const vistasRef = useRef<Map<string, number>>(new Map());
   // Vira true quando o jogador digita em algum campo da página. Enquanto houver rascunho,
   // voltar para a aba atualiza os dados sem recarregar (para não apagar o que foi digitado).
   const rascunhoRef = useRef(false);
   const pedirSyncRef = useRef<(() => void) | null>(null);
 
   // Sincronização automática com o banco (edições no Supabase e do bot Iro):
-  // aviso do Realtime (migration 0016) na hora + recarregamento real ao voltar de outra aba.
+  // aviso do Realtime (migration 0016) na hora + releitura em segundo plano ao voltar de outra aba
+  // (sem recarregar a página: a tela continua na hora e os dados novos entram por cima).
   const sincronizar = Boolean(dadosServidor);
   useEffect(() => {
     if (!sincronizar) return;
-    montadoEmRef.current = Date.now();
     let ativo = true;
     let ocupado = false;
     let pendente = false;
@@ -317,36 +317,19 @@ export function AppProvider({
     pedirSyncRef.current = () => {
       void buscar();
     };
-    const aoMudarVisibilidade = () => {
-      if (document.hidden || document.visibilityState !== "visible") {
-        esteveOcultaRef.current = true;
-        return;
-      }
+    const aoVoltar = () => {
+      if (document.visibilityState !== "visible") return;
       const agora = Date.now();
-      // Ao voltar de outra aba do navegador, recarrega a página para garantir dados 100% frescos
-      // (evita interromper caso haja um modal/editor aberto no momento).
-      if (
-        esteveOcultaRef.current &&
-        sheetsAbertasRef.current === 0 &&
-        !rascunhoRef.current &&
-        agora - montadoEmRef.current > 2500
-      ) {
-        esteveOcultaRef.current = false;
-        window.location.reload();
-        return;
-      }
-      esteveOcultaRef.current = false;
       if (pendente || agora - ultima > 1500) {
         void buscar();
       }
-    };
-    const aoFocar = () => {
-      if (document.visibilityState !== "visible") return;
-      const agora = Date.now();
-      if (pendente || agora - ultima > 2000) {
-        void buscar();
-      }
-      if (sheetsAbertasRef.current === 0 && agora - ultimoRefreshAbaRef.current > 2500) {
+      // Relê a página atual em segundo plano (sem tela branca). Não mexe com janela aberta
+      // nem com texto digitado.
+      if (
+        sheetsAbertasRef.current === 0 &&
+        !rascunhoRef.current &&
+        agora - ultimoRefreshAbaRef.current > 2500
+      ) {
         ultimoRefreshAbaRef.current = agora;
         router.refresh();
       }
@@ -355,8 +338,8 @@ export function AppProvider({
     const timer = setInterval(() => {
       if (!document.hidden && !realtimeConectado) void buscar();
     }, INTERVALO_SYNC_MS);
-    document.addEventListener("visibilitychange", aoMudarVisibilidade);
-    window.addEventListener("focus", aoFocar);
+    document.addEventListener("visibilitychange", aoVoltar);
+    window.addEventListener("focus", aoVoltar);
 
     let desligarCanal = () => {};
     try {
@@ -385,8 +368,8 @@ export function AppProvider({
       pedirSyncRef.current = null;
       clearInterval(timer);
       if (agendado) clearTimeout(agendado);
-      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
-      window.removeEventListener("focus", aoFocar);
+      document.removeEventListener("visibilitychange", aoVoltar);
+      window.removeEventListener("focus", aoVoltar);
       desligarCanal();
     };
   }, [router, sincronizar]);
@@ -417,16 +400,21 @@ export function AppProvider({
     rascunhoRef.current = false;
   }, [pathname]);
 
-  // Ao trocar de aba dentro do site (Loja, Eventos, Mural, Meu Ninja, Staff...),
-  // atualiza os dados da página automaticamente.
+  // Ao trocar de aba dentro do site (Loja, Eventos, Mural, Meu Ninja, Staff...):
+  // - página nova ou vista há mais de 30 s: a navegação já trouxe ela fresca do servidor;
+  // - página vista há pouco: aparece na hora pelo cache do navegador (staleTimes no
+  //   next.config) e é relida em segundo plano, sem esperar.
+  // Os dados do topo (saldo, inventário...) sempre são relidos pelo /api/sincronizar.
   useEffect(() => {
     if (!sincronizar) return;
+    const agora = Date.now();
+    const vistaEm = vistasRef.current.get(pathname);
+    vistasRef.current.set(pathname, agora);
     if (ultimoPathnameRef.current === pathname) return;
     ultimoPathnameRef.current = pathname;
-    const agora = Date.now();
     ultimoRefreshAbaRef.current = agora;
     pedirSyncRef.current?.();
-    router.refresh();
+    if (vistaEm !== undefined && agora - vistaEm < CACHE_PAGINA_MS) router.refresh();
   }, [pathname, router, sincronizar]);
 
   const autenticado = Boolean(initialData?.autenticado);
