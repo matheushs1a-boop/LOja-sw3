@@ -3,7 +3,8 @@
  * e ISO, SEMPRE no horário de Brasília (UTC−3, sem horário de verão desde 2019).
  *
  * Antes cada tela usava o fuso do navegador: um staff fora de Brasília salvava
- * validades de cupom, evento, lootbox e Garganta deslocadas.
+ * horários deslocados. Usado em evento, lootbox, item da Garganta e prazo de
+ * missão. Cupons (admin/moderacao/cupons) ainda usa o fuso do navegador.
  */
 const OFFSET_MS = 3 * 60 * 60 * 1000;
 
