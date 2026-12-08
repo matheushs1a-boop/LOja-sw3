@@ -8,12 +8,12 @@ import { Musica } from "@/lib/musica";
 import { SwIcon } from "@/components/Icons";
 import "./ajustes-sons.css";
 
-const LINHAS: { grupo: GrupoPref; rotulo: string; dica: string }[] = [
+const LINHAS: { grupo: GrupoPref; rotulo: string; dica?: string }[] = [
   { grupo: "geral", rotulo: "Geral", dica: "Vale para todos os sons" },
   { grupo: "musica", rotulo: "Música", dica: "Trilha de fundo" },
   { grupo: "interface", rotulo: "Interface", dica: "Abas, cliques e janelas" },
   { grupo: "efeitos", rotulo: "Efeitos", dica: "Loja, spin, lootbox, combate" },
-  { grupo: "ambiente", rotulo: "Ambiente", dica: "Mercado Negro" },
+  { grupo: "ambiente", rotulo: "Ambiente" },
 ];
 
 /** Painel "Sons" de Ajustes: mudo, volume geral e volumes por grupo. */
@@ -102,11 +102,12 @@ export function AjustesSons() {
             const valor = Math.round(((prefs?.[grupo] as number | undefined) ?? 0) * 100);
             const id = `aj-som-${grupo}`;
             const desligado = !prefs || mudo;
+            const subtitulo = grupo === "musica" && musicaPausada ? "Pausada" : dica;
             return (
               <div key={grupo} className={`attr-slider aj-som-linha${grupo === "geral" ? " is-geral" : ""}`}>
                 <label htmlFor={id} className="aj-som-rotulo">
                   <b>{rotulo}</b>
-                  <small id={`${id}-dica`}>{grupo === "musica" && musicaPausada ? "Pausada" : dica}</small>
+                  {subtitulo ? <small id={`${id}-dica`}>{subtitulo}</small> : null}
                 </label>
                 <input
                   id={id}
@@ -116,7 +117,7 @@ export function AjustesSons() {
                   step={grupo === "musica" ? 1 : 5}
                   value={valor}
                   disabled={desligado}
-                  aria-describedby={`${id}-dica`}
+                  aria-describedby={subtitulo ? `${id}-dica` : undefined}
                   aria-valuetext={`${valor}%`}
                   style={{ "--pct": `${valor}%` } as CSSProperties}
                   onChange={(e) => Sons.setVolume(grupo, Number(e.target.value) / 100)}
