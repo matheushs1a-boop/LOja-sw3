@@ -19,6 +19,7 @@ import {
   RARIDADE_LABEL,
 } from "@/lib/format";
 import { tipoGiroDoItem } from "@/lib/giros";
+import { podeVoltarPeloHistoricoDaLoja } from "@/lib/retorno-loja";
 import {
   abasDoEstilo,
   ASPECTO_LABEL,
@@ -178,6 +179,11 @@ export function LojaItemCliente({
   const router = useRouter();
   const queryVoltar = useSearchParams().get("voltar");
   const voltarPara = queryVoltar ? `/loja?${new URLSearchParams(queryVoltar)}` : "/loja";
+  const voltarPeloHistorico = (event: { preventDefault: () => void }) => {
+    if (!podeVoltarPeloHistoricoDaLoja()) return;
+    event.preventDefault();
+    router.back();
+  };
   const { itens, saldo, descontoCupom, autenticado, usuarioAtual, isAdmin, mostrarToast } = useApp();
   const [modalAberto, setModalAberto] = useState(false);
   // Ferramentas do Modo Staff
@@ -276,7 +282,7 @@ export function LojaItemCliente({
           </h1>
           <p>Falhando — este item pode ter sido removido ou o endereço está incorreto.</p>
         </div>
-        <Link href={voltarPara} scroll={queryVoltar === null} className="btn sm">
+        <Link href={voltarPara} scroll={queryVoltar === null} onNavigate={voltarPeloHistorico} className="btn sm">
           <NarutoText>Voltar para a loja</NarutoText>
         </Link>
       </section>
@@ -403,7 +409,7 @@ export function LojaItemCliente({
       style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
     >
       <nav className="it-crumb" aria-label="Trilha de navegação">
-        <Link href={voltarPara} scroll={queryVoltar === null}>Loja</Link>
+        <Link href={voltarPara} scroll={queryVoltar === null} onNavigate={voltarPeloHistorico}>Loja</Link>
         <span aria-hidden="true">›</span>
         <Link href={`/loja?categoria=${encodeURIComponent(item.categoria)}`}>
           {item.categoria}
@@ -412,7 +418,7 @@ export function LojaItemCliente({
         <span aria-current="page">{item.nome}</span>
       </nav>
       <div className="it-back" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-        <Link href={voltarPara} scroll={queryVoltar === null} className="btn sec sm">
+        <Link href={voltarPara} scroll={queryVoltar === null} onNavigate={voltarPeloHistorico} className="btn sec sm">
           <SwIcon name="i-back" />
           <NarutoText>Voltar para a loja</NarutoText>
         </Link>
