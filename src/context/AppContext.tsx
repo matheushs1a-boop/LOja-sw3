@@ -664,12 +664,14 @@ export function AppProvider({
   const podeAcessarPainel = usuarioAtual?.cargo === "admin" || usuarioAtual?.cargo === "dono";
   const podeUsarStaff = podeAcessarPainel || usuarioAtual?.cargo === "staff";
 
-  // Como no loja-sw3.html: o Modo Staff começa desligado e é alternado no botão do topo.
-  // Dentro de /admin ele fica sempre ligado. Vale só para esta aba (sessionStorage).
-  const [modoStaffLigado, setModoStaffLigado] = useState(false);
+  // Quem é staff já entra com o Modo Staff LIGADO (pedido do dono, 08/12/2026) e pode
+  // desligar no botão do topo; a escolha vale para esta aba (sessionStorage).
+  // Dentro de /admin ele fica sempre ligado. Quem não é staff nunca o vê: `podeUsarStaff`
+  // vem do cargo lido no servidor, e cada ação da staff confere o cargo de novo no banco.
+  const [modoStaffLigado, setModoStaffLigado] = useState(true);
   useEffect(() => {
     try {
-      if (window.sessionStorage.getItem(CHAVE_MODO_STAFF) === "1") setModoStaffLigado(true);
+      if (window.sessionStorage.getItem(CHAVE_MODO_STAFF) === "0") setModoStaffLigado(false);
     } catch {
       // ignore
     }
