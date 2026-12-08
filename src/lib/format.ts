@@ -147,6 +147,17 @@ export function formatarDataBrasilia(data: Date | string | number): string {
 
 
 /**
+ * Meia-noite de hoje no horário de Brasília (UTC−3, sem horário de verão desde 2019).
+ * O Worker roda em UTC: `setHours(0,0,0,0)` começaria o dia às 21h da véspera.
+ */
+export function inicioDoDiaBrasilia(agora: Date = new Date()): Date {
+  const OFFSET_MS = 3 * 60 * 60 * 1000;
+  const local = new Date(agora.getTime() - OFFSET_MS);
+  local.setUTCHours(0, 0, 0, 0);
+  return new Date(local.getTime() + OFFSET_MS);
+}
+
+/**
  * Apenas cálculo visual para prévia na interface.
  * O preço oficial cobrado na compra será validado exclusivamente no banco (RPC do Codex).
  */
