@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
@@ -56,6 +57,7 @@ export default function AdminNotasPage() {
         mostrarToast(r.mensagem, { erro: true });
         return;
       }
+      if (r.data.quantidade > 0) Sons.tocar("missao_selo");
       mostrarToast(`${r.data.quantidade} entregas marcadas como concluídas.`);
       router.refresh();
     } catch {

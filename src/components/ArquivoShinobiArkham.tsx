@@ -594,6 +594,7 @@ export function ArquivoShinobiArkham() {
                   key={id}
                   type="button"
                   className="ark-fbtn"
+                  data-som="ui_clique"
                   aria-pressed={cat === id}
                   onClick={() => setCat(id)}
                 >

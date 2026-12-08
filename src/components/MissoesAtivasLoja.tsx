@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import { textoExtra, textoRecompensasMissao } from "@/lib/recompensas";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -169,6 +170,9 @@ export function MissoesAtivasLoja() {
         mostrarToast(result.mensagem, { erro: true });
         return false;
       }
+      // Código aceito e recompensa paga: pincel e selo do relato, depois a comemoração.
+      Sons.tocar("missao_relato_enviar");
+      Sons.tocar("missao_concluida", { atraso: 0.75 });
       const recompensa = textoRecompensasMissao({ recompensaTipo: result.data.tipo, recompensaValor: result.data.valor, recompensasExtras: result.data.extras });
       const pend = result.data.itensPendentes?.length
         ? ` Itens sem estoque no bot (${result.data.itensPendentes.map(textoExtra).join(", ")}): a Staff entrega depois.`

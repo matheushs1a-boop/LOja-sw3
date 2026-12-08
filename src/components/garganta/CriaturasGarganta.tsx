@@ -91,7 +91,7 @@ export function CriaturasGarganta({ intensidade }: { intensidade: GargantaIntens
             setCriaturas((l) => l.map((c) => (c.chave === chave ? { ...c, fase } : c)));
 
           setCriaturas((l) => [...l, { chave, vaga, img, lado, saida, fase: "entrando" }]);
-          gargantaAudio.tocarSussurro({ pan: lado.includes("esq") ? -0.85 : 0.85 });
+          gargantaAudio.criaturaRespirar(lado.includes("esq") ? -0.75 : 0.75);
           await esperar(TEMPO_ENTRADA);
           if (!ativo) return;
           mudarFase("presente");

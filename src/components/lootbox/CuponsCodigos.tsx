@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { meusResgatesAction, resgatarCodigoAction, type ResgateHistorico, type RespostaResgate } from "@/app/lootbox/actions";
@@ -40,6 +41,8 @@ export function CuponsCodigos({ onLootbox }: { onLootbox?: () => void }) {
     setResposta(null);
     try {
       const r = await resgatarCodigoAction(c);
+      // Servidor respondeu: selo rompido (aceito) ou código negado (inválido/expirado/usado).
+      Sons.tocar(r.ok ? "loja_cupom_resgatar" : "loja_cupom_invalido");
       setResposta(r);
       if (r.ok) {
         setCodigo("");
@@ -47,6 +50,7 @@ export function CuponsCodigos({ onLootbox }: { onLootbox?: () => void }) {
         router.refresh();
       } else campo.current?.focus();
     } catch {
+      Sons.tocar("ui_erro");
       setResposta({ ok: false, erro: "rede", mensagem: "Falha de conexão. Confira a internet e tente de novo." });
     } finally {
       setEnviando(false);

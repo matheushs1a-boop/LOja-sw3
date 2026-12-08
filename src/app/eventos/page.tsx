@@ -132,6 +132,7 @@ export default function EventosPage() {
                 tabIndex={0}
                 role="button"
                 aria-label={`Abrir detalhes do evento ${ev.nome}`}
+                data-som="ninja_whoosh_rapido"
                 onClick={() => setEventoAberto(ev)}
                 onKeyDown={(e) => abrirPorTeclado(e, ev)}
               >

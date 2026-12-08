@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import { textoRecompensasMissao } from "@/lib/recompensas";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -98,6 +99,7 @@ export function PergaminhoMissaoModal({
     if (fechandoRef.current) return;
     fechandoRef.current = true;
     restaurarFocoRef.current = !depois;
+    Sons.tocar("missao_pergaminho_fechar"); // junto com o enrolar (no lugar do ui_modal_fechar)
     setAbertoAnim(false);
     const reduz =
       typeof window !== "undefined" &&
@@ -132,7 +134,11 @@ export function PergaminhoMissaoModal({
 
     let raf2: number | null = null;
     const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => setAbertoAnim(true));
+      raf2 = requestAnimationFrame(() => {
+        // O desenrolar dura ~1,2 s (globals.css) para o estalo final do som cair no fim.
+        Sons.tocar("missao_pergaminho_abrir", { variar: false });
+        setAbertoAnim(true);
+      });
     });
 
     const reduz = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

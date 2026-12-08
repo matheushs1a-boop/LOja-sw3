@@ -100,6 +100,7 @@ export function RaidEventosScroll({ temEventoAtivo }: { temEventoAtivo: boolean 
         <button
           type="button"
           className="raid-barra"
+          data-som="ui_clique"
           aria-expanded={aberto}
           aria-controls="raid-corpo"
           onClick={() => setAberto((v) => !v)}

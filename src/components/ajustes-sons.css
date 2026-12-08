@@ -1,0 +1,39 @@
+/* Painel "Sons" de Ajustes: reaproveita .panel, .mode-grid e .attr-slider (paridade-prototipo.css). */
+.aj-sons-lista {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.aj-sons .aj-som-linha {
+  grid-template-columns: 92px minmax(0, 1fr) 48px auto;
+  row-gap: 0;
+}
+
+.aj-sons .aj-som-dica {
+  grid-column: 1 / -1;
+  margin-top: -6px;
+  font-size: 0.78rem;
+  color: var(--text-2, var(--text));
+  opacity: 0.8;
+}
+
+.aj-sons-lista.is-mudo {
+  opacity: 0.55;
+}
+
+.aj-sons .aj-som-linha input[type="range"]:focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+@media (max-width: 430px) {
+  .aj-sons .aj-som-linha {
+    grid-template-columns: 74px minmax(0, 1fr) 42px;
+  }
+  .aj-sons .aj-som-linha .btn {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}

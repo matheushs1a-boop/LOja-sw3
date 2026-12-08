@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
@@ -72,6 +73,7 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
             const d = await aplicarCupom(cod);
             if (d.ok) descontoAplicado = r.descontoPct;
           }
+          Sons.tocar("loja_cupom_resgatar");
           setCodigo("");
           setResgate({
             codigo: r.codigo,
@@ -88,16 +90,20 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
         if (r.erro === "so_desconto" || r.erro === "ja_usado") {
           const resultado = await aplicarCupom(cod);
           if (resultado.ok) {
+            Sons.tocar("loja_cupom_resgatar");
             setCuponsAberto(false);
             window.location.reload();
             return;
           }
+          Sons.tocar("loja_cupom_invalido");
           setErro(r.erro === "ja_usado" ? r.mensagem : (resultado.erro ?? "Não foi possível aplicar o cupom."));
           return;
         }
 
+        Sons.tocar("loja_cupom_invalido");
         setErro(r.mensagem || "Não foi possível usar este código.");
       } catch {
+        Sons.tocar("ui_erro");
         setErro("Não foi possível validar o código. Tente novamente.");
       }
     });

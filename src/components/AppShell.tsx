@@ -12,6 +12,7 @@ import { Toast } from "@/components/Toast";
 import { KanaFundo } from "@/components/KanaFundo";
 import { LateraisDecorativas } from "@/components/LateraisDecorativas";
 import { AvisoNavegadorDiscord } from "@/components/AvisoNavegadorDiscord";
+import { SonsGlobais } from "@/components/SonsGlobais";
 
 const FendaGarganta = dynamic(
   () => import("@/components/garganta/FendaGarganta").then((m) => m.FendaGarganta),
@@ -130,6 +131,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <SonsGlobais
+        dentroDaGarganta={modoGargantaVisivel}
+        pendenciasStaff={totalPendenciasStaff}
+        ehStaff={podeUsarStaff}
+        saldo={saldo}
+        saldoStoken={saldoStoken}
+      />
       <KanaFundo />
       {!modoGargantaVisivel ? <LateraisDecorativas /> : null}
       {modoGargantaVisivel ? <GargantaHorrorLayer /> : null}

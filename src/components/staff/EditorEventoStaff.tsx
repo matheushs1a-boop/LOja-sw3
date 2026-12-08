@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import "@/components/staff-combate.css";
 import { useId, useMemo, useRef, useState, useTransition } from "react";
 import type { DragEvent, FormEvent, ReactNode } from "react";
@@ -288,6 +289,7 @@ export function EditorEventoStaff({
         falhar(r.mensagem, r.campo ?? null);
         return;
       }
+      Sons.tocar("ui_sucesso");
       mostrarToast(evento ? "Alterações do evento salvas." : "Evento criado.");
       onFechar();
       router.refresh();

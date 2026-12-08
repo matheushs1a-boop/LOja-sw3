@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MotorFenda, T_MAXIMO, progresso } from "./motor-fenda";
 import { assinarTickGarganta, definirAlvoFenda } from "@/lib/garganta-tick";
+import { gargantaAudio } from "@/lib/garganta-audio";
 import "./fenda-viva.css";
 
 const CHAVE_SESSAO = "sw3:garganta-fenda";
@@ -93,10 +94,33 @@ export function FendaViva() {
     };
     montar();
 
+    // Som: rangido a cada estágio novo, estalo com a 1ª rachadura (estágio 2) e de vez em quando
+    // enquanto as rachaduras crescem (2–4); no estágio máximo, o batimento em loop.
+    let estagioSom = 0;
+    let proximoEstaloMs = 0;
+    const somDoEstagio = (e: number, agoraMs: number) => {
+      if (estagioSom === 0) {
+        estagioSom = e;
+        gargantaAudio.fendaEstagio(e, true);
+        proximoEstaloMs = agoraMs + 15_000 + Math.random() * 15_000;
+        return;
+      }
+      if (e !== estagioSom) {
+        estagioSom = e;
+        gargantaAudio.fendaEstagio(e);
+        if (e === 2) window.setTimeout(() => gargantaAudio.fendaEstalo(), 1400);
+        proximoEstaloMs = agoraMs + 15_000 + Math.random() * 15_000;
+      } else if (e >= 2 && e <= 4 && agoraMs > proximoEstaloMs) {
+        gargantaAudio.fendaEstalo();
+        proximoEstaloMs = agoraMs + 15_000 + Math.random() * 15_000;
+      }
+    };
+
     const publicarEstagio = () => {
       const e = progresso(t).estagio;
       setEstagio((anterior) => (anterior === e ? anterior : e));
       document.documentElement.dataset.ggFenda = String(e);
+      somDoEstagio(e, performance.now());
     };
     publicarEstagio();
 
@@ -227,6 +251,7 @@ export function FendaViva() {
       window.removeEventListener("pagehide", aoOcultar);
       window.removeEventListener("resize", aoRedimensionar);
       definirAlvoFenda(null);
+      gargantaAudio.fendaEstagio(1, true); // para o batimento ao sair
       delete document.documentElement.dataset.ggFenda;
     };
   }, []);

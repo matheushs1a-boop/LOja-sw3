@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "@/context/AppContext";
+import { Sons } from "@/lib/sons";
 
 export interface BottomSheetProps {
   aberto: boolean;
@@ -13,6 +14,8 @@ export interface BottomSheetProps {
   variante?: "sheet" | "gaveta" | "modal";
   /** Classe extra no painel (ex.: largura maior). */
   className?: string;
+  /** false: o conteúdo tem sons próprios (ex.: pergaminho, lootbox) e o "puf"/dobra não tocam. */
+  som?: boolean;
 }
 
 const FOCUSABLE_SELECTOR = [
@@ -31,12 +34,18 @@ export function BottomSheet({
   children,
   variante = "sheet",
   className,
+  som = true,
 }: BottomSheetProps) {
   const { registrarSheetAberta } = useApp();
   const [montado, setMontado] = useState(false);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const ultimoFocoRef = useRef<HTMLElement | null>(null);
   const onFecharRef = useRef(onFechar);
+  const somRef = useRef(som);
+
+  useEffect(() => {
+    somRef.current = som;
+  }, [som]);
 
   useEffect(() => {
     onFecharRef.current = onFechar;
@@ -50,6 +59,7 @@ export function BottomSheet({
     if (!aberto) return;
 
     const liberarInerte = registrarSheetAberta();
+    if (somRef.current) Sons.tocar("ui_modal_abrir");
     ultimoFocoRef.current = document.activeElement as HTMLElement | null;
 
     const jaTravado = document.body.style.position === "fixed";
@@ -128,6 +138,8 @@ export function BottomSheet({
         window.scrollTo(0, scrollAntes);
       }
       liberarInerte();
+      // Fechou: a dobra de papel cala se a ação deu certo e já tocou o som dela.
+      if (somRef.current) Sons.tocar("ui_modal_fechar", { secundario: true });
       ultimoFocoRef.current?.focus({ preventScroll: true });
     };
   }, [aberto, registrarSheetAberta]);

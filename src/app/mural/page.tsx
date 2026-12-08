@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apagarMural, editarMural, fixarMural } from "./actions";
@@ -67,6 +68,7 @@ export default function MuralPage() {
     }
 
     if (proximosErros.titulo || proximosErros.texto) {
+      Sons.tocar("ui_erro"); // validação ao tentar enviar
       setErros(proximosErros);
       return;
     }
@@ -76,14 +78,17 @@ export default function MuralPage() {
     try {
       const res = await criarPostMural({ tipo, titulo, texto });
       if (!res.ok) {
+        Sons.tocar("ui_erro");
         setErros({ geral: res.erro ?? "Não foi possível publicar." });
         return;
       }
+      Sons.tocar("ninja_shuriken_lancar"); // anúncio publicado no mural
       setTitulo("");
       setTexto("");
       setFiltro("todos");
       setFormAberto(false);
     } catch {
+      Sons.tocar("ui_erro");
       setErros({ geral: "Não foi possível falar com o servidor. Confira sua conexão e tente de novo." });
     } finally {
       setEnviando(false);
@@ -131,6 +136,7 @@ export default function MuralPage() {
       const novoEstado = !post.fixado;
       const res = await fixarMural({ id: post.id, fixado: novoEstado });
       if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
+      if (novoEstado) Sons.tocar("ninja_kunai_impacto"); // cravado no topo do mural
       mostrarToast(novoEstado ? "Anúncio fixado no topo." : "Anúncio desafixado.");
       router.refresh();
     } catch {

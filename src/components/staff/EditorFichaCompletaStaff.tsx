@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -563,6 +564,7 @@ export function EditorFichaCompletaStaff({
 
       onCartaoAtualizado(r.data.cartao);
       onSalvo();
+      Sons.tocar("ui_sucesso");
       onToast("Ficha shinobi atualizada por completo!");
       onFechar();
     } catch {

@@ -68,6 +68,7 @@ export function FiltroCategorias({
             key={cat}
             type="button"
             className="chip"
+            data-som="ui_clique"
             aria-pressed={categoriaAtiva === cat}
             onClick={() => onCategoriaChange(cat)}
           >
@@ -82,6 +83,7 @@ export function FiltroCategorias({
             key={key || "todas"}
             type="button"
             className="chip"
+            data-som="ui_clique"
             aria-pressed={raridadeAtiva === key}
             onClick={() => onRaridadeChange(key)}
           >

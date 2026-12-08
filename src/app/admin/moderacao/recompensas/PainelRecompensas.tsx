@@ -1,5 +1,6 @@
 "use client";
 
+import { Sons } from "@/lib/sons";
 import { useDeferredValue, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
@@ -171,6 +172,8 @@ function Entregar({ grupos }: { grupos: GrupoParticipantes[] }) {
       if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
       setResumo(res.data);
       const { entregues, repetidos, erros } = res.data;
+      // Despachou para vários jogadores: uma shuriken só, no envio.
+      if (entregues > 0) Sons.tocar("ninja_shuriken_lancar");
       mostrarToast(
         `Entregue a ${entregues} jogador(es)${repetidos ? `, ${repetidos} já tinham recebido este lote` : ""}${erros.length ? `, ${erros.length} com erro` : ""}.`,
         { erro: erros.length > 0 && entregues === 0 },

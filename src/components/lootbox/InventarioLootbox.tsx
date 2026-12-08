@@ -92,7 +92,7 @@ export function InventarioLootbox() {
                   {g.tipo.descricao ? ` · ${g.tipo.descricao}` : ""}
                 </small>
               </span>
-              <button type="button" className="lbx-btn" onClick={() => abrirDoGrupo(g)}>
+              <button type="button" className="lbx-btn" data-som-hover="ui_hover" onClick={() => abrirDoGrupo(g)}>
                 Abrir
               </button>
             </div>

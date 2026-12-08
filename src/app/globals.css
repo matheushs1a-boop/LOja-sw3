@@ -4286,6 +4286,8 @@ html.sw-aba-oculta *::after {
 
 .sopen.is-open .sopen-perg {
   grid-template-rows: auto 1fr auto;
+  /* Abrir em ~1,2 s: o estalo do som missao_pergaminho_abrir cai com a folha terminando de abrir. */
+  transition-duration: 1.2s;
 }
 
 .sopen-perg .perg-papel {
@@ -4307,7 +4309,7 @@ html.sw-aba-oculta *::after {
 
 .sopen.is-open .sopen-perg .perg-miolo {
   opacity: 1;
-  transition: opacity 0.25s ease 0.45s;
+  transition: opacity 0.3s ease 0.7s;
 }
 
 .sopen-perg .perg-rank,
