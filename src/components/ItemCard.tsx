@@ -38,6 +38,7 @@ export const ItemCard = memo(function ItemCard({ item, descontoCupom = 0, priori
   return (
     <Link
       href={`/loja/${encodeURIComponent(item.slug)}`}
+      data-som="ui_modal_abrir"
       className={`ofuda r-${item.raridade}${esgotado ? " out" : ""}${item.semDadosZip ? " is-falhando" : ""}`}
       style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
       aria-label={`${item.nome}, ${RARIDADE_LABEL[item.raridade]}, ${precoFinal > 0 ? `${formatarRyo(precoFinal)} S Ryō` : "sem preço"}${indisponivel ? ", fora de venda" : ""}${esgotado ? ", esgotado" : ""}${item.semDadosZip ? `, ${rotuloFalha.toLowerCase()}` : ""}`}

@@ -1,11 +1,19 @@
 "use client";
 
+import { useEffect } from "react";
+import { recarregarSeVersaoAntiga } from "@/lib/versao-nova";
+
 export default function GlobalError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    recarregarSeVersaoAntiga(error);
+  }, [error]);
+
   return (
     <html lang="pt-BR" data-mode="claro">
       <body
