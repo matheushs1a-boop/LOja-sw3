@@ -1,3 +1,8 @@
+/* ==========================================================================
+   CENA HORIZONTAL DA GARGANTA · SW3
+   Apenas transform e opacity animados (zero filter:blur ou box-shadow animado).
+   ========================================================================== */
+
 .gg-loja .gg-hero {
   isolation: isolate;
   background: #030303;
@@ -5,29 +10,47 @@
   box-shadow: 0 0 0 4px #050505, 0 12px 34px #000;
 }
 
+/* Vinheta escura estática nas bordas + granulado/ruído leve com deslocamento via transform */
 .gg-hero::before,
 .gg-hero::after {
   content: "";
   position: absolute;
-  inset: 0;
   pointer-events: none;
 }
 
 .gg-hero::before {
-  background: radial-gradient(ellipse at 50% 43%, #181818 0%, #0a0a0a 46%, #000 95%);
-  animation: gg-fenda-entrar 2.5s both;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(20, 20, 22, 0.25) 0%,
+    rgba(6, 6, 8, 0.72) 56%,
+    rgba(0, 0, 0, 0.96) 100%
+  );
 }
 
 .gg-hero::after {
+  inset: -12%;
   z-index: 5;
-  opacity: .048;
+  opacity: 0.055;
   background-image:
     repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 3px),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23fff' d='M0 0H128V128H0z' filter='url(%23n)'/%3E%3C/svg%3E");
+  will-change: transform;
+  animation: gg-fenda-grao-shift 0.42s steps(4) infinite;
+}
+
+@keyframes gg-fenda-grao-shift {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-12px, 8px, 0); }
+  50% { transform: translate3d(10px, -10px, 0); }
+  75% { transform: translate3d(-6px, -8px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
 }
 
 .gg-hero .gg-hero-in {
-  animation: gg-fenda-shake 3s both;
+  position: relative;
+  z-index: 2;
 }
 
 .gg-hero .gg-hero-top,
@@ -35,14 +58,13 @@
 .gg-hero .gg-subtitulo,
 .gg-hero .gg-hero-meta {
   position: relative;
-  z-index: 1;
-  animation: gg-fenda-conteudo .86s both;
+  z-index: 3;
 }
 
-.gg-hero .gg-hero-top :is(.gg-selo-abismo, button) {
+.gg-loja .gg-hero .gg-hero-top :is(.gg-selo-abismo, button) {
   background: #080808;
   color: #eee;
-  border-color: #666;
+  border-color: #666 !important;
   box-shadow: none;
 }
 
@@ -56,20 +78,31 @@
   box-shadow: 0 0 7px #fff9;
 }
 
+/* ---------- Palco da fenda horizontal + título central ---------- */
 .gg-hero .gg-entidade {
-  --altura-fenda: clamp(185px, 27vw, 315px);
+  --altura-fenda: clamp(190px, 27vw, 320px);
   position: relative;
+  z-index: 43;
   width: 100%;
-  gap: 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
 }
 
 .gg-hero .gg-entidade-btn {
+  position: relative;
   width: 100%;
   height: var(--altura-fenda);
   filter: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
 }
 
-.gg-hero .gg-entidade-btn:hover { transform: none; }
+.gg-hero .gg-entidade-btn:hover {
+  transform: none;
+}
 
 .gg-hero .gg-entidade-btn:focus-visible {
   outline: 1px dashed #ddd;
@@ -77,9 +110,7 @@
 }
 
 .gg-fenda-palco,
-.gg-cena-fenda,
-.gg-fenda-fatia,
-.gg-fenda-flash {
+.gg-cena-fenda {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -87,20 +118,76 @@
   pointer-events: none;
 }
 
-.gg-fenda-palco { isolation: isolate; }
+.gg-fenda-palco {
+  isolation: isolate;
+}
 
+/* Título "A GARGANTA · SW3" centralizado na fenda, com camadas RGB de glitch (transform + opacity) */
+.gg-hero .gg-entidade .gg-titulo {
+  position: absolute;
+  top: calc(var(--altura-fenda) / 2);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 92%;
+  margin: 0;
+  z-index: 4;
+  font-size: clamp(1.1rem, 4.1vw, 3.05rem);
+  letter-spacing: 0.11em;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  color: #ffffff;
+  text-shadow: 0 2px 6px #000, 0 0 16px #000, 0 0 22px rgba(255, 255, 255, 0.22);
+  animation: none;
+}
+
+.gg-titulo-base {
+  position: relative;
+  z-index: 2;
+  display: block;
+}
+
+.gg-titulo-rgb {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  text-shadow: none;
+  will-change: transform, opacity;
+}
+
+.gg-titulo-rgb-r {
+  color: #ff2b40;
+  mix-blend-mode: screen;
+}
+
+.gg-titulo-rgb-c {
+  color: #8ceeff;
+  mix-blend-mode: screen;
+}
+
+/* Frase ameaçadora embaixo da fenda (digitação + troca rápida de palavra) */
 .gg-hero .gg-entidade-fala {
   min-width: min(28ch, 100%);
+  max-width: min(58ch, 100%);
   position: relative;
-  z-index: 1;
+  z-index: 3;
   margin: 0;
   color: #dedede;
   background: #060606;
   border-color: #464646;
   font-style: normal;
-  line-height: 1.3;
+  line-height: 1.35;
   overflow-wrap: anywhere;
-  animation: gg-fenda-conteudo .86s both;
+  animation: none;
+}
+
+.gg-fala-troca {
+  color: #ffffff;
+  letter-spacing: 0.08em;
 }
 
 .gg-hero .gg-ent-cursor-txt {
@@ -108,245 +195,204 @@
   animation: gg-fenda-cursor 1.04s steps(1) infinite;
 }
 
-.gg-hero .gg-entidade .gg-titulo {
+@keyframes gg-fenda-cursor {
+  50% { opacity: 0; }
+}
+
+/* Botão discreto de som ("🔈 ouvir o abismo") — desligado por padrão */
+.gg-btn-ouvir-abismo {
   position: absolute;
-  top: calc(var(--altura-fenda) / 2);
-  left: 50%;
-  translate: -50% -50%;
-  width: max-content;
-  max-width: 100%;
-  margin: 0;
-  font-size: clamp(1.12rem, 4.2vw, 3.1rem);
-  letter-spacing: .11em;
-  overflow-wrap: anywhere;
-  pointer-events: none;
-  text-shadow: 0 2px 5px #000, 0 0 14px #000, 0 0 22px #fff4;
-  animation: none;
+  top: calc(var(--altura-fenda) - 30px);
+  right: 8px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  background: rgba(6, 6, 8, 0.82);
+  color: #b5b5ba;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-family: monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity 0.18s ease, color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
 }
 
-.gg-hero .gg-subtitulo { text-shadow: 0 1px 4px #000, 0 0 9px #000; }
-.gg-hero .gg-hero-meta { background: #030303; }
-.gg-hero .gg-hero-meta img { filter: grayscale(1); }
-
-.gg-titulo-falha { display: none; }
-.gg-titulo[data-falha] .gg-titulo-original { opacity: 0; }
-.gg-titulo[data-falha] .gg-titulo-falha {
-  display: block;
-  position: absolute;
-  inset: 0;
-  text-shadow: -3px 0 #ff344b, 3px 0 #47eaff, 0 2px #000;
+.gg-btn-ouvir-abismo:hover,
+.gg-btn-ouvir-abismo:focus-visible {
+  opacity: 1;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(16, 16, 20, 0.94);
+  outline: none;
 }
 
-.gg-fenda-abertura,
-.gg-fenda-salto,
-.gg-fenda-respira,
-.gg-fenda-garras,
-.gg-fenda-linha {
-  transform-box: view-box;
-  transform-origin: 500px 180px;
+.gg-btn-ouvir-abismo[aria-pressed="true"] {
+  opacity: 0.96;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.52);
+  background: rgba(18, 18, 22, 0.92);
 }
 
-.gg-fenda-abertura { animation: gg-fenda-rasgar 3s ease-out both; }
-.gg-fenda-respira { animation: gg-fenda-respirar 7s ease-in-out 3s infinite; }
-.gg-fenda-ambiente { animation: gg-fenda-entrar 1.45s ease 1.1s both; }
-.gg-fenda-grao { opacity: .37; }
-.gg-fenda-trincas { fill: none; stroke: #a7a9ad; stroke-width: 1.25; opacity: .55; }
+.gg-hero .gg-subtitulo {
+  text-shadow: 0 1px 4px #000, 0 0 9px #000;
+}
 
-.gg-fenda-glow,
+.gg-hero .gg-hero-meta {
+  background: #030303;
+}
+
+.gg-hero .gg-hero-meta img {
+  filter: grayscale(1);
+}
+
+/* ---------- Camadas SVG da fenda (somente transform e opacity) ---------- */
+.gg-fenda-respira {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.gg-fenda-veias {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.42;
+  will-change: opacity;
+}
+
+.gg-fenda-borda-halo,
 .gg-fenda-borda {
   fill: none;
-  stroke: white;
   stroke-linejoin: bevel;
 }
 
-.gg-fenda-borda { stroke-width: 7.5; }
-.gg-fenda-glow {
-  stroke-width: 12;
-  filter: blur(5px);
-  opacity: .45;
-  animation: gg-fenda-brilhar 7s ease-in-out 3s infinite;
+.gg-fenda-borda-halo {
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 11;
 }
 
-.gg-fenda-filetes {
-  filter: blur(.65px);
-  animation: gg-fenda-entrar .3s ease 1.2s both;
+.gg-fenda-borda {
+  stroke: #f2f2f2;
+  stroke-width: 4.5;
 }
 
 .gg-fenda-filete {
-  opacity: .24;
-  animation: gg-fenda-fio var(--ciclo) ease-out var(--atraso) infinite both;
+  opacity: 0.34;
+  will-change: opacity;
 }
 
+.gg-fenda-escuro {
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* Olhos internos: pálpebras (scaleY), pupilas (translate+scale) e olho vermelho (opacity) */
 .gg-fenda-olhos {
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform 120ms, opacity 120ms;
-  filter: drop-shadow(0 0 4px #fff9);
+  transition: transform 0.16s ease;
 }
 
-.gg-fenda-par { animation: gg-fenda-acender .28s steps(4, end) both; }
-.gg-exp-cerrado .gg-fenda-olhos { transform: scaleY(.65); }
-.gg-exp-piscando .gg-fenda-olhos,
-.gg-exp-sumido .gg-fenda-olhos { opacity: 0; }
-.gg-exp-encolhido .gg-fenda-olhos { transform: scale(.86); }
-.gg-exp-inclinado .gg-fenda-olhos { transform: rotate(-7deg); }
-.gg-exp-arregalado .gg-fenda-olhos { transform: scale(1.08); }
-.gg-exp-sorriso .gg-fenda-olhos { transform: scaleY(.88); }
+.gg-olho-pupila {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.gg-olho-palpebra {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.gg-olho-vermelho {
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* Expressões reativas ao toque/eventos da loja (sem sincronizar piscadas!) */
+.gg-exp-cerrado .gg-fenda-olhos { transform: scaleY(0.84); }
+.gg-exp-encolhido .gg-fenda-olhos { transform: scale(0.92); }
+.gg-exp-inclinado .gg-fenda-olhos { transform: rotate(-4deg); }
+.gg-exp-arregalado .gg-fenda-olhos { transform: scale(1.06); }
+.gg-exp-sorriso .gg-fenda-olhos { transform: scaleY(0.92); }
 
 .gg-fenda-garras {
   fill: #101013;
-  stroke: #88888f;
-  stroke-width: 2.1;
+  stroke: #76767d;
+  stroke-width: 1.9;
   stroke-linejoin: bevel;
-  animation: gg-fenda-entrar .7s ease 1.3s both, gg-fenda-agarrar 7s ease-in-out 3s infinite;
 }
 
-.gg-fenda-po {
-  fill: #c8c8cb;
-  animation: gg-fenda-po var(--ciclo) linear var(--atraso) infinite both;
-}
-
-.gg-fenda-linha {
-  opacity: 0;
-  fill: none;
-  stroke: #fff;
-  stroke-width: 3;
-  filter: drop-shadow(0 0 6px #fff);
-  animation: gg-fenda-linha 1.2s cubic-bezier(.74, 0, .3, 1) both;
-}
-
-.gg-fenda-ponto {
-  opacity: 0;
-  fill: #fff;
-  filter: drop-shadow(0 0 7px #fff);
-  animation: gg-fenda-ponto .55s steps(1) both;
-}
-
-.gg-fenda-surto {
-  opacity: 0;
-  fill: none;
-  stroke: #fff9;
-  stroke-width: 1.3;
-  animation: gg-fenda-surto .3s ease-out both;
-}
-
-.gg-fenda-lasca {
-  fill: #fff;
-  stroke: none;
-  animation: gg-fenda-lasca .3s ease-out both;
-}
-
-.gg-fenda-pulso { animation: gg-fenda-pulso 10s linear 3s infinite both; }
-.gg-fenda-fatia, .gg-fenda-rgb, .gg-fenda-flash { visibility: hidden; }
-.gg-fenda-vermelho { translate: -3px; }
-.gg-fenda-ciano { translate: 3px; }
-
-.gg-hero[data-fenda-falha] :is(.gg-fenda-fatia, .gg-fenda-rgb) { visibility: visible; }
-.gg-hero[data-fenda-falha] .gg-fenda-rgb { mix-blend-mode: screen; }
-.gg-hero[data-fenda-falha] .gg-fenda-filete { animation-play-state: paused; }
-.gg-hero[data-fenda-falha] .gg-fenda-filetes { animation: gg-fenda-piscar .068s steps(2, end) infinite; }
-.gg-hero[data-fenda-falha] .gg-fenda-grao { opacity: .8; }
-.gg-hero[data-fenda-falha]::after { opacity: .29; }
-.gg-hero[data-fenda-tranco] .gg-fenda-salto { transform: translate(3px, -2px) scaleY(1.26); }
-
-.gg-fenda-flash { background: radial-gradient(ellipse at center, #fff, #fff9 18%, transparent 63%); }
-.gg-hero[data-fenda-estalo] .gg-fenda-flash { visibility: visible; }
-
-@keyframes gg-fenda-ponto {
-  0%, 71%, 100% { opacity: 0; }
-  19%, 46%, 84% { opacity: 1; }
-  35% { opacity: .25; }
-}
-
-@keyframes gg-fenda-linha {
-  0%, 41.65% { opacity: 0; transform: scaleX(.006); }
-  41.67% { opacity: 1; transform: scaleX(.006); }
-  99.9% { opacity: 1; transform: scaleX(1); }
-  100% { opacity: 0; transform: scaleX(1); }
-}
-
-@keyframes gg-fenda-rasgar {
-  0%, 39.99% { opacity: 0; transform: scaleY(.02); }
-  40% { opacity: 1; transform: scaleY(.32); }
-  53% { transform: scaleY(.31); }
-  54.67% { transform: scaleY(.62); }
-  68% { transform: scaleY(.60); }
-  70% { transform: scaleY(.84); }
-  83% { transform: scaleY(.82); }
-  85.67% { transform: scaleY(1.08); }
-  100% { opacity: 1; transform: scaleY(1); }
-}
-
-@keyframes gg-fenda-shake {
-  0%, 38.9%, 40.8%, 54%, 56.4%, 69.4%, 71.8%, 85%, 88.2%, 100% { translate: 0 0; }
-  39.5%, 54.7%, 70%, 85.7% { translate: 3px -2px; }
-  40.1%, 55.5%, 71%, 86.7% { translate: -2px 1px; }
-}
-
-@keyframes gg-fenda-entrar { from { opacity: 0; } to { opacity: 1; } }
-
-@keyframes gg-fenda-acender {
-  0%, 25% { opacity: 0; }
-  50% { opacity: .65; }
-  75% { opacity: .34; }
-  100% { opacity: 1; }
-}
-
-@keyframes gg-fenda-respirar {
-  0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(1.055); }
-}
-
-@keyframes gg-fenda-agarrar {
-  0%, 100% { transform: scaleX(1); }
-  50% { transform: scaleX(.984); }
-}
-
-@keyframes gg-fenda-brilhar {
-  0%, 100% { opacity: .42; }
-  50% { opacity: .76; }
-}
-
-@keyframes gg-fenda-fio {
-  0% { opacity: 0; transform: scaleY(.04); }
-  18% { opacity: .88; }
-  62% { opacity: .35; transform: translateX(var(--dx)) scaleY(1); }
-  86%, 100% { opacity: 0; transform: translateX(var(--dx)) scaleY(1.32); }
-}
-
-@keyframes gg-fenda-po {
-  0%, 100% { opacity: 0; }
-  27% { opacity: .52; }
-  100% { transform: translate(var(--dx), var(--dy)); }
-}
-
-@keyframes gg-fenda-surto {
-  0%, 100% { opacity: 0; }
-  18% { opacity: .85; }
-}
-
-@keyframes gg-fenda-lasca { to { transform: translate(var(--dx), var(--dy)) rotate(6deg); } }
-
-@keyframes gg-fenda-pulso {
-  0% { transform: translateX(0); opacity: 0; }
-  4%, 14% { opacity: 1; }
-  18%, 100% { transform: translateX(865px); opacity: 0; }
-}
-
-@keyframes gg-fenda-piscar { 50% { opacity: .14; } }
-@keyframes gg-fenda-cursor { 50% { opacity: 0; } }
-
+/* Aba oculta: pausa animações CSS imediatamente */
 .gg-hero[data-fenda-pausa] *,
 .gg-hero[data-fenda-pausa]::before,
-.gg-hero[data-fenda-pausa]::after { animation-play-state: paused !important; }
-
-@media (max-width: 600px) {
-  .gg-hero .gg-hero-in { padding-inline: 12px; }
+.gg-hero[data-fenda-pausa]::after {
+  animation-play-state: paused !important;
 }
 
+/* ---------- Mobile (touch/coarse): reduz veias e ruído pela metade ---------- */
+@media (hover: none) and (pointer: coarse) {
+  .gg-hero::after {
+    opacity: 0.026;
+  }
+
+  .gg-fenda-veias-sec {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .gg-loja {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gg-hero .gg-hero-in {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 12px;
+  }
+
+  .gg-hero .gg-hero-meta {
+    justify-content: center;
+    overflow-wrap: anywhere;
+  }
+
+  .gg-hero .gg-entidade {
+    --altura-fenda: clamp(180px, 44vw, 240px);
+  }
+
+  .gg-hero .gg-entidade .gg-titulo {
+    font-size: clamp(1rem, 5.2vw, 1.85rem);
+    letter-spacing: 0.09em;
+  }
+
+  .gg-btn-ouvir-abismo {
+    position: static;
+    justify-self: end;
+    margin-top: -4px;
+    font-size: 0.64rem;
+    padding: 4px 8px;
+  }
+}
+
+/* ---------- Acessibilidade: prefers-reduced-motion ---------- */
+/* Mantém piscadas (dirigidas via transform JS mais lento), desliga glitch, ruído animado e respiração */
 @media (prefers-reduced-motion: reduce) {
-  .gg-hero *,
-  .gg-hero::before,
-  .gg-hero::after { animation: none !important; transition: none !important; }
-  .gg-fenda-pulso, .gg-fenda-po { opacity: 0; }
+  .gg-hero::after {
+    animation: none !important;
+  }
+
+  .gg-hero .gg-ent-cursor-txt {
+    animation: none !important;
+  }
+
+  .gg-titulo-rgb {
+    display: none !important;
+  }
+
+  .gg-fenda-olhos {
+    transition: none !important;
+  }
 }

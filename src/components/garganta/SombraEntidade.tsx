@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { RasgoHorizontal } from "./RasgoHorizontal";
+import { CONFIG, RasgoHorizontal, abismoSom } from "./RasgoHorizontal";
 import "./rasgo-horizontal.css";
 import { GARGANTA_ABISMO_CFG } from "@/lib/garganta-abismo-config";
 import { gargantaAudio } from "@/lib/garganta-audio";
@@ -14,12 +14,14 @@ import {
 export { avisarEntidadeGarganta, type EventoEntidade, type ExpressaoSombra };
 
 const FALAS_CICLO_TYPEWRITER = [
+  "compre logo... antes que eu feche a fenda com você aqui dentro.",
   "o preço não é só moeda...",
   "não fique parado no escuro...",
   "ele está vendo você escolher...",
   "a tinta lembra o seu nome...",
   "ninguém sai daqui de mãos vazias...",
   "os olhos das bordas nunca dormem...",
+  "ah... você encontrou a rachadura.",
 ];
 
 const FALAS_TOQUE: { expressao: ExpressaoSombra; fala: string }[] = [
@@ -31,17 +33,34 @@ const FALAS_TOQUE: { expressao: ExpressaoSombra; fala: string }[] = [
   { expressao: "encolhido", fala: "seus olhos piscam demais." },
 ];
 
+/** Trocas sutis de palavra que piscam rapidamente na frase e voltam ao normal. */
+const TROCAS_PALAVRA: readonly [string, string][] = [
+  ["dentro", "pra sempre"],
+  ["escuro", "sozinho"],
+  ["nome", "medo"],
+  ["vazias", "inteiro"],
+  ["dormem", "piscam"],
+  ["moeda", "sua alma"],
+  ["escolher", "hesitar"],
+  ["rachadura", "armadilha"],
+];
 
 /** Parado no escuro por muito tempo, ela se aproxima (nível 1 e 2). */
 const PERTO_MS: [number, number] = [9000, 22000];
 
-export function SombraEntidade({ titulo }: { titulo: string }) {
+export interface SombraEntidadeProps {
+  titulo?: string;
+}
+
+export function SombraEntidade({ titulo = "A GARGANTA · SW3" }: SombraEntidadeProps) {
   const [expressao, setExpressao] = useState<ExpressaoSombra>("arregalado");
-  const [falaAlvo, setFalaAlvo] = useState<string>("ah... você encontrou a rachadura.");
+  const [falaAlvo, setFalaAlvo] = useState<string>(FALAS_CICLO_TYPEWRITER[0]);
   const [falaVisivel, setFalaVisivel] = useState<string>("");
+  const [trocaAtiva, setTrocaAtiva] = useState<{ de: string; para: string } | null>(null);
   const [prioridadeExterna, setPrioridadeExterna] = useState<boolean>(false);
   const [toqueIdx, setToqueIdx] = useState(0);
   const [perto, setPerto] = useState<0 | 1 | 2>(0);
+  const [somAbismo, setSomAbismo] = useState(false);
   const cicloIdxRef = useRef(0);
 
   const aplicarReacao = useCallback((ev: EventoEntidade) => {
@@ -55,13 +74,14 @@ export function SombraEntidade({ titulo }: { titulo: string }) {
     return () => clearTimeout(t);
   }, []);
 
-  // Typewriter: digita letra por letra; quando está em modo ambiente, apaga e troca para próxima frase
+  // Typewriter: digita letra por letra; quando está em modo ambiente, pausa para leitura/troca e vai para a próxima
   useEffect(() => {
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       setFalaVisivel(falaAlvo);
+      setTrocaAtiva(null);
       return;
     }
 
@@ -86,9 +106,10 @@ export function SombraEntidade({ titulo }: { titulo: string }) {
           );
         } else if (!prioridadeExterna) {
           timer = setTimeout(() => {
+            setTrocaAtiva(null);
             apagando = true;
             passo();
-          }, 3400);
+          }, 8200);
         }
       } else {
         pos -= 1;
@@ -103,6 +124,7 @@ export function SombraEntidade({ titulo }: { titulo: string }) {
     };
 
     setFalaVisivel("");
+    setTrocaAtiva(null);
     const retomar = () => {
       if (!document.hidden && timer === undefined) passo();
     };
@@ -114,6 +136,49 @@ export function SombraEntidade({ titulo }: { titulo: string }) {
       if (timer) clearTimeout(timer);
     };
   }, [falaAlvo, prioridadeExterna]);
+
+  // Troca rápida de palavra na frase ("dentro" → "pra sempre") quando a frase terminou de digitar
+  const fraseCompleta = falaVisivel === falaAlvo && falaAlvo.length > 0;
+  useEffect(() => {
+    if (!fraseCompleta) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+
+    const par = TROCAS_PALAVRA.find(([de]) => falaAlvo.includes(de));
+    if (!par) return;
+
+    let tAgendar: ReturnType<typeof setTimeout> | null = null;
+    let tVoltar: ReturnType<typeof setTimeout> | null = null;
+    let primeiraVez = true;
+
+    const agendar = () => {
+      const espera = primeiraVez
+        ? 1800 + Math.random() * 2600
+        : CONFIG.atmosphere.phraseSwapMinMs +
+          Math.random() * (CONFIG.atmosphere.phraseSwapMaxMs - CONFIG.atmosphere.phraseSwapMinMs);
+      primeiraVez = false;
+      tAgendar = setTimeout(() => {
+        if (!document.hidden) {
+          setTrocaAtiva({ de: par[0], para: par[1] });
+          tVoltar = setTimeout(() => {
+            setTrocaAtiva(null);
+            agendar();
+          }, CONFIG.atmosphere.phraseSwapDurationMs);
+        } else {
+          agendar();
+        }
+      }, espera);
+    };
+
+    agendar();
+    return () => {
+      if (tAgendar) clearTimeout(tAgendar);
+      if (tVoltar) clearTimeout(tVoltar);
+      setTrocaAtiva(null);
+    };
+  }, [fraseCompleta, falaAlvo]);
 
   // Ouve eventos vindos de hover, bloqueio e compra
   useEffect(() => {
@@ -139,41 +204,6 @@ export function SombraEntidade({ titulo }: { titulo: string }) {
     };
   }, [aplicarReacao]);
 
-  // Piscadas, olhos se apertando ou sumindo brevemente na escuridão
-  useEffect(() => {
-    let t1: ReturnType<typeof setTimeout> | null = null;
-    let t2: ReturnType<typeof setTimeout> | null = null;
-    const ciclo = () => {
-      t1 = setTimeout(() => {
-        if (!document.hidden) {
-          setExpressao((atual) => {
-            if (atual !== "normal") return atual;
-            const r = Math.random();
-            if (r < 0.55) {
-              // piscada irregular: às vezes dupla
-              const dupla = Math.random() < 0.3;
-              t2 = setTimeout(() => setExpressao("normal"), dupla ? 420 : 150 + Math.random() * 120);
-              return "piscando";
-            }
-            if (r < 0.72) {
-              t2 = setTimeout(() => setExpressao("normal"), 1200);
-              return "cerrado";
-            }
-            // Olhos somem completamente por um instante assustador
-            t2 = setTimeout(() => setExpressao("normal"), 850);
-            return "sumido";
-          });
-        }
-        ciclo();
-      }, 6500 + Math.random() * 11000);
-    };
-    ciclo();
-    return () => {
-      if (t1) clearTimeout(t1);
-      if (t2) clearTimeout(t2);
-    };
-  }, []);
-
   // "não fique parado no escuro": sem mexer por um tempo, ela se aproxima; qualquer gesto afasta.
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -190,7 +220,7 @@ export function SombraEntidade({ titulo }: { titulo: string }) {
     let ultimo = 0;
     const aoMexer = () => {
       const agora = performance.now();
-      if (agora - ultimo < 400) return; // não re-arma a cada pixel
+      if (agora - ultimo < 400) return;
       ultimo = agora;
       armar();
     };
@@ -215,25 +245,65 @@ export function SombraEntidade({ titulo }: { titulo: string }) {
     });
   };
 
+  // Clique síncrono no botão discreto "ouvir o abismo" (respeita política de autoplay em Chrome/Android/iOS)
+  const handleToggleSom = () => {
+    if (somAbismo) {
+      abismoSom.desativar();
+      setSomAbismo(false);
+    } else {
+      const ok = abismoSom.ativar();
+      setSomAbismo(ok);
+    }
+  };
+
+  // Renderiza a frase com a troca rápida destacada sem mudar layout/acessibilidade
+  const renderFala = () => {
+    if (!fraseCompleta || !trocaAtiva) return falaVisivel;
+    const idx = falaVisivel.indexOf(trocaAtiva.de);
+    if (idx < 0) return falaVisivel;
+    return (
+      <>
+        {falaVisivel.slice(0, idx)}
+        <span className="gg-fala-troca">{trocaAtiva.para}</span>
+        {falaVisivel.slice(idx + trocaAtiva.de.length)}
+      </>
+    );
+  };
+
   return (
     <div className={`gg-entidade gg-exp-${expressao}${perto ? ` is-perto-${perto}` : ""}`}>
       <button
         type="button"
         className="gg-entidade-btn"
         onClick={handleCutucar}
-        aria-label="Entidade de sombra com fendas de luz no rosto, observando. Toque para interagir."
+        aria-label="Fenda horizontal escura com olhos observando. Toque para interagir."
         title="...ela está te encarando..."
       >
         <RasgoHorizontal />
       </button>
 
       <h1 id="gg-titulo" className="gg-titulo">
-        <span className="gg-titulo-original">{titulo}</span>
-        <span className="gg-titulo-falha" aria-hidden="true" />
+        <span className="gg-titulo-base">{titulo}</span>
+        <span className="gg-titulo-rgb gg-titulo-rgb-r" aria-hidden="true">
+          {titulo}
+        </span>
+        <span className="gg-titulo-rgb gg-titulo-rgb-c" aria-hidden="true">
+          {titulo}
+        </span>
       </h1>
 
+      <button
+        type="button"
+        className="gg-btn-ouvir-abismo"
+        aria-pressed={somAbismo}
+        onClick={handleToggleSom}
+        title={somAbismo ? "Desligar som do abismo" : "Ouvir o abismo"}
+      >
+        {somAbismo ? "🔊 calar o abismo" : "🔈 ouvir o abismo"}
+      </button>
+
       <p className="gg-entidade-fala" role="status" aria-live="polite">
-        “{falaVisivel}”
+        “{renderFala()}”
         <span className="gg-ent-cursor-txt gg-cursor-dig" aria-hidden="true">
           _
         </span>
