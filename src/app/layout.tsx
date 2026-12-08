@@ -44,6 +44,17 @@ const bangers = Bangers({
 
 export const dynamic = "force-dynamic";
 
+/** Base das URLs absolutas (og:image). Nunca derruba o build se a variável vier sem "https://". */
+function urlBaseDoSite(): URL {
+  const padrao = "https://loja-sw3.matheushs1a.workers.dev";
+  const bruto = (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_ORIGIN || padrao).trim();
+  try {
+    return new URL(/^https?:\/\//.test(bruto) ? bruto : `https://${bruto}`);
+  } catch {
+    return new URL(padrao);
+  }
+}
+
 export const metadata: Metadata = {
   title: {
     default: "Loja SW3 — Shinobi World 3: Ninja Trinity",
@@ -52,7 +63,7 @@ export const metadata: Metadata = {
   description:
     "Loja do RPG de ninjas no Discord — Shinobi World 3: Ninja Trinity. Armas, pergaminhos, jutsus, missões e equipamentos adquiridos com S Ryō.",
   // Prévia do link quando colado no Discord (embed): título, texto e arte 1200×630.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://loja-sw3.matheushs1a.workers.dev"),
+  metadataBase: urlBaseDoSite(),
   openGraph: {
     type: "website",
     locale: "pt_BR",
