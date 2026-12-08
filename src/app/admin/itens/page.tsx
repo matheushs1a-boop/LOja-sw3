@@ -29,6 +29,8 @@ export default function AdminItensPage() {
   const router = useRouter();
 
   const [edicao, setEdicao] = useState<{ item: ItemLoja | null } | null>(null);
+  // Itens com troca de visibilidade em andamento (evita duas chamadas no clique duplo).
+  const [alternando, setAlternando] = useState<ReadonlySet<number>>(() => new Set());
   const [busca, setBusca] = useState("");
   const buscaDiferida = useDeferredValue(busca);
   const [filtroCat, setFiltroCat] = useState<"todas" | Categoria>("todas");
@@ -55,7 +57,19 @@ export default function AdminItensPage() {
       return true;
     };
     const anterior = item.ativo !== false;
-    if (!(await aplicar(ativo))) return;
+    if (alternando.has(item.id)) return;
+    setAlternando((s) => new Set(s).add(item.id));
+    let ok = false;
+    try {
+      ok = await aplicar(ativo);
+    } finally {
+      setAlternando((s) => {
+        const n = new Set(s);
+        n.delete(item.id);
+        return n;
+      });
+    }
+    if (!ok) return;
     mostrarToast(`Visibilidade atualizada: ${item.nome}`, {
       acao: {
         label: "Desfazer",
@@ -147,6 +161,7 @@ export default function AdminItensPage() {
           <input
             type="checkbox"
             checked={i.ativo !== false}
+            disabled={alternando.has(i.id)}
             aria-label={`Mostrar ${i.nome} na loja`}
             onChange={(e) => void alternarVisibilidade(i, e.target.checked)}
           />
