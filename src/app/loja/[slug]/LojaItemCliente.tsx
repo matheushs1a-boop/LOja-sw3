@@ -5,7 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { ThumbItem } from "@/components/ThumbItem";
@@ -176,6 +176,8 @@ export function LojaItemCliente({
   descricaoLonga?: string | null;
 }) {
   const router = useRouter();
+  const queryVoltar = useSearchParams().get("voltar");
+  const voltarPara = queryVoltar ? `/loja?${new URLSearchParams(queryVoltar)}` : "/loja";
   const { itens, saldo, descontoCupom, autenticado, usuarioAtual, isAdmin, mostrarToast } = useApp();
   const [modalAberto, setModalAberto] = useState(false);
   // Ferramentas do Modo Staff
@@ -274,7 +276,7 @@ export function LojaItemCliente({
           </h1>
           <p>Falhando — este item pode ter sido removido ou o endereço está incorreto.</p>
         </div>
-        <Link href="/loja" className="btn sm">
+        <Link href={voltarPara} scroll={queryVoltar === null} className="btn sm">
           <NarutoText>Voltar para a loja</NarutoText>
         </Link>
       </section>
@@ -401,7 +403,7 @@ export function LojaItemCliente({
       style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
     >
       <nav className="it-crumb" aria-label="Trilha de navegação">
-        <Link href="/loja">Loja</Link>
+        <Link href={voltarPara} scroll={queryVoltar === null}>Loja</Link>
         <span aria-hidden="true">›</span>
         <Link href={`/loja?categoria=${encodeURIComponent(item.categoria)}`}>
           {item.categoria}
@@ -410,7 +412,7 @@ export function LojaItemCliente({
         <span aria-current="page">{item.nome}</span>
       </nav>
       <div className="it-back" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-        <Link href="/loja" className="btn sec sm">
+        <Link href={voltarPara} scroll={queryVoltar === null} className="btn sec sm">
           <SwIcon name="i-back" />
           <NarutoText>Voltar para a loja</NarutoText>
         </Link>

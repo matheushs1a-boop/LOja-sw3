@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BannerFestival } from "@/components/BannerFestival";
 import { FiltroCategorias } from "@/components/FiltroCategorias";
@@ -27,36 +27,70 @@ import {
   RARIDADE_ORDEM,
 } from "@/lib/format";
 import type {
-  FiltroCategoria,
   OrdenacaoLoja,
   Raridade,
 } from "@/types";
 
 const ITENS_INICIAIS = 9; // 3 fileiras de 3 colunas
 const ITENS_PASSO = 6; // +2 fileiras de 3 colunas por clique
+const CHAVE_ROLAGEM = "sw3-loja-rolagem";
 
 export default function LojaPage() {
   const router = useRouter();
   const { itens, eventos, descontoCupom, catalogoIndisponivel, dentroDaGarganta, isAdmin, isAdminPainel, mostrarToast } = useApp();
   const [criandoItem, setCriandoItem] = useState(false);
   const eventoAtivo = eventos.find((e) => e.ativo) ?? null;
-  const [busca, setBusca] = useState("");
+  const params = useSearchParams();
+  const query = params.toString();
+  const buscaUrl = params.get("q") ?? "";
+  const [busca, setBusca] = useState(buscaUrl);
   const buscaDiferida = useDeferredValue(busca);
-  const [ordenacao, setOrdenacao] = useState<OrdenacaoLoja>("");
-  const [categoria, setCategoria] = useState<FiltroCategoria>(() => {
-    if (typeof window === "undefined") return "Todos";
-    const cat = new URLSearchParams(window.location.search).get("categoria");
-    if (cat && (FILTROS_CATEGORIA as readonly string[]).includes(cat)) {
-      return cat as FiltroCategoria;
+  const ordem = params.get("ord");
+  const ordenacao: OrdenacaoLoja = ordem === "asc" || ordem === "desc" || ordem === "rar" ? ordem : "";
+  const cat = params.get("cat") ?? params.get("categoria");
+  const categoria = FILTROS_CATEGORIA.find((filtro) => filtro === cat) ?? "Todos";
+  const rar = params.get("rar");
+  const raridade = Object.hasOwn(RARIDADE_ORDEM, rar ?? "") ? (rar as Raridade) : "";
+  const paginaParam = Number(params.get("p"));
+  const pagina = Number.isSafeInteger(paginaParam) && paginaParam > 0 ? paginaParam : 1;
+  const limite = Math.min(itens.length, ITENS_INICIAIS + (pagina - 1) * ITENS_PASSO);
+
+  const atualizarFiltros = (novos: Record<string, string>, manterPagina = false) => {
+    const atual = new URL(window.location.href);
+    if (!manterPagina) atual.searchParams.delete("p");
+    for (const [chave, valor] of Object.entries(novos)) {
+      if (valor) atual.searchParams.set(chave, valor);
+      else atual.searchParams.delete(chave);
     }
-    return "Todos";
-  });
-  const [raridade, setRaridade] = useState<Raridade | "">("");
-  const [limite, setLimite] = useState(ITENS_INICIAIS);
+    window.history.replaceState(null, "", atual);
+  };
 
   useEffect(() => {
-    setLimite(ITENS_INICIAIS);
-  }, [busca, ordenacao, categoria, raridade]);
+    const buscaAtual = new URLSearchParams(window.location.search).get("q") ?? "";
+    if (buscaUrl === buscaAtual) setBusca(buscaUrl);
+  }, [buscaUrl]);
+
+  useEffect(() => {
+    try {
+      const dados = sessionStorage.getItem(CHAVE_ROLAGEM);
+      if (!dados) return;
+      const posicao: { query: string; y: number } = JSON.parse(dados);
+      if (posicao.query !== query || !Number.isFinite(posicao.y)) return;
+      sessionStorage.removeItem(CHAVE_ROLAGEM);
+      const frame = requestAnimationFrame(() => window.scrollTo({ top: posicao.y, behavior: "instant" }));
+      return () => cancelAnimationFrame(frame);
+    } catch {
+      // A navegação continua disponível quando o navegador bloqueia sessionStorage.
+    }
+  }, [query]);
+
+  const guardarRolagem = useCallback(() => {
+    try {
+      sessionStorage.setItem(CHAVE_ROLAGEM, JSON.stringify({ query, y: window.scrollY }));
+    } catch {
+      // A URL ainda preserva os filtros.
+    }
+  }, [query]);
 
   const itensVisiveis = useMemo(
     () =>
@@ -105,10 +139,8 @@ export default function LojaPage() {
   }, [buscaDiferida, categoria, descontoCupom, itensVisiveis, ordenacao, raridade]);
 
   const limparFiltros = () => {
-    setCategoria("Todos");
-    setRaridade("");
     setBusca("");
-    setOrdenacao("");
+    atualizarFiltros({ cat: "", categoria: "", rar: "", q: "", ord: "" });
   };
 
   if (dentroDaGarganta) {
@@ -165,13 +197,16 @@ export default function LojaPage() {
 
       <FiltroCategorias
         busca={busca}
-        onBuscaChange={setBusca}
+        onBuscaChange={(q) => {
+          setBusca(q);
+          atualizarFiltros({ q });
+        }}
         ordenacao={ordenacao}
-        onOrdenacaoChange={setOrdenacao}
+        onOrdenacaoChange={(ord) => atualizarFiltros({ ord })}
         categoriaAtiva={categoria}
-        onCategoriaChange={setCategoria}
+        onCategoriaChange={(cat) => atualizarFiltros({ cat: cat === "Todos" ? "" : cat, categoria: "" })}
         raridadeAtiva={raridade}
-        onRaridadeChange={setRaridade}
+        onRaridadeChange={(rar) => atualizarFiltros({ rar })}
       />
 
       <p className="result" aria-live="polite">
@@ -189,6 +224,8 @@ export default function LojaPage() {
                 key={item.id}
                 item={item}
                 descontoCupom={descontoCupom}
+                queryVoltar={query}
+                aoAbrir={guardarRolagem}
               />
             ))}
             {isAdminPainel ? (
@@ -252,7 +289,7 @@ export default function LojaPage() {
           <button
             type="button"
             className="btn-naruto-mais"
-            onClick={() => setLimite((n) => n + ITENS_PASSO)}
+            onClick={() => atualizarFiltros({ p: String(pagina + 1) }, true)}
           >
             <span className="nmais-hanko" aria-hidden="true">
               巻

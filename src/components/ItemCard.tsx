@@ -20,10 +20,12 @@ export interface ItemCardProps {
   item: ItemLoja;
   descontoCupom?: number;
   priority?: boolean;
+  queryVoltar?: string;
+  aoAbrir?: () => void;
   onSelecionar?: (item: ItemLoja) => void;
 }
 
-export const ItemCard = memo(function ItemCard({ item, descontoCupom = 0, priority = false }: ItemCardProps) {
+export const ItemCard = memo(function ItemCard({ item, descontoCupom = 0, priority = false, queryVoltar, aoAbrir }: ItemCardProps) {
   const giro = tipoGiroDoItem(item.lethItemId);
   const precoFinal = calcularPrecoExibicao(item, descontoCupom);
   const ilimitado = item.estoque === null;
@@ -38,8 +40,11 @@ export const ItemCard = memo(function ItemCard({ item, descontoCupom = 0, priori
 
   return (
     <Link
-      href={`/loja/${encodeURIComponent(item.slug)}`}
-      onClick={() => Sons.tocar("ui_modal_abrir", { volume: 0.65 })}
+      href={`/loja/${encodeURIComponent(item.slug)}${queryVoltar === undefined ? "" : `?${new URLSearchParams({ voltar: queryVoltar })}`}`}
+      onClick={() => {
+        aoAbrir?.();
+        Sons.tocar("ui_modal_abrir", { volume: 0.65 });
+      }}
       className={`ofuda r-${item.raridade}${esgotado ? " out" : ""}${item.semDadosZip ? " is-falhando" : ""}`}
       style={{ "--rc": item.cor || `var(--${item.raridade})` } as CSSProperties}
       aria-label={`${item.nome}, ${RARIDADE_LABEL[item.raridade]}, ${precoFinal > 0 ? `${formatarRyo(precoFinal)} S Ryō` : "sem preço"}${indisponivel ? ", fora de venda" : ""}${esgotado ? ", esgotado" : ""}${item.semDadosZip ? `, ${rotuloFalha.toLowerCase()}` : ""}`}
