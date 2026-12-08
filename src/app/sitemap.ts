@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createPublicSupabase } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
+import { comTimeout, lerOuCarregarCachePublico } from "@/lib/supabase/cache-publico";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://loja-sw3.matheushs1a.workers.dev";
@@ -19,14 +20,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!isSupabaseConfigured()) return rotasFixas;
 
   try {
-    const supabase = await createServerSupabase();
-    const { data } = await supabase
-      .from("itens")
-      .select("slug, updated_at")
-      .eq("ativo", true)
-      .order("id", { ascending: true });
+    const { dados } = await lerOuCarregarCachePublico<{ slug: string; updated_at?: string | null }[]>(
+      "sitemap",
+      async () => {
+        const supabase = createPublicSupabase();
+        const { valor, esgotado } = await comTimeout(
+          supabase
+            .from("itens")
+            .select("slug, updated_at")
+            .eq("ativo", true)
+            .order("id", { ascending: true })
+            .limit(300),
+          4000,
+          null,
+        );
+        return { ok: !esgotado && Boolean(valor) && !valor?.error, dados: valor?.data ?? [] };
+      },
+      { ttlMemoriaMs: 300_000, ttlEdgeSeg: 3600 },
+    );
 
-    const rotasItens: MetadataRoute.Sitemap = (data ?? []).map((item) => ({
+    const rotasItens: MetadataRoute.Sitemap = (dados ?? []).map((item) => ({
       url: `${baseUrl}/loja/${item.slug}`,
       lastModified: item.updated_at ? new Date(String(item.updated_at)) : agora,
       changeFrequency: "weekly",

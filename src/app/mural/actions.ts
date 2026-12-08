@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidarCachePublico } from "@/lib/supabase/cache-publico";
 import { z } from "zod";
 import { getModeradorContext } from "@/lib/supabase/staff";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -50,6 +51,7 @@ export async function publicarMural(
     };
   }
 
+  await invalidarCachePublico(["mural"]);
   revalidatePath("/mural");
   return { ok: true, data: { id: Number(data) } };
 }
@@ -71,6 +73,7 @@ export async function apagarMural(entrada: unknown): Promise<Resultado<null>> {
     : await supabase.rpc("mural_apagar_meu", { p_post: id });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível apagar o anúncio.") };
 
+  await invalidarCachePublico(["mural"]);
   revalidatePath("/mural");
   return { ok: true, data: null };
 }
@@ -87,6 +90,7 @@ export async function editarMural(entrada: unknown): Promise<Resultado<null>> {
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível editar o anúncio.") };
 
+  await invalidarCachePublico(["mural"]);
   revalidatePath("/mural");
   return { ok: true, data: null };
 }
@@ -103,6 +107,7 @@ export async function fixarMural(entrada: unknown): Promise<Resultado<null>> {
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível alterar o destaque do anúncio.") };
 
+  await invalidarCachePublico(["mural"]);
   revalidatePath("/mural");
   return { ok: true, data: null };
 }

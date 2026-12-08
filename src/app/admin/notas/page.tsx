@@ -142,7 +142,7 @@ export default function AdminNotasPage() {
                 <span className="stf-avatar sm" aria-hidden="true">
                   {jogador.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={jogador.avatarUrl} alt="" />
+                    <img src={jogador.avatarUrl} alt="" loading="lazy" decoding="async" />
                   ) : (
                     jogador.nome.slice(0, 1).toUpperCase()
                   )}

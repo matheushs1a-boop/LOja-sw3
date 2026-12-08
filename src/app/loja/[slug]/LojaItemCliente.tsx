@@ -26,7 +26,7 @@ import {
   type Estilo,
   type Golpe,
 } from "@/lib/golpes";
-import type { AbaTecnica, CorNotaItem, NotaItem, Raridade } from "@/types";
+import type { AbaTecnica, CorNotaItem, NotaItem, Raridade, TecnicaItem } from "@/types";
 import { MoedaRyo } from "@/components/MoedaRyo";
 import { SwIcon } from "@/components/Icons";
 import type { TecnicaInicialEditor } from "@/components/staff/FerramentasItemStaff";
@@ -165,9 +165,15 @@ function DescricaoMarkdown({ texto }: { texto: string }) {
 export function LojaItemCliente({
   slug,
   estiloId,
+  notasIniciais,
+  tecnicasIniciais,
+  descricaoLonga,
 }: {
   slug: string;
   estiloId: string | null;
+  notasIniciais?: NotaItem[];
+  tecnicasIniciais?: TecnicaItem[];
+  descricaoLonga?: string | null;
 }) {
   const router = useRouter();
   const { itens, saldo, descontoCupom, autenticado, usuarioAtual, isAdmin, mostrarToast } = useApp();
@@ -221,12 +227,25 @@ export function LojaItemCliente({
   } catch {
     param = slug;
   }
-  const item =
+  const itemBase =
     itens.find(
       (x) =>
         (isAdmin || itemVisivelNaLoja(x)) &&
         (x.slug === param || x.estiloId === param || String(x.id) === param),
     ) ?? null;
+
+  const item = useMemo(
+    () =>
+      itemBase
+        ? {
+            ...itemBase,
+            descricaoLonga: descricaoLonga ?? itemBase.descricaoLonga,
+            notas: notasIniciais ?? itemBase.notas ?? [],
+            tecnicas: tecnicasIniciais ?? itemBase.tecnicas ?? [],
+          }
+        : null,
+    [descricaoLonga, itemBase, notasIniciais, tecnicasIniciais],
+  );
 
   const tecnicasEstiloImportaveis = useMemo(
     () => (estilo ? estilo.golpes.map(golpeParaTecnicaImportavel) : []),

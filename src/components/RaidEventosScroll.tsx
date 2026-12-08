@@ -151,7 +151,7 @@ export function RaidEventosScroll({ temEventoAtivo }: { temEventoAtivo: boolean 
                     <div className="raid-boss-av" aria-hidden="true">
                       {raid.boss.imagemUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={raid.boss.imagemUrl} alt={raid.boss.nome} />
+                        <img src={raid.boss.imagemUrl} alt={raid.boss.nome} loading="lazy" decoding="async" />
                       ) : (
                         <svg viewBox="0 0 64 64" width="66" height="66">
                           <circle cx="32" cy="26" r="16" fill="#3b1c10" />
@@ -280,7 +280,7 @@ export function RaidEventosScroll({ temEventoAtivo }: { temEventoAtivo: boolean 
                           <span className="stf-avatar sm" aria-hidden="true">
                             {p.avatarUrl ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={p.avatarUrl} alt="" />
+                              <img src={p.avatarUrl} alt="" loading="lazy" decoding="async" />
                             ) : (
                               p.nome.slice(0, 1).toUpperCase()
                             )}

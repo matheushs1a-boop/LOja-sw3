@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidarCachePublico } from "@/lib/supabase/cache-publico";
 import { z } from "zod";
 import { getModeradorContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
@@ -96,6 +97,7 @@ async function revalidarItem(
   itemId: number,
 ) {
   const { data } = await supabase.from("itens").select("slug").eq("id", itemId).maybeSingle();
+  await invalidarCachePublico(["catalogo", "sitemap"]);
   revalidatePath("/loja");
   revalidatePath("/admin/itens");
   if (data?.slug) revalidatePath(`/loja/${data.slug}`);

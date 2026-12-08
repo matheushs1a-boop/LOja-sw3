@@ -187,9 +187,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <AvisoNavegadorDiscord autenticado={autenticado} carregando={carregandoDiscord} />
           {bancoIndisponivel ? (
             <div className="empty sw-aviso-banco" role="alert">
-              <b>A loja está sem conexão com o banco</b>
-              Não foi possível carregar os dados agora. Atualize a página em alguns instantes; se o aviso
+              <b>A loja está temporariamente sem conexão com o banco</b>
+              Não foi possível carregar os dados agora. Clique para tentar de novo em instantes; se o aviso
               continuar, chame a staff no Discord.
+              <div style={{ marginTop: 10 }}>
+                <button type="button" className="btn sm" onClick={() => router.refresh()}>
+                  Tentar novamente
+                </button>
+              </div>
             </div>
           ) : null}
           {children}

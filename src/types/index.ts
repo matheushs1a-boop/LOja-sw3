@@ -370,6 +370,8 @@ export interface InitialAppData {
   auditoria: RegistroAuditoria[];
   eventos: EventoAgenda[];
   vendasHoje: number;
+  /** Contagem leve de notas pendentes para o selo do topo (sem carregar todos os jogadores). */
+  notasPendentesCount?: number;
   temaInicial?: PreferenciasTema;
   garganta?: GargantaEstadoInicial;
 }

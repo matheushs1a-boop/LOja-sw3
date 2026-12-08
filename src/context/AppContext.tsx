@@ -140,6 +140,8 @@ interface AppContextValue {
   eventos: EventoAgenda[];
   vendasHoje: number;
   notasPendentesCount: number;
+  /** Hidrata lista de jogadores e vendas quando a staff entra em /admin/*. */
+  hidratarDadosStaff: (dados: { jogadores: JogadorPerfil[]; vendasHoje: number }) => void;
   temMissaoAtiva: boolean;
   setTemMissaoAtiva: (ativa: boolean) => void;
   relatosPendentesCount: number;
@@ -266,6 +268,7 @@ export function AppProvider({
     let ocupado = false;
     let pendente = false;
     let ultima = Date.now();
+    let ultimaVolta = ultima;
     let agendado: ReturnType<typeof setTimeout> | null = null;
     // ETag da última leitura aplicada; só vale enquanto o Next não trouxer dados novos.
     let etag: string | null = null;
@@ -285,7 +288,7 @@ export function AppProvider({
         });
         // 304: nada mudou desde a última leitura; a tela já está certa.
         if (r.status === 304) return;
-        if (!r.ok) return;
+        if (!r.ok) throw new Error("Sincronização indisponível");
         const novo = (await r.json()) as InitialAppData;
         if (!ativo) return;
         // Chegou dado do servidor enquanto esta leitura estava no caminho: descarta e relê.
@@ -297,7 +300,11 @@ export function AppProvider({
         etag = r.headers.get("ETag");
         versaoEtag = versao;
       } catch {
-        // Sem rede: mantém o que está na tela e tenta no próximo ciclo.
+        if (ativo && versao === versaoServidorRef.current) {
+          // Mantém os dados existentes e sinaliza a falha até a próxima leitura.
+          etag = null;
+          setInitialData((atual) => atual && !atual.leituraFalhou ? { ...atual, leituraFalhou: true } : atual);
+        }
       } finally {
         ocupado = false;
         if (pendente) pedir();
@@ -314,24 +321,26 @@ export function AppProvider({
         void buscar();
       }, espera);
     };
-    pedirSyncRef.current = () => {
-      void buscar();
-    };
+    pedirSyncRef.current = pedir;
     const aoVoltar = () => {
       if (document.visibilityState !== "visible") return;
       const agora = Date.now();
-      if (pendente || agora - ultima > 1500) {
-        void buscar();
-      }
-      // Relê a página atual em segundo plano (sem tela branca). Não mexe com janela aberta
-      // nem com texto digitado.
+      // O navegador pode emitir visibilitychange e focus para a mesma volta.
+      if (agora - ultimaVolta < 1500) return;
+      ultimaVolta = agora;
       if (
         sheetsAbertasRef.current === 0 &&
         !rascunhoRef.current &&
+        !ocupado &&
+        !agendado &&
+        !pendente &&
         agora - ultimoRefreshAbaRef.current > 2500
       ) {
         ultimoRefreshAbaRef.current = agora;
+        ultima = agora;
         router.refresh();
+      } else if (pendente || agora - ultima > 1500) {
+        pedir();
       }
     };
     let realtimeConectado = false;
@@ -404,7 +413,7 @@ export function AppProvider({
   // - página nova ou vista há mais de 30 s: a navegação já trouxe ela fresca do servidor;
   // - página vista há pouco: aparece na hora pelo cache do navegador (staleTimes no
   //   next.config) e é relida em segundo plano, sem esperar.
-  // Os dados do topo (saldo, inventário...) sempre são relidos pelo /api/sincronizar.
+  // Ao reaproveitar uma página, o refresh também atualiza os dados do topo.
   useEffect(() => {
     if (!sincronizar) return;
     const agora = Date.now();
@@ -413,8 +422,11 @@ export function AppProvider({
     if (ultimoPathnameRef.current === pathname) return;
     ultimoPathnameRef.current = pathname;
     ultimoRefreshAbaRef.current = agora;
-    pedirSyncRef.current?.();
-    if (vistaEm !== undefined && agora - vistaEm < CACHE_PAGINA_MS) router.refresh();
+    if (vistaEm !== undefined && agora - vistaEm < CACHE_PAGINA_MS) {
+      router.refresh();
+    } else {
+      pedirSyncRef.current?.();
+    }
   }, [pathname, router, sincronizar]);
 
   const autenticado = Boolean(initialData?.autenticado);
@@ -443,7 +455,7 @@ export function AppProvider({
     initialData?.auditoria ?? [],
   );
   const eventos: EventoAgenda[] = useMemo(() => initialData?.eventos ?? [], [initialData?.eventos]);
-  const vendasHoje = initialData?.vendasHoje ?? 0;
+  const [vendasHoje, setVendasHoje] = useState<number>(initialData?.vendasHoje ?? 0);
   const [cupomAtivo, setCupomAtivo] = useState("");
   const [descontoCupom, setDescontoCupom] = useState(0);
 
@@ -521,9 +533,17 @@ export function AppProvider({
     setInventario(initialData.inventario);
     setExtrato(initialData.extrato);
     setPosts(initialData.posts);
-    setJogadores(initialData.jogadores);
+    // Jogadores e auditoria são carregados sob demanda em /admin/*: não zera se já hidratados.
+    if (!initialData.autenticado) {
+      setJogadores([]);
+      setAuditoria([]);
+      setVendasHoje(0);
+    } else {
+      if (initialData.jogadores.length > 0) setJogadores(initialData.jogadores);
+      if (initialData.auditoria.length > 0) setAuditoria(initialData.auditoria);
+      if (initialData.vendasHoje > 0) setVendasHoje(initialData.vendasHoje);
+    }
     setUsuarioServer(initialData.usuarioAtual);
-    setAuditoria(initialData.auditoria);
     if (initialData.garganta && !initialData.garganta.tabelaAusente) {
       setGargantaConfig(initialData.garganta.config);
       setGargantaItens(initialData.garganta.itens);
@@ -532,6 +552,14 @@ export function AppProvider({
       setGargantaTabelaAusente(true);
     }
   }, [initialData]);
+
+  const hidratarDadosStaff = useCallback(
+    (dados: { jogadores: JogadorPerfil[]; vendasHoje: number }) => {
+      setJogadores(dados.jogadores);
+      setVendasHoje(dados.vendasHoje);
+    },
+    [],
+  );
 
   // Reabre a Garganta se o jogador recarregou a página lá dentro (só estado da aba)
   useEffect(() => {
@@ -1299,14 +1327,15 @@ export function AppProvider({
     [gargantaTabelaAusente, router],
   );
 
-  const notasPendentesCount = useMemo(
-    () =>
-      jogadores.reduce(
+  const notasPendentesCount = useMemo(() => {
+    if (jogadores.length > 0) {
+      return jogadores.reduce(
         (acc, j) => acc + j.notas.filter((n) => n.status === "pendente").length,
         0,
-      ),
-    [jogadores],
-  );
+      );
+    }
+    return initialData?.notasPendentesCount ?? 0;
+  }, [initialData?.notasPendentesCount, jogadores]);
 
   const catalogoIndisponivel = Boolean(initialData?.catalogoIndisponivel ?? true);
   const bancoIndisponivel = !initialData || Boolean(initialData.leituraFalhou);
@@ -1338,6 +1367,7 @@ export function AppProvider({
       eventos,
       vendasHoje,
       notasPendentesCount,
+      hidratarDadosStaff,
       temMissaoAtiva,
       setTemMissaoAtiva,
       relatosPendentesCount,
@@ -1399,6 +1429,7 @@ export function AppProvider({
       eventos,
       vendasHoje,
       notasPendentesCount,
+      hidratarDadosStaff,
       temMissaoAtiva,
       relatosPendentesCount,
       eventoFimMs,

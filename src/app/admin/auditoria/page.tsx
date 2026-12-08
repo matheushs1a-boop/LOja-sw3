@@ -1,8 +1,9 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
+import { carregarAuditoriaPaginaAction } from "@/app/admin/actions";
 import { TabelaStaff, type ColunaStaff } from "@/components/staff/Tabela";
 import {
   CampoBusca,
@@ -53,8 +54,42 @@ function diaBrasilia(iso: string): string {
 }
 
 export default function AdminAuditoriaPage() {
-  const { auditoria, jogadores, mostrarToast } = useApp();
+  const { auditoria: auditoriaInicial, jogadores, mostrarToast } = useApp();
   const params = useSearchParams();
+
+  const [auditoria, setAuditoria] = useState<RegistroAuditoria[]>(auditoriaInicial);
+  const [pagina, setPagina] = useState(1);
+  const [temMais, setTemMais] = useState(false);
+  const [carregando, setCarregando] = useState(auditoriaInicial.length === 0);
+
+  const carregarPagina = useCallback(
+    async (p: number, anexar: boolean) => {
+      setCarregando(true);
+      try {
+        const res = await carregarAuditoriaPaginaAction(p, 30);
+        if (!res.ok) {
+          mostrarToast(res.mensagem, { erro: true });
+          return;
+        }
+        setAuditoria((prev) => {
+          if (!anexar) return res.data.itens;
+          const vistos = new Set(prev.map((x) => x.id));
+          return [...prev, ...res.data.itens.filter((x) => !vistos.has(x.id))];
+        });
+        setPagina(res.data.pagina);
+        setTemMais(res.data.temMais);
+      } catch {
+        mostrarToast("Não foi possível carregar a auditoria agora.", { erro: true });
+      } finally {
+        setCarregando(false);
+      }
+    },
+    [mostrarToast],
+  );
+
+  useEffect(() => {
+    void carregarPagina(1, false);
+  }, [carregarPagina]);
 
   const [busca, setBusca] = useState("");
   const buscaDiferida = useDeferredValue(busca);
@@ -236,7 +271,11 @@ export default function AdminAuditoriaPage() {
         linhas={filtrados}
         chave={(l) => l.id}
         vazio={
-          auditoria.length === 0 ? (
+          carregando ? (
+            <Vazio titulo="Carregando auditoria...">
+              Buscando os registros mais recentes da staff.
+            </Vazio>
+          ) : auditoria.length === 0 ? (
             <Vazio titulo="Nenhuma ação registrada">
               Toda ação da staff aparece aqui automaticamente com autor, horário e valores.
             </Vazio>
@@ -258,6 +297,19 @@ export default function AdminAuditoriaPage() {
           )
         }
       />
+
+      {temMais ? (
+        <div style={{ display: "flex", justifyContent: "center" }}>
+          <button
+            type="button"
+            className="stf-btn sec"
+            disabled={carregando}
+            onClick={() => void carregarPagina(pagina + 1, true)}
+          >
+            {carregando ? "Carregando..." : "Carregar mais 30 registros"}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

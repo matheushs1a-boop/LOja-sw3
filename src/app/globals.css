@@ -17,6 +17,7 @@
   src: local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("Roboto"),
     local("Segoe UI"), local("Liberation Sans"), local("DejaVu Sans"), local("Noto Sans");
   unicode-range: U+0020, U+00A0;
+  font-display: swap;
 }
 
 :root {

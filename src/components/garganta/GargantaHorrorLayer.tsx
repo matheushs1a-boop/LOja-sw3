@@ -1374,7 +1374,7 @@ export function GargantaHorrorLayer() {
       >
         <div className="gg-sigilo-fundo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/arte/garganta/sigilo-olhos.webp" alt="" width={900} height={459} decoding="async" />
+          <img src="/arte/garganta/sigilo-olhos.webp" alt="" width={900} height={459} loading="lazy" decoding="async" />
         </div>
         <div className="gg-ruido" />
 

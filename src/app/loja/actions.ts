@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidarCachePublico } from "@/lib/supabase/cache-publico";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { lerSessaoDiscord } from "@/lib/discord/sessao";
@@ -107,6 +108,7 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
     });
   }
 
+  await invalidarCachePublico(["catalogo"]);
   revalidatePath("/loja");
   if (itemSlug) revalidatePath(`/loja/${itemSlug}`);
   revalidatePath("/perfil");

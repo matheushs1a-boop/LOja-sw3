@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidarCachePublico } from "@/lib/supabase/cache-publico";
 import { z } from "zod";
 import { getStaffContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
@@ -34,6 +35,7 @@ export async function salvarClaSpinAction(entrada: unknown): Promise<Resultado<n
     p_id: p.data.id, p_cor: p.data.cor, p_icone: p.data.icone, p_ativo: p.data.ativo, p_peso: p.data.peso,
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível salvar o clã.") };
+  await invalidarCachePublico(["spin-clas"]);
   return feito(null);
 }
 

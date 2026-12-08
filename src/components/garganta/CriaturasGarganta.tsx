@@ -138,7 +138,7 @@ export function CriaturasGarganta({ intensidade }: { intensidade: GargantaIntens
           data-saida={c.saida}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={c.img} alt="" />
+          <img src={c.img} alt="" loading="lazy" decoding="async" />
         </div>
       ))}
     </>

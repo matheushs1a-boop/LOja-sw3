@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useApp } from "@/context/AppContext";
+import { carregarDadosStaffAction } from "@/app/admin/actions";
 import { carregarFilaMissoes, listarMissoesAdmin } from "@/app/admin/missoes/actions";
 import { listarCombates } from "@/app/admin/combate/actions";
 import type { CombateResumoLista, MissaoAdmin, RelatoMissaoFila } from "@/types";
@@ -19,7 +20,7 @@ interface AdminDadosValor {
 const Ctx = createContext<AdminDadosValor | null>(null);
 
 export function AdminDadosProvider({ children }: { children: React.ReactNode }) {
-  const { mostrarToast, setRelatosPendentesCount } = useApp();
+  const { mostrarToast, setRelatosPendentesCount, hidratarDadosStaff } = useApp();
   const [carregando, setCarregando] = useState(true);
   const [fila, setFila] = useState<RelatoMissaoFila[]>([]);
   const [missoes, setMissoes] = useState<MissaoAdmin[]>([]);
@@ -28,18 +29,24 @@ export function AdminDadosProvider({ children }: { children: React.ReactNode }) 
   const recarregar = useCallback(async () => {
     setCarregando(true);
     try {
-      const [f, m, c] = await Promise.all([carregarFilaMissoes(), listarMissoesAdmin(), listarCombates()]);
+      const [f, m, c, s] = await Promise.all([
+        carregarFilaMissoes(),
+        listarMissoesAdmin(),
+        listarCombates(),
+        carregarDadosStaffAction(),
+      ]);
       if (f.ok) setFila(f.data);
       if (m.ok) setMissoes(m.data);
       if (c.ok) setCombates(c.data);
-      const erro = [f, m, c].find((r) => !r.ok);
+      if (s.ok) hidratarDadosStaff(s.data);
+      const erro = [f, m, c, s].find((r) => !r.ok);
       if (erro && !erro.ok) mostrarToast(erro.mensagem, { erro: true });
     } catch {
       mostrarToast("Não foi possível falar com o banco agora. Tente de novo em instantes.", { erro: true });
     } finally {
       setCarregando(false);
     }
-  }, [mostrarToast]);
+  }, [hidratarDadosStaff, mostrarToast]);
 
   useEffect(() => {
     void recarregar();

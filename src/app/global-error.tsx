@@ -23,8 +23,8 @@ export default function GlobalError({
           display: "grid",
           placeItems: "center",
           padding: 24,
-          background: "#FEE8B1",
-          color: "#2B1505",
+          background: "var(--bg, #FEE8B1)",
+          color: "var(--text, #2B1505)",
           fontFamily: "system-ui, sans-serif",
         }}
       >
@@ -33,15 +33,15 @@ export default function GlobalError({
             maxWidth: 520,
             padding: 24,
             borderRadius: 16,
-            border: "3px solid #2B1505",
-            boxShadow: "5px 5px 0 #2B1505",
-            background: "#FFF6DE",
+            border: "3px solid var(--ol, #2B1505)",
+            boxShadow: "5px 5px 0 var(--sombra, #2B1505)",
+            background: "var(--surface, #FFF6DE)",
           }}
         >
-          <h1 style={{ marginTop: 0 }}>Falha inesperada na Loja SW3</h1>
+          <h1 style={{ marginTop: 0 }}>Falha temporária na Loja SW3</h1>
           <p>
-            Não foi possível exibir a página agora. Clique abaixo para tentar
-            recarregar.
+            O servidor demorou para responder ou perdeu contato com o banco agora.
+            Clique abaixo para recarregar a página.
           </p>
           <button
             type="button"
@@ -50,9 +50,9 @@ export default function GlobalError({
               minHeight: 44,
               padding: "0 16px",
               borderRadius: 10,
-              border: "2.5px solid #2B1505",
-              background: "#F4641E",
-              color: "#2B1505",
+              border: "2.5px solid var(--ol, #2B1505)",
+              background: "var(--acc, #F4641E)",
+              color: "var(--on-acc, #2B1505)",
               fontWeight: 800,
               cursor: "pointer",
             }}

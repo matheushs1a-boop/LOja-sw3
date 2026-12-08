@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidarCachePublico } from "@/lib/supabase/cache-publico";
 import { z } from "zod";
 import { CATEGORIAS, OPCOES_ICONE } from "@/lib/format";
 import { getModeradorContext } from "@/lib/supabase/staff";
@@ -76,6 +77,7 @@ export async function salvarItemIro(entrada: unknown): Promise<Resultado<{ id: n
     if (legado.error) {
       return { ok: false, mensagem: mensagemDoErro(legado.error, "Não foi possível salvar o item.") };
     }
+    await invalidarCachePublico(["catalogo", "sitemap"]);
     revalidatePath("/loja", "layout");
     revalidatePath("/admin/itens");
     return { ok: true, data: { id: Number(legado.data ?? d.id ?? 0) } };
@@ -83,6 +85,7 @@ export async function salvarItemIro(entrada: unknown): Promise<Resultado<{ id: n
 
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível salvar o item.") };
 
+  await invalidarCachePublico(["catalogo", "sitemap"]);
   revalidatePath("/loja", "layout");
   revalidatePath("/admin/itens");
   return { ok: true, data: { id: Number(data ?? d.id ?? 0) } };
@@ -96,6 +99,7 @@ export async function mudarVendaIro(entrada: unknown): Promise<Resultado<null>> 
   const { error } = await supabase.rpc("staff_mudar_venda_iro", { p_id: parsed.data.id, p_ativo: parsed.data.ativo });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível atualizar a situação do item na loja e no Iro.") };
 
+  await invalidarCachePublico(["catalogo", "sitemap"]);
   revalidatePath("/loja", "layout");
   revalidatePath("/admin/itens");
   return { ok: true, data: null };
@@ -110,6 +114,7 @@ export async function excluirItemIro(id: unknown): Promise<Resultado<{ excluido:
   const { data, error } = await supabase.rpc("staff_excluir_item", { p_id: parsed.data });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível excluir o item.") };
 
+  await invalidarCachePublico(["catalogo", "sitemap"]);
   revalidatePath("/loja", "layout");
   revalidatePath("/admin/itens");
   return { ok: true, data: { excluido: Boolean(data) } };

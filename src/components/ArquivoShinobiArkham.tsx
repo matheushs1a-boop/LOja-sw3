@@ -225,7 +225,7 @@ function DossieConteudo({
         <div className="ark-portrait">
           {p.retrato ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.retrato} alt={`Retrato de ${p.nome}`} />
+            <img src={p.retrato} alt={`Retrato de ${p.nome}`} loading="lazy" decoding="async" />
           ) : (
             <div className="ark-portrait-empty">
               <SilhuetaNinjaSVG />
@@ -646,7 +646,7 @@ export function ArquivoShinobiArkham() {
                       <span className="ark-thumb" aria-hidden="true">
                         {p.retrato ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={p.retrato} alt="" />
+                          <img src={p.retrato} alt="" loading="lazy" decoding="async" />
                         ) : (
                           <span className="ark-thumb-init">
                             {p.nome.slice(0, 1).toUpperCase()}

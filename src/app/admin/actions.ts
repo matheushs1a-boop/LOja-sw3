@@ -2,8 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import {
+  carregarAuditoriaPaginada,
+  carregarDadosStaffAdmin,
+} from "@/lib/supabase/bootstrap";
 import { getStaffContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
+import type { JogadorPerfil, RegistroAuditoriaDetalhe } from "@/types";
 
 // Nomes e limites espelham supabase/migrations (0001 schema, 0003 funções).
 // Notas e Ryō só mudam pelas RPCs: a RLS bloqueia escrita direta nessas tabelas.
@@ -501,4 +506,23 @@ export async function cancelarMissaoJogador(entrada: unknown): Promise<Resultado
   revalidatePath("/loja");
   revalidatePath("/admin/jogadores");
   return { ok: true, data: null };
+}
+
+/** Carrega lista de jogadores, notas e vendas de hoje sob demanda (só dentro de /admin). */
+export async function carregarDadosStaffAction(): Promise<
+  Resultado<{ jogadores: JogadorPerfil[]; vendasHoje: number }>
+> {
+  const res = await carregarDadosStaffAdmin();
+  if (!res.ok) return negado;
+  return { ok: true, data: { jogadores: res.jogadores, vendasHoje: res.vendasHoje } };
+}
+
+/** Carrega registros de auditoria paginados (30 por página) sob demanda em /admin/auditoria. */
+export async function carregarAuditoriaPaginaAction(
+  pagina = 1,
+  porPagina = 30,
+): Promise<Resultado<{ itens: RegistroAuditoriaDetalhe[]; temMais: boolean; pagina: number }>> {
+  const res = await carregarAuditoriaPaginada(pagina, porPagina);
+  if (!res.ok) return negado;
+  return { ok: true, data: { itens: res.itens, temMais: res.temMais, pagina: res.pagina } };
 }

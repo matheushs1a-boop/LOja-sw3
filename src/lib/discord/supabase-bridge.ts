@@ -37,6 +37,29 @@ export function supabaseBridgeDisponivel(): boolean {
 }
 
 /**
+ * Consulta leve (apenas 1 SELECT) para o caminho de leitura/SSR.
+ * Evita os 3 UPDATEs + auth.admin.getUserById + 2 UPSERTs de `garantirContaSupabasePorDiscord`
+ * a cada abertura de página ou sincronização.
+ */
+export async function buscarContaExistentePorDiscord(
+  discordId: string,
+): Promise<{ userId: string } | null> {
+  if (!supabaseBridgeDisponivel()) return null;
+  try {
+    const service = createServiceSupabase();
+    const { data, error } = await service
+      .from("profiles")
+      .select("id")
+      .eq("discord_id", discordId)
+      .maybeSingle();
+    if (error || !data?.id) return null;
+    return { userId: String(data.id) };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Garante as linhas do jogador nas tabelas do bot Iro (`player_status` para S Ryō / S Token
  * e `player_vars` para inventário `leth_shop_<id>`), sem sobrescrever saldos existentes.
  */

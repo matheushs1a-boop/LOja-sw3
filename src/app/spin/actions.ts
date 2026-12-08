@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createServerSupabase, supabaseConfigurado } from "@/lib/supabase/server";
+import { comTimeout, lerOuCarregarCachePublico } from "@/lib/supabase/cache-publico";
+import { createPublicSupabase, createServerSupabase, supabaseConfigurado } from "@/lib/supabase/server";
 import { lerEstadoSpin, type ClaSpin, type EstadoSpin, type OrigemSpin } from "@/lib/spin-clas";
 
 export type RespostaSpin =
@@ -43,14 +44,25 @@ export type DadosSpin =
 export async function carregarSpinClasAction(): Promise<DadosSpin> {
   if (!supabaseConfigurado()) return { ok: false, mensagem: "O Spin de Clãs precisa do banco conectado." };
   const supabase = await createServerSupabase();
-  const [clasRes, estadoRes] = await Promise.all([
-    supabase.from("spin_clas").select("id, nome, cor, icone, peso, ativo").eq("ativo", true).order("id"),
-    supabase.rpc("spin_cla_estado"),
+  const [{ dados: catalogo }, { valor: estadoRes }] = await Promise.all([
+    lerOuCarregarCachePublico("spin-clas", async () => {
+      const { valor } = await comTimeout(
+        createPublicSupabase().from("spin_clas")
+          .select("id, nome, cor, icone, peso, ativo").eq("ativo", true).order("id"),
+        6500,
+        null,
+      );
+      return {
+        ok: Boolean(valor && !valor.error),
+        dados: { clas: (valor?.data ?? []) as ClaSpin[], erro: valor?.error?.code, falhou: !valor || Boolean(valor.error) },
+      };
+    }),
+    comTimeout(supabase.rpc("spin_cla_estado"), 6500, null),
   ]);
-  if (clasRes.error || estadoRes.error) {
-    const naoAtivado = [clasRes.error?.code, estadoRes.error?.code].some((c) => c === "42P01" || c === "PGRST202" || c === "PGRST205");
-    if (estadoRes.error?.code === "42501") return { ok: false, mensagem: "Entre com o Discord para girar." };
+  if (catalogo.falhou || !estadoRes || estadoRes.error) {
+    const naoAtivado = [catalogo.erro, estadoRes?.error?.code].some((c) => c === "42P01" || c === "PGRST202" || c === "PGRST205");
+    if (estadoRes?.error?.code === "42501") return { ok: false, mensagem: "Entre com o Discord para girar." };
     return { ok: false, mensagem: naoAtivado ? "O Spin de Clãs ainda está sendo preparado pela staff." : "Não foi possível carregar o Spin de Clãs. Tente de novo." };
   }
-  return { ok: true, clas: (clasRes.data ?? []) as ClaSpin[], estado: lerEstadoSpin(estadoRes.data) };
+  return { ok: true, clas: catalogo.clas, estado: lerEstadoSpin(estadoRes.data) };
 }

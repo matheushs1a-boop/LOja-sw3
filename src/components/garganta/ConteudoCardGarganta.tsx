@@ -72,7 +72,7 @@ export function ConteudoCardGarganta({
         <div className="gg-item-arte">
           {item.imagemUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.imagemUrl} alt={item.nome} className="gg-card-img" />
+            <img src={item.imagemUrl} alt={item.nome} className="gg-card-img" loading="lazy" decoding="async" />
           ) : (
             <div className={`gg-card-sigilo${ehDojutsu ? " gg-sigilo-dojutsu" : ""}`} aria-hidden="true">
               <svg viewBox="0 0 80 80" fill="none">

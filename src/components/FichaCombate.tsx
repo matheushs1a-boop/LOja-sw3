@@ -47,7 +47,7 @@ export function FichaCombate({
         <span className="stf-avatar sm" aria-hidden="true">
           {p.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.avatarUrl} alt="" />
+            <img src={p.avatarUrl} alt="" loading="lazy" decoding="async" />
           ) : (
             p.nome.slice(0, 1).toUpperCase()
           )}

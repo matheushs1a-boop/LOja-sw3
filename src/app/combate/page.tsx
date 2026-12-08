@@ -236,7 +236,7 @@ export default function CombateJogadorPage() {
               <div className="stf-boss-img" aria-hidden="true">
                 {combate.boss.imagemUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={combate.boss.imagemUrl} alt={combate.boss.nome} />
+                  <img src={combate.boss.imagemUrl} alt={combate.boss.nome} loading="lazy" decoding="async" />
                 ) : (
                   <svg viewBox="0 0 64 64" width="60" height="60">
                     <circle cx="32" cy="26" r="16" fill="#3b1c10" />
@@ -314,7 +314,7 @@ export default function CombateJogadorPage() {
                         <span className="stf-avatar sm" aria-hidden="true">
                           {p.avatarUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={p.avatarUrl} alt="" />
+                            <img src={p.avatarUrl} alt="" loading="lazy" decoding="async" />
                           ) : (
                             p.nome.slice(0, 1).toUpperCase()
                           )}
