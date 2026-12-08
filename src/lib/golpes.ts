@@ -87,10 +87,6 @@ export function rankBase(rank: string | null): string | null {
   const b = rank.toUpperCase().replace(/RYO$/, "").replace(/\+$/, "");
   return RANKS.includes(b) ? b : rank;
 }
-export function valorRank(rank: string | null): number {
-  const b = rankBase(rank);
-  return b ? RANKS.indexOf(b) : -1;
-}
 
 export const fmtNum = (n: number) => n.toLocaleString("pt-BR");
 

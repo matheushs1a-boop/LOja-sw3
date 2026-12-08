@@ -310,18 +310,6 @@ export function SheetNotaItem({
   );
 }
 
-// Mantém alias retrocompatível caso algum arquivo importe SheetNovaNota.
-export function SheetNovaNota({
-  itemId,
-  aberto,
-  onFechar,
-}: {
-  itemId: number;
-  aberto: boolean;
-  onFechar: () => void;
-}) {
-  return <SheetNotaItem itemId={itemId} nota={null} aberto={aberto} onFechar={onFechar} />;
-}
 
 // ---------------------------------------------------------------- Técnicas
 
