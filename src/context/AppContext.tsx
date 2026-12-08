@@ -23,7 +23,11 @@ import { avisarEntidadeGarganta } from "@/lib/garganta-eventos";
 let audioModuloPromise: Promise<typeof import("@/lib/garganta-audio")> | null = null;
 function carregarGargantaAudio() {
   if (!audioModuloPromise) {
-    audioModuloPromise = import("@/lib/garganta-audio");
+    // Se o pedaço de áudio não baixar (rede instável), tenta de novo na próxima vez.
+    audioModuloPromise = import("@/lib/garganta-audio").catch((erro) => {
+      audioModuloPromise = null;
+      throw erro;
+    });
   }
   return audioModuloPromise;
 }
@@ -610,14 +614,16 @@ export function AppProvider({
     if (exibirTerror) {
       root.setAttribute("data-garganta", "ativo");
       root.setAttribute("data-garganta-intensidade", gargantaConfig.intensidade);
-      void carregarGargantaAudio().then(({ gargantaAudio }) => {
-        if (!cancelado) gargantaAudio.iniciarAmbiente(gargantaConfig.intensidade);
-      });
+      void carregarGargantaAudio()
+        .then(({ gargantaAudio }) => {
+          if (!cancelado) gargantaAudio.iniciarAmbiente(gargantaConfig.intensidade);
+        })
+        .catch(() => {}); // som é opcional: sem áudio a Garganta segue funcionando
     } else {
       root.removeAttribute("data-garganta");
       root.removeAttribute("data-garganta-intensidade");
       if (audioModuloPromise) {
-        void audioModuloPromise.then(({ gargantaAudio }) => gargantaAudio.pararAmbiente());
+        void audioModuloPromise.then(({ gargantaAudio }) => gargantaAudio.pararAmbiente()).catch(() => {});
       }
     }
     return () => {
@@ -625,7 +631,7 @@ export function AppProvider({
       root.removeAttribute("data-garganta");
       root.removeAttribute("data-garganta-intensidade");
       if (audioModuloPromise) {
-        void audioModuloPromise.then(({ gargantaAudio }) => gargantaAudio.pararAmbiente());
+        void audioModuloPromise.then(({ gargantaAudio }) => gargantaAudio.pararAmbiente()).catch(() => {});
       }
     };
   }, [dentroDaGarganta, gargantaConfig.intensidade, pathname]);
@@ -1065,7 +1071,7 @@ export function AppProvider({
       const preview = Boolean(opcoes?.previewStaff);
       setGargantaPreviewStaff(preview);
       setTransicaoGarganta("abrindo");
-      void carregarGargantaAudio().then(({ gargantaAudio }) => gargantaAudio.tocarAbertura());
+      void carregarGargantaAudio().then(({ gargantaAudio }) => gargantaAudio.tocarAbertura()).catch(() => {}); // som é opcional
 
       const t1 = setTimeout(() => {
         setDentroDaGarganta(true);
@@ -1089,7 +1095,7 @@ export function AppProvider({
   const sairDaGarganta = useCallback(() => {
     limparTimersTransicao();
     setTransicaoGarganta("fechando");
-    void carregarGargantaAudio().then(({ gargantaAudio }) => gargantaAudio.tocarSaida());
+    void carregarGargantaAudio().then(({ gargantaAudio }) => gargantaAudio.tocarSaida()).catch(() => {}); // som é opcional
 
     const t1 = setTimeout(() => {
       setDentroDaGarganta(false);
@@ -1110,7 +1116,7 @@ export function AppProvider({
 
   const notificarBloqueioGarganta = useCallback(
     (destino?: string) => {
-      void carregarGargantaAudio().then(({ gargantaAudio }) => gargantaAudio.tocarBloqueio());
+      void carregarGargantaAudio().then(({ gargantaAudio }) => gargantaAudio.tocarBloqueio()).catch(() => {}); // som é opcional
       avisarEntidadeGarganta({
         expressao: "encolhido",
         fala: destino
