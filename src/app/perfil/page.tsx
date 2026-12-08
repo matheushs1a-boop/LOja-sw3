@@ -15,6 +15,7 @@ import { InventarioLootbox } from "@/components/lootbox/InventarioLootbox";
 import { CuponsCodigos } from "@/components/lootbox/CuponsCodigos";
 import "@/app/cartao-player.css";
 import "@/components/spin/spin-clas.css";
+import "@/components/giro-animacao.css";
 
 const ModalGiro = dynamic(() => import("@/components/ModalGiro").then((m) => m.ModalGiro), {
   ssr: false,
