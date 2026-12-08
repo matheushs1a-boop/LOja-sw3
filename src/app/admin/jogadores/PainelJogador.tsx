@@ -1359,7 +1359,8 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
                             <div className="pj-inline-row">
                               <input
                                 type="datetime-local"
-                                aria-label={`Novo prazo de ${tm.titulo}`}
+                                aria-label={`Novo prazo de ${tm.titulo} (horário de Brasília)`}
+                                title="Horário de Brasília"
                                 value={timerEditando.local}
                                 onChange={(e) =>
                                   setTimerEditando({ missaoId: tm.missaoId, local: e.target.value })

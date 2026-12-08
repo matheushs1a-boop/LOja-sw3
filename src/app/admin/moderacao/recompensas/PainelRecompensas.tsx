@@ -519,7 +519,7 @@ function EditorLootbox({ inicial, aoFechar }: { inicial: LootboxComPremios; aoFe
           <input inputMode="numeric" value={lb.limiteGlobal ?? ""} onChange={(e) => mudar({ limiteGlobal: num(e.target.value, 100_000) || null })} />
         </label>
         <label className="stf-campo">
-          <span className="stf-campo-r">Pode ser entregue até (opcional)</span>
+          <span className="stf-campo-r">Pode ser entregue até (opcional, horário de Brasília)</span>
           <input type="datetime-local" value={paraLocal(lb.validaAte)} onChange={(e) => mudar({ validaAte: campoBrasiliaParaIso(e.target.value) })} />
         </label>
         <label className="stf-check rcp-ativa">

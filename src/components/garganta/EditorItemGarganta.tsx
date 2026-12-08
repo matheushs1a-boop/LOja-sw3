@@ -296,7 +296,7 @@ export function EditorItemGarganta({
                 <input inputMode="numeric" value={limite} onChange={(e) => setLimite(e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="sem limite" />
               </label>
               <label className="gg-ed-campo">
-                <span>Validade (opcional)</span>
+                <span>Validade (opcional, horário de Brasília)</span>
                 <input type="datetime-local" value={validade} onChange={(e) => setValidade(e.target.value)} />
               </label>
             </fieldset>

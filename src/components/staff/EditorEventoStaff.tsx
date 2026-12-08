@@ -407,7 +407,7 @@ export function EditorEventoStaff({
                   <div className="eve-2">
                     <div className="eve-campo">
                       <label htmlFor={idCampo("inicio")} className="eve-rot">
-                        Começa em <Obrigatorio />
+                        Começa em (horário de Brasília) <Obrigatorio />
                       </label>
                       <input
                         id={idCampo("inicio")}
@@ -420,7 +420,7 @@ export function EditorEventoStaff({
                     </div>
                     <div className="eve-campo">
                       <label htmlFor={idCampo("fim")} className="eve-rot">
-                        Termina em <Obrigatorio />
+                        Termina em (horário de Brasília) <Obrigatorio />
                       </label>
                       <input
                         id={idCampo("fim")}

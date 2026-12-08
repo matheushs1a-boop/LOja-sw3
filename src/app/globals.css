@@ -1873,6 +1873,14 @@ html[data-mode="escuro"] .sh-art {
   color: var(--text-2);
 }
 
+/* Checkbox com texto ao lado continua em linha (ex.: "Ninja Renegado" no Arkham) */
+.tform label:has(> input[type="checkbox"]),
+.tform label:has(> input[type="radio"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .tform fieldset {
   border: 0;
   min-width: 0;
@@ -5271,11 +5279,24 @@ details.how:not([open]) { padding-bottom: 12px; padding-top: 12px; }
 }
 
 /* iPhone/Safari dá zoom automático ao focar campo com fonte < 16px. Em telas de
-   toque todo campo fica com 16px, mesmo os compactos da staff (13–15px no desktop). */
+   toque, só os campos compactos (13–15px no desktop) sobem para 16px; campos
+   maiores (ex.: código do pergaminho, 26px) não são tocados. */
 @media (pointer: coarse) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
-  select,
-  textarea {
-    font-size: max(16px, 1em) !important;
+  .stf-boss-input,
+  .stf-lote-input,
+  .stf-add-vez select,
+  .stf-paleta input,
+  .stf-select-sm,
+  .pj-modal textarea,
+  select.pj-status-select,
+  .pj-field textarea,
+  .fse-field input,
+  .fse-field select,
+  .fse-field textarea,
+  .fse-add-row input,
+  .fse-add-row select,
+  .arkham-search input,
+  .drc-busca-input {
+    font-size: 16px;
   }
 }
