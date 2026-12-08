@@ -51,6 +51,27 @@ export const metadata: Metadata = {
   },
   description:
     "Loja do RPG de ninjas no Discord — Shinobi World 3: Ninja Trinity. Armas, pergaminhos, jutsus, missões e equipamentos adquiridos com S Ryō.",
+  // Prévia do link quando colado no Discord (embed): título, texto e arte 1200×630.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://loja-sw3.matheushs1a.workers.dev"),
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: "Loja SW3 · Shinobi World 3",
+    title: "Loja SW3 — Shinobi World 3: Ninja Trinity",
+    description:
+      "Armas, pergaminhos, jutsus, missões e lootboxes do RPG de ninjas no Discord. Compre com S Ryō e S Token.",
+    images: [{ url: "/arte/og-sw3.jpg", width: 1200, height: 630, alt: "Shinobi World 3: Ninja Trinity" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Loja SW3 — Shinobi World 3: Ninja Trinity",
+    description: "Armas, pergaminhos, jutsus, missões e lootboxes do RPG de ninjas no Discord.",
+    images: ["/arte/og-sw3.jpg"],
+  },
+  icons: {
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  appleWebApp: { capable: true, title: "Loja SW3", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

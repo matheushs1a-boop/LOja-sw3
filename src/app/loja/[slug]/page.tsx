@@ -23,9 +23,22 @@ export async function generateMetadata({
   // "absolute": o layout de /loja não repassa o modelo "%s · Loja SW3" do layout raiz.
   if (!item) return { title: { absolute: "Item da loja · Loja SW3" } };
   const descricao = (item.descricaoCatalogo || item.descricao || "").replace(/\s+/g, " ").trim().slice(0, 160);
+  const imagem = item.imagemUrl && /^https?:\/\//.test(item.imagemUrl) ? item.imagemUrl : null;
+  const tituloOg = `${item.nome} · Loja SW3`;
   return {
-    title: { absolute: `${item.nome} · Loja SW3` },
+    title: { absolute: tituloOg },
     ...(descricao ? { description: descricao } : {}),
+    // Prévia no Discord: nome e descrição do item; arte do item quando houver.
+    openGraph: {
+      type: "website",
+      locale: "pt_BR",
+      siteName: "Loja SW3 · Shinobi World 3",
+      title: tituloOg,
+      ...(descricao ? { description: descricao } : {}),
+      url: `/loja/${item.slug}`,
+      images: imagem ? [{ url: imagem, alt: item.nome }] : [{ url: "/arte/og-sw3.jpg", width: 1200, height: 630 }],
+    },
+    twitter: { card: imagem ? "summary" : "summary_large_image", title: tituloOg },
   };
 }
 
