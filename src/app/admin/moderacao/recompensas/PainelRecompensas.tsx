@@ -13,6 +13,7 @@ import { textoExtra } from "@/lib/recompensas";
 import type { Raridade, RecompensaExtra } from "@/types";
 import { alternarAtivaLootboxAction, entregarRecompensasAction, salvarLootboxAction, type ResumoEntrega } from "./actions";
 import "../moderacao.css";
+import { campoBrasiliaParaIso, isoParaCampoBrasilia } from "@/lib/campo-data";
 
 export type LootboxComPremios = LootboxTipo & { premios: PremioLootbox[] };
 export interface GrupoParticipantes {
@@ -422,10 +423,7 @@ function Lootboxes({ lootboxes }: { lootboxes: LootboxComPremios[] }) {
 }
 
 function paraLocal(iso: string | null): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const off = d.getTimezoneOffset();
-  return new Date(d.getTime() - off * 60_000).toISOString().slice(0, 16);
+  return isoParaCampoBrasilia(iso);
 }
 
 function EditorLootbox({ inicial, aoFechar }: { inicial: LootboxComPremios; aoFechar: () => void }) {
@@ -525,7 +523,7 @@ function EditorLootbox({ inicial, aoFechar }: { inicial: LootboxComPremios; aoFe
         </label>
         <label className="stf-campo">
           <span className="stf-campo-r">Pode ser entregue até (opcional)</span>
-          <input type="datetime-local" value={paraLocal(lb.validaAte)} onChange={(e) => mudar({ validaAte: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+          <input type="datetime-local" value={paraLocal(lb.validaAte)} onChange={(e) => mudar({ validaAte: campoBrasiliaParaIso(e.target.value) })} />
         </label>
         <label className="stf-check rcp-ativa">
           <input type="checkbox" checked={lb.ativa} onChange={(e) => mudar({ ativa: e.target.checked })} /> Ativa (pode ser entregue)

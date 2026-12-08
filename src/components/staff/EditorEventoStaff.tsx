@@ -14,6 +14,7 @@ import { excluirEvento, salvarEvento } from "@/app/eventos/actions";
 import { uploadMidiaItem } from "@/app/loja/staff-actions";
 import type { EventoAgenda, IconeUiId } from "@/types";
 import "./editor-evento.css";
+import { campoBrasiliaParaIso, isoParaCampoBrasilia } from "@/lib/campo-data";
 
 // Estilos de capa que o card de evento já sabe desenhar (classes ev-v-* da página de Eventos).
 const TEMAS_CAPA: { valor: string; rotulo: string }[] = [
@@ -103,18 +104,14 @@ function separarRecompensa(texto: string | null | undefined): ParteRecompensa[] 
 
 // ---------- Datas ----------
 
-/** ISO → valor de <input type="datetime-local"> no fuso do navegador. */
+/** ISO → valor de <input type="datetime-local"> no horário de Brasília. */
 function paraCampoLocal(iso: string | null | undefined, padraoMs: number): string {
-  const ms = iso ? Date.parse(iso) : NaN;
-  const d = new Date(Number.isFinite(ms) ? ms : padraoMs);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  return isoParaCampoBrasilia(iso) || isoParaCampoBrasilia(padraoMs);
 }
 
 /** Valor do campo local → ISO com fuso (o banco guarda timestamptz). */
 function paraIso(local: string): string | null {
-  const ms = Date.parse(local);
-  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+  return campoBrasiliaParaIso(local);
 }
 
 function duracaoLegivel(inicio: string, fim: string): string | null {
