@@ -9,7 +9,7 @@ import {
   supabaseBridgeDisponivel,
 } from "@/lib/discord/supabase-bridge";
 import { normalizarCorHex, normalizarNivel } from "@/lib/tema/paleta";
-import { CATEGORIAS } from "@/lib/format";
+import { CATEGORIAS, inicioDoDiaBrasilia } from "@/lib/format";
 import { progressoNivel } from "@/lib/nivel";
 import { CATALOGO_ESTILOS } from "@/lib/catalogo-estilos";
 import { GARGANTA_CONFIG_PADRAO, ehTabelaOuFuncaoAusente, mapearItemGarganta, normalizarAbaGarganta } from "@/lib/garganta";
@@ -665,8 +665,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         }));
 
         if (cargo === "admin" || cargo === "dono" || cargo === "staff") {
-          const inicioHoje = new Date();
-          inicioHoje.setHours(0, 0, 0, 0);
+          const inicioHoje = inicioDoDiaBrasilia();
 
           const [perfisRes, notasRes, logRes, vendasRes] = await Promise.all([
             supabase
@@ -915,8 +914,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
             }));
 
             if (cargo === "admin" || cargo === "dono" || cargo === "staff") {
-              const inicioHoje = new Date();
-              inicioHoje.setHours(0, 0, 0, 0);
+              const inicioHoje = inicioDoDiaBrasilia();
 
               const [perfisRes, statusTodosRes, notasRes, logRes, vendasRes] =
                 await Promise.all([
