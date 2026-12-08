@@ -12,6 +12,7 @@ import {
   textoGasto,
   type Golpe,
 } from "@/lib/golpes";
+import { htmlFormatacaoSegura } from "@/lib/html-seguro";
 
 const TAGC: Record<string, string> = {
   Imbloqueável: "#111015",
@@ -269,8 +270,8 @@ export function CardGolpe({
               </summary>
               <div
                 className="tec-detalhes-box"
-                // HTML gerado pelo extrator a partir do texto do bot, já escapado (só tags de formatação).
-                dangerouslySetInnerHTML={{ __html: golpe.html }}
+                // HTML do extrator do bot, filtrado por lista permitida (só formatação + class).
+                dangerouslySetInnerHTML={{ __html: htmlFormatacaoSegura(golpe.html) }}
               />
             </details>
           ) : null}
