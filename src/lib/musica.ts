@@ -8,8 +8,8 @@
  *   a próxima aba assume do ponto em que a música estava.
  * - Recarregar a página continua a música de onde parou (posição salva no navegador).
  * - Tenta tocar assim que o site abre. Se o navegador bloquear (regra de todos eles: som só
- *   depois de um gesto), avisa a TelaEntrada, que pede um clique para entrar; qualquer clique,
- *   toque ou tecla no site também libera.
+ *   depois de um gesto), começa no primeiro clique, toque ou tecla em qualquer lugar do site.
+ *   Sem tela de "Entrar": o dono pediu para não aparecer (08/12/2026).
  * - Não toca dentro da Garganta (o abismo tem clima próprio): some com fade e volta de onde parou.
  * - Obedece ao Mudo e aos volumes Geral × Música de Ajustes → Sons.
  */

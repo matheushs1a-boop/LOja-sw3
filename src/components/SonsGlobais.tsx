@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import { Sons } from "@/lib/sons";
 import { Musica } from "@/lib/musica";
-import { TelaEntrada } from "./TelaEntrada";
 
 /**
  * Liga o gerenciador de sons uma vez e cuida dos sons "de moldura" do site:
@@ -71,5 +70,5 @@ export function SonsGlobais({
     if (subiu && Sons.msDesdePrincipal() > 3000) Sons.tocar("loja_moeda");
   }, [saldo, saldoStoken]);
 
-  return <TelaEntrada />;
+  return null;
 }
