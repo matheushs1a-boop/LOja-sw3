@@ -44,7 +44,10 @@ export type IconeUiId =
   | "i-img"
   | "i-x"
   | "i-back"
-  | "i-card";
+  | "i-card"
+  | "i-som"
+  | "i-play"
+  | "i-pause";
 
 export type ModoTema = "escuro" | "claro" | "sistema";
 

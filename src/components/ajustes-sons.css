@@ -1,53 +1,116 @@
-/* Volumes de Ajustes → Sons. Colunas fixas: nome | barra | % | Testar, para todas as barras
-   terem o mesmo comprimento (a Música não tem Testar, mas a coluna continua reservada). */
-.aj-sons-lista {
-  display: grid;
-  gap: 4px;
+/* Volumes de Ajustes → Sons, como uma mesa de som: uma bandeja com linhas de altura igual.
+   Colunas fixas (nome | barra | % | botão) para todas as barras terem o mesmo comprimento. */
+.aj-mixer {
+  border: 2.5px solid var(--ol);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 3px 3px 0 var(--sombra);
+  overflow: hidden;
 }
 
 .aj-sons .aj-som-linha {
-  grid-template-columns: minmax(0, 175px) minmax(0, 1fr) 4ch 78px;
-  column-gap: 12px;
-  row-gap: 2px;
-  min-height: 52px;
-  padding: 2px 0;
+  grid-template-columns: minmax(0, 168px) minmax(0, 1fr) 54px 40px;
+  column-gap: 14px;
+  row-gap: 4px;
+  min-height: 60px;
+  padding: 8px 14px;
 }
 
+.aj-sons .aj-som-linha + .aj-som-linha {
+  border-top: 2px dashed color-mix(in srgb, var(--ol) 20%, transparent);
+}
+
+/* Geral é o volume mestre: faixa tingida com a cor do tema e linha sólida embaixo. */
 .aj-sons .aj-som-linha.is-geral {
-  padding-bottom: 8px;
-  margin-bottom: 4px;
-  border-bottom: 2px dashed color-mix(in srgb, var(--ol) 22%, transparent);
+  min-height: 66px;
+  background: color-mix(in srgb, var(--acc) 12%, var(--paper));
+  border-bottom: 2.5px solid var(--ol);
+}
+
+.aj-sons .aj-som-linha.is-geral + .aj-som-linha {
+  border-top: 0;
 }
 
 .aj-som-rotulo {
   display: grid;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
   cursor: pointer;
 }
 
 .aj-som-rotulo b {
   font-weight: 800;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
+  line-height: 1.2;
   color: var(--text);
 }
 
+.aj-som-linha.is-geral .aj-som-rotulo b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.1rem;
+}
+
 .aj-som-rotulo small {
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   line-height: 1.3;
   color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.aj-sons .aj-som-linha output {
-  font-size: 0.88rem;
-}
-
-.aj-sons .aj-som-linha .btn {
+.aj-sons .aj-som-valor {
   justify-self: stretch;
+  padding: 4px 0;
+  border-radius: 999px;
+  border: 2px solid var(--ol);
+  background: var(--surface-3, var(--paper));
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
 }
 
-.aj-sons-lista.is-mudo {
-  opacity: 0.55;
+.aj-som-acao {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 10px;
+  border: 2.5px solid var(--ol);
+  background: var(--paper);
+  color: var(--text);
+  box-shadow: 2px 2px 0 var(--sombra);
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s, background-color 0.12s;
+}
+
+.aj-som-acao svg.i {
+  width: 20px;
+  height: 20px;
+}
+
+.aj-som-acao:hover:not(:disabled) {
+  background: var(--acc);
+  color: var(--on-acc);
+}
+
+.aj-som-acao:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--sombra);
+}
+
+.aj-som-acao:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.aj-mixer.is-mudo .aj-som-linha {
+  opacity: 0.5;
 }
 
 .aj-sons .aj-som-linha input[type="range"]:focus-visible {
@@ -56,14 +119,23 @@
   border-radius: 999px;
 }
 
-/* Bloco estreito (celular): nome em cima, barra + % + Testar embaixo. */
+@media (prefers-reduced-motion: reduce) {
+  .aj-som-acao {
+    transition: none;
+  }
+}
+
+/* Bloco estreito (celular): nome em cima; barra, % e botão embaixo. */
 @container (max-width: 520px) {
   .aj-sons .aj-som-linha {
-    grid-template-columns: minmax(0, 1fr) 4ch 70px;
-    padding: 6px 0;
+    grid-template-columns: minmax(0, 1fr) 50px 40px;
+    padding: 10px 12px;
   }
 
   .aj-som-rotulo {
     grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
   }
 }

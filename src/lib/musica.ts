@@ -14,6 +14,8 @@ import { Sons } from "@/lib/sons";
 import { TRILHAS, VOLUME_MAX_MUSICA } from "@/lib/musicas";
 
 const CHAVE_POS = "sw3.musica.pos.v1";
+/** "1" = o jogador pausou a música (Ajustes ou controles do sistema). Vale para todas as abas. */
+const CHAVE_PAUSA = "sw3.musica.pausada";
 const NOME_TRAVA = "sw3-musica";
 /** Eventos que o navegador aceita como gesto para liberar áudio (touchstart/pointerdown não contam). */
 const GESTOS = ["click", "keydown", "pointerup", "touchend"] as const;
@@ -46,6 +48,31 @@ function salvarPosicao() {
   } catch {
     /* aba anônima / navegador interno */
   }
+}
+
+function lerPausa(): boolean {
+  try {
+    return window.localStorage.getItem(CHAVE_PAUSA) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Pausa ou retoma a música em todas as abas; a escolha fica salva. */
+function setPausada(pausar: boolean) {
+  try {
+    if (pausar) window.localStorage.setItem(CHAVE_PAUSA, "1");
+    else window.localStorage.removeItem(CHAVE_PAUSA);
+  } catch {
+    /* aba anônima: vale só para esta aba */
+  }
+  pausaManual = pausar;
+  sincronizar();
+  window.dispatchEvent(new Event("sw3:musica"));
+}
+
+function estaPausada(): boolean {
+  return typeof window !== "undefined" && (iniciada ? pausaManual : lerPausa());
 }
 
 function volumeAlvo(): number {
@@ -137,14 +164,8 @@ function ligarMediaSession() {
   try {
     // Pausar pelos controles do sistema (fone, tela de bloqueio) vale até dar play de novo;
     // sem isso, o próximo clique no site religaria a música sozinho.
-    ms.setActionHandler("pause", () => {
-      pausaManual = true;
-      audio?.pause();
-    });
-    ms.setActionHandler("play", () => {
-      pausaManual = false;
-      sincronizar();
-    });
+    ms.setActionHandler("pause", () => setPausada(true));
+    ms.setActionHandler("play", () => setPausada(false));
     if (TRILHAS.length > 1) {
       ms.setActionHandler("nexttrack", () => {
         carregarTrilha(indice + 1);
@@ -193,7 +214,14 @@ function iniciar() {
     }
   });
 
+  pausaManual = lerPausa();
   window.addEventListener("sw3:sons-prefs", sincronizar);
+  window.addEventListener("storage", (e) => {
+    if (e.key !== CHAVE_PAUSA) return;
+    pausaManual = lerPausa();
+    sincronizar();
+    window.dispatchEvent(new Event("sw3:musica"));
+  });
   GESTOS.forEach((ev) => window.addEventListener(ev, sincronizar, { capture: true, passive: true }));
   window.addEventListener("pagehide", salvarPosicao);
   document.addEventListener("visibilitychange", () => {
@@ -214,4 +242,4 @@ function iniciar() {
     .catch(() => virarLider());
 }
 
-export const Musica = { iniciar };
+export const Musica = { iniciar, setPausada, estaPausada };

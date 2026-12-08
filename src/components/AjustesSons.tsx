@@ -4,26 +4,34 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { NarutoText } from "@/components/NarutoText";
 import { Sons, type GrupoPref, type PrefsSons } from "@/lib/sons";
+import { Musica } from "@/lib/musica";
+import { SwIcon } from "@/components/Icons";
 import "./ajustes-sons.css";
 
 const LINHAS: { grupo: GrupoPref; rotulo: string; dica: string }[] = [
-  { grupo: "geral", rotulo: "Geral", dica: "Todos os sons do site" },
-  { grupo: "musica", rotulo: "Música", dica: "Trilha de fundo, em loop" },
-  { grupo: "interface", rotulo: "Interface", dica: "Abas, cliques, janelas e avisos" },
-  { grupo: "efeitos", rotulo: "Efeitos", dica: "Missões, loja, spin, lootbox e combate" },
-  { grupo: "ambiente", rotulo: "Ambiente", dica: "Fundo e sussurros do Mercado Negro" },
+  { grupo: "geral", rotulo: "Geral", dica: "Vale para todos os sons" },
+  { grupo: "musica", rotulo: "Música", dica: "Trilha de fundo" },
+  { grupo: "interface", rotulo: "Interface", dica: "Abas, cliques e janelas" },
+  { grupo: "efeitos", rotulo: "Efeitos", dica: "Loja, spin, lootbox, combate" },
+  { grupo: "ambiente", rotulo: "Ambiente", dica: "Mercado Negro" },
 ];
 
 /** Painel "Sons" de Ajustes: mudo, volume geral e volumes por grupo. */
 export function AjustesSons() {
   const [prefs, setPrefs] = useState<PrefsSons | null>(null);
+  const [musicaPausada, setMusicaPausada] = useState(false);
   const testeAmbiente = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const ler = () => setPrefs(Sons.getPrefs());
     const t = window.setTimeout(ler, 0);
     window.addEventListener("sw3:sons-prefs", ler);
+    const lerMusica = () => setMusicaPausada(Musica.estaPausada());
+    const t2 = window.setTimeout(lerMusica, 0);
+    window.addEventListener("sw3:musica", lerMusica);
     return () => {
+      window.clearTimeout(t2);
+      window.removeEventListener("sw3:musica", lerMusica);
       window.clearTimeout(t);
       window.removeEventListener("sw3:sons-prefs", ler);
       if (testeAmbiente.current) {
@@ -89,15 +97,16 @@ export function AjustesSons() {
           <h3>Volumes</h3>
           <p>O Geral vale para tudo; os outros ajustam cada tipo de som.</p>
         </div>
-        <div className={`aj-sons-lista${mudo ? " is-mudo" : ""}`}>
+        <div className={`aj-mixer${mudo ? " is-mudo" : ""}`}>
           {LINHAS.map(({ grupo, rotulo, dica }) => {
             const valor = Math.round(((prefs?.[grupo] as number | undefined) ?? 0) * 100);
             const id = `aj-som-${grupo}`;
+            const desligado = !prefs || mudo;
             return (
               <div key={grupo} className={`attr-slider aj-som-linha${grupo === "geral" ? " is-geral" : ""}`}>
                 <label htmlFor={id} className="aj-som-rotulo">
                   <b>{rotulo}</b>
-                  <small id={`${id}-dica`}>{dica}</small>
+                  <small id={`${id}-dica`}>{grupo === "musica" && musicaPausada ? "Pausada" : dica}</small>
                 </label>
                 <input
                   id={id}
@@ -106,25 +115,37 @@ export function AjustesSons() {
                   max={100}
                   step={grupo === "musica" ? 1 : 5}
                   value={valor}
-                  disabled={!prefs || mudo}
+                  disabled={desligado}
                   aria-describedby={`${id}-dica`}
                   aria-valuetext={`${valor}%`}
                   style={{ "--pct": `${valor}%` } as CSSProperties}
                   onChange={(e) => Sons.setVolume(grupo, Number(e.target.value) / 100)}
                 />
-                <output htmlFor={id}>{valor}%</output>
-                {grupo !== "musica" ? (
+                <output htmlFor={id} className="aj-som-valor">
+                  {valor}%
+                </output>
+                {grupo === "musica" ? (
                   <button
                     type="button"
-                    className="btn sec sm"
-                    disabled={!prefs || mudo || valor === 0}
-                    aria-label={`Testar volume ${rotulo}`}
-                    onClick={() => testar(grupo === "geral" ? "interface" : grupo)}
+                    className="aj-som-acao"
+                    disabled={desligado || valor === 0}
+                    aria-label={musicaPausada ? "Tocar a música" : "Pausar a música"}
+                    title={musicaPausada ? "Tocar a música" : "Pausar a música"}
+                    onClick={() => Musica.setPausada(!musicaPausada)}
                   >
-                    <NarutoText>Testar</NarutoText>
+                    <SwIcon name={musicaPausada ? "i-play" : "i-pause"} />
                   </button>
                 ) : (
-                  <span aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="aj-som-acao"
+                    disabled={desligado || valor === 0}
+                    aria-label={`Testar volume ${rotulo}`}
+                    title="Testar"
+                    onClick={() => testar(grupo === "geral" ? "interface" : grupo)}
+                  >
+                    <SwIcon name="i-som" />
+                  </button>
                 )}
               </div>
             );

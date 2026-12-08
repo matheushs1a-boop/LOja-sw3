@@ -146,6 +146,20 @@ export function SwIcon({ name, className = "i" }: SwIconProps) {
           <path d="M6.5 16c.6-1.8 1.5-2.5 2.5-2.5s1.9.7 2.5 2.5M14 9h4M14 13h4" />
         </>
       )}
+      {name === "i-som" && (
+        <>
+          <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+          <path d="M15.5 9a4 4 0 0 1 0 6" />
+          <path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+        </>
+      )}
+      {name === "i-play" && <path d="M8 5.5v13l10.5-6.5z" />}
+      {name === "i-pause" && (
+        <>
+          <path d="M9 5.5v13" />
+          <path d="M15 5.5v13" />
+        </>
+      )}
       {name === "i-eye" && (
         <>
           <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
