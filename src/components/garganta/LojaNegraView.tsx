@@ -75,6 +75,13 @@ function normalizarNome(txt: string): string {
  * Vitrine da Loja Negra (Mercado Negro da Garganta).
  * Substitui automaticamente a loja normal quando o jogador atravessa a rachadura negra.
  */
+const ROTULO_MODO_ABISMO: Record<string, string> = {
+  calmo: "CALMO",
+  padrao: "PADRÃO",
+  pesadelo: "PESADELO",
+  custom: "PERSONALIZADO",
+};
+
 export function LojaNegraView() {
   const {
     gargantaConfig,
@@ -96,6 +103,8 @@ export function LojaNegraView() {
   const [selecionado, setSelecionado] = useState<GargantaItem | null>(null);
   const [quantidade, setQuantidade] = useState(1);
   const [comprando, setComprando] = useState(false);
+  // Trava síncrona: dois toques no mesmo frame passariam pelo estado.
+  const comprandoRef = useRef(false);
   const [recibo, setRecibo] = useState<{
     itemNome: string;
     quantidade: number;
@@ -492,21 +501,42 @@ export function LojaNegraView() {
     setEditor({ item: { ...item, id: -1, nome: `${item.nome} (cópia)`.slice(0, 80), ativo: false, arquivado: false } });
   const alternarOculto = async (item: GargantaItem) => {
     setOcupadoStaff(item.id);
-    const res = await salvarItemGarganta({ ...item, id: item.id, ativo: !item.ativo });
-    setOcupadoStaff(null);
+    let res: Awaited<ReturnType<typeof salvarItemGarganta>>;
+    try {
+      res = await salvarItemGarganta({ ...item, id: item.id, ativo: !item.ativo });
+    } catch {
+      mostrarToast("Falha de conexão. Confira a internet e tente de novo.", { erro: true });
+      return;
+    } finally {
+      setOcupadoStaff(null);
+    }
     if (!res.ok) mostrarToast(res.erro ?? "Não foi possível mudar.", { erro: true });
   };
   const arquivarItem = async (item: GargantaItem) => {
     setOcupadoStaff(item.id);
-    const res = await excluirItemGarganta(item.id);
-    setOcupadoStaff(null);
+    let res: Awaited<ReturnType<typeof salvarItemGarganta>>;
+    try {
+      res = await excluirItemGarganta(item.id);
+    } catch {
+      mostrarToast("Falha de conexão. Confira a internet e tente de novo.", { erro: true });
+      return;
+    } finally {
+      setOcupadoStaff(null);
+    }
     setConfirmandoArquivar(null);
     if (!res.ok) mostrarToast(res.erro ?? "Não foi possível arquivar.", { erro: true });
   };
   const restaurarItem = async (item: GargantaItem) => {
     setOcupadoStaff(item.id);
-    const res = await salvarItemGarganta({ ...item, id: item.id, arquivado: false, ativo: false });
-    setOcupadoStaff(null);
+    let res: Awaited<ReturnType<typeof salvarItemGarganta>>;
+    try {
+      res = await salvarItemGarganta({ ...item, id: item.id, arquivado: false, ativo: false });
+    } catch {
+      mostrarToast("Falha de conexão. Confira a internet e tente de novo.", { erro: true });
+      return;
+    } finally {
+      setOcupadoStaff(null);
+    }
     if (!res.ok) mostrarToast(res.erro ?? "Não foi possível restaurar.", { erro: true });
     else mostrarToast(`"${item.nome}" voltou, oculto. Mostre quando quiser.`);
   };
@@ -519,7 +549,8 @@ export function LojaNegraView() {
     : "sryo";
 
   const confirmarCompra = useCallback(async () => {
-    if (!selecionado || comprando) return;
+    if (!selecionado || comprando || comprandoRef.current) return;
+    comprandoRef.current = true;
     setComprando(true);
     gargantaAudio.definirComprando(true);
     try {
@@ -574,6 +605,7 @@ export function LojaNegraView() {
         { erro: true },
       );
     } finally {
+      comprandoRef.current = false;
       gargantaAudio.definirComprando(false);
       setComprando(false);
       cancelarHold(false);
@@ -676,7 +708,7 @@ export function LojaNegraView() {
                   onClick={() => setPainelStaffAberto(true)}
                   title="Painel Staff: Intensidade do Abismo"
                 >
-                  ⚙ ABISMO ({prefs.modo.toUpperCase()})
+                  ⚙ ABISMO ({ROTULO_MODO_ABISMO[prefs.modo] ?? prefs.modo.toUpperCase()})
                 </button>
               ) : null}
               <button

@@ -113,6 +113,7 @@
   justify-content: flex-end;
 }
 .gg-hero-acoes > button {
+  font-family: monospace;
   max-width: 100%;
   white-space: normal;
   line-height: 1.2;
