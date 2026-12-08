@@ -70,7 +70,6 @@ import type {
   JogadorPerfil,
   ModoTema,
   MoedaCompra,
-  PostMuralItem,
   NivelAdaptacao,
   PreferenciasTema,
   RegistroAuditoria,
@@ -134,7 +133,6 @@ interface AppContextValue {
   itens: ItemLoja[];
   inventario: ItemInventario[];
   extrato: TransacaoRyo[];
-  posts: PostMuralItem[];
   jogadores: JogadorPerfil[];
   auditoria: RegistroAuditoria[];
   eventos: EventoAgenda[];
@@ -442,9 +440,6 @@ export function AppProvider({
   const [extrato, setExtrato] = useState<TransacaoRyo[]>(
     initialData?.extrato ?? [],
   );
-  const [posts, setPosts] = useState<PostMuralItem[]>(
-    initialData?.posts ?? [],
-  );
   const [jogadores, setJogadores] = useState<JogadorPerfil[]>(
     initialData?.jogadores ?? [],
   );
@@ -532,7 +527,6 @@ export function AppProvider({
     setItens(initialData.itens);
     setInventario(initialData.inventario);
     setExtrato(initialData.extrato);
-    setPosts(initialData.posts);
     // Jogadores e auditoria são carregados sob demanda em /admin/*: não zera se já hidratados.
     if (!initialData.autenticado) {
       setJogadores([]);
@@ -1361,7 +1355,6 @@ export function AppProvider({
       itens,
       inventario,
       extrato,
-      posts,
       jogadores,
       auditoria,
       eventos,
@@ -1423,7 +1416,6 @@ export function AppProvider({
       itens,
       inventario,
       extrato,
-      posts,
       jogadores,
       auditoria,
       eventos,

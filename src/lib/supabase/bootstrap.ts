@@ -498,9 +498,29 @@ async function carregarMuralPublicoCacheado(): Promise<{ data: LinhaMural[]; fal
   return dados;
 }
 
+export async function carregarMuralDaPagina() {
+  if (!isSupabaseConfigured()) return { posts: [], falhou: true };
+  const [{ data, falhou }, dados] = await Promise.all([
+    carregarMuralPublicoCacheado(),
+    carregarDadosIniciais(),
+  ]);
+  const userId = dados?.usuarioAtual?.id;
+  const posts: PostMuralItem[] = data.map((p) => ({
+    id: String(p.id),
+    tipo: (p.tipo ?? "venda") as TipoPostMural,
+    titulo: String(p.titulo),
+    texto: String(p.texto),
+    autor: p.autor ?? "Ninja",
+    meu: userId === p.autor_id,
+    horario: formatarDataBr(p.created_at),
+    fixado: Boolean(p.fixado),
+  }));
+  return { posts, falhou };
+}
+
 /**
  * Carregamento inicial enxuto do app (usado pelo RootLayout e por `/api/sincronizar`).
- * - Visitantes e jogadores comuns aproveitam o cache público de catálogo/eventos/Garganta/mural.
+ * - Visitantes e jogadores comuns aproveitam o cache público de catálogo/eventos/Garganta.
  * - Notas/técnicas detalhadas dos itens ficam sob demanda em `/loja/[slug]`.
  * - Listas pesadas da staff (todos os jogadores, notas e 300 logs de auditoria) ficam sob demanda em `/admin/*`.
  */
@@ -509,11 +529,10 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
 
   try {
     const supabase = await createServerSupabase();
-    const [{ valor: auth, esgotado: authIndisponivel }, catalogoPublico, muralRes, temaCookie] =
+    const [{ valor: auth, esgotado: authIndisponivel }, catalogoPublico, temaCookie] =
       await Promise.all([
         comTimeout(supabase.auth.getUser(), TIMEOUT_CONSULTA_MS, null),
         carregarCatalogoPublicoCacheado(),
-        carregarMuralPublicoCacheado(),
         lerTemaCookieServer(),
       ]);
     if (authIndisponivel || (auth?.error && (auth.error.status === 0 || (auth.error.status ?? 0) >= 500))) {
@@ -556,19 +575,8 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
 
     let catalogoFinal = catalogoPublico;
     let leituraFalhou = Boolean(
-      catalogoFinal.catalogoIndisponivel || catalogoFinal.eventosFalhou || muralRes.falhou,
+      catalogoFinal.catalogoIndisponivel || catalogoFinal.eventosFalhou,
     );
-
-    const posts: PostMuralItem[] = muralRes.data.map((p) => ({
-      id: String(p.id),
-      tipo: (p.tipo ?? "venda") as TipoPostMural,
-      titulo: String(p.titulo),
-      texto: String(p.texto),
-      autor: p.autor ?? "Ninja",
-      meu: user?.id === p.autor_id,
-      horario: formatarDataBr(p.created_at),
-      fixado: Boolean(p.fixado),
-    }));
 
     let usuarioAtual: JogadorPerfil | null = null;
     let inventario: ItemInventario[] = [];
@@ -926,7 +934,6 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       leituraFalhou,
       inventario,
       extrato,
-      posts,
       jogadores: [],
       auditoria: [],
       eventos: catalogoFinal.eventos,
@@ -944,7 +951,6 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       leituraFalhou: true,
       inventario: [],
       extrato: [],
-      posts: [],
       jogadores: [],
       auditoria: [],
       eventos: [],

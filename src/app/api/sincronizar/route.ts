@@ -20,7 +20,11 @@ export async function GET(request: Request) {
   }
   const corpo = JSON.stringify(dados);
   const etag = hashEtagRapido(corpo);
-  if (request.headers.get("if-none-match") === etag) {
+  const etagsRecebidos = request.headers.get("if-none-match")?.split(",");
+  if (etagsRecebidos?.some((valor) => {
+    const candidato = valor.trim();
+    return candidato === "*" || candidato.replace(/^W\//, "") === etag;
+  })) {
     return new NextResponse(null, { status: 304, headers: { ...SEM_CACHE, ETag: etag } });
   }
   return new NextResponse(corpo, {

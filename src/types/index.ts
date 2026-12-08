@@ -365,7 +365,6 @@ export interface InitialAppData {
   itens: ItemLoja[];
   inventario: ItemInventario[];
   extrato: TransacaoRyo[];
-  posts: PostMuralItem[];
   jogadores: JogadorPerfil[];
   auditoria: RegistroAuditoria[];
   eventos: EventoAgenda[];
