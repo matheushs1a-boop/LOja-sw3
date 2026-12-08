@@ -28,4 +28,4 @@ export const TRILHAS: Trilha[] = [
 ];
 
 /** Teto da música com Geral e Música em 100%: fica abaixo dos efeitos para não cobri-los. */
-export const VOLUME_MAX_MUSICA = 0.35;
+export const VOLUME_MAX_MUSICA = 0.55;
