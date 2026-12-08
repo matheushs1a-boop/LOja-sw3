@@ -156,76 +156,67 @@ export function AjustesTema({
     paleta["--on-acc"] === "#FFFFFF" ? "branco" : "escuro";
   const corAlteradaPeloContraste = paleta["--acc"] !== corNormalizada;
 
-  return (
-    <div style={{ display: "grid", gap: 18 }}>
-      <div className="panel">
-        <h2>
-          <NarutoText>Modo de cor</NarutoText>
-        </h2>
-        <p className="note-s" style={{ marginBottom: 12 }}>
-          Escolha entre claro (mangá luminoso), escuro (obsidiana noturna de alto
-          contraste) ou acompanhar o sistema operacional.
-        </p>
-
-        <div className="mode-grid" role="group" aria-label="Modo de cor">
-          {MODOS_TEMA.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="mode-opt"
-              aria-pressed={modo === item.id}
-              onClick={() => onModoChange(item.id)}
-            >
-              <b>
-                <NarutoText>{item.label}</NarutoText>
-              </b>
-              <small>{item.descricao}</small>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {onNivelChange ? (
-        <div className="panel">
-          <h2>
-            <NarutoText>Adaptação das cores</NarutoText>
-          </h2>
-          <p className="note-s" style={{ marginBottom: 12 }}>
-            Defina o quanto a cor escolhida transforma o visual da loja (topo, títulos, retícula, mural, rodapé e fundo noturno).
-          </p>
-          <div className="mode-grid" role="group" aria-label="Nível de adaptação das cores">
-            {NIVEIS_ADAPTACAO.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="mode-opt"
-                aria-pressed={nivel === item.id}
-                onClick={() => onNivelChange(item.id)}
-              >
-                <b>
-                  <NarutoText>{item.label}</NarutoText>
-                </b>
-                <small>{item.descricao}</small>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      <div className="panel">
-        <h2>
-          <NarutoText>Cor do tema</NarutoText>
-        </h2>
-        <p className="note-s" style={{ marginBottom: 12 }}>
-          Escolha um dos 14 estilos prontos ou qualquer tom em “Personalizada”. O
-          contraste do texto, títulos e bordas é calculado automaticamente (WCAG AA).
-        </p>
-
-        <div
-          className="accent-grid"
-          role="group"
-          aria-label="Cor do tema"
+  const opcoes = <T extends string>(
+    rotulo: string,
+    itens: readonly { id: T; label: string; descricao: string }[],
+    atual: T,
+    escolher: (id: T) => void,
+  ) => (
+    <div
+      className="mode-grid aj-opcoes"
+      role="group"
+      aria-label={rotulo}
+      style={{ "--n": itens.length } as CSSProperties}
+    >
+      {itens.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          className="mode-opt"
+          aria-pressed={atual === item.id}
+          onClick={() => escolher(item.id)}
         >
+          <b>
+            <NarutoText>{item.label}</NarutoText>
+          </b>
+          <small>{item.descricao}</small>
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <>
+      <div className="panel aj-bloco aj-area-tema">
+        <h2>
+          <NarutoText>Aparência</NarutoText>
+        </h2>
+
+        <div className="aj-sec">
+          <div className="aj-sec-cab">
+            <h3>Modo de cor</h3>
+            <p>Claro, escuro ou igual ao do seu aparelho.</p>
+          </div>
+          {opcoes("Modo de cor", MODOS_TEMA, modo, onModoChange)}
+        </div>
+
+        {onNivelChange ? (
+          <div className="aj-sec">
+            <div className="aj-sec-cab">
+              <h3>Adaptação das cores</h3>
+              <p>Quanto da loja ganha a cor escolhida: só os botões ou também topo, títulos e fundo.</p>
+            </div>
+            {opcoes("Nível de adaptação das cores", NIVEIS_ADAPTACAO, nivel, onNivelChange)}
+          </div>
+        ) : null}
+
+        <div className="aj-sec">
+          <div className="aj-sec-cab">
+            <h3>Cor do tema</h3>
+            <p>14 cores prontas ou uma sua em Personalizada. O contraste dos textos se ajusta sozinho.</p>
+          </div>
+          <div className="aj-sec-ctl">
+            <div className="accent-grid aj-cores" role="group" aria-label="Cor do tema">
           {CORES_ATALHO.map((c) => (
             <button
               key={c.id}
@@ -262,7 +253,7 @@ export function AjustesTema({
             <span className="swatch-dot swatch-rainbow" aria-hidden="true" />
             <span>Personalizada</span>
           </button>
-        </div>
+            </div>
 
         {personalizadaAberta ? (
           <div id="wheelbox" className="wheel-panel">
@@ -388,41 +379,35 @@ export function AjustesTema({
             </div>
           </div>
         ) : null}
-      </div>
-
-      {onKanaChange ? (
-        <div className="panel">
-          <h2>
-            <NarutoText>Conforto</NarutoText>
-          </h2>
-          <p className="note-s" style={{ marginBottom: 12 }}>
-            Letras japonesas passam bem devagar atrás do conteúdo. Com “reduzir movimento” ligado no
-            aparelho, elas ficam paradas.
-          </p>
-          <div className="mode-grid" role="group" aria-label="Letras no fundo">
-            <button type="button" className="mode-opt" aria-pressed={kanaAtivo} onClick={() => onKanaChange(true)}>
-              <b>
-                <NarutoText>Letras no fundo</NarutoText>
-              </b>
-              <small>Ligadas, discretas</small>
-            </button>
-            <button type="button" className="mode-opt" aria-pressed={!kanaAtivo} onClick={() => onKanaChange(false)}>
-              <b>
-                <NarutoText>Fundo limpo</NarutoText>
-              </b>
-              <small>Sem letras passando</small>
-            </button>
           </div>
         </div>
-      ) : null}
 
-      <div className="panel">
+        {onKanaChange ? (
+          <div className="aj-sec">
+            <div className="aj-sec-cab">
+              <h3>Fundo</h3>
+              <p>Letras japonesas passando devagar atrás do conteúdo. Ficam paradas com “reduzir movimento” ligado no aparelho.</p>
+            </div>
+            {opcoes(
+              "Letras no fundo",
+              [
+                { id: "on", label: "Letras no fundo", descricao: "Ligadas, discretas" },
+                { id: "off", label: "Fundo limpo", descricao: "Sem letras passando" },
+              ] as const,
+              kanaAtivo ? "on" : "off",
+              (id) => onKanaChange(id === "on"),
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      <aside className="panel aj-previa aj-area-previa" aria-label="Prévia do tema">
         <h2>
-          <NarutoText>Prévia imediata</NarutoText>
+          <NarutoText>Prévia</NarutoText>
         </h2>
         <div className="theme-preview">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/arte/logo-sw3-200.webp" alt="Logo SW3" className="preview-logo" width={68} height={48} loading="lazy" decoding="async" />
+          <img src="/arte/logo-sw3-200.webp" alt="" className="preview-logo" width={68} height={48} loading="lazy" decoding="async" />
           <span className="kind live">
             <NarutoText>Destaque</NarutoText>
           </span>
@@ -435,7 +420,6 @@ export function AjustesTema({
           <span className="chip" data-pressed="true">
             <NarutoText>Filtro ativo</NarutoText>
           </span>
-          <span className="pal-badge">Contraste AA {paleta.contrasteBotao.replace(".", ",")}:1</span>
         </div>
         <div className="pal-strip">
           {amostras.map(([rotulo, cor]) => (
@@ -445,27 +429,19 @@ export function AjustesTema({
             </div>
           ))}
         </div>
-
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            marginTop: 14,
-          }}
-        >
-          <p className="note-s">
-            {usuarioHandle === "visitante"
-              ? "Salvo neste navegador. Ao entrar com o Discord, também acompanha o seu perfil."
-              : `Salvo neste navegador e sincronizado com o perfil de ${usuarioHandle}.`}
-          </p>
-          <button type="button" className="btn sec sm" onClick={onRestaurar}>
-            <NarutoText>Restaurar padrão</NarutoText>
-          </button>
-        </div>
-      </div>
-    </div>
+        <p className="aj-previa-contraste">
+          <span className="pal-badge">Contraste {paleta.contrasteBotao.replace(".", ",")}:1</span>
+          <span>Texto dos botões: {textoDoBotao}</span>
+        </p>
+        <p className="note-s aj-previa-nota">
+          {usuarioHandle === "visitante"
+            ? "Salvo neste navegador. Ao entrar com o Discord, também acompanha o seu perfil."
+            : `Salvo neste navegador e no perfil de ${usuarioHandle}.`}
+        </p>
+        <button type="button" className="btn sec sm aj-previa-restaurar" onClick={onRestaurar}>
+          <NarutoText>Restaurar padrão</NarutoText>
+        </button>
+      </aside>
+    </>
   );
 }

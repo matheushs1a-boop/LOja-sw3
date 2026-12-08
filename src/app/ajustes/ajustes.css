@@ -1,0 +1,210 @@
+/* ==========================================================================
+   AJUSTES — layout em dois blocos (Aparência, Sons) + prévia fixa ao lado.
+   Cada configuração é uma linha: nome e explicação à esquerda, controles à direita.
+   Reaproveita .panel, .mode-opt, .swatch-btn, .attr-slider e .theme-preview.
+   ========================================================================== */
+
+.aj-layout {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "tema"
+    "previa"
+    "sons"
+    "app";
+  align-items: start;
+}
+
+.aj-area-tema { grid-area: tema; }
+.aj-area-previa { grid-area: previa; }
+.aj-area-sons { grid-area: sons; }
+.aj-area-app { grid-area: app; }
+.aj-area-app:empty { display: none; }
+.aj-area-app > .panel { margin-top: 0 !important; }
+
+@media (min-width: 1000px) {
+  .aj-layout {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-areas:
+      "tema previa"
+      "sons previa"
+      "app  previa";
+  }
+
+  .aj-previa {
+    position: sticky;
+    top: 86px;
+  }
+}
+
+/* ---------- blocos e linhas de configuração ---------- */
+.aj-bloco {
+  container-type: inline-size;
+}
+
+.aj-bloco > h2 {
+  margin-bottom: 4px;
+}
+
+.aj-sec {
+  display: grid;
+  gap: 10px;
+  padding: 16px 0;
+  border-top: 2px dashed color-mix(in srgb, var(--ol) 28%, transparent);
+}
+
+.aj-bloco > h2 + .aj-sec {
+  border-top: 0;
+  padding-top: 8px;
+}
+
+.aj-sec:last-child {
+  padding-bottom: 2px;
+}
+
+.aj-sec-cab h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.12rem;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.aj-sec-cab p {
+  margin: 4px 0 0;
+  max-width: 46ch;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+.aj-sec-ctl {
+  min-width: 0;
+}
+
+@container (min-width: 640px) {
+  .aj-sec {
+    grid-template-columns: 190px minmax(0, 1fr);
+    column-gap: 24px;
+    align-items: start;
+  }
+
+  .aj-sec-cab {
+    padding-top: 4px;
+  }
+}
+
+/* Opções em cartões: o número de colunas segue o número de opções (--n), sem buraco vazio. */
+.aj-bloco .aj-opcoes {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@container (min-width: 460px) {
+  .aj-bloco .aj-opcoes {
+    grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  }
+}
+
+.aj-bloco .mode-opt {
+  min-height: 0;
+  padding: 11px 13px;
+  gap: 3px;
+}
+
+.aj-bloco .mode-opt b {
+  font-size: 1.02rem;
+  line-height: 1.15;
+}
+
+.aj-bloco .mode-opt small {
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+/* Cores: grade uniforme, a última linha não estica. */
+.aj-bloco .aj-cores {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+}
+
+.aj-bloco .aj-cores .swatch-btn {
+  min-height: 42px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+
+.aj-bloco .aj-cores .swatch-dot {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- prévia ---------- */
+.aj-previa {
+  display: grid;
+  gap: 12px;
+}
+
+.aj-previa > h2 {
+  margin-bottom: 0;
+}
+
+.aj-previa .theme-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+/* Amostras da paleta: as 5 numa linha só, cor em cima e nome embaixo. */
+.aj-previa .pal-strip {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 0;
+}
+
+.aj-previa .pal-chip {
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 2px 6px;
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+.aj-previa .pal-sw {
+  width: 26px;
+  height: 26px;
+}
+
+.aj-previa-contraste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-3);
+}
+
+.aj-previa-nota {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.aj-previa-restaurar {
+  justify-self: start;
+}
+
+@media (min-width: 1000px) {
+  .aj-previa-restaurar {
+    justify-self: stretch;
+  }
+
+  .aj-previa .pal-chip {
+    font-size: 0.64rem;
+  }
+}

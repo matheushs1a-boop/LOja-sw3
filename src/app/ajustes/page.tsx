@@ -7,6 +7,7 @@ import { AjustesSons } from "@/components/AjustesSons";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import { UsarComoApp } from "@/components/UsarComoApp";
+import "./ajustes.css";
 
 export default function AjustesPage() {
   const {
@@ -26,29 +27,30 @@ export default function AjustesPage() {
           <NarutoText>Ajustes</NarutoText>
         </h1>
         <p>
-          Personalize a aparência da Loja SW3. As mudanças são aplicadas na hora e
-          salvas neste navegador.
+          Aparência e sons da Loja SW3. Tudo muda na hora e fica salvo neste navegador.
         </p>
       </div>
 
-      <AjustesTema
-        modo={tema.mode}
-        cor={tema.cor}
-        kanaAtivo={tema.kana !== false}
-        usuarioHandle={usuarioAtual?.usuario ?? "visitante"}
-        onModoChange={definirModoTema}
-        onCorChange={definirCorTema}
-        onKanaChange={definirKana}
-        nivel={tema.nivel ?? "harmonica"}
-        onNivelChange={definirNivelTema}
-        onRestaurar={restaurarTemaPadrao}
-      />
+      <div className="aj-layout">
+        <AjustesTema
+          modo={tema.mode}
+          cor={tema.cor}
+          kanaAtivo={tema.kana !== false}
+          usuarioHandle={usuarioAtual?.usuario ?? "visitante"}
+          onModoChange={definirModoTema}
+          onCorChange={definirCorTema}
+          onKanaChange={definirKana}
+          nivel={tema.nivel ?? "harmonica"}
+          onNivelChange={definirNivelTema}
+          onRestaurar={restaurarTemaPadrao}
+        />
 
-      <div style={{ marginTop: 18 }}>
         <AjustesSons />
-      </div>
 
-      <UsarComoApp />
+        <div className="aj-area-app">
+          <UsarComoApp />
+        </div>
+      </div>
 
       <div style={{ marginTop: 18 }}>
         <Link href="/loja" className="btn sec sm">

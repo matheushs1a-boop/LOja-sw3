@@ -1,21 +1,49 @@
-/* Painel "Sons" de Ajustes: reaproveita .panel, .mode-grid e .attr-slider (paridade-prototipo.css). */
+/* Volumes de Ajustes → Sons. Colunas fixas: nome | barra | % | Testar, para todas as barras
+   terem o mesmo comprimento (a Música não tem Testar, mas a coluna continua reservada). */
 .aj-sons-lista {
   display: grid;
-  gap: 6px;
-  margin-top: 14px;
+  gap: 4px;
 }
 
 .aj-sons .aj-som-linha {
-  grid-template-columns: 92px minmax(0, 1fr) 48px auto;
-  row-gap: 0;
+  grid-template-columns: minmax(0, 175px) minmax(0, 1fr) 4ch 78px;
+  column-gap: 12px;
+  row-gap: 2px;
+  min-height: 52px;
+  padding: 2px 0;
 }
 
-.aj-sons .aj-som-dica {
-  grid-column: 1 / -1;
-  margin-top: -6px;
-  font-size: 0.78rem;
-  color: var(--text-2, var(--text));
-  opacity: 0.8;
+.aj-sons .aj-som-linha.is-geral {
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 2px dashed color-mix(in srgb, var(--ol) 22%, transparent);
+}
+
+.aj-som-rotulo {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.aj-som-rotulo b {
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.aj-som-rotulo small {
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--text-3);
+}
+
+.aj-sons .aj-som-linha output {
+  font-size: 0.88rem;
+}
+
+.aj-sons .aj-som-linha .btn {
+  justify-self: stretch;
 }
 
 .aj-sons-lista.is-mudo {
@@ -28,12 +56,14 @@
   border-radius: 999px;
 }
 
-@media (max-width: 430px) {
+/* Bloco estreito (celular): nome em cima, barra + % + Testar embaixo. */
+@container (max-width: 520px) {
   .aj-sons .aj-som-linha {
-    grid-template-columns: 74px minmax(0, 1fr) 42px;
+    grid-template-columns: minmax(0, 1fr) 4ch 70px;
+    padding: 6px 0;
   }
-  .aj-sons .aj-som-linha .btn {
+
+  .aj-som-rotulo {
     grid-column: 1 / -1;
-    justify-self: end;
   }
 }
