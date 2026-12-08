@@ -32,6 +32,7 @@ import type {
 } from "@/types";
 import { AjusteXpStaff } from "./AjusteXpStaff";
 import "./painel-jogador.css";
+import { campoBrasiliaParaIso, isoParaCampoBrasilia } from "@/lib/campo-data";
 
 const MSG_FALHA_REDE = "Falha de conexão com o servidor. Confira a internet e tente de novo.";
 
@@ -141,10 +142,7 @@ function Icone({ nome, tamanho }: { nome: IconeNome; tamanho?: "sm" | "xs" }) {
 }
 
 function isoParaCampoLocal(iso: string | null, padraoMs: number): string {
-  const ms = iso ? Date.parse(iso) : NaN;
-  const d = new Date(Number.isFinite(ms) ? ms : padraoMs);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  return isoParaCampoBrasilia(iso) || isoParaCampoBrasilia(padraoMs);
 }
 
 function formatarRestante(iso: string): string {
@@ -190,6 +188,8 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
   const ehDono = usuarioAtual?.cargo === "dono";
 
   const [abaAtiva, setAbaAtiva] = useState<AbaId>("overview");
+  const removendoLinhaRef = useRef<string | null>(null);
+  const [removendoLinha, setRemovendoLinha] = useState<string | null>(null);
   const [filtroNota, setFiltroNota] = useState<FiltroNota>("todas");
   const [filtroHist, setFiltroHist] = useState<FiltroHistorico>("todas");
 
@@ -574,12 +574,18 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
   };
 
   const removerLinhaExtrato = async (t: TransacaoRyo) => {
+    if (removendoLinhaRef.current !== null) return;
     if (!window.confirm("Remover esta linha do extrato? O saldo e a compra serão preservados.")) return;
     let r: Awaited<ReturnType<typeof ocultarTransacaoStaff>>;
+    removendoLinhaRef.current = t.id;
+    setRemovendoLinha(t.id);
     try {
       r = await ocultarTransacaoStaff(t.id);
     } catch {
       return mostrarToast(MSG_FALHA_REDE, { erro: true });
+    } finally {
+      removendoLinhaRef.current = null;
+      setRemovendoLinha(null);
     }
     if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
     setDetalhe((prev) => prev && { ...prev, extrato: prev.extrato.filter((linha) => linha.id !== t.id) });
@@ -644,6 +650,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
             type="button"
             className="pj-btn pj-btn-danger pj-btn-sm"
             onClick={() => void removerLinhaExtrato(t)}
+            disabled={removendoLinha === t.id}
             title="Remover esta linha do extrato"
           >
             <Icone nome="trash" tamanho="xs" />
@@ -1363,12 +1370,12 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
                                 className="pj-btn pj-btn-primary pj-btn-sm"
                                 disabled={salvandoTimer}
                                 onClick={() => {
-                                  const ms = Date.parse(timerEditando.local);
-                                  if (!Number.isFinite(ms)) {
+                                  const iso = campoBrasiliaParaIso(timerEditando.local);
+                                  if (!iso) {
                                     mostrarToast("Escolha uma data e hora válidas.", { erro: true });
                                     return;
                                   }
-                                  void aplicarTimerMissao(tm, new Date(ms).toISOString());
+                                  void aplicarTimerMissao(tm, iso);
                                 }}
                               >
                                 Salvar prazo
