@@ -1,11 +1,10 @@
-let ultimaNavegacao: { destino: string; tamanhoHistorico: number } | undefined;
+let destinoAbertoPelaVitrine: string | undefined;
 
 export function registrarAberturaNaLoja(destino: string) {
-  ultimaNavegacao = { destino, tamanhoHistorico: window.history.length };
+  destinoAbertoPelaVitrine = destino;
 }
 
 export function podeVoltarPeloHistoricoDaLoja(): boolean {
-  const atual = window.location.pathname + window.location.search;
-  return ultimaNavegacao?.destino === atual
-    && window.history.length === ultimaNavegacao.tamanhoHistorico + 1;
+  // Só marcamos navegações iniciadas por um card da vitrine na aba atual.
+  return destinoAbertoPelaVitrine === window.location.pathname + window.location.search;
 }
