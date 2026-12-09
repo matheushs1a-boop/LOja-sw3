@@ -171,22 +171,26 @@ export async function alternarCupomStaff(entrada: unknown): Promise<Resultado<nu
   return { ok: true, data: null };
 }
 
-export async function excluirCupomStaff(id: unknown): Promise<Resultado<{ excluido: boolean }>> {
+export async function excluirCupomStaff(id: unknown): Promise<Resultado<{ excluido: boolean; arquivado: boolean }>> {
   const { supabase } = await getStaffContext();
   if (!supabase) return negado;
   const parsed = idSchema.safeParse(id);
   if (!parsed.success) return { ok: false, mensagem: "Cupom inválido." };
 
-  const { error: erroSchema } = await supabase.from("cupons").select("arquivado_em").limit(0);
-  if (colunaCupomAusente(erroSchema)) {
-    return { ok: false, mensagem: "Aplique a migration de arquivamento para excluir cupons." };
-  }
-  if (erroSchema) return { ok: false, mensagem: mensagemDoErro(erroSchema, "Não foi possível verificar os cupons.") };
-
   const { data, error } = await supabase.rpc("staff_excluir_cupom", { p_id: parsed.data });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível excluir o cupom.") };
 
+  let arquivado = false;
+  if (data !== true) {
+    const { data: cupom, error: erroLeitura } = await supabase
+      .from("cupons").select("arquivado_em").eq("id", parsed.data).maybeSingle();
+    if (erroLeitura && !colunaCupomAusente(erroLeitura)) {
+      return { ok: false, mensagem: mensagemDoErro(erroLeitura, "Não foi possível confirmar a exclusão do cupom.") };
+    }
+    arquivado = Boolean(cupom?.arquivado_em);
+  }
+
   revalidatePath("/admin/moderacao/cupons");
   revalidatePath("/loja");
-  return { ok: true, data: { excluido: data === true } };
+  return { ok: true, data: { excluido: data === true, arquivado } };
 }

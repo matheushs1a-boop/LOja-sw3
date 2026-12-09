@@ -223,9 +223,13 @@ export default function AdminCuponsPage() {
       mostrarToast(
         r.data.excluido
           ? `Cupom ${c.codigo} excluído.`
-          : `Cupom ${c.codigo} removido da lista. O histórico foi preservado.`,
+          : r.data.arquivado
+            ? `Cupom ${c.codigo} removido da lista. O histórico foi preservado.`
+            : `Cupom ${c.codigo} desativado. A remoção da lista precisa da migration de arquivamento.`,
       );
-      setCupons((lista) => lista.filter((cupom) => cupom.id !== c.id));
+      if (r.data.excluido || r.data.arquivado) {
+        setCupons((lista) => lista.filter((cupom) => cupom.id !== c.id));
+      }
       if (editando?.id === c.id) setEditando(null);
       await recarregar();
     } catch {
