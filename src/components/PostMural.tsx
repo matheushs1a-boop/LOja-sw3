@@ -10,6 +10,12 @@ import type { AutorMural, PostMuralItem, TipoPostMural } from "@/types";
 export interface PostMuralProps {
   post: PostMuralItem;
   onAbrir?: (post: PostMuralItem) => void;
+  /** Modo de seleção da staff (estilo WhatsApp): o clique marca em vez de abrir. */
+  selecionando?: boolean;
+  selecionado?: boolean;
+  onSelecionar?: (post: PostMuralItem) => void;
+  /** Segurar o card (ou clique direito) começa a seleção. */
+  onSegurar?: (post: PostMuralItem) => void;
 }
 
 export const KANJI_TIPO_MURAL: Record<TipoPostMural, string> = {
@@ -94,19 +100,58 @@ export function LinhaAutorMural({ post }: { post: PostMuralItem }) {
   );
 }
 
-export function PostMural({ post, onAbrir }: PostMuralProps) {
+export function PostMural({ post, onAbrir, selecionando, selecionado, onSelecionar, onSegurar }: PostMuralProps) {
   const meta = TIPOS_MURAL[post.tipo];
   const nImgs = post.imagens?.length ?? 0;
   const nArqs = post.arquivos?.length ?? 0;
   const staff = post.tipo === "aviso" && post.deStaff;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const segurou = useRef(false);
+
+  const cancelarSegurar = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
 
   return (
     <button
       type="button"
-      className={`note-p${post.fixado ? " pin" : ""}${staff ? " mural-de-staff" : ""}`}
+      className={`note-p${post.fixado ? " pin" : ""}${staff ? " mural-de-staff" : ""}${selecionando ? " mural-selecionando" : ""}${selecionado ? " mural-selecionado" : ""}`}
       style={{ "--kc": meta.color, textAlign: "left" } as CSSProperties}
-      onClick={() => onAbrir?.(post)}
+      aria-pressed={selecionando ? Boolean(selecionado) : undefined}
+      onPointerDown={(e) => {
+        if (!onSegurar || selecionando || e.button !== 0) return;
+        segurou.current = false;
+        cancelarSegurar();
+        timer.current = setTimeout(() => {
+          segurou.current = true;
+          onSegurar(post);
+        }, 500);
+      }}
+      onPointerUp={cancelarSegurar}
+      onPointerLeave={cancelarSegurar}
+      onPointerCancel={cancelarSegurar}
+      onContextMenu={(e) => {
+        if (!onSegurar || selecionando) return;
+        e.preventDefault();
+        cancelarSegurar();
+        segurou.current = true;
+        onSegurar(post);
+      }}
+      onClick={() => {
+        if (segurou.current) {
+          segurou.current = false;
+          return;
+        }
+        if (selecionando) onSelecionar?.(post);
+        else onAbrir?.(post);
+      }}
     >
+      {selecionando ? (
+        <span className="mural-check" aria-hidden="true">
+          {selecionado ? "✓" : ""}
+        </span>
+      ) : null}
       <div className="note-head">
         <div className="who">
           <span className="kind" style={{ "--kc": meta.color } as CSSProperties}>

@@ -653,6 +653,8 @@ function linhaParaPostMural(p: LinhaMural, userId: string | undefined): PostMura
   };
 }
 
+const STATUS_FORA_DO_MURAL = new Set(["apagado", "removido"]);
+
 export async function carregarMuralDaPagina() {
   if (!isSupabaseConfigured()) return { posts: [], falhou: true, cargos: [] as CargoDiscordOpcao[] };
   const [{ data, falhou }, dados] = await Promise.all([
@@ -665,8 +667,14 @@ export async function carregarMuralDaPagina() {
     : [[] as LinhaMural[], [] as CargoDiscordOpcao[]];
 
   // Junta o público (cache) com o que só esta pessoa pode ver, sem repetir.
+  // A staff enxerga no feed também os anúncios apagados/removidos (o banco libera
+  // tudo para quem modera); eles nunca entram no mural, senão "voltam" depois de
+  // apagar e não dá para editar (as RPCs recusam anúncio apagado).
   const porId = new Map<string, LinhaMural>();
-  for (const linha of [...data, ...restritos]) porId.set(String(linha.id), linha);
+  for (const linha of [...data, ...restritos]) {
+    if (linha.status && STATUS_FORA_DO_MURAL.has(linha.status)) porId.delete(String(linha.id));
+    else porId.set(String(linha.id), linha);
+  }
   const linhas = [...porId.values()].sort(
     (a, b) => Number(b.fixado) - Number(a.fixado) || b.created_at.localeCompare(a.created_at),
   );

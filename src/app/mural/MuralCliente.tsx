@@ -3,7 +3,7 @@
 import { Sons } from "@/lib/sons";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apagarMural, definirImagensMural, definirItensMural, editarAnuncioMural, encerrarMural, fixarMural, ocultarMural } from "./actions";
+import { apagarMural, apagarVariosMural, definirImagensMural, definirItensMural, editarAnuncioMural, encerrarMural, fixarMural, ocultarMural } from "./actions";
 import { SeletorImagensMural } from "@/components/SeletorImagensMural";
 import {
   CamposNegocioMural,
@@ -340,6 +340,9 @@ export function MuralCliente({
   const [imagemZoom, setImagemZoom] = useState<{ nome: string; url: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [erros, setErros] = useState<{ titulo?: string; texto?: string; geral?: string }>({});
+  // Seleção da staff para apagar vários de uma vez (null = fora do modo de seleção).
+  const [selecao, setSelecao] = useState<Set<string> | null>(null);
+  const selecionando = ehStaff && selecao !== null;
 
   const tipos = Object.entries(TIPOS_MURAL) as [TipoPostMural, { label: string; color: string }][];
   const postsFiltrados = useMemo(() => posts.filter((p) => passaNoFiltro(p, filtro)), [filtro, posts]);
@@ -429,6 +432,43 @@ export function MuralCliente({
         setEdicao(null);
       },
     );
+  };
+
+  const alternarSelecao = (post: PostMuralItem) => {
+    setSelecao((atual) => {
+      const nova = new Set(atual ?? []);
+      if (nova.has(post.id)) nova.delete(post.id);
+      else nova.add(post.id);
+      return nova;
+    });
+  };
+
+  const comecarSelecao = (post?: PostMuralItem) => {
+    if (!ehStaff) return;
+    setSelecao(new Set(post ? [post.id] : []));
+  };
+
+  const idsSelecionados = selecao ? posts.filter((p) => selecao.has(p.id)).map((p) => p.id) : [];
+  const todosVisiveisMarcados =
+    postsFiltrados.length > 0 && postsFiltrados.every((p) => selecao?.has(p.id));
+
+  const apagarSelecionados = () => {
+    const n = idsSelecionados.length;
+    if (n === 0) return;
+    if (!window.confirm(`Apagar ${n} ${n === 1 ? "anúncio" : "anúncios"} do mural? Não dá para desfazer.`)) return;
+    setOcupado(true);
+    void apagarVariosMural({ ids: idsSelecionados })
+      .then((res) => {
+        if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
+        setSelecao(null);
+        const { apagados, falhas } = res.data;
+        const texto = apagados === 1 ? "1 anúncio apagado do mural." : `${apagados} anúncios apagados do mural.`;
+        if (falhas > 0) mostrarToast(`${texto} ${falhas} não puderam ser apagados.`, { erro: true });
+        else mostrarToast(texto);
+        router.refresh();
+      })
+      .catch(() => mostrarToast(ERRO_CONEXAO, { erro: true }))
+      .finally(() => setOcupado(false));
   };
 
   const encerrar = (post: PostMuralItem) => {
@@ -812,7 +852,48 @@ export function MuralCliente({
                 <NarutoText>{f.label}</NarutoText>
               </button>
             ))}
+            {ehStaff && !selecionando && posts.length > 0 ? (
+              <button type="button" className="chip mural-btn-selecionar" onClick={() => comecarSelecao()}>
+                <NarutoText>Selecionar</NarutoText>
+              </button>
+            ) : null}
           </div>
+
+          {selecionando ? (
+            <div className="mural-barra-selecao" role="toolbar" aria-label="Anúncios selecionados">
+              <button type="button" className="btn sec sm" onClick={() => setSelecao(null)} disabled={ocupado}>
+                ✕ Cancelar
+              </button>
+              <strong aria-live="polite">
+                {idsSelecionados.length} {idsSelecionados.length === 1 ? "selecionado" : "selecionados"}
+              </strong>
+              <button
+                type="button"
+                className="btn sec sm"
+                disabled={ocupado || postsFiltrados.length === 0}
+                onClick={() =>
+                  setSelecao((atual) => {
+                    const nova = new Set(atual ?? []);
+                    for (const p of postsFiltrados) {
+                      if (todosVisiveisMarcados) nova.delete(p.id);
+                      else nova.add(p.id);
+                    }
+                    return nova;
+                  })
+                }
+              >
+                {todosVisiveisMarcados ? "Desmarcar todos" : "Marcar todos"}
+              </button>
+              <button
+                type="button"
+                className="btn sm mural-btn-apagar"
+                disabled={ocupado || idsSelecionados.length === 0}
+                onClick={apagarSelecionados}
+              >
+                🗑 Apagar{idsSelecionados.length > 0 ? ` (${idsSelecionados.length})` : ""}
+              </button>
+            </div>
+          ) : null}
 
           {!autenticado ? (
             <p className="note-s mural-aviso-login">
@@ -831,7 +912,15 @@ export function MuralCliente({
               </div>
             ) : postsFiltrados.length > 0 ? (
               postsFiltrados.map((post) => (
-                <PostMural key={post.id} post={post} onAbrir={(p) => { setPostId(p.id); setEdicao(null); }} />
+                <PostMural
+                  key={post.id}
+                  post={post}
+                  onAbrir={(p) => { setPostId(p.id); setEdicao(null); }}
+                  selecionando={selecionando}
+                  selecionado={selecao?.has(post.id) ?? false}
+                  onSelecionar={alternarSelecao}
+                  onSegurar={ehStaff ? comecarSelecao : undefined}
+                />
               ))
             ) : (
               <div className="empty mural-vazio">

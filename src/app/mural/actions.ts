@@ -221,6 +221,31 @@ export async function apagarMural(entrada: unknown): Promise<Resultado<null>> {
   return { ok: true, data: null };
 }
 
+/**
+ * Staff apaga vários anúncios de uma vez (seleção no Modo Staff). Cada um passa
+ * pelo mesmo `mural_moderar` do apagar avulso, com auditoria individual.
+ */
+export async function apagarVariosMural(
+  entrada: unknown,
+): Promise<Resultado<{ apagados: number; falhas: number }>> {
+  const parsed = z.object({ ids: z.array(idPost).min(1).max(100) }).strict().safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Seleção inválida." };
+  const { supabase } = await getModeradorContext();
+  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
+
+  const ids = [...new Set(parsed.data.ids)];
+  const resultados = await Promise.all(
+    ids.map((id) => supabase.rpc("mural_moderar", { p_post: id, p_status: "apagado" })),
+  );
+  const erros = resultados.filter((r) => r.error);
+  const apagados = ids.length - erros.length;
+  if (apagados > 0) await depoisDeMudar();
+  if (apagados === 0) {
+    return { ok: false, mensagem: mensagemDoErro(erros[0].error!, "Não foi possível apagar os anúncios.") };
+  }
+  return { ok: true, data: { apagados, falhas: erros.length } };
+}
+
 export async function editarMural(entrada: unknown): Promise<Resultado<null>> {
   const parsed = postSchema.extend({ id: idPost }).safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Confira o título e os detalhes." };

@@ -3555,3 +3555,47 @@ html[data-mode="escuro"] .auth-menu-sair:focus-visible {
   content-visibility: auto;
   contain-intrinsic-size: auto 290px;
 }
+
+/* Mural: seleção de vários anúncios pela staff (estilo WhatsApp) */
+.note-p { position: relative; }
+.note-p.mural-selecionando { -webkit-user-select: none; user-select: none; }
+.note-p.mural-selecionando .note-head { padding-left: 34px; }
+.note-p .mural-check {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ol);
+  background: var(--creme-2);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 15px;
+  line-height: 1;
+  color: #fff;
+}
+.note-p.mural-selecionado {
+  outline: 4px solid #2f9e5a;
+  outline-offset: -1px;
+}
+.note-p.mural-selecionado .mural-check { background: #2f9e5a; }
+.mural-barra-selecao {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ol);
+  box-shadow: 3px 3px 0 var(--ol);
+  background: var(--creme-2);
+  color: var(--tinta);
+}
+.mural-barra-selecao strong { margin-right: auto; }
+.mural-btn-apagar:not(:disabled) { background: #c0392b !important; color: #fff !important; }
