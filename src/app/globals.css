@@ -2617,6 +2617,49 @@ html[data-mode="escuro"] .ticket label {
   border-radius: 8px;
   background: var(--paper);
 }
+.scrim:has(> .mural-editor) {
+  align-items: center;
+  padding: 12px;
+}
+.pj-modal.mural-editor {
+  box-sizing: border-box;
+  width: min(42rem, 100%);
+  min-width: 0;
+  max-height: calc(var(--sw-modal-altura, 100dvh) - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(12px, 3vw, 24px);
+  background: var(--surface);
+  border: 2px solid var(--ol);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--sombra);
+}
+.mural-editor > .sw-modal-fechar {
+  display: flex;
+  justify-content: flex-end;
+}
+.mural-editor > h2 {
+  margin: 0 0 1rem;
+}
+.mural-itens-escolhidos .mural-item {
+  flex-wrap: wrap;
+  padding: 8px;
+}
+.mural-itens-escolhidos .mural-item-nome {
+  flex: 1 1 10rem;
+}
+.mural-itens-escolhidos .mural-item .mural-item-thumb {
+  width: 44px;
+  height: 44px;
+}
+.mural-itens-escolhidos .mural-item-qtd {
+  flex-wrap: wrap;
+  margin-inline-start: auto;
+}
+.mural-editor .mural-item-op .ofuda-thumb-img {
+  width: 48px;
+  height: 48px;
+}
 .mural-item-thumb { flex: none; border-radius: 6px; object-fit: contain; }
 .mural-item-nome { display: grid; min-width: 0; flex: 1; font-weight: 700; overflow-wrap: anywhere; }
 .mural-item-nome small { font-weight: 500; opacity: 0.8; }

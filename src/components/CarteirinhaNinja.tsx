@@ -31,8 +31,10 @@ import type { calcularProgressao } from "@/lib/discord/roles/progressao";
 import type { UnlockedResourceStatus } from "@/lib/discord/types";
 import type { AbaEditorFicha } from "@/components/staff/EditorFichaCompletaStaff";
 import type { JogadorPerfil } from "@/types";
-import { carregarEquipeAction } from "@/app/perfil/equipe-actions";
+import { carregarEquipeAction, sairDaEquipeAction } from "@/app/perfil/equipe-actions";
 import type { EquipeDoJogador } from "@/lib/equipe";
+
+import "./staff/editor-ficha-completa.css";
 
 const FichaPorCargo = dynamic(
   () => import("@/components/FichaPorCargo").then((m) => m.FichaPorCargo),
@@ -253,6 +255,28 @@ export function CarteirinhaNinja({
   const [editorEquipeAberto, setEditorEquipeAberto] = useState(false);
   // Só usa a equipe nova quando a 0057 está no banco; senão, a equipe antiga (texto da ficha).
   const equipeNova = equipe?.disponivel ? equipe : null;
+  const [saindoEquipe, setSaindoEquipe] = useState(false);
+  const podeSairEquipe = usuarioAtual?.id === jogador.id && !!equipeNova?.equipe;
+
+  async function confirmarSaidaDaEquipe() {
+    if (!podeSairEquipe || saindoEquipe) return;
+    if (!window.confirm(`Sair da equipe ${equipeNova?.equipe?.nome}? Você perderá o acesso às fichas dos companheiros.`)) return;
+
+    setSaindoEquipe(true);
+    try {
+      const resultado = await sairDaEquipeAction();
+      if (!resultado.ok) {
+        mostrarToast(resultado.mensagem, { erro: true });
+        return;
+      }
+      setEquipe({ disponivel: true, equipe: null, membros: [] });
+      mostrarToast("Você saiu da equipe.");
+    } catch {
+      mostrarToast("Não foi possível sair da equipe agora.", { erro: true });
+    } finally {
+      setSaindoEquipe(false);
+    }
+  }
   const [editAberto, setEditAberto] = useState(false);
   // O editor completo registra aqui a pergunta "descartar alterações?" usada pelo Esc e pelo fundo do modal.
   const guardaFecharRef = useRef<(() => boolean) | null>(null);
@@ -816,12 +840,12 @@ export function CarteirinhaNinja({
               <div className="ncard-box-head">
                 <h3>
                   <NarutoText>
-                    {`Equipe: ${equipeNova?.equipe?.nome || jogador.equipe || "Sem equipe"}`}
+                    {`Equipe: ${(equipeNova ? equipeNova.equipe?.nome : jogador.equipe) || "Sem equipe"}`}
                   </NarutoText>
                 </h3>
                 {isAdmin && equipeNova ? (
                   <button type="button" className="ncard-mini-edit" onClick={() => setEditorEquipeAberto(true)}>
-                    Editar
+                    Gerenciar equipe
                   </button>
                 ) : equipeNova && usuarioAtual?.id === jogador.id ? (
                   <button type="button" className="ncard-mini-edit" onClick={() => setEditorEquipeAberto(true)}>
@@ -838,7 +862,7 @@ export function CarteirinhaNinja({
                   {equipeNova.membros.map((m, idx) => {
                     const ehProprio = m.jogadorId === jogador.id;
                     const cor = TEAM_CORES[idx % TEAM_CORES.length];
-                    const primeiro = m.nome.split(/\s+/)[0] || m.nome;
+                    const nomeMembro = m.discord?.trim() || m.nome;
                     const conteudo = (
                       <>
                         <span className="team-av" aria-hidden="true">
@@ -846,10 +870,10 @@ export function CarteirinhaNinja({
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={m.avatarUrl} alt="" width={32} height={32} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
                           ) : (
-                            primeiro.slice(0, 1).toUpperCase()
+                            nomeMembro.slice(0, 1).toUpperCase()
                           )}
                         </span>
-                        <span>{primeiro}</span>
+                        <span className="team-m-nome">{nomeMembro}</span>
                         {m.tipo === "npc" ? <span className="team-npc">NPC</span> : null}
                       </>
                     );
@@ -916,6 +940,12 @@ export function CarteirinhaNinja({
                     : "Nenhum esquadrão definido pela staff ainda."}
                 </p>
               )}
+              {podeSairEquipe ? (
+                <button type="button" className="ncard-mini-edit team-sair" disabled={saindoEquipe}
+                  onClick={() => void confirmarSaidaDaEquipe()}>
+                  {saindoEquipe ? "Saindo…" : "Sair da equipe"}
+                </button>
+              ) : null}
             </div>
 
             {(honras.length > 0 || podeEditar) ? (

@@ -147,13 +147,13 @@ export function PostMural({ post, onAbrir, selecionando, selecionado, onSelecion
         else onAbrir?.(post);
       }}
     >
-      {selecionando ? (
-        <span className="mural-check" aria-hidden="true">
-          {selecionado ? "✓" : ""}
-        </span>
-      ) : null}
       <div className="note-head">
         <div className="who">
+          {selecionando ? (
+            <span className="mural-marca-selecao" aria-hidden="true">
+              {selecionado ? "✓" : ""}
+            </span>
+          ) : null}
           <span className="kind" style={{ "--kc": meta.color } as CSSProperties}>
             <NarutoText>{meta.label}</NarutoText>
           </span>

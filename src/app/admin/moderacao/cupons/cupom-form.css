@@ -1,3 +1,16 @@
+.stf-pilha.cupons-painel {
+  gap: 12px;
+}
+
+.cupons-painel > .stf-sec-cab .stf-h2 {
+  margin-bottom: 6px;
+}
+
+.cupons-painel > .stf-filtros {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+
 /* Formulário de cupom: blocos claros (o que dá, limites, validade). */
 .cpf-codigo { font-family: var(--mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; }
 .cpf-bloco {

@@ -3,7 +3,7 @@
 import { Sons } from "@/lib/sons";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { BarraNivel } from "@/components/BarraNivel";
 import { NarutoText } from "@/components/NarutoText";
 import { inferirSimboloVila, VilaIcone, VILAS_INFO } from "@/components/VilaIcone";
@@ -27,7 +27,6 @@ import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 import { formatarRyo } from "@/lib/format";
 import { NIVEL_MAXIMO, nivelPorXp, XP_MAXIMO, xpParaNivel } from "@/lib/nivel";
 import type { JogadorPerfil } from "@/types";
-import "./editor-ficha-completa.css";
 
 const EditorCapacidadesLoja = dynamic(
   () => import("@/components/staff/EditorCapacidadesLoja").then((m) => m.EditorCapacidadesLoja),
@@ -627,17 +626,9 @@ export function EditorFichaCompletaStaff({
   }, [podeFechar, registrarGuardaFechar]);
 
   // Mantém a aba ativa visível na faixa de abas com rolagem (celular).
-  const abasRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    abasRef.current
-      ?.querySelector<HTMLElement>('[aria-selected="true"]')
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [aba]);
-
   return (
     <form
       className="fse-root"
-      style={{ display: "contents" }}
       onSubmit={(e) => void salvarTudo(e)}
       onKeyDown={(e) => {
         // Enter num campo não salva a ficha inteira; só o botão "Salvar tudo" salva.
@@ -656,7 +647,7 @@ export function EditorFichaCompletaStaff({
         </button>
       </header>
 
-      <nav ref={abasRef} className="fse-tabs" role="tablist" aria-label="Seções da ficha">
+      <nav className="fse-tabs" role="tablist" aria-label="Seções da ficha">
         {ABAS.map((item) => {
           const ativa = aba === item.id;
           const temMod =

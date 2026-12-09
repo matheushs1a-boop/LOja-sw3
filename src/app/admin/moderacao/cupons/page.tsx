@@ -348,7 +348,7 @@ export default function AdminCuponsPage() {
   ];
 
   return (
-    <div className="stf-pilha">
+    <div className="stf-pilha cupons-painel">
       <div className="stf-sec-cab">
         <div>
           <h2 className="stf-h2">

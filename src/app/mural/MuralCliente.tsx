@@ -612,62 +612,66 @@ export function MuralCliente({
               <LinhaAutorMural post={postAberto} />
             </button>
 
-            {podeEditar && edicao && (
-              <form className="form" onSubmit={salvarEdicao}>
-                {ehStaff ? (
+            <BottomSheet aberto={Boolean(podeEditar && edicao)} tituloId="mural-editar-titulo"
+              onFechar={() => setEdicao(null)} variante="modal" className="mural-editor">
+              <h2 id="mural-editar-titulo"><NarutoText>Editar anúncio</NarutoText></h2>
+              {podeEditar && edicao && (
+                <form className="form" onSubmit={salvarEdicao}>
+                  {ehStaff ? (
+                    <label>
+                      Categoria
+                      <select value={edicao.tipo} onChange={(e) => setEdicao({ ...edicao, tipo: e.target.value as TipoPostMural })}>
+                        {tipos.map(([chave, m]) => <option key={chave} value={chave}>{m.label}</option>)}
+                      </select>
+                    </label>
+                  ) : null}
                   <label>
-                    Categoria
-                    <select value={edicao.tipo} onChange={(e) => setEdicao({ ...edicao, tipo: e.target.value as TipoPostMural })}>
-                      {tipos.map(([chave, m]) => <option key={chave} value={chave}>{m.label}</option>)}
-                    </select>
+                    Título
+                    <input required minLength={3} maxLength={60} value={edicao.titulo}
+                      onChange={(e) => setEdicao({ ...edicao, titulo: e.target.value })} />
                   </label>
-                ) : null}
-                <label>
-                  Título
-                  <input required minLength={3} maxLength={60} value={edicao.titulo}
-                    onChange={(e) => setEdicao({ ...edicao, titulo: e.target.value })} />
-                </label>
-                <label>
-                  Detalhes
-                  <textarea required minLength={3} maxLength={400} value={edicao.texto}
-                    onChange={(e) => setEdicao({ ...edicao, texto: e.target.value })} />
-                </label>
-                {postAberto.meu && postAberto.tipo === "procura" ? (
-                  <SeletorImagensMural
-                    itens={edicao.imagens}
-                    maximo={MAX_IMAGENS}
-                    desabilitado={ocupado}
-                    onMudar={(lista) => setEdicao({ ...edicao, imagens: lista, imagensMudaram: true })}
+                  <label>
+                    Detalhes
+                    <textarea required minLength={3} maxLength={400} value={edicao.texto}
+                      onChange={(e) => setEdicao({ ...edicao, texto: e.target.value })} />
+                  </label>
+                  {postAberto.meu && postAberto.tipo === "procura" ? (
+                    <SeletorImagensMural
+                      itens={edicao.imagens}
+                      maximo={MAX_IMAGENS}
+                      desabilitado={ocupado}
+                      onMudar={(lista) => setEdicao({ ...edicao, imagens: lista, imagensMudaram: true })}
+                    />
+                  ) : null}
+                  {postAberto.meu && (postAberto.tipo === "venda" || postAberto.tipo === "troca") ? (
+                    <CamposNegocioMural
+                      tipo={postAberto.tipo}
+                      valor={edicao.negocio}
+                      onMudar={(n) => setEdicao({ ...edicao, negocio: n, negocioMudou: true })}
+                      inventario={inventario}
+                      catalogo={catalogo}
+                      desabilitado={ocupado}
+                    />
+                  ) : null}
+                  <label className="mural-check">
+                    <input type="checkbox" checked={edicao.mudarPrazo}
+                      onChange={(e) => setEdicao({ ...edicao, mudarPrazo: e.target.checked })} />
+                    Mudar a duração (conta a partir de agora)
+                  </label>
+                  <ConfiguracoesAnuncio
+                    config={edicao.config}
+                    onMudar={(c) => setEdicao({ ...edicao, config: c })}
+                    ehStaff={ehStaff}
+                    cargos={cargos}
+                    mostrarDuracao={edicao.mudarPrazo}
                   />
-                ) : null}
-                {postAberto.meu && (postAberto.tipo === "venda" || postAberto.tipo === "troca") ? (
-                  <CamposNegocioMural
-                    tipo={postAberto.tipo}
-                    valor={edicao.negocio}
-                    onMudar={(n) => setEdicao({ ...edicao, negocio: n, negocioMudou: true })}
-                    inventario={inventario}
-                    catalogo={catalogo}
-                    desabilitado={ocupado}
-                  />
-                ) : null}
-                <label className="mural-check">
-                  <input type="checkbox" checked={edicao.mudarPrazo}
-                    onChange={(e) => setEdicao({ ...edicao, mudarPrazo: e.target.checked })} />
-                  Mudar a duração (conta a partir de agora)
-                </label>
-                <ConfiguracoesAnuncio
-                  config={edicao.config}
-                  onMudar={(c) => setEdicao({ ...edicao, config: c })}
-                  ehStaff={ehStaff}
-                  cargos={cargos}
-                  mostrarDuracao={edicao.mudarPrazo}
-                />
-                <div className="acts">
-                  <button type="submit" className="btn sm" disabled={ocupado}>Salvar</button>
-                  <button type="button" className="btn sec sm" disabled={ocupado} onClick={() => setEdicao(null)}>Cancelar</button>
-                </div>
-              </form>
-            )}
+                  <div className="acts">
+                    <button type="submit" className="btn sm" disabled={ocupado}>Salvar</button>
+                    <button type="button" className="btn sec sm" disabled={ocupado} onClick={() => setEdicao(null)}>Cancelar</button>
+                  </div>
+                </form>
+              )}
+            </BottomSheet>
             <h1 id="mpostTitle">
               <NarutoText>{postAberto.titulo}</NarutoText>
             </h1>
@@ -747,104 +751,97 @@ export function MuralCliente({
           </h2>
           <span className="brush" aria-hidden="true" />
         </div>
-        <button type="button" className="btn sm" id="btnNovoAnuncio" aria-expanded={formAberto}
-          aria-controls="muralFormPanel" onClick={() => setFormAberto((v) => !v)}>
+        <button type="button" className="btn sm" id="btnNovoAnuncio" aria-haspopup="dialog"
+          onClick={() => setFormAberto(true)}>
           <SwIcon name="i-plus" />
-          <NarutoText>{formAberto ? "Fechar formulário" : "Novo anúncio"}</NarutoText>
+          <NarutoText>Novo anúncio</NarutoText>
         </button>
       </div>
 
-      <div className={`two${formAberto ? "" : " form-fechado"}`} id="muralTwo">
-        <div className="panel" id="muralFormPanel" hidden={!formAberto}>
-          <div className="panel-head-x">
-            <h2>
-              <NarutoText>Novo anúncio</NarutoText>
-            </h2>
-            <button type="button" className="btn sec sm" aria-label="Fechar formulário de novo anúncio"
-              onClick={() => setFormAberto(false)}>
-              <SwIcon name="i-x" />
-            </button>
+      <BottomSheet aberto={formAberto} tituloId="mural-novo-titulo"
+        onFechar={() => setFormAberto(false)} variante="modal" className="mural-editor">
+        <h2 id="mural-novo-titulo"><NarutoText>Novo anúncio</NarutoText></h2>
+        {!autenticado ? (
+          <div style={{ display: "grid", gap: 10 }}>
+            <p className="note-s">Entre com sua conta do Discord para anunciar no mural.</p>
+            <a href="/auth/discord?next=/mural" className="btn sm">
+              <NarutoText>Entrar com Discord</NarutoText>
+            </a>
           </div>
-          {!autenticado ? (
-            <div style={{ display: "grid", gap: 10 }}>
-              <p className="note-s">Entre com sua conta do Discord para anunciar no mural.</p>
-              <a href="/auth/discord?next=/mural" className="btn sm">
-                <NarutoText>Entrar com Discord</NarutoText>
-              </a>
-            </div>
-          ) : (
-            <form className="form" onSubmit={handleSubmit} noValidate>
-              <label htmlFor="mural-tipo">
-                Categoria
-                <select id="mural-tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoPostMural)}>
-                  {tipos.map(([chave, m]) => (
-                    <option key={chave} value={chave}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
+        ) : (
+          <form className="form" onSubmit={handleSubmit} noValidate>
+            <label htmlFor="mural-tipo">
+              Categoria
+              <select id="mural-tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoPostMural)}>
+                {tipos.map(([chave, m]) => (
+                  <option key={chave} value={chave}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {tipo === "aviso" && ehStaff ? (
+              <label className="mural-check">
+                <input type="checkbox" checked={avisoComoStaff} onChange={(e) => setAvisoComoStaff(e.target.checked)} />
+                Publicar em “Avisos da Staff” (com selo STAFF)
               </label>
+            ) : null}
 
-              {tipo === "aviso" && ehStaff ? (
-                <label className="mural-check">
-                  <input type="checkbox" checked={avisoComoStaff} onChange={(e) => setAvisoComoStaff(e.target.checked)} />
-                  Publicar em “Avisos da Staff” (com selo STAFF)
-                </label>
+            <label htmlFor="mural-titulo">
+              Título
+              <input id="mural-titulo" maxLength={60} placeholder="Ex.: Vendo Máscara do Corvo" value={titulo}
+                aria-invalid={erros.titulo ? "true" : undefined}
+                aria-describedby={erros.titulo ? "erro-mural-titulo" : undefined}
+                onChange={(e) => {
+                  setTitulo(e.target.value);
+                  if (erros.titulo) setErros((prev) => ({ ...prev, titulo: undefined }));
+                }} />
+              {erros.titulo ? (
+                <span id="erro-mural-titulo" className="field-err" role="alert">{erros.titulo}</span>
               ) : null}
+            </label>
 
-              <label htmlFor="mural-titulo">
-                Título
-                <input id="mural-titulo" maxLength={60} placeholder="Ex.: Vendo Máscara do Corvo" value={titulo}
-                  aria-invalid={erros.titulo ? "true" : undefined}
-                  aria-describedby={erros.titulo ? "erro-mural-titulo" : undefined}
-                  onChange={(e) => {
-                    setTitulo(e.target.value);
-                    if (erros.titulo) setErros((prev) => ({ ...prev, titulo: undefined }));
-                  }} />
-                {erros.titulo ? (
-                  <span id="erro-mural-titulo" className="field-err" role="alert">{erros.titulo}</span>
-                ) : null}
-              </label>
-
-              <label htmlFor="mural-texto">
-                Detalhes completos
-                <textarea id="mural-texto" rows={4} maxLength={400}
-                  placeholder="Escreva os detalhes, regras, preço ou como falar com você" value={texto}
-                  aria-invalid={erros.texto ? "true" : undefined}
-                  aria-describedby={erros.texto ? "erro-mural-texto" : undefined}
-                  onChange={(e) => {
-                    setTexto(e.target.value);
-                    if (erros.texto) setErros((prev) => ({ ...prev, texto: undefined }));
-                  }} />
-                {erros.texto ? (
-                  <span id="erro-mural-texto" className="field-err" role="alert">{erros.texto}</span>
-                ) : null}
-              </label>
-
-              {(tipo === "venda" || tipo === "troca") && autenticado ? (
-                <CamposNegocioMural tipo={tipo} valor={negocio} onMudar={setNegocio}
-                  inventario={inventario} catalogo={catalogo} desabilitado={enviando} />
+            <label htmlFor="mural-texto">
+              Detalhes completos
+              <textarea id="mural-texto" rows={4} maxLength={400}
+                placeholder="Escreva os detalhes, regras, preço ou como falar com você" value={texto}
+                aria-invalid={erros.texto ? "true" : undefined}
+                aria-describedby={erros.texto ? "erro-mural-texto" : undefined}
+                onChange={(e) => {
+                  setTexto(e.target.value);
+                  if (erros.texto) setErros((prev) => ({ ...prev, texto: undefined }));
+                }} />
+              {erros.texto ? (
+                <span id="erro-mural-texto" className="field-err" role="alert">{erros.texto}</span>
               ) : null}
+            </label>
 
-              {tipo === "procura" ? (
-                <SeletorImagensMural itens={imagens} onMudar={setImagens} maximo={MAX_IMAGENS} desabilitado={enviando} />
-              ) : null}
+            {(tipo === "venda" || tipo === "troca") && autenticado ? (
+              <CamposNegocioMural tipo={tipo} valor={negocio} onMudar={setNegocio}
+                inventario={inventario} catalogo={catalogo} desabilitado={enviando} />
+            ) : null}
 
-              <ConfiguracoesAnuncio config={config} onMudar={setConfig} ehStaff={ehStaff} cargos={cargos} />
+            {tipo === "procura" ? (
+              <SeletorImagensMural itens={imagens} onMudar={setImagens} maximo={MAX_IMAGENS} desabilitado={enviando} />
+            ) : null}
 
-              {erros.geral ? <p className="field-err" role="alert">{erros.geral}</p> : null}
+            <ConfiguracoesAnuncio config={config} onMudar={setConfig} ehStaff={ehStaff} cargos={cargos} />
 
-              <button className="btn" type="submit" disabled={enviando}>
-                <NarutoText>{enviando ? "Publicando..." : "Publicar anúncio"}</NarutoText>
-              </button>
-              <p className="note-s">
-                Os avisos fixados pela staff ficam no topo. O anúncio some sozinho quando a duração acaba.
-                Cada player pode ter até 5 anúncios ativos.
-              </p>
-            </form>
-          )}
-        </div>
+            {erros.geral ? <p className="field-err" role="alert">{erros.geral}</p> : null}
 
+            <button className="btn" type="submit" disabled={enviando}>
+              <NarutoText>{enviando ? "Publicando..." : "Publicar anúncio"}</NarutoText>
+            </button>
+            <p className="note-s">
+              Os avisos fixados pela staff ficam no topo. O anúncio some sozinho quando a duração acaba.
+              Cada player pode ter até 5 anúncios ativos.
+            </p>
+          </form>
+        )}
+      </BottomSheet>
+
+      <div className="two form-fechado" id="muralTwo">
         <div className="feed">
           <div className="seg" role="group" aria-label="Filtrar anúncios">
             {FILTROS.map((f) => (

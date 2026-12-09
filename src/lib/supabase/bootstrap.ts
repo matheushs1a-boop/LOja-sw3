@@ -213,10 +213,6 @@ const EVENTOS_SELECT_FULL =
   "id, nome, descricao, inicio, fim, desconto_pct, ativo, recompensa, requisito, local_rp, detalhes, kanji, thumb, thumb_img";
 const EVENTOS_SELECT_LEGADO =
   "id, nome, descricao, inicio, fim, desconto_pct, ativo";
-const GARGANTA_ITENS_FULL =
-  "id, nome, descricao, moeda, preco, estoque, raridade, efeito_texto, imagem_url, ativo, ordem, preco_sryo, preco_stoken, categoria, limite_por_player, expira_em, recompensa, arquivado";
-const GARGANTA_ITENS_LEGADO =
-  "id, nome, descricao, moeda, preco, estoque, raridade, efeito_texto, imagem_url, ativo, ordem";
 const PERFIL_SELECT_FULL =
   "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo, tema_modo, tema_cor, cadastro_completo";
 const PERFIL_SELECT_LEGADO =
@@ -236,7 +232,7 @@ async function lerCatalogoDoBanco(cliente: SupabaseCliente): Promise<PacoteCatal
     eventosResInicial,
     vitrineRes,
     gargantaCfgRes,
-    gargantaItensResInicial,
+    gargantaItensRes,
   ] = await Promise.all([
     cliente
       .from("itens")
@@ -258,7 +254,7 @@ async function lerCatalogoDoBanco(cliente: SupabaseCliente): Promise<PacoteCatal
       .maybeSingle(),
     cliente
       .from("garganta_itens")
-      .select(GARGANTA_ITENS_FULL)
+      .select("*")
       .order("ordem", { ascending: true })
       .order("id", { ascending: true })
       .limit(120),
@@ -280,16 +276,6 @@ async function lerCatalogoDoBanco(cliente: SupabaseCliente): Promise<PacoteCatal
           .order("inicio", { ascending: true })
           .limit(60)
       : eventosResInicial;
-  const gargantaItensRes =
-    gargantaItensResInicial.error?.code === "42703"
-      ? await cliente
-          .from("garganta_itens")
-          .select(GARGANTA_ITENS_LEGADO)
-          .order("ordem", { ascending: true })
-          .order("id", { ascending: true })
-          .limit(120)
-      : gargantaItensResInicial;
-
   const gargantaTabelaAusente =
     ehTabelaOuFuncaoAusente(gargantaCfgRes.error) ||
     ehTabelaOuFuncaoAusente(gargantaItensRes.error);
