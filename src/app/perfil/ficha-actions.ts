@@ -8,7 +8,7 @@ import { progressoNivel } from "@/lib/nivel";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import { getModeradorContext, getStaffContext } from "@/lib/supabase/staff";
-import { carregarCartaoPlayer, type CartaoPlayer } from "@/lib/discord/roles/cartao";
+import { carregarCartaoPlayer, lerVitaisBot, type CartaoPlayer } from "@/lib/discord/roles/cartao";
 import { carregarCatalogoCargos } from "@/lib/discord/roles/catalog";
 import { limparNomeCargo } from "@/lib/discord/roles/nomes";
 import { cargosPersonagem, getUserRoles } from "@/lib/discord/roles/permissions";
@@ -522,4 +522,21 @@ export async function ajustarXpFichaAction(entrada: unknown): Promise<Resultado<
       mudouFaixa: Boolean(r.mudou_faixa),
     },
   };
+}
+
+/**
+ * HP/Chakra atuais e máximos do bot (player_status) para o RG atualizar sozinho.
+ * Leve: 2 SELECTs. Mesma regra da ficha pública: só para quem está logado.
+ */
+export async function lerVitaisAoVivoAction(
+  jogadorId: unknown,
+): Promise<Resultado<{ hp: number | null; hpMax: number | null; chakra: number | null; chakraMax: number | null }>> {
+  const id = z.string().uuid().safeParse(jogadorId);
+  if (!id.success) return { ok: false, mensagem: "Jogador inválido." };
+  const supabase = await createServerSupabase();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, mensagem: "Entre para ver a ficha." };
+  const bot = await lerVitaisBot(id.data).catch(() => null);
+  if (!bot) return { ok: false, mensagem: "Sem dados do bot." };
+  return { ok: true, data: { hp: bot.hp, hpMax: bot.hpMax, chakra: bot.chakra, chakraMax: bot.chakraMax } };
 }

@@ -21,6 +21,7 @@ import {
 import {
   carregarEditorFichaAction,
   carregarMembrosEquipeAction,
+  lerVitaisAoVivoAction,
   type MembroEquipeResumo,
 } from "@/app/perfil/ficha-actions";
 import { formatarRyo } from "@/lib/format";
@@ -258,9 +259,11 @@ export function CarteirinhaNinja({
   const kanjiVila = jogador.vilaKanji || kanjiDaVila(jogador.vila, simbolo);
   const especialidades = jogador.especialidades ?? [];
   const elementos = jogador.elementos ?? [];
-  // O RG usa a foto de perfil (a mesma do topo e da troca de foto) em todas as telas;
-  // o retrato antigo da ficha só aparece se o jogador não tiver foto de perfil.
-  const retratoBruto = jogador.avatarUrl || jogador.retratoUrl;
+  // O RG usa a foto do RG do bot (player_status.fotodorgshinobi); sem ela (ou se o
+  // link quebrar), a foto de perfil; o retrato antigo da ficha é o último recurso.
+  const [fotoRgFalhou, setFotoRgFalhou] = useState<string | null>(null);
+  const fotoRg = cartao?.fotoRg && cartao.fotoRg !== fotoRgFalhou ? cartao.fotoRg : null;
+  const retratoBruto = fotoRg || jogador.avatarUrl || jogador.retratoUrl;
   const MolduraRetrato = onEditarAvatar ? "button" : "div";
   // Garante resolução nítida (256px) em avatares do Discord sem baixar 512px à toa.
   const retrato = retratoBruto
@@ -303,6 +306,28 @@ export function CarteirinhaNinja({
     (progresso?.limitBreak ? { nome: progresso.limitBreak.nome, selo: seloLimitBreak(progresso.limitBreak.nome) } : null);
   const racas = cartao?.identidade.racas ?? [];
   const vitais = cartao?.vitais;
+  // HP/Chakra do bot atualizam sozinhos (a cada 20 s, só com a aba visível).
+  const [vitaisAoVivo, setVitaisAoVivo] = useState<{
+    hp: number | null; hpMax: number | null; chakra: number | null; chakraMax: number | null;
+  } | null>(null);
+  const jogadorIdVivo = cartao ? jogador.id : null;
+  useEffect(() => {
+    if (!jogadorIdVivo || !/^[0-9a-f-]{36}$/i.test(jogadorIdVivo)) return;
+    let vivo = true;
+    const atualizar = () => {
+      if (document.visibilityState !== "visible") return;
+      void lerVitaisAoVivoAction(jogadorIdVivo)
+        .then((r) => { if (vivo && r.ok) setVitaisAoVivo(r.data); })
+        .catch(() => {});
+    };
+    const t = window.setInterval(atualizar, 20_000);
+    document.addEventListener("visibilitychange", atualizar);
+    return () => {
+      vivo = false;
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", atualizar);
+    };
+  }, [jogadorIdVivo]);
   const recursos = cartao?.recursos ?? [];
   const fichasSemCargo = recursos.filter((recurso) => recurso.resource_type === "ficha" && recurso.matchedRoles.length === 0);
   const elementosCartao = cartao?.elementos ?? [];
@@ -320,11 +345,12 @@ export function CarteirinhaNinja({
       .filter((k) => !cartao.especiais.some((g) => g.cargos.some((c) => c.nome.toLowerCase() === k.toLowerCase())))
     : [];
   const temEspeciais = Boolean(cartao && (cartao.especiais.length || kekkeiExtras.length));
-  const hpMax = vitais?.hpMax ?? vitais?.atual?.hpMax ?? null;
-  const chakraMax = vitais?.chakraMax ?? vitais?.atual?.chakraMax ?? null;
+  // Máximo: staff > bot (ao vivo) > cargos/ficha. Atual: staff > combate do site > bot > máximo.
+  const hpMax = (cartao?.overrides?.hpMax == null ? vitaisAoVivo?.hpMax : null) ?? vitais?.hpMax ?? vitais?.atual?.hpMax ?? null;
+  const chakraMax = (cartao?.overrides?.chakraMax == null ? vitaisAoVivo?.chakraMax : null) ?? vitais?.chakraMax ?? vitais?.atual?.chakraMax ?? null;
   const escudoMax = vitais?.escudoMax ?? vitais?.atual?.escudoMax ?? null;
-  const hpAtual = vitais?.hpAtualOverride ?? vitais?.atual?.hp ?? hpMax;
-  const chakraAtual = vitais?.chakraAtualOverride ?? vitais?.atual?.chakra ?? chakraMax;
+  const hpAtual = vitais?.hpAtualOverride ?? vitais?.atual?.hp ?? vitaisAoVivo?.hp ?? vitais?.bot?.hp ?? hpMax;
+  const chakraAtual = vitais?.chakraAtualOverride ?? vitais?.atual?.chakra ?? vitaisAoVivo?.chakra ?? vitais?.bot?.chakra ?? chakraMax;
   const escudoAtual = vitais?.escudoAtualOverride ?? vitais?.atual?.escudo ?? escudoMax;
   const mostrarEscudo = (escudoMax ?? 0) > 0 || (escudoAtual ?? 0) > 0;
   const statusTags = cartao?.statusTags ?? [];
@@ -548,7 +574,9 @@ export function CarteirinhaNinja({
               >
                 {retrato ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={retrato} alt={`Retrato de ${nomeExibido}`} width={180} height={180} decoding="async" />
+                  <img src={retrato} alt={`Retrato de ${nomeExibido}`} width={180} height={180} decoding="async"
+                    referrerPolicy="no-referrer"
+                    onError={() => { if (fotoRg) setFotoRgFalhou(fotoRg); }} />
                 ) : (
                   <span className="np-empty">
                     <SilhuetaNinjaSVG />

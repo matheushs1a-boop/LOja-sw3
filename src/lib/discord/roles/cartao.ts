@@ -260,6 +260,8 @@ export async function carregarCartaoPlayer(userId: string) {
     beneficios: beneficiosFinal,
     recursos: resources.filter((r) => r.unlocked && r.resource_type !== "admin"),
     vitais,
+    /** Foto do RG do bot (player_status.fotodorgshinobi); null = usa a do perfil. */
+    fotoRg: vitaisBruto.bot?.foto ?? null,
     statusTexto: overrides.statusTexto ?? null,
     statusTags: overrides.statusTags ?? [],
     girosKekkei,
@@ -292,6 +294,54 @@ function agruparEspeciaisOverride(
   return [...grupos.entries()].map(([nome, cargos]) => ({ nome, cargos }));
 }
 
+/** HP/Chakra e foto do bot Iro (player_status). Só leitura: o bot é a fonte da verdade. */
+export type VitaisBot = {
+  hp: number | null;
+  hpMax: number | null;
+  chakra: number | null;
+  chakraMax: number | null;
+  foto: string | null;
+};
+
+/** Número do bot ("42460", "-7850"); vazio, "NaN" ou texto = null. */
+function numeroBotOuNulo(valor: unknown): number | null {
+  const t = String(valor ?? "").trim();
+  if (!/^-?[0-9]+([.,][0-9]+)?$/.test(t)) return null;
+  const n = Math.round(Number(t.replace(",", ".")));
+  return Number.isFinite(n) ? n : null;
+}
+
+function fotoValida(valor: unknown): string | null {
+  const t = String(valor ?? "").trim();
+  return /^https:\/\/[^\s"'<>]{8,1900}$/.test(t) ? t : null;
+}
+
+/** Lê HP, Chakra (atual e máximo) e a foto do RG no player_status do bot. */
+export async function lerVitaisBot(userId: string): Promise<VitaisBot | null> {
+  if (!supabaseBridgeDisponivel() || userId.startsWith("discord:")) return null;
+  const service = createServiceSupabase();
+  const { data: pf } = await service.from("profiles").select("discord_id").eq("id", userId).maybeSingle();
+  if (!pf?.discord_id) return null;
+  const { data: ps, error } = await service.from("player_status")
+    .select("hp, hp_maximo, chakra, chakra_maximo, fotodorgshinobi")
+    .eq("user_id", String(pf.discord_id)).maybeSingle();
+  if (error || !ps) return null;
+  const max = (v: unknown) => {
+    const n = numeroBotOuNulo(v);
+    return n !== null && n > 0 ? n : null;
+  };
+  const hpMax = max(ps.hp_maximo);
+  const chakraMax = max(ps.chakra_maximo);
+  return {
+    // Atual só vale quando o bot tem o máximo (senão é resto de ficha antiga).
+    hp: hpMax !== null ? numeroBotOuNulo(ps.hp) : null,
+    hpMax,
+    chakra: chakraMax !== null ? numeroBotOuNulo(ps.chakra) : null,
+    chakraMax,
+    foto: fotoValida(ps.fotodorgshinobi),
+  };
+}
+
 type FichaVitaisRow = {
   hp_max?: number | null;
   chakra_max?: number | null;
@@ -301,14 +351,15 @@ type FichaVitaisRow = {
 
 async function carregarVitaisBruto(userId: string) {
   if (!supabaseBridgeDisponivel() || userId.startsWith("discord:")) {
-    return { ficha: null as FichaVitaisRow | null, participantes: [] as Array<Record<string, unknown>> };
+    return { ficha: null as FichaVitaisRow | null, participantes: [] as Array<Record<string, unknown>>, bot: null as VitaisBot | null };
   }
   const service = createServiceSupabase();
-  const [fichaCompleta, participantes] = await Promise.all([
+  const [fichaCompleta, participantes, bot] = await Promise.all([
     service.from("ninja_fichas").select("hp_max, chakra_max, escudo_max, staff_overrides").eq("jogador_id", userId).maybeSingle(),
     service.from("combate_participantes")
       .select("combate_id, hp, hp_max, chakra, chakra_max, escudo, escudo_max, combates!inner(boss_nome, status)")
       .eq("jogador_id", userId).eq("combates.status", "em_andamento").order("combate_id", { ascending: false }),
+    lerVitaisBot(userId).catch(() => null),
   ]);
   // Fallback antes da migration 0043 (quando staff_overrides ainda não existe na tabela).
   const fichaData = fichaCompleta.error
@@ -317,6 +368,7 @@ async function carregarVitaisBruto(userId: string) {
   return {
     ficha: (fichaData as FichaVitaisRow | null) ?? null,
     participantes: (participantes.data ?? []) as Array<Record<string, unknown>>,
+    bot,
   };
 }
 
@@ -335,6 +387,8 @@ function montarVitais(
     hpAtualOverride: null as number | null,
     chakraAtualOverride: null as number | null,
     escudoAtualOverride: null as number | null,
+    /** HP/Chakra atuais do bot (player_status), fora de combate do site. */
+    bot: bruto.bot ? { hp: bruto.bot.hp, chakra: bruto.bot.chakra } : null,
     conflito,
     atual: null as null | {
       hp: number; hpMax: number; chakra: number; chakraMax: number; escudo: number | null; escudoMax: number | null; combate: string;
@@ -343,6 +397,10 @@ function montarVitais(
       id: number; nome: string; hp: number; hpMax: number; chakra: number; chakraMax: number; escudo: number | null; escudoMax: number | null;
     }>,
   };
+  // Máximos do bot (player_status) valem mais que os dos cargos: o bot é a fonte da verdade.
+  if (bruto.bot?.hpMax) vitais.hpMax = bruto.bot.hpMax;
+  if (bruto.bot?.chakraMax) vitais.chakraMax = bruto.bot.chakraMax;
+  if (bruto.bot?.hpMax || bruto.bot?.chakraMax) vitais.conflito = false;
   if (!conflito) {
     vitais.hpMax ??= bruto.ficha?.hp_max ?? null;
     vitais.chakraMax ??= bruto.ficha?.chakra_max ?? null;
