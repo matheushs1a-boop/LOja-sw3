@@ -9,7 +9,7 @@ import "server-only";
  * Invalidação explícita via `invalidarCachePublico()` sempre que a staff alterar dados.
  */
 
-export type ChaveCachePublico = "catalogo" | "mural" | "sitemap" | "spin-clas";
+export type ChaveCachePublico = "catalogo" | "mural" | "sitemap" | "spin-clas" | "cargos-discord";
 
 interface EntradaMemoria {
   expiraEm: number;

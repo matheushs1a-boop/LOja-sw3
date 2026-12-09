@@ -256,6 +256,41 @@ export interface PostMuralItem {
   fixado?: boolean;
   imagens?: AnexoImagemMural[];
   arquivos?: AnexoArquivoMural[];
+  /** Aviso publicado pela staff (selo STAFF). Migration 0053. */
+  deStaff?: boolean;
+  /** ISO; nulo = sem limite. */
+  expiraEm?: string | null;
+  visibilidade?: VisibilidadeMural;
+  interacao?: "todos" | "cargos";
+  /** O banco já calculou se quem está vendo pode interagir (chamar, propor troca). */
+  podeInteragir?: boolean;
+  encerrado?: boolean;
+  oculto?: boolean;
+  pendente?: boolean;
+  editado?: boolean;
+  autorInfo?: AutorMural;
+}
+
+export type VisibilidadeMural = "todos" | "logados" | "staff" | "cargos";
+
+/** Identidade do autor no card e no mini perfil. */
+export interface AutorMural {
+  id: string;
+  nome: string;
+  discord: string | null;
+  discordId: string | null;
+  /** Foto da ficha shinobi, senão o avatar do Discord. */
+  foto: string | null;
+  cla: string | null;
+  rank: string | null;
+  cargo: CargoUsuario | null;
+}
+
+/** Cargo do Discord para escolher quem vê / quem interage num anúncio. */
+export interface CargoDiscordOpcao {
+  id: string;
+  nome: string;
+  categoria: string;
 }
 
 export interface NotaJogador {

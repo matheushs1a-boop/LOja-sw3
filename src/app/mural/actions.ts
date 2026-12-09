@@ -15,18 +15,50 @@ const postSchema = z
   })
   .strict();
 
+const cargosSchema = z.array(z.string().regex(/^[0-9]{5,25}$/)).max(20).default([]);
+
+/** Configurações do anúncio (migration 0053). O banco confere tudo de novo. */
+const configSchema = z
+  .object({
+    duracao: z.enum(["1h", "6h", "24h", "3d", "7d", "30d", "custom", "sem_limite"]).default("7d"),
+    expiraEm: z.string().datetime({ offset: true }).nullish(),
+    visibilidade: z.enum(["todos", "logados", "staff", "cargos"]).default("todos"),
+    visivelCargos: cargosSchema,
+    interacao: z.enum(["todos", "cargos"]).default("todos"),
+    interacaoCargos: cargosSchema,
+  })
+  .strict();
+
+const novoPostSchema = postSchema.extend({ config: configSchema.optional(), deStaff: z.boolean().optional() }).strict();
+
+function configParaJson(c: z.infer<typeof configSchema>) {
+  return {
+    duracao: c.duracao,
+    expira_em: c.duracao === "custom" ? c.expiraEm ?? null : null,
+    visibilidade: c.visibilidade,
+    visivel_cargos: c.visibilidade === "cargos" ? c.visivelCargos : [],
+    interacao: c.interacao,
+    interacao_cargos: c.interacao === "cargos" ? c.interacaoCargos : [],
+  };
+}
+
+async function depoisDeMudar() {
+  await invalidarCachePublico(["mural"]);
+  revalidatePath("/mural");
+}
+
 /**
- * Publica no mural via RPC `mural_publicar` (supabase/migrations/20261128000003_funcoes.sql).
- * A própria RPC restringe `aviso` à staff e limita a 5 posts/hora.
+ * Publica no mural via RPC `mural_publicar_v3` (migration 0053): avisos da staff só
+ * pela staff, prazo, visibilidade, limite de ativos e suspensão garantidos no banco.
  */
 export async function publicarMural(
   entrada: unknown,
 ): Promise<Resultado<{ id: number }>> {
-  const parsed = postSchema.safeParse(entrada);
+  const parsed = novoPostSchema.safeParse(entrada);
   if (!parsed.success) {
     return {
       ok: false,
-      mensagem: "Título e detalhes precisam ter pelo menos 3 caracteres.",
+      mensagem: "Confira o título, os detalhes (pelo menos 3 caracteres) e as configurações.",
     };
   }
 
@@ -38,10 +70,15 @@ export async function publicarMural(
     return { ok: false, mensagem: "Entre com o Discord para publicar no mural." };
   }
 
-  const { data, error } = await supabase.rpc("mural_publicar", {
-    p_tipo: parsed.data.tipo,
-    p_titulo: parsed.data.titulo,
-    p_texto: parsed.data.texto,
+  const { tipo, titulo, texto, config, deStaff } = parsed.data;
+  const { data, error } = await supabase.rpc("mural_publicar_v3", {
+    p: {
+      tipo,
+      titulo,
+      texto,
+      ...(tipo === "aviso" && deStaff !== undefined ? { de_staff: deStaff } : {}),
+      ...configParaJson(configSchema.parse(config ?? {})),
+    },
   });
 
   if (error) {
@@ -57,6 +94,55 @@ export async function publicarMural(
 }
 
 const idPost = z.string().regex(/^[1-9][0-9]{0,18}$/);
+
+/** Autor edita o próprio anúncio; a staff edita qualquer um (inclusive a categoria). */
+export async function editarAnuncioMural(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = postSchema
+    .extend({ id: idPost, config: configSchema.optional(), mudarPrazo: z.boolean().default(false) })
+    .strict()
+    .safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Confira o título, os detalhes e as configurações." };
+  const { id, tipo, titulo, texto, config, mudarPrazo } = parsed.data;
+  const json: Record<string, unknown> = { tipo, titulo, texto };
+  if (config) {
+    const c = configParaJson(configSchema.parse(config));
+    Object.assign(json, {
+      visibilidade: c.visibilidade,
+      visivel_cargos: c.visivel_cargos,
+      interacao: c.interacao,
+      interacao_cargos: c.interacao_cargos,
+    });
+    if (mudarPrazo) Object.assign(json, { duracao: c.duracao, expira_em: c.expira_em });
+  }
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("mural_editar_v3", { p_post: id, p: json });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível editar o anúncio.") };
+  await depoisDeMudar();
+  return { ok: true, data: null };
+}
+
+/** Autor (ou staff) encerra o anúncio: sai do mural sem apagar. */
+export async function encerrarMural(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = z.object({ id: idPost }).strict().safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Anúncio inválido." };
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("mural_encerrar", { p_post: parsed.data.id });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível encerrar o anúncio.") };
+  await depoisDeMudar();
+  return { ok: true, data: null };
+}
+
+/** Staff oculta (ou volta a mostrar) um anúncio para revisar, sem apagar. */
+export async function ocultarMural(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = z.object({ id: idPost, oculto: z.boolean() }).strict().safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Anúncio inválido." };
+  const { supabase } = await getModeradorContext();
+  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
+  const { error } = await supabase.rpc("mural_staff_ocultar", { p_post: parsed.data.id, p_oculto: parsed.data.oculto });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível ocultar o anúncio.") };
+  await depoisDeMudar();
+  return { ok: true, data: null };
+}
 
 export async function apagarMural(entrada: unknown): Promise<Resultado<null>> {
   const parsed = z.object({ id: idPost, moderar: z.boolean() }).strict().safeParse(entrada);

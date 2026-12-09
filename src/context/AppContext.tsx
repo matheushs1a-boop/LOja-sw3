@@ -56,6 +56,7 @@ import {
 } from "@/app/admin/actions";
 import { salvarTema as salvarTemaAction } from "@/app/ajustes/actions";
 import { publicarMural as publicarMuralAction } from "@/app/mural/actions";
+import type { ConfigAnuncioMural } from "@/lib/mural";
 import type {
   CorTemaHex,
   EstadoToast,
@@ -83,6 +84,9 @@ export interface NovoPostInput {
   tipo: TipoPostMural;
   titulo: string;
   texto: string;
+  config?: ConfigAnuncioMural;
+  /** Só para avisos: true = Avisos da Staff (o banco recusa se não for staff). */
+  deStaff?: boolean;
 }
 
 export type SalvarItemInput = Omit<ItemLoja, "id" | "slug"> & {
@@ -946,12 +950,8 @@ export function AppProvider({
   );
 
   const criarPostMural = useCallback(
-    async ({
-      tipo,
-      titulo,
-      texto,
-    }: NovoPostInput): Promise<{ ok: boolean; erro?: string }> => {
-      const res = await publicarMuralAction({ tipo, titulo, texto });
+    async (input: NovoPostInput): Promise<{ ok: boolean; erro?: string }> => {
+      const res = await publicarMuralAction(input);
       if (!res.ok) return { ok: false, erro: res.mensagem };
       mostrarToast("Anúncio publicado no mural");
       router.refresh();

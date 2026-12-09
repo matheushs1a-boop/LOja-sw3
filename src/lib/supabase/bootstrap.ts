@@ -20,6 +20,7 @@ import {
 } from "@/lib/discord/supabase-bridge";
 import { normalizarCorHex, normalizarNivel } from "@/lib/tema/paleta";
 import { CATEGORIAS, inicioDoDiaBrasilia } from "@/lib/format";
+import { urlImagemMural } from "@/lib/mural";
 import { progressoNivel } from "@/lib/nivel";
 import { CATALOGO_ESTILOS } from "@/lib/catalogo-estilos";
 import {
@@ -32,6 +33,7 @@ import complementosIro from "@/data/golpes/complementos-iro.json";
 import type {
   AbaTecnica,
   CargoUsuario,
+  CargoDiscordOpcao,
   Categoria,
   CorNotaItem,
   EventoAgenda,
@@ -174,6 +176,25 @@ type LinhaMural = {
   fixado: boolean;
   created_at: string;
   autor?: string | null;
+  // Colunas do mural_feed_v3 (migration 0053). Ausentes no feed antigo.
+  editado_em?: string | null;
+  de_staff?: boolean;
+  expires_at?: string | null;
+  encerrado_em?: string | null;
+  visibilidade?: string | null;
+  interacao?: string | null;
+  pode_interagir?: boolean;
+  oculto?: boolean;
+  status?: string | null;
+  autor_nome?: string | null;
+  autor_discord?: string | null;
+  autor_discord_id?: string | null;
+  autor_avatar?: string | null;
+  autor_foto_ficha?: string | null;
+  autor_cla?: string | null;
+  autor_rank?: string | null;
+  autor_cargo?: string | null;
+  imagens?: string[] | null;
 };
 
 // Queries enxutas: sem item_notas nem item_tecnicas no carregamento global
@@ -453,6 +474,11 @@ async function carregarCatalogoPublicoCacheado(): Promise<PacoteCatalogo> {
 }
 
 async function lerMuralPublicoDoBanco(cliente: SupabaseCliente): Promise<{ data: LinhaMural[]; error: unknown }> {
+  // 0053: feed com identidade do autor, prazo e visibilidade. Sem a migration, usa o antigo.
+  const v3 = await cliente.rpc("mural_feed_v3", { p_so_restritos: false, p_limite: 60 });
+  if (!v3.error) return { data: (v3.data ?? []) as LinhaMural[], error: null };
+  if (v3.error.code !== "PGRST202") return { data: [], error: v3.error };
+
   const feed = await cliente.rpc("mural_feed");
   if (!feed.error) return { data: (feed.data ?? []) as LinhaMural[], error: null };
 
@@ -498,24 +524,114 @@ async function carregarMuralPublicoCacheado(): Promise<{ data: LinhaMural[]; fal
   return dados;
 }
 
+/**
+ * Parte do mural que depende de quem está vendo (só logados, só staff, por cargo,
+ * os próprios anúncios pendentes/encerrados e, para a staff, os ocultos).
+ * Lida com a sessão da pessoa, nunca do cache público. O banco filtra tudo.
+ */
+async function lerMuralRestrito(): Promise<LinhaMural[]> {
+  try {
+    const supabase = await createServerSupabase();
+    const { valor } = await comTimeout(
+      Promise.resolve(supabase.rpc("mural_feed_v3", { p_so_restritos: true, p_limite: 60 })),
+      TIMEOUT_CONSULTA_MS,
+      null,
+    );
+    if (!valor || valor.error) return [];
+    return (valor.data ?? []) as LinhaMural[];
+  } catch {
+    return [];
+  }
+}
+
+/** Cargos do Discord para "quem vê / quem interage" (lista pública, muda pouco). */
+async function carregarCargosDiscordCacheado(): Promise<CargoDiscordOpcao[]> {
+  const { dados } = await lerOuCarregarCachePublico<CargoDiscordOpcao[]>(
+    "cargos-discord",
+    async () => {
+      const pub = createPublicSupabase();
+      const { valor, esgotado } = await comTimeout(
+        Promise.resolve(
+          pub
+            .from("discord_roles")
+            .select("discord_role_id, name, display_name, category")
+            .eq("is_active", true)
+            .eq("is_separator", false)
+            .order("source_order", { ascending: true })
+            .limit(300),
+        ),
+        TIMEOUT_CONSULTA_MS,
+        null,
+      );
+      if (esgotado || !valor || valor.error) return { ok: false, dados: [] };
+      return {
+        ok: true,
+        dados: (valor.data ?? []).map((r) => ({
+          id: String(r.discord_role_id),
+          nome: String(r.display_name || r.name || r.discord_role_id),
+          categoria: String(r.category ?? "Outros"),
+        })),
+      };
+    },
+    { ttlMemoriaMs: 300_000, ttlEdgeSeg: 600 },
+  );
+  return dados;
+}
+
+const CARGOS_SITE = new Set(["jogador", "staff", "admin", "dono"]);
+
+function linhaParaPostMural(p: LinhaMural, userId: string | undefined): PostMuralItem {
+  const nome = p.autor_nome || (p.autor ? String(p.autor).replace(/^@/, "") : "Ninja");
+  return {
+    id: String(p.id),
+    tipo: (p.tipo ?? "venda") as TipoPostMural,
+    titulo: String(p.titulo),
+    texto: String(p.texto),
+    autor: p.autor_discord ? `@${p.autor_discord}` : p.autor ?? nome,
+    meu: userId === p.autor_id,
+    horario: formatarDataBr(p.created_at),
+    fixado: Boolean(p.fixado),
+    deStaff: Boolean(p.de_staff),
+    expiraEm: p.expires_at ?? null,
+    visibilidade: (p.visibilidade ?? "todos") as PostMuralItem["visibilidade"],
+    interacao: p.interacao === "cargos" ? "cargos" : "todos",
+    podeInteragir: Boolean(p.pode_interagir),
+    encerrado: Boolean(p.encerrado_em),
+    oculto: Boolean(p.oculto),
+    pendente: p.status === "pendente",
+    editado: Boolean(p.editado_em),
+    imagens: (p.imagens ?? []).map((path, i) => ({ id: `${p.id}-${i}`, nome: `Imagem ${i + 1}`, url: urlImagemMural(path) })),
+    autorInfo: {
+      id: p.autor_id,
+      nome,
+      discord: p.autor_discord ?? null,
+      discordId: p.autor_discord_id ?? null,
+      foto: p.autor_foto_ficha || p.autor_avatar || null,
+      cla: p.autor_cla ?? null,
+      rank: p.autor_rank ?? null,
+      cargo: p.autor_cargo && CARGOS_SITE.has(p.autor_cargo) ? (p.autor_cargo as CargoUsuario) : null,
+    },
+  };
+}
+
 export async function carregarMuralDaPagina() {
-  if (!isSupabaseConfigured()) return { posts: [], falhou: true };
+  if (!isSupabaseConfigured()) return { posts: [], falhou: true, cargos: [] as CargoDiscordOpcao[] };
   const [{ data, falhou }, dados] = await Promise.all([
     carregarMuralPublicoCacheado(),
     carregarDadosIniciais(),
   ]);
   const userId = dados?.usuarioAtual?.id;
-  const posts: PostMuralItem[] = data.map((p) => ({
-    id: String(p.id),
-    tipo: (p.tipo ?? "venda") as TipoPostMural,
-    titulo: String(p.titulo),
-    texto: String(p.texto),
-    autor: p.autor ?? "Ninja",
-    meu: userId === p.autor_id,
-    horario: formatarDataBr(p.created_at),
-    fixado: Boolean(p.fixado),
-  }));
-  return { posts, falhou };
+  const [restritos, cargos] = userId
+    ? await Promise.all([lerMuralRestrito(), carregarCargosDiscordCacheado()])
+    : [[] as LinhaMural[], [] as CargoDiscordOpcao[]];
+
+  // Junta o público (cache) com o que só esta pessoa pode ver, sem repetir.
+  const porId = new Map<string, LinhaMural>();
+  for (const linha of [...data, ...restritos]) porId.set(String(linha.id), linha);
+  const linhas = [...porId.values()].sort(
+    (a, b) => Number(b.fixado) - Number(a.fixado) || b.created_at.localeCompare(a.created_at),
+  );
+  return { posts: linhas.map((p) => linhaParaPostMural(p, userId)), falhou, cargos };
 }
 
 /**

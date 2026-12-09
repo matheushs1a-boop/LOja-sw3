@@ -1,9 +1,10 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { NarutoText } from "@/components/NarutoText";
 import { TIPOS_MURAL } from "@/lib/format";
-import type { PostMuralItem, TipoPostMural } from "@/types";
+import { ROTULO_CARGO, textoExpiracao } from "@/lib/mural";
+import type { AutorMural, PostMuralItem, TipoPostMural } from "@/types";
 
 export interface PostMuralProps {
   post: PostMuralItem;
@@ -17,15 +18,91 @@ export const KANJI_TIPO_MURAL: Record<TipoPostMural, string> = {
   procura: "求",
 };
 
+/** Avatar do autor: foto da ficha ou do Discord; sem foto (ou link quebrado), a inicial do nome. */
+export function AvatarAutorMural({ autor, tamanho = 28 }: { autor?: AutorMural; tamanho?: number }) {
+  const [quebrou, setQuebrou] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
+  // A imagem pode falhar antes de o React ligar o onError (HTML do servidor): confere ao montar.
+  useEffect(() => {
+    const img = ref.current;
+    if (img && img.complete && img.naturalWidth === 0) setQuebrou(true);
+  }, []);
+  const estilo = { width: tamanho, height: tamanho, fontSize: Math.round(tamanho * 0.45) } as CSSProperties;
+  if (autor?.foto && !quebrou) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        ref={ref}
+        className="mural-avatar"
+        src={autor.foto}
+        alt=""
+        width={tamanho}
+        height={tamanho}
+        loading="lazy"
+        style={estilo}
+        onError={() => setQuebrou(true)}
+      />
+    );
+  }
+  return (
+    <span className="mural-avatar mural-avatar-letra" style={estilo} aria-hidden="true">
+      {(autor?.nome || "?").trim().charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+/** Selos do anúncio: STAFF, fixado, restrito (cadeado), prazo e estados do autor/staff. */
+export function SelosPostMural({ post }: { post: PostMuralItem }) {
+  const restrito = post.visibilidade && post.visibilidade !== "todos";
+  return (
+    <>
+      {post.tipo === "aviso" && post.deStaff ? <span className="mural-selo-staff">STAFF</span> : null}
+      {post.fixado ? <span className="pinned">Fixado</span> : null}
+      {restrito ? (
+        <span className="mural-selo" title="Visibilidade restrita">
+          <span aria-hidden="true">🔒</span>
+          {post.visibilidade === "staff" ? " Só staff" : post.visibilidade === "logados" ? " Só logados" : " Cargos"}
+        </span>
+      ) : null}
+      <span className="mural-expira" data-permanente={post.expiraEm ? undefined : ""}>
+        {textoExpiracao(post.expiraEm)}
+      </span>
+      {post.pendente ? <span className="mural-selo">Aguardando aprovação</span> : null}
+      {post.encerrado ? <span className="mural-selo">Encerrado</span> : null}
+      {post.oculto ? <span className="mural-selo mural-selo-alerta">Oculto pela staff</span> : null}
+    </>
+  );
+}
+
+export function LinhaAutorMural({ post }: { post: PostMuralItem }) {
+  const a = post.autorInfo;
+  const cargo = a?.cargo ? ROTULO_CARGO[a.cargo] : null;
+  return (
+    <span className="mural-autor">
+      <AvatarAutorMural autor={a} />
+      <span className="mural-autor-txt">
+        <strong>{a?.nome ?? post.autor}</strong>
+        {a?.discord ? <small>@{a.discord}</small> : null}
+        {a?.cla || cargo ? (
+          <small>
+            {[a?.cla, cargo].filter(Boolean).join(" · ")}
+          </small>
+        ) : null}
+      </span>
+    </span>
+  );
+}
+
 export function PostMural({ post, onAbrir }: PostMuralProps) {
   const meta = TIPOS_MURAL[post.tipo];
   const nImgs = post.imagens?.length ?? 0;
   const nArqs = post.arquivos?.length ?? 0;
+  const staff = post.tipo === "aviso" && post.deStaff;
 
   return (
     <button
       type="button"
-      className={`note-p${post.fixado ? " pin" : ""}`}
+      className={`note-p${post.fixado ? " pin" : ""}${staff ? " mural-de-staff" : ""}`}
       style={{ "--kc": meta.color, textAlign: "left" } as CSSProperties}
       onClick={() => onAbrir?.(post)}
     >
@@ -34,15 +111,17 @@ export function PostMural({ post, onAbrir }: PostMuralProps) {
           <span className="kind" style={{ "--kc": meta.color } as CSSProperties}>
             <NarutoText>{meta.label}</NarutoText>
           </span>
-          {post.fixado ? <span className="pinned">Fixado</span> : null}
-          <span>
-            {post.autor} · {post.horario}
-          </span>
+          <SelosPostMural post={post} />
         </div>
         <span className="stamp-k" aria-hidden="true">
           {KANJI_TIPO_MURAL[post.tipo]}
         </span>
       </div>
+
+      {nImgs > 0 && post.imagens?.[0] ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="mural-thumb" src={post.imagens[0].url} alt="" loading="lazy" />
+      ) : null}
 
       <h3>
         <NarutoText>{post.titulo}</NarutoText>
@@ -50,6 +129,7 @@ export function PostMural({ post, onAbrir }: PostMuralProps) {
       <p>{post.texto}</p>
 
       <div className="note-foot">
+        <LinhaAutorMural post={post} />
         <div className="note-attach-pills">
           {nImgs > 0 ? (
             <span className="note-attach-pill">
@@ -62,7 +142,7 @@ export function PostMural({ post, onAbrir }: PostMuralProps) {
             </span>
           ) : null}
         </div>
-        <span className="note-open-cta">Abrir aviso completo →</span>
+        <span className="note-open-cta">{post.horario} · Abrir →</span>
       </div>
     </button>
   );
