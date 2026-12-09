@@ -600,7 +600,7 @@ function linhaParaPostMural(p: LinhaMural, userId: string | undefined): PostMura
     oculto: Boolean(p.oculto),
     pendente: p.status === "pendente",
     editado: Boolean(p.editado_em),
-    imagens: (p.imagens ?? []).map((path, i) => ({ id: `${p.id}-${i}`, nome: `Imagem ${i + 1}`, url: urlImagemMural(path) })),
+    imagens: (p.imagens ?? []).map((path, i) => ({ id: `${p.id}-${i}`, nome: `Imagem ${i + 1}`, url: urlImagemMural(path), path })),
     autorInfo: {
       id: p.autor_id,
       nome,

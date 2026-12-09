@@ -166,7 +166,7 @@ interface AppContextValue {
   // Ações de Mural / Staff (sempre por RPC no Supabase)
   criarPostMural: (
     input: NovoPostInput,
-  ) => Promise<{ ok: boolean; erro?: string }>;
+  ) => Promise<{ ok: boolean; erro?: string; id?: string }>;
   ajustarRyoComDesfazer: (
     jogadorId: string,
     quantidade: number,
@@ -950,12 +950,12 @@ export function AppProvider({
   );
 
   const criarPostMural = useCallback(
-    async (input: NovoPostInput): Promise<{ ok: boolean; erro?: string }> => {
+    async (input: NovoPostInput): Promise<{ ok: boolean; erro?: string; id?: string }> => {
       const res = await publicarMuralAction(input);
       if (!res.ok) return { ok: false, erro: res.mensagem };
       mostrarToast("Anúncio publicado no mural");
       router.refresh();
-      return { ok: true };
+      return { ok: true, id: String(res.data.id) };
     },
     [mostrarToast, router],
   );

@@ -121,6 +121,26 @@ export async function editarAnuncioMural(entrada: unknown): Promise<Resultado<nu
   return { ok: true, data: null };
 }
 
+/**
+ * Registra as imagens do anúncio de Procura (já enviadas pelo navegador ao bucket,
+ * na pasta do autor). O banco confere o autor, o tipo, a pasta e o máximo.
+ */
+export async function definirImagensMural(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = z
+    .object({
+      id: idPost,
+      paths: z.array(z.string().regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|gif)$/)).max(8),
+    })
+    .strict()
+    .safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Imagens inválidas." };
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("mural_imagens_definir", { p_post: parsed.data.id, p_paths: parsed.data.paths });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível salvar as imagens.") };
+  await depoisDeMudar();
+  return { ok: true, data: null };
+}
+
 /** Autor (ou staff) encerra o anúncio: sai do mural sem apagar. */
 export async function encerrarMural(entrada: unknown): Promise<Resultado<null>> {
   const parsed = z.object({ id: idPost }).strict().safeParse(entrada);

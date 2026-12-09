@@ -2501,6 +2501,39 @@ html[data-mode="escuro"] .ticket label {
 .mural-aviso-login { margin: 8px 0 12px; }
 .mural-vazio { grid-column: 1 / -1; }
 .note-p .note-foot { flex-wrap: wrap; gap: 8px; }
+.mural-imgs {
+  border: 1.5px solid var(--ol);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.mural-imgs legend { font-weight: 800; padding: 0 4px; }
+.mural-imgs-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+.mural-imgs-lista li {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.mural-imgs-lista img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 2px solid var(--ol);
+  border-radius: 8px;
+  background: var(--paper);
+}
+.mural-imgs-acoes { display: flex; gap: 4px; }
+.mural-imgs-acoes .btn { min-width: 44px; min-height: 44px; justify-content: center; }
+.mural-imgs-add { justify-self: start; min-height: 44px; cursor: pointer; }
 
 /* Ficha do ninja */
 .ficha {

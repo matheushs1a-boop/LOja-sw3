@@ -3,7 +3,9 @@
 import { Sons } from "@/lib/sons";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apagarMural, editarAnuncioMural, encerrarMural, fixarMural, ocultarMural } from "./actions";
+import { apagarMural, definirImagensMural, editarAnuncioMural, encerrarMural, fixarMural, ocultarMural } from "./actions";
+import { SeletorImagensMural } from "@/components/SeletorImagensMural";
+import { enviarImagensMural, type ImagemMuralItem } from "@/lib/imagem-mural";
 import type { CSSProperties, FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -46,6 +48,19 @@ const CONFIG_PADRAO: ConfigAnuncioMural = {
   interacao: "todos",
   interacaoCargos: [],
 };
+
+const MAX_IMAGENS = 4;
+
+/** Envia as imagens ao Storage e registra no anúncio. Devolve a mensagem de erro, se houver. */
+async function salvarImagens(usuarioId: string, postId: string, itens: ImagemMuralItem[]): Promise<string | null> {
+  try {
+    const paths = await enviarImagensMural(usuarioId, itens);
+    const res = await definirImagensMural({ id: postId, paths });
+    return res.ok ? null : res.mensagem;
+  } catch (e) {
+    return e instanceof Error ? e.message : "Não foi possível enviar as imagens.";
+  }
+}
 
 const ERRO_CONEXAO = "Não foi possível falar com o servidor. Confira sua conexão e tente de novo.";
 
@@ -256,7 +271,7 @@ export function MuralCliente({
   cargos: CargoDiscordOpcao[];
 }) {
   const router = useRouter();
-  const { isAdmin, autenticado, criarPostMural, mostrarToast } = useApp();
+  const { isAdmin, autenticado, usuarioAtual, criarPostMural, mostrarToast } = useApp();
   // Staff = Modo Staff ligado. O banco confere o cargo de verdade em cada ação.
   const ehStaff = isAdmin;
   const [tipo, setTipo] = useState<TipoPostMural>("venda");
@@ -264,6 +279,7 @@ export function MuralCliente({
   const [titulo, setTitulo] = useState("");
   const [texto, setTexto] = useState("");
   const [config, setConfig] = useState<ConfigAnuncioMural>(CONFIG_PADRAO);
+  const [imagens, setImagens] = useState<ImagemMuralItem[]>([]);
   const [filtro, setFiltro] = useState<FiltroMural>("todos");
   const [formAberto, setFormAberto] = useState(false);
   const [postId, setPostId] = useState<string | null>(null);
@@ -274,6 +290,8 @@ export function MuralCliente({
     texto: string;
     config: ConfigAnuncioMural;
     mudarPrazo: boolean;
+    imagens: ImagemMuralItem[];
+    imagensMudaram: boolean;
   } | null>(null);
   const [perfilAberto, setPerfilAberto] = useState<{ autor: AutorMural; podeChamar: boolean } | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -314,7 +332,13 @@ export function MuralCliente({
         setErros({ geral: res.erro ?? "Não foi possível publicar." });
         return;
       }
+      if (tipo === "procura" && imagens.length > 0 && res.id && usuarioAtual) {
+        const erroImg = await salvarImagens(usuarioAtual.id, res.id, imagens);
+        if (erroImg) mostrarToast(`Anúncio publicado, mas as imagens falharam: ${erroImg}`, { erro: true });
+        router.refresh();
+      }
       Sons.tocar("ninja_shuriken_lancar");
+      setImagens([]);
       setTitulo("");
       setTexto("");
       setConfig(CONFIG_PADRAO);
@@ -364,15 +388,22 @@ export function MuralCliente({
     e.preventDefault();
     if (!postAberto || !edicao || !(ehStaff || postAberto.meu)) return;
     void executar(
-      () =>
-        editarAnuncioMural({
+      async () => {
+        const res = await editarAnuncioMural({
           id: postAberto.id,
           tipo: edicao.tipo,
           titulo: edicao.titulo,
           texto: edicao.texto,
           config: edicao.config,
           mudarPrazo: edicao.mudarPrazo,
-        }),
+        });
+        // Imagens: só o autor troca (a pasta no Storage é dele).
+        if (res.ok && edicao.imagensMudaram && postAberto.meu && usuarioAtual && postAberto.tipo === "procura") {
+          const erroImg = await salvarImagens(usuarioAtual.id, postAberto.id, edicao.imagens);
+          if (erroImg) return { ok: false, mensagem: `Texto salvo, mas as imagens falharam: ${erroImg}` };
+        }
+        return res;
+      },
       "Anúncio atualizado.",
       () => setEdicao(null),
     );
@@ -419,6 +450,10 @@ export function MuralCliente({
                   titulo: postAberto.titulo,
                   texto: postAberto.texto,
                   mudarPrazo: false,
+                  imagensMudaram: false,
+                  imagens: (postAberto.imagens ?? [])
+                    .filter((img) => img.path)
+                    .map((img) => ({ chave: img.path as string, previa: img.url, path: img.path })),
                   config: {
                     ...CONFIG_PADRAO,
                     visibilidade: postAberto.visibilidade ?? "todos",
@@ -488,6 +523,14 @@ export function MuralCliente({
                   <textarea required minLength={3} maxLength={400} value={edicao.texto}
                     onChange={(e) => setEdicao({ ...edicao, texto: e.target.value })} />
                 </label>
+                {postAberto.meu && postAberto.tipo === "procura" ? (
+                  <SeletorImagensMural
+                    itens={edicao.imagens}
+                    maximo={MAX_IMAGENS}
+                    desabilitado={ocupado}
+                    onMudar={(lista) => setEdicao({ ...edicao, imagens: lista, imagensMudaram: true })}
+                  />
+                ) : null}
                 <label className="mural-check">
                   <input type="checkbox" checked={edicao.mudarPrazo}
                     onChange={(e) => setEdicao({ ...edicao, mudarPrazo: e.target.checked })} />
@@ -657,6 +700,10 @@ export function MuralCliente({
                   <span id="erro-mural-texto" className="field-err" role="alert">{erros.texto}</span>
                 ) : null}
               </label>
+
+              {tipo === "procura" ? (
+                <SeletorImagensMural itens={imagens} onMudar={setImagens} maximo={MAX_IMAGENS} desabilitado={enviando} />
+              ) : null}
 
               <ConfiguracoesAnuncio config={config} onMudar={setConfig} ehStaff={ehStaff} cargos={cargos} />
 

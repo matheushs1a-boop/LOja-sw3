@@ -235,6 +235,8 @@ export interface AnexoImagemMural {
   id: string;
   nome: string;
   url: string;
+  /** Caminho no bucket mural-imagens (para editar/reordenar). */
+  path?: string;
 }
 
 export interface AnexoArquivoMural {
