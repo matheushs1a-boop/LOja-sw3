@@ -13,7 +13,10 @@ const formatos: Record<string, string> = {
   "image/webp": "webp",
 };
 
-export async function salvarAvatarAction(form: FormData): Promise<Resultado<null>> {
+/** `fotoRg` = link gravado no RG do bot (null se o bot não tem a linha ou a gravação falhou). */
+export async function salvarAvatarAction(
+  form: FormData,
+): Promise<Resultado<{ url: string | null; fotoRg: string | null; avisoRg: string | null }>> {
   const restaurar = form.get("acao") === "restaurar";
   const arquivo = form.get("foto");
   let extensao: string | undefined;
@@ -67,10 +70,22 @@ export async function salvarAvatarAction(form: FormData): Promise<Resultado<null
   // A foto do RG do bot (player_status.fotodorgshinobi) acompanha a troca feita no site:
   // foto nova = o link novo; "Usar foto do Discord" = o link do avatar do Discord.
   // Só esta coluna, só da linha do próprio jogador; se o bot não tiver a linha, nada muda.
+  let fotoRg: string | null = null;
+  let avisoRg: string | null = null;
   if (url) {
     const { data: pf } = await service.from("profiles").select("discord_id").eq("id", id).maybeSingle();
     if (pf?.discord_id) {
-      await service.from("player_status").update({ fotodorgshinobi: url }).eq("user_id", String(pf.discord_id));
+      const { data: linhas, error: erroRg } = await service
+        .from("player_status")
+        .update({ fotodorgshinobi: url })
+        .eq("user_id", String(pf.discord_id))
+        .select("user_id");
+      if (erroRg) {
+        console.error("[avatar] falha ao gravar fotodorgshinobi", erroRg.message);
+        avisoRg = "A foto do perfil mudou, mas não foi possível atualizar a foto do RG no bot.";
+      } else if (linhas && linhas.length > 0) {
+        fotoRg = url;
+      }
     }
   }
 
@@ -83,5 +98,5 @@ export async function salvarAvatarAction(form: FormData): Promise<Resultado<null
   }
 
   revalidatePath("/", "layout");
-  return { ok: true, data: null };
+  return { ok: true, data: { url, fotoRg, avisoRg } };
 }

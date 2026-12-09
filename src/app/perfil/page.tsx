@@ -245,9 +245,14 @@ export default function PerfilPage() {
         return;
       }
       setEditorAvatarAberto(false);
+      // O RG mostra a foto do bot (fotoRg) antes da do perfil: troca ela na hora,
+      // senão o RG continua com a foto antiga até recarregar a página inteira.
+      const { fotoRg, avisoRg } = resultado.data;
+      setCartao((atual) => (atual ? { ...atual, fotoRg } : atual));
       router.refresh();
       Sons.tocar("ui_sucesso");
-      mostrarToast(form.get("acao") === "restaurar" ? "Foto do Discord restaurada." : "Foto de perfil atualizada.");
+      if (avisoRg) mostrarToast(avisoRg, { erro: true });
+      else mostrarToast(form.get("acao") === "restaurar" ? "Foto do Discord restaurada." : "Foto de perfil atualizada.");
     } catch {
       mostrarToast("Não foi possível atualizar sua foto. Tente novamente.", { erro: true });
     } finally {
