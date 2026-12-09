@@ -235,7 +235,7 @@ export default function PerfilPage() {
   };
 
   const perfil = usuarioAtual;
-  const avatarPersonalizado = perfil.avatarUrl?.includes(`/object/public/${BUCKET_AVATARES}/`);
+  const avatarPersonalizado = perfil.avatarUrl?.includes(`/object/public/${BUCKET_AVATARES}/`) || Boolean(cartao?.fotoRg && cartao.fotoRg !== perfil.avatarUrl);
   const salvarAvatar = async (form: FormData) => {
     setSalvandoAvatar(true);
     try {
@@ -346,7 +346,7 @@ export default function PerfilPage() {
               event.preventDefault();
               void salvarAvatar(new FormData(event.currentTarget));
             }}>
-              <label htmlFor="foto-perfil">Escolha uma imagem PNG, JPG ou WebP de até 2 MB</label>
+              <label htmlFor="foto-perfil">Escolha uma imagem PNG, JPG ou WebP de até 2 MB. Ela também vira a foto do seu RG no bot.</label>
               <input id="foto-perfil" name="foto" type="file" accept="image/png,image/jpeg,image/webp" data-focus="" required disabled={salvandoAvatar} />
               <button type="submit" className="btn" disabled={salvandoAvatar}>
                 <NarutoText>{salvandoAvatar ? "Salvando..." : "Salvar foto"}</NarutoText>

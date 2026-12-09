@@ -64,6 +64,16 @@ export async function salvarAvatarAction(form: FormData): Promise<Resultado<null
     return { ok: false, mensagem: "Não foi possível salvar a foto. Atualize a página e tente novamente." };
   }
 
+  // A foto do RG do bot (player_status.fotodorgshinobi) acompanha a troca feita no site:
+  // foto nova = o link novo; "Usar foto do Discord" = o link do avatar do Discord.
+  // Só esta coluna, só da linha do próprio jogador; se o bot não tiver a linha, nada muda.
+  if (url) {
+    const { data: pf } = await service.from("profiles").select("discord_id").eq("id", id).maybeSingle();
+    if (pf?.discord_id) {
+      await service.from("player_status").update({ fotodorgshinobi: url }).eq("user_id", String(pf.discord_id));
+    }
+  }
+
   const prefixo = bucket.getPublicUrl(`${id}/`).data.publicUrl;
   const anterior = typeof perfil.avatar_url === "string" && perfil.avatar_url.startsWith(prefixo)
     ? perfil.avatar_url.slice(prefixo.length)
