@@ -1,12 +1,13 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo, useState, type ReactNode } from "react";
 
 export interface ThumbItemProps {
   src?: string | null;
   alt?: string;
   size?: number;
   className?: string;
+  fallback?: ReactNode;
   /** Usa a moldura octogonal chanfrada THUMB.png (.tb > .tb-in + .tb-frame) igual ao loja-sw3.html. */
   moldura?: boolean;
   /** Marca como imagem principal (LCP): carrega imediato e com alta prioridade. */
@@ -24,6 +25,7 @@ export const ThumbItem = memo(function ThumbItem({
   className = "",
   moldura = false,
   priority = false,
+  fallback,
 }: ThumbItemProps) {
   // Guarda qual src falhou: se a imagem for trocada (sincronização), tenta de novo.
   const [srcFalhou, setSrcFalhou] = useState<string | null>(null);
@@ -32,17 +34,19 @@ export const ThumbItem = memo(function ThumbItem({
 
   const miolo =
     !src || falhou ? (
-      <span
-        className={`thumb-falha ${className}`.trim()}
-        role="img"
-        aria-label={alt ? `${alt}: imagem indisponível` : "Imagem indisponível"}
-        title="Imagem indisponível"
-      >
-        <span className="thumb-falha-k" aria-hidden="true">
-          !
+      fallback ?? (
+        <span
+          className={`thumb-falha ${className}`.trim()}
+          role="img"
+          aria-label={alt ? `${alt}: imagem indisponível` : "Imagem indisponível"}
+          title="Imagem indisponível"
+        >
+          <span className="thumb-falha-k" aria-hidden="true">
+            !
+          </span>
+          <small>Sem imagem</small>
         </span>
-        <small>Sem imagem</small>
-      </span>
+      )
     ) : (
       // eslint-disable-next-line @next/next/no-img-element
       <img

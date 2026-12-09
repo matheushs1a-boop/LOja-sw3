@@ -680,6 +680,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           const ic = (row.icone ?? "kunai") as IconeItemId;
           return {
             id: `inv-${row.item_id}`,
+            itemId: Number(row.item_id),
             lethItemId: row.leth_item_id ?? undefined,
             nome: String(row.nome ?? "Item"),
             raridade: (row.raridade ?? "comum") as Raridade,
@@ -886,6 +887,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
                 if (!itemCat) continue;
                 inventario.push({
                   id: `inv-${itemCat.id}`,
+                  itemId: itemCat.id,
                   lethItemId: itemCat.lethItemId ?? undefined,
                   nome: itemCat.nome,
                   raridade: itemCat.raridade,

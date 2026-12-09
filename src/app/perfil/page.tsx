@@ -3,7 +3,7 @@
 import { Sons } from "@/lib/sons";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
@@ -26,6 +26,7 @@ import { ITEM_TUBO_CELULAS, iconeEhImagem } from "@/lib/spin-clas";
 import { carregarSpinClasAction, girarClaAction } from "@/app/spin/actions";
 import type { FonteGiro } from "@/components/ModalGiro";
 import { SwIcon } from "@/components/Icons";
+import { ThumbItem } from "@/components/ThumbItem";
 import { NarutoText } from "@/components/NarutoText";
 import { formatarRyo, RARIDADE_LABEL } from "@/lib/format";
 import { completarCadastroAction } from "@/app/perfil/cadastro-actions";
@@ -43,11 +44,16 @@ export default function PerfilPage() {
     saldo,
     saldoStoken,
     inventario,
+    itens,
     extrato,
     autenticado,
     isAdminPainel,
     mostrarToast,
   } = useApp();
+  const imagensPorId = useMemo(
+    () => new Map(itens.map((item) => [item.id, item.imagemUrl])),
+    [itens],
+  );
   const searchParams = useSearchParams();
   // "/perfil?aba=cupons" abre direto em Cupons e Códigos (link do aviso da Loja).
   const [aba, setAba] = useState<AbaPerfil>(() => (searchParams.get("aba") === "cupons" ? "cupons" : "inv"));
@@ -523,7 +529,12 @@ export default function PerfilPage() {
                                 } as CSSProperties
                               }
                             >
-                              <SwIcon name={item.icone} className="" />
+                              <ThumbItem
+                                src={item.itemId === undefined ? null : imagensPorId.get(item.itemId)}
+                                size={44}
+                                className="inv-item-imagem"
+                                fallback={<SwIcon name={item.icone} />}
+                              />
                               <span>
                                 {item.nome}
                                 <small>

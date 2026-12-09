@@ -2669,6 +2669,14 @@ html[data-mode="escuro"] .ticket label {
   flex: none;
 }
 
+.inv-item > .inv-item-imagem {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
 .inv-item small {
   display: block;
   color: var(--text-2);

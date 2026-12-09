@@ -215,6 +215,7 @@ export interface ItemLoja {
 
 export interface ItemInventario {
   id: string;
+  itemId?: number;
   lethItemId?: string;
   nome: string;
   raridade: Raridade;
