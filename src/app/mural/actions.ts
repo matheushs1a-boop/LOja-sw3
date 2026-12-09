@@ -141,6 +141,43 @@ export async function definirImagensMural(entrada: unknown): Promise<Resultado<n
   return { ok: true, data: null };
 }
 
+/**
+ * Itens do anúncio de Venda/Troca (do inventário do autor e/ou itens que quer)
+ * e preço da Venda. O banco confere posse, quantidade e se o item é negociável.
+ */
+export async function definirItensMural(entrada: unknown): Promise<Resultado<null>> {
+  const qtd = z.number().int().min(1).max(999);
+  const preco = z.number().int().min(1).max(100_000_000).nullable();
+  const parsed = z
+    .object({
+      id: idPost,
+      oferece: z.array(z.object({ itemId: z.number().int().positive(), quantidade: qtd }).strict()).max(9),
+      quer: z.array(z.object({ itemId: z.number().int().positive(), quantidade: qtd }).strict()).max(9),
+      precoSryo: preco,
+      precoStoken: preco,
+      aceitaPropostas: z.boolean(),
+    })
+    .strict()
+    .safeParse(entrada);
+  if (!parsed.success) return { ok: false, mensagem: "Itens ou preço inválidos." };
+  const d = parsed.data;
+  const itens = [
+    ...d.oferece.map((i) => ({ item_id: i.itemId, quantidade: i.quantidade, papel: "oferece" })),
+    ...d.quer.map((i) => ({ item_id: i.itemId, quantidade: i.quantidade, papel: "quer" })),
+  ];
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("mural_itens_definir", {
+    p_post: d.id,
+    p_itens: itens,
+    p_preco_sryo: d.precoSryo,
+    p_preco_stoken: d.precoStoken,
+    p_aceita_propostas: d.aceitaPropostas,
+  });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível salvar os itens.") };
+  await depoisDeMudar();
+  return { ok: true, data: null };
+}
+
 /** Autor (ou staff) encerra o anúncio: sai do mural sem apagar. */
 export async function encerrarMural(entrada: unknown): Promise<Resultado<null>> {
   const parsed = z.object({ id: idPost }).strict().safeParse(entrada);

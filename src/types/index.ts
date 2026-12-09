@@ -197,6 +197,8 @@ export interface ItemLoja {
   ativo?: boolean;
   /** true quando a staff já importou/gerencia as técnicas no banco (substitui o JSON estático). */
   tecnicasGerenciadas?: boolean;
+  /** Pode ir para troca/venda entre players (flag da staff, migration 0053). */
+  negociavel?: boolean;
   notas?: NotaItem[];
   tecnicas?: TecnicaItem[];
   /** Campos extras do catálogo gerado a partir do ZIP do bot + thumbs */
@@ -271,6 +273,22 @@ export interface PostMuralItem {
   pendente?: boolean;
   editado?: boolean;
   autorInfo?: AutorMural;
+  /** Venda: preço (migration 0055). */
+  precoSryo?: number | null;
+  precoStoken?: number | null;
+  aceitaPropostas?: boolean;
+  /** Itens do anúncio com a imagem do catálogo (migration 0055). */
+  itens?: ItemAnuncioMural[];
+}
+
+export interface ItemAnuncioMural {
+  itemId: number;
+  quantidade: number;
+  papel: "oferece" | "quer";
+  nome: string;
+  slug: string | null;
+  imagemUrl: string | null;
+  raridade: Raridade;
 }
 
 export type VisibilidadeMural = "todos" | "logados" | "staff" | "cargos";

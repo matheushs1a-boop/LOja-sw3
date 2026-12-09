@@ -3,8 +3,16 @@
 import { Sons } from "@/lib/sons";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apagarMural, definirImagensMural, editarAnuncioMural, encerrarMural, fixarMural, ocultarMural } from "./actions";
+import { apagarMural, definirImagensMural, definirItensMural, editarAnuncioMural, encerrarMural, fixarMural, ocultarMural } from "./actions";
 import { SeletorImagensMural } from "@/components/SeletorImagensMural";
+import {
+  CamposNegocioMural,
+  ListaItensMural,
+  NEGOCIO_VAZIO,
+  negocioParaEnvio,
+  validarNegocio,
+  type NegocioMural,
+} from "@/components/SeletorItensMural";
 import { enviarImagensMural, type ImagemMuralItem } from "@/lib/imagem-mural";
 import type { CSSProperties, FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
@@ -18,7 +26,7 @@ import {
   SelosPostMural,
 } from "@/components/PostMural";
 import { NarutoText } from "@/components/NarutoText";
-import { TIPOS_MURAL } from "@/lib/format";
+import { TIPOS_MURAL, formatarRyo } from "@/lib/format";
 import {
   campoDataParaIso,
   DURACOES_MURAL,
@@ -60,6 +68,37 @@ async function salvarImagens(usuarioId: string, postId: string, itens: ImagemMur
   } catch (e) {
     return e instanceof Error ? e.message : "Não foi possível enviar as imagens.";
   }
+}
+
+/** Preço e itens do anúncio aberto (Venda/Troca). */
+function DetalheNegocio({ post }: { post: PostMuralItem }) {
+  const oferece = (post.itens ?? []).filter((i) => i.papel === "oferece");
+  const quer = (post.itens ?? []).filter((i) => i.papel === "quer");
+  const preco = [
+    post.precoSryo ? `${formatarRyo(post.precoSryo)} S Ryō` : null,
+    post.precoStoken ? `${formatarRyo(post.precoStoken)} S Token` : null,
+  ].filter(Boolean);
+  if (oferece.length === 0 && quer.length === 0 && preco.length === 0 && !post.aceitaPropostas) return null;
+  return (
+    <div className="mural-negocio-detalhe">
+      {oferece.length > 0 ? (
+        <section>
+          <h2>{post.tipo === "venda" ? "Vendendo" : "Oferece"}</h2>
+          <ListaItensMural itens={oferece} />
+        </section>
+      ) : null}
+      {preco.length > 0 ? (
+        <p className="mural-preco"><strong>Preço:</strong> {preco.join(" + ")}</p>
+      ) : null}
+      {quer.length > 0 ? (
+        <section>
+          <h2>{post.tipo === "venda" ? "Aceita em troca" : "Quer em troca"}</h2>
+          <ListaItensMural itens={quer} />
+        </section>
+      ) : null}
+      {post.aceitaPropostas ? <p className="note-s">Aceita propostas.</p> : null}
+    </div>
+  );
 }
 
 const ERRO_CONEXAO = "Não foi possível falar com o servidor. Confira sua conexão e tente de novo.";
@@ -271,7 +310,7 @@ export function MuralCliente({
   cargos: CargoDiscordOpcao[];
 }) {
   const router = useRouter();
-  const { isAdmin, autenticado, usuarioAtual, criarPostMural, mostrarToast } = useApp();
+  const { isAdmin, autenticado, usuarioAtual, criarPostMural, mostrarToast, inventario, itens: catalogo } = useApp();
   // Staff = Modo Staff ligado. O banco confere o cargo de verdade em cada ação.
   const ehStaff = isAdmin;
   const [tipo, setTipo] = useState<TipoPostMural>("venda");
@@ -280,6 +319,7 @@ export function MuralCliente({
   const [texto, setTexto] = useState("");
   const [config, setConfig] = useState<ConfigAnuncioMural>(CONFIG_PADRAO);
   const [imagens, setImagens] = useState<ImagemMuralItem[]>([]);
+  const [negocio, setNegocio] = useState<NegocioMural>(NEGOCIO_VAZIO);
   const [filtro, setFiltro] = useState<FiltroMural>("todos");
   const [formAberto, setFormAberto] = useState(false);
   const [postId, setPostId] = useState<string | null>(null);
@@ -292,6 +332,8 @@ export function MuralCliente({
     mudarPrazo: boolean;
     imagens: ImagemMuralItem[];
     imagensMudaram: boolean;
+    negocio: NegocioMural;
+    negocioMudou: boolean;
   } | null>(null);
   const [perfilAberto, setPerfilAberto] = useState<{ autor: AutorMural; podeChamar: boolean } | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -310,6 +352,9 @@ export function MuralCliente({
     if (config.duracao === "custom" && !config.expiraEm) proximosErros.geral = "Escolha a data e a hora em que o anúncio termina.";
     if (config.visibilidade === "cargos" && config.visivelCargos.length === 0) proximosErros.geral = "Escolha ao menos um cargo que pode ver.";
     if (config.interacao === "cargos" && config.interacaoCargos.length === 0) proximosErros.geral = "Escolha ao menos um cargo que pode responder.";
+    const temNegocio = tipo === "venda" || tipo === "troca";
+    const erroNegocio = temNegocio ? validarNegocio(tipo, negocio) : null;
+    if (erroNegocio) proximosErros.geral = erroNegocio;
     if (proximosErros.titulo || proximosErros.texto || proximosErros.geral) {
       Sons.tocar("ui_erro");
       setErros(proximosErros);
@@ -337,7 +382,14 @@ export function MuralCliente({
         if (erroImg) mostrarToast(`Anúncio publicado, mas as imagens falharam: ${erroImg}`, { erro: true });
         router.refresh();
       }
+      const envio = temNegocio ? negocioParaEnvio(tipo, negocio) : null;
+      if (envio && res.id) {
+        const r = await definirItensMural({ id: res.id, ...envio });
+        if (!r.ok) mostrarToast(`Anúncio publicado, mas os itens falharam: ${r.mensagem} Abra o anúncio e edite.`, { erro: true });
+        router.refresh();
+      }
       Sons.tocar("ninja_shuriken_lancar");
+      setNegocio(NEGOCIO_VAZIO);
       setImagens([]);
       setTitulo("");
       setTexto("");
@@ -402,6 +454,13 @@ export function MuralCliente({
           const erroImg = await salvarImagens(usuarioAtual.id, postAberto.id, edicao.imagens);
           if (erroImg) return { ok: false, mensagem: `Texto salvo, mas as imagens falharam: ${erroImg}` };
         }
+        if (res.ok && edicao.negocioMudou && postAberto.meu && (postAberto.tipo === "venda" || postAberto.tipo === "troca")) {
+          const envio = negocioParaEnvio(postAberto.tipo, edicao.negocio) ?? {
+            oferece: [], quer: [], precoSryo: null, precoStoken: null, aceitaPropostas: false,
+          };
+          const r = await definirItensMural({ id: postAberto.id, ...envio });
+          if (!r.ok) return { ok: false, mensagem: `Texto salvo, mas os itens falharam: ${r.mensagem}` };
+        }
         return res;
       },
       "Anúncio atualizado.",
@@ -451,6 +510,16 @@ export function MuralCliente({
                   texto: postAberto.texto,
                   mudarPrazo: false,
                   imagensMudaram: false,
+                  negocioMudou: false,
+                  negocio: {
+                    oferece: (postAberto.itens ?? []).filter((i) => i.papel === "oferece")
+                      .map((i) => ({ itemId: i.itemId, quantidade: i.quantidade })),
+                    quer: (postAberto.itens ?? []).filter((i) => i.papel === "quer")
+                      .map((i) => ({ itemId: i.itemId, quantidade: i.quantidade })),
+                    precoSryo: postAberto.precoSryo ? String(postAberto.precoSryo) : "",
+                    precoStoken: postAberto.precoStoken ? String(postAberto.precoStoken) : "",
+                    aceitaPropostas: Boolean(postAberto.aceitaPropostas),
+                  },
                   imagens: (postAberto.imagens ?? [])
                     .filter((img) => img.path)
                     .map((img) => ({ chave: img.path as string, previa: img.url, path: img.path })),
@@ -531,6 +600,16 @@ export function MuralCliente({
                     onMudar={(lista) => setEdicao({ ...edicao, imagens: lista, imagensMudaram: true })}
                   />
                 ) : null}
+                {postAberto.meu && (postAberto.tipo === "venda" || postAberto.tipo === "troca") ? (
+                  <CamposNegocioMural
+                    tipo={postAberto.tipo}
+                    valor={edicao.negocio}
+                    onMudar={(n) => setEdicao({ ...edicao, negocio: n, negocioMudou: true })}
+                    inventario={inventario}
+                    catalogo={catalogo}
+                    desabilitado={ocupado}
+                  />
+                ) : null}
                 <label className="mural-check">
                   <input type="checkbox" checked={edicao.mudarPrazo}
                     onChange={(e) => setEdicao({ ...edicao, mudarPrazo: e.target.checked })} />
@@ -557,6 +636,7 @@ export function MuralCliente({
                 <p key={i}>{bloco}</p>
               ))}
             </div>
+            <DetalheNegocio post={postAberto} />
 
             {imagens.length > 0 ? (
               <div style={{ marginTop: 22 }}>
@@ -700,6 +780,11 @@ export function MuralCliente({
                   <span id="erro-mural-texto" className="field-err" role="alert">{erros.texto}</span>
                 ) : null}
               </label>
+
+              {(tipo === "venda" || tipo === "troca") && autenticado ? (
+                <CamposNegocioMural tipo={tipo} valor={negocio} onMudar={setNegocio}
+                  inventario={inventario} catalogo={catalogo} desabilitado={enviando} />
+              ) : null}
 
               {tipo === "procura" ? (
                 <SeletorImagensMural itens={imagens} onMudar={setImagens} maximo={MAX_IMAGENS} desabilitado={enviando} />

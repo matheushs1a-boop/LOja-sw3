@@ -200,7 +200,7 @@ type LinhaMural = {
 // Queries enxutas: sem item_notas nem item_tecnicas no carregamento global
 // (notas e técnicas são carregadas sob demanda apenas na página /loja/[slug]).
 const ITENS_SELECT_SLIM = `id, slug, nome, descricao, descricao_longa, raridade, desconto_pct, leth_item_id,
-  evento_id, limite_por_jogador, icone, imagem_url, ativo, tecnicas_gerenciadas,
+  evento_id, limite_por_jogador, icone, imagem_url, ativo, tecnicas_gerenciadas, negociavel,
   categorias ( nome ),
   eventos ( nome, ativo, desconto_pct, inicio, fim )`;
 
@@ -405,6 +405,8 @@ async function lerCatalogoDoBanco(cliente: SupabaseCliente): Promise<PacoteCatal
       descontoEvento: descontoEvento > 0 ? descontoEvento : undefined,
       ativo: Boolean(row.ativo && bot?.aVenda && (!row.evento_id || eventoAtivoAgora)),
       tecnicasGerenciadas: Boolean(rowExtra.tecnicas_gerenciadas),
+      // Migration 0053: troca/venda entre players. Ausente = negociável.
+      negociavel: rowExtra.negociavel !== false,
       notas: [],
       tecnicas: [],
       aspecto: zipMatch?.aspecto ?? null,
@@ -544,6 +546,43 @@ async function lerMuralRestrito(): Promise<LinhaMural[]> {
   }
 }
 
+/** Preço e itens (com imagem) dos anúncios. Sem a 0055 no banco, volta vazio. */
+async function lerExtrasMural(ids: number[]): Promise<Map<string, Partial<PostMuralItem>>> {
+  const mapa = new Map<string, Partial<PostMuralItem>>();
+  if (ids.length === 0) return mapa;
+  try {
+    const supabase = await createServerSupabase();
+    const { valor } = await comTimeout(
+      Promise.resolve(supabase.rpc("mural_extras", { p_posts: ids.slice(0, 100) })),
+      TIMEOUT_CONSULTA_MS,
+      null,
+    );
+    if (!valor || valor.error) return mapa;
+    type ItemBruto = { item_id: number; quantidade: number; papel: "oferece" | "quer"; nome: string | null;
+      slug: string | null; imagem_url: string | null; raridade: string | null };
+    for (const r of (valor.data ?? []) as { post_id: number; preco_sryo: number | null; preco_stoken: number | null;
+      aceita_propostas: boolean; itens: ItemBruto[] }[]) {
+      mapa.set(String(r.post_id), {
+        precoSryo: r.preco_sryo,
+        precoStoken: r.preco_stoken,
+        aceitaPropostas: Boolean(r.aceita_propostas),
+        itens: (r.itens ?? []).map((i) => ({
+          itemId: Number(i.item_id),
+          quantidade: Number(i.quantidade),
+          papel: i.papel,
+          nome: i.nome ?? `Item ${i.item_id}`,
+          slug: i.slug,
+          imagemUrl: i.imagem_url,
+          raridade: (["comum", "raro", "epico", "lendario"].includes(i.raridade ?? "") ? i.raridade : "comum") as Raridade,
+        })),
+      });
+    }
+  } catch {
+    /* sem extras: o mural continua funcionando */
+  }
+  return mapa;
+}
+
 /** Cargos do Discord para "quem vê / quem interage" (lista pública, muda pouco). */
 async function carregarCargosDiscordCacheado(): Promise<CargoDiscordOpcao[]> {
   const { dados } = await lerOuCarregarCachePublico<CargoDiscordOpcao[]>(
@@ -631,7 +670,10 @@ export async function carregarMuralDaPagina() {
   const linhas = [...porId.values()].sort(
     (a, b) => Number(b.fixado) - Number(a.fixado) || b.created_at.localeCompare(a.created_at),
   );
-  return { posts: linhas.map((p) => linhaParaPostMural(p, userId)), falhou, cargos };
+  const comItens = linhas.filter((l) => l.tipo === "venda" || l.tipo === "troca").map((l) => Number(l.id));
+  const extras = await lerExtrasMural(comItens);
+  const posts = linhas.map((p) => ({ ...linhaParaPostMural(p, userId), ...extras.get(String(p.id)) }));
+  return { posts, falhou, cargos };
 }
 
 /**

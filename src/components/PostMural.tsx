@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { NarutoText } from "@/components/NarutoText";
-import { TIPOS_MURAL } from "@/lib/format";
+import { TIPOS_MURAL, formatarRyo } from "@/lib/format";
+import { ListaItensMural } from "@/components/SeletorItensMural";
 import { ROTULO_CARGO, textoExpiracao } from "@/lib/mural";
 import type { AutorMural, PostMuralItem, TipoPostMural } from "@/types";
 
@@ -127,6 +128,15 @@ export function PostMural({ post, onAbrir }: PostMuralProps) {
         <NarutoText>{post.titulo}</NarutoText>
       </h3>
       <p>{post.texto}</p>
+      {post.itens?.some((i) => i.papel === "oferece") ? (
+        <ListaItensMural itens={post.itens.filter((i) => i.papel === "oferece")} compacto />
+      ) : null}
+      {post.precoSryo || post.precoStoken ? (
+        <p className="mural-preco">
+          {[post.precoSryo ? `${formatarRyo(post.precoSryo)} S Ryō` : "", post.precoStoken ? `${formatarRyo(post.precoStoken)} S Token` : ""]
+            .filter(Boolean).join(" + ")}
+        </p>
+      ) : null}
 
       <div className="note-foot">
         <LinhaAutorMural post={post} />
