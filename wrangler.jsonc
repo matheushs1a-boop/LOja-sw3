@@ -1,7 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "loja-sw3",
-  "main": ".open-next/worker.js",
+  // worker-sw3.mjs = worker do OpenNext + rotina agendada (limpeza das imagens do mural).
+  "main": "worker-sw3.mjs",
   // Variáveis públicas (sem segredos). Segredos ficam só no painel da Cloudflare.
   "vars": {
     "APP_ORIGIN": "https://loja-sw3.matheushs1a.workers.dev",
@@ -24,6 +25,8 @@
   // Smart Placement: a Cloudflare move o Worker para perto do Supabase quando
   // isso reduz o tempo total (o site faz várias consultas por página).
   "placement": { "mode": "smart" },
+  // A cada hora: apaga do Storage as imagens de anúncios vencidos/encerrados/apagados.
+  "triggers": { "crons": ["23 * * * *"] },
   "observability": {
     "enabled": true
   }
