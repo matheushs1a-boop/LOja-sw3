@@ -31,9 +31,16 @@ import type { calcularProgressao } from "@/lib/discord/roles/progressao";
 import type { UnlockedResourceStatus } from "@/lib/discord/types";
 import type { AbaEditorFicha } from "@/components/staff/EditorFichaCompletaStaff";
 import type { JogadorPerfil } from "@/types";
+import { carregarEquipeAction } from "@/app/perfil/equipe-actions";
+import type { EquipeDoJogador } from "@/lib/equipe";
 
 const FichaPorCargo = dynamic(
   () => import("@/components/FichaPorCargo").then((m) => m.FichaPorCargo),
+  { ssr: false },
+);
+// Só a staff abre o editor de equipe: o código não vai para o navegador do jogador.
+const EditorEquipeStaff = dynamic(
+  () => import("@/components/staff/EditorEquipeStaff").then((m) => m.EditorEquipeStaff),
   { ssr: false },
 );
 const EditorFichaCompletaStaff = dynamic(
@@ -208,6 +215,8 @@ export interface CarteirinhaNinjaProps {
   cartao?: CartaoPlayer;
   progressaoPublica?: ReturnType<typeof calcularProgressao>;
   membrosEquipeIniciais?: MembroEquipeResumo[];
+  /** Equipe montada pela staff (0057), já carregada pela página. */
+  equipeInicial?: EquipeDoJogador | null;
   podeEditar?: boolean;
   abrirEditorInicial?: boolean;
   onSincronizar?: () => void;
@@ -225,6 +234,7 @@ export function CarteirinhaNinja({
   cartao,
   progressaoPublica,
   membrosEquipeIniciais,
+  equipeInicial,
   podeEditar = false,
   abrirEditorInicial = false,
   onSincronizar,
@@ -234,10 +244,15 @@ export function CarteirinhaNinja({
   sincronizando = false,
 }: CarteirinhaNinjaProps) {
   const router = useRouter();
-  const { mostrarToast } = useApp();
+  const { mostrarToast, isAdmin } = useApp();
   const [membros, setMembros] = useState<MembroEquipeResumo[]>(
     membrosEquipeIniciais ?? [],
   );
+  // Equipe da 0057 (compartilhada entre as fichas). null = ainda carregando.
+  const [equipe, setEquipe] = useState<EquipeDoJogador | null>(equipeInicial ?? null);
+  const [editorEquipeAberto, setEditorEquipeAberto] = useState(false);
+  // Só usa a equipe nova quando a 0057 está no banco; senão, a equipe antiga (texto da ficha).
+  const equipeNova = equipe?.disponivel ? equipe : null;
   const [editAberto, setEditAberto] = useState(false);
   // O editor completo registra aqui a pergunta "descartar alterações?" usada pelo Esc e pelo fundo do modal.
   const guardaFecharRef = useRef<(() => boolean) | null>(null);
@@ -385,6 +400,17 @@ export function CarteirinhaNinja({
     }
     return <span className={classe} key={cargo.id} title={cargo.nome}>{conteudo}</span>;
   };
+
+  useEffect(() => {
+    if (equipeInicial !== undefined || !/^[0-9a-f-]{36}$/i.test(jogador.id)) return;
+    let vivo = true;
+    void carregarEquipeAction(jogador.id)
+      .then((r) => { if (vivo && r.ok) setEquipe(r.data); })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [jogador.id, equipeInicial]);
 
   useEffect(() => {
     if (membrosEquipeIniciais || !jogador.equipe) return;
@@ -784,16 +810,66 @@ export function CarteirinhaNinja({
               <div className="ncard-box-head">
                 <h3>
                   <NarutoText>
-                    {`Equipe: ${jogador.equipe || "Sem equipe"}`}
+                    {`Equipe: ${equipeNova?.equipe?.nome || jogador.equipe || "Sem equipe"}`}
                   </NarutoText>
                 </h3>
-                {podeEditar ? (
+                {isAdmin && equipeNova ? (
+                  <button type="button" className="ncard-mini-edit" onClick={() => setEditorEquipeAberto(true)}>
+                    Editar
+                  </button>
+                ) : podeEditar && !equipeNova ? (
                   <button type="button" className="ncard-mini-edit" onClick={() => void abrirEditor("missoes")}>
                     Editar
                   </button>
                 ) : null}
               </div>
-              {jogador.equipe && membros.length > 0 ? (
+              {equipeNova?.equipe ? (
+                <div className="team-list">
+                  {equipeNova.membros.map((m, idx) => {
+                    const ehProprio = m.jogadorId === jogador.id;
+                    const cor = TEAM_CORES[idx % TEAM_CORES.length];
+                    const primeiro = m.nome.split(/\s+/)[0] || m.nome;
+                    const conteudo = (
+                      <>
+                        <span className="team-av" aria-hidden="true">
+                          {m.avatarUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={m.avatarUrl} alt="" width={32} height={32} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+                          ) : (
+                            primeiro.slice(0, 1).toUpperCase()
+                          )}
+                        </span>
+                        <span>{primeiro}</span>
+                        {m.tipo === "npc" ? <span className="team-npc">NPC</span> : null}
+                      </>
+                    );
+                    return m.tipo === "jogador" && m.jogadorId ? (
+                      <Link
+                        key={m.membroId ?? m.jogadorId}
+                        href={`/ninja/${encodeURIComponent(m.jogadorId)}`}
+                        className={`team-m${ehProprio ? " self" : ""}`}
+                        style={{ "--tc": cor } as CSSProperties}
+                        title={m.discord ? `@${m.discord}` : m.nome}
+                      >
+                        {conteudo}
+                      </Link>
+                    ) : (
+                      <span
+                        key={m.membroId ?? m.nome}
+                        className="team-m team-m-npc"
+                        style={{ "--tc": cor } as CSSProperties}
+                        title={m.descricao ? `${m.nome}: ${m.descricao}` : m.nome}
+                      >
+                        {conteudo}
+                      </span>
+                    );
+                  })}
+                </div>
+              ) : equipeNova ? (
+                <p className="nf-vazio" style={{ margin: 0 }}>
+                  {isAdmin ? "Sem equipe. Clique em Editar para montar." : "Nenhum esquadrão definido pela staff ainda."}
+                </p>
+              ) : jogador.equipe && membros.length > 0 ? (
                 <div className="team-list">
                   {membros.map((m, idx) => {
                     const ehProprio = m.id === jogador.id;
@@ -907,6 +983,18 @@ export function CarteirinhaNinja({
       </div>
       {recursoAberto ? <FichaPorCargo key={recursoAberto.resource_id} recurso={recursoAberto} onFechar={() => setRecursoAberto(null)} /> : null}
 
+      {isAdmin && equipeNova && editorEquipeAberto ? (
+        <EditorEquipeStaff
+          aberto={editorEquipeAberto}
+          onFechar={() => setEditorEquipeAberto(false)}
+          donoId={jogador.id}
+          donoNome={nomeExibido}
+          donoAvatar={retrato ?? null}
+          nomeLegado={jogador.equipe ?? null}
+          equipe={equipeNova}
+          onMudou={setEquipe}
+        />
+      ) : null}
       {podeEditar ? (
         <BottomSheet
           aberto={editAberto}

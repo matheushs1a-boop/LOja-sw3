@@ -536,6 +536,12 @@ export async function lerVitaisAoVivoAction(
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, mensagem: "Entre para ver a ficha." };
+  // Mesma regra da ficha (0057): dono, staff ou companheiro de equipe.
+  // Sem a 0057 no banco (função ausente), segue a regra antiga: qualquer logado.
+  if (user.id !== id.data) {
+    const { data: pode, error } = await supabase.rpc("pode_ver_ficha", { p_jogador: id.data });
+    if (!error && pode !== true) return { ok: false, mensagem: "Ficha restrita." };
+  }
   const bot = await lerVitaisBot(id.data).catch(() => null);
   if (!bot) return { ok: false, mensagem: "Sem dados do bot." };
   return { ok: true, data: { hp: bot.hp, hpMax: bot.hpMax, chakra: bot.chakra, chakraMax: bot.chakraMax } };
