@@ -1,0 +1,290 @@
+/* Equipe: modal de montar/convidar e balão de convite. Visual da área da staff
+   (contorno grosso, sombra seca), funciona no claro e no escuro. */
+
+.scrim.pj-scrim:has(> .eqx-modal) {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(37, 25, 15, 0.5);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.eqx-modal {
+  box-sizing: border-box;
+  width: min(36rem, 100%);
+  max-height: min(calc(var(--sw-modal-altura, 100dvh) - 32px), 760px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  border: 3px solid var(--ol);
+  border-radius: 16px;
+  box-shadow: 6px 6px 0 var(--sombra);
+  font-family: var(--ui);
+}
+.eqx-modal *, .eqx-modal *::before, .eqx-modal *::after { box-sizing: border-box; }
+.eqx-modal > .sw-modal-fechar { display: none !important; }
+
+.eqx-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  border-bottom: 2px solid var(--line);
+  background: var(--surface-3);
+}
+.eqx-head > div { flex: 1; min-width: 0; }
+.eqx-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--acc);
+}
+.eqx-title { margin: 2px 0 0; font-size: 1.3rem; line-height: 1.2; overflow-wrap: anywhere; }
+.eqx-contador {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--ol);
+  background: var(--bg);
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+.eqx-fechar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 2px solid var(--ol);
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 900;
+  cursor: pointer;
+}
+.eqx-fechar:hover, .eqx-fechar:focus-visible { background: var(--acc); color: var(--on-acc); }
+
+.eqx-corpo {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.eqx-sec {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.75;
+}
+.eqx-nome { display: grid; gap: 6px; }
+.eqx-nome label, .eqx-npc label { font-size: 0.82rem; font-weight: 800; }
+.eqx-linha { display: flex; flex-wrap: wrap; gap: 8px; }
+.eqx-linha > input { flex: 1 1 12rem; min-width: 0; }
+
+.eqx-modal input:not([type="file"]),
+.eqx-modal textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 2px solid var(--ol);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* sem zoom no iPhone */
+}
+.eqx-modal input:focus-visible, .eqx-modal textarea:focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: 1px;
+}
+
+.eqx-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 2px solid var(--ol);
+  box-shadow: 2px 2px 0 var(--ol);
+  background: var(--acc);
+  color: var(--on-acc);
+  font-weight: 900;
+  font-size: 0.88rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.eqx-btn.sec { background: var(--bg); color: var(--text); }
+.eqx-btn.perigo { background: #c0392b; color: #fff; }
+.eqx-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+.eqx-btn:not(:disabled):active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ol); }
+
+.eqx-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.eqx-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 2px solid var(--ol);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.eqx-item.npc { border-left: 6px solid #7d4fd6; }
+.eqx-item.pendente { border-style: dashed; opacity: 0.9; }
+.eqx-av {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 2px solid var(--ol);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--surface-3);
+  font-weight: 900;
+  font-size: 1.1rem;
+}
+.eqx-av.g { width: 72px; height: 72px; font-size: 1.6rem; }
+.eqx-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.eqx-info { display: grid; flex: 1 1 9rem; min-width: 0; line-height: 1.25; }
+.eqx-info b { overflow-wrap: anywhere; }
+.eqx-info small { opacity: 0.75; overflow-wrap: anywhere; }
+.eqx-selos { display: flex; flex-wrap: wrap; gap: 4px; }
+.eqx-selo {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ol);
+  background: var(--surface-3);
+  font-size: 0.7rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.eqx-selo.npc { background: #7d4fd6; color: #fff; }
+.eqx-selo.voce { background: var(--acc); color: var(--on-acc); }
+.eqx-acoes { display: flex; gap: 6px; margin-left: auto; }
+
+.eqx-vaga {
+  width: 100%;
+  min-height: 48px;
+  border: 2px dashed var(--ol);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 900;
+  cursor: pointer;
+}
+.eqx-vaga:hover:not(:disabled) { background: var(--surface-3); }
+.eqx-vaga span { color: var(--acc); font-size: 1.15rem; }
+
+.eqx-escolha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border: 2px dashed var(--ol);
+  border-radius: 12px;
+}
+.eqx-opcao {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  text-align: left;
+  padding: 12px;
+  border: 2px solid var(--ol);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--ol);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+.eqx-opcao span { font-size: 1.4rem; }
+.eqx-opcao small { opacity: 0.75; }
+.eqx-opcao:hover:not(:disabled) { background: var(--acc); color: var(--on-acc); }
+.eqx-link {
+  grid-column: 1 / -1;
+  justify-self: center;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.eqx-nota { margin: 0; font-size: 0.82rem; opacity: 0.8; }
+
+.eqx-busca { display: grid; gap: 10px; }
+.eqx-campo-busca { position: relative; }
+.eqx-campo-busca span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.eqx-campo-busca input { padding-left: 38px !important; }
+.eqx-resultados { max-height: 46dvh; overflow-y: auto; padding-right: 2px; }
+.eqx-conflito {
+  padding: 10px 12px;
+  border: 2px solid #c0392b;
+  border-radius: 12px;
+  background: #fde7e4;
+  color: #3a1208;
+}
+.eqx-conflito p { margin: 0 0 8px; }
+
+.eqx-npc { display: grid; gap: 10px; }
+.eqx-npc label { display: grid; gap: 4px; }
+.eqx-npc-topo { display: flex; align-items: center; gap: 12px; }
+
+@media (max-width: 520px) {
+  .scrim.pj-scrim:has(> .eqx-modal) { padding: 8px; align-items: flex-end; }
+  .eqx-modal { max-height: calc(var(--sw-modal-altura, 100dvh) - 16px); border-radius: 16px 16px 12px 12px; }
+  .eqx-acoes { width: 100%; justify-content: flex-end; }
+}
+
+/* ---------- Balão de convite (aparece por cima do site) ---------- */
+.eqx-balao {
+  position: fixed;
+  z-index: 70;
+  right: 16px;
+  bottom: 16px;
+  width: min(22rem, calc(100vw - 32px));
+  padding: 14px;
+  border: 3px solid var(--ol);
+  border-radius: 16px;
+  box-shadow: 6px 6px 0 var(--sombra);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--ui);
+  animation: eqx-entra 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.eqx-balao::before {
+  content: "招";
+  position: absolute;
+  top: -14px;
+  left: 14px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ol);
+  border-radius: 8px;
+  background: var(--acc);
+  color: var(--on-acc);
+  font-weight: 900;
+}
+.eqx-balao-topo { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+.eqx-balao h2 { margin: 0; font-size: 1.05rem; line-height: 1.2; }
+.eqx-balao p { margin: 8px 0 0; font-size: 0.88rem; }
+.eqx-balao .eqx-aviso { font-weight: 800; color: #b23a1e; }
+.eqx-balao .eqx-linha { margin-top: 12px; }
+.eqx-balao .eqx-linha .eqx-btn { flex: 1; }
+.eqx-balao-mais { margin-top: 6px; font-size: 0.75rem; opacity: 0.7; }
+@keyframes eqx-entra {
+  from { transform: translateY(24px) scale(0.96); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .eqx-balao { animation: none; } }
+@media (max-width: 520px) {
+  .eqx-balao { left: 12px; right: 12px; bottom: 12px; width: auto; }
+}

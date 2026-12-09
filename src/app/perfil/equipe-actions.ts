@@ -53,45 +53,145 @@ export interface JogadorBusca {
   id: string;
   nome: string;
   discord: string | null;
+  apelido: string | null;
   avatarUrl: string | null;
   equipeNome: string | null;
 }
 
-/** Staff busca jogadores cadastrados por nome ninja ou login do Discord. */
+/**
+ * Busca jogadores cadastrados (qualquer logado, migration 0058): nome ninja, login,
+ * apelido e nome do Discord. Termo vazio = sugestões. Sem a 0058, só a staff busca.
+ */
 export async function buscarJogadoresEquipeAction(busca: unknown): Promise<Resultado<JogadorBusca[]>> {
-  const q = z.string().trim().min(2).max(40).safeParse(busca);
+  const q = z.string().max(40).safeParse(typeof busca === "string" ? busca : "");
   if (!q.success) return { ok: true, data: [] };
-  const { supabase } = await getModeradorContext();
-  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
-  const termo = q.data.replace(/^@/, "").replace(/[%_,()\\]/g, " ").trim();
-  if (termo.length < 2) return { ok: true, data: [] };
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, nome_ninja, discord_username, avatar_url")
-    .or(`nome_ninja.ilike.%${termo}%,discord_username.ilike.%${termo}%`)
-    .order("nome_ninja", { ascending: true })
-    .limit(12);
-  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível buscar jogadores.") };
-  const ids = (data ?? []).map((p) => String(p.id));
-  const equipes = new Map<string, string>();
-  if (ids.length) {
-    const { data: mem } = await supabase
-      .from("equipe_membros")
-      .select("jogador_id, equipes(nome)")
-      .in("jogador_id", ids);
-    for (const m of (mem ?? []) as Array<{ jogador_id: string; equipes: { nome: string } | { nome: string }[] | null }>) {
-      const eq = Array.isArray(m.equipes) ? m.equipes[0] : m.equipes;
-      if (eq?.nome) equipes.set(String(m.jogador_id), eq.nome);
-    }
+  const termo = q.data.trim().replace(/^@/, "");
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("equipe_buscar_jogadores", { p_termo: termo });
+  if (!error) {
+    return {
+      ok: true,
+      data: ((data ?? []) as Array<{ id: string; nome: string | null; discord: string | null; apelido: string | null; avatar_url: string | null; equipe_nome: string | null }>)
+        .map((p) => ({
+          id: String(p.id),
+          nome: String(p.nome ?? "Ninja"),
+          discord: p.discord ?? null,
+          apelido: p.apelido ?? null,
+          avatarUrl: p.avatar_url ?? null,
+          equipeNome: p.equipe_nome ?? null,
+        })),
+    };
   }
+  if (!faltaMigration(error)) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível buscar jogadores.") };
+
+  // Antes da 0058: busca antiga, só staff.
+  const { supabase: mod } = await getModeradorContext();
+  if (!mod) return { ok: false, mensagem: "A busca de jogadores ainda não está liberada." };
+  const limpo = termo.replace(/[%_,()\\]/g, " ").trim();
+  let consulta = mod.from("profiles").select("id, nome_ninja, discord_username, avatar_url").order("nome_ninja").limit(20);
+  if (limpo) consulta = consulta.or(`nome_ninja.ilike.%${limpo}%,discord_username.ilike.%${limpo}%`);
+  const { data: perfis, error: e2 } = await consulta;
+  if (e2) return { ok: false, mensagem: mensagemDoErro(e2, "Não foi possível buscar jogadores.") };
   return {
     ok: true,
-    data: (data ?? []).map((p) => ({
-      id: String(p.id),
-      nome: String(p.nome_ninja ?? "Ninja"),
-      discord: p.discord_username ? String(p.discord_username) : null,
-      avatarUrl: p.avatar_url ?? null,
-      equipeNome: equipes.get(String(p.id)) ?? null,
+    data: (perfis ?? []).map((p) => ({
+      id: String(p.id), nome: String(p.nome_ninja ?? "Ninja"), discord: p.discord_username ?? null,
+      apelido: null, avatarUrl: p.avatar_url ?? null, equipeNome: null,
+    })),
+  };
+}
+
+export interface ConviteRecebido {
+  id: number;
+  equipeId: number;
+  equipeNome: string;
+  membros: number;
+  convidouNome: string;
+  convidouAvatar: string | null;
+  minhaEquipe: string | null;
+}
+
+/** Convites pendentes para quem está logado (balão do site). Sem a 0058: nenhum. */
+export async function meusConvitesEquipeAction(): Promise<Resultado<ConviteRecebido[]>> {
+  if (!isSupabaseConfigured()) return { ok: true, data: [] };
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("equipe_meus_convites");
+  if (error) return { ok: true, data: [] };
+  return {
+    ok: true,
+    data: ((data ?? []) as Array<Record<string, unknown>>).map((c) => ({
+      id: Number(c.id),
+      equipeId: Number(c.equipe_id),
+      equipeNome: String(c.equipe_nome ?? "Equipe"),
+      membros: Number(c.membros ?? 0),
+      convidouNome: String(c.convidou_nome ?? "Alguém"),
+      convidouAvatar: (c.convidou_avatar as string | null) ?? null,
+      minhaEquipe: (c.minha_equipe as string | null) ?? null,
+    })),
+  };
+}
+
+export async function responderConviteEquipeAction(entrada: unknown): Promise<Resultado<null>> {
+  const p = z.object({ conviteId: idNum, aceitar: z.boolean() }).strict().safeParse(entrada);
+  if (!p.success) return { ok: false, mensagem: "Convite inválido." };
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("equipe_convite_responder", { p_convite: p.data.conviteId, p_aceitar: p.data.aceitar });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível responder o convite.") };
+  return { ok: true, data: null };
+}
+
+/** Player convida alguém para a própria equipe (cria a equipe se não tiver). */
+export async function convidarJogadorEquipeAction(entrada: unknown): Promise<Resultado<null>> {
+  const p = z.object({ jogadorId: uuid, nomeEquipe: z.string().trim().max(40).optional() }).strict().safeParse(entrada);
+  if (!p.success) return { ok: false, mensagem: "Jogador inválido." };
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("equipe_convidar", { p_jogador: p.data.jogadorId, p_nome_equipe: p.data.nomeEquipe || null });
+  if (error) {
+    if (faltaMigration(error)) return { ok: false, mensagem: "Convites de equipe ainda não estão liberados." };
+    return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível enviar o convite.") };
+  }
+  return { ok: true, data: null };
+}
+
+export async function cancelarConviteEquipeAction(entrada: unknown): Promise<Resultado<null>> {
+  const p = z.object({ conviteId: idNum }).strict().safeParse(entrada);
+  if (!p.success) return { ok: false, mensagem: "Convite inválido." };
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("equipe_convite_cancelar", { p_convite: p.data.conviteId });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível cancelar o convite.") };
+  return { ok: true, data: null };
+}
+
+export async function sairDaEquipeAction(): Promise<Resultado<null>> {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("equipe_sair");
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível sair da equipe.") };
+  return { ok: true, data: null };
+}
+
+export interface ConvitePendente {
+  id: number;
+  jogadorId: string;
+  nome: string;
+  discord: string | null;
+  avatarUrl: string | null;
+}
+
+/** Convites pendentes da equipe (membros e staff). Sem a 0058: nenhum. */
+export async function convitesDaEquipeAction(equipeId: unknown): Promise<Resultado<ConvitePendente[]>> {
+  const id = idNum.safeParse(equipeId);
+  if (!id.success) return { ok: true, data: [] };
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("equipe_convites_da_equipe", { p_equipe: id.data });
+  if (error) return { ok: true, data: [] };
+  return {
+    ok: true,
+    data: ((data ?? []) as Array<Record<string, unknown>>).map((c) => ({
+      id: Number(c.id),
+      jogadorId: String(c.jogador_id),
+      nome: String(c.nome ?? "Ninja"),
+      discord: (c.discord as string | null) ?? null,
+      avatarUrl: (c.avatar_url as string | null) ?? null,
     })),
   };
 }
@@ -115,8 +215,8 @@ export async function criarEquipeAction(entrada: unknown): Promise<Resultado<{ i
 export async function renomearEquipeAction(entrada: unknown): Promise<Resultado<null>> {
   const p = z.object({ equipeId: idNum, nome: nomeEquipe }).strict().safeParse(entrada);
   if (!p.success) return { ok: false, mensagem: "Dê um nome de 1 a 40 caracteres para a equipe." };
-  const supabase = await staff();
-  if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };
+  // Staff ou membro da equipe (0058); o banco confere.
+  const supabase = await createServerSupabase();
   const { error } = await supabase.rpc("equipe_renomear", { p_equipe: p.data.equipeId, p_nome: p.data.nome });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível renomear a equipe.") };
   return { ok: true, data: null };

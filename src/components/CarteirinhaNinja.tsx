@@ -38,9 +38,9 @@ const FichaPorCargo = dynamic(
   () => import("@/components/FichaPorCargo").then((m) => m.FichaPorCargo),
   { ssr: false },
 );
-// Só a staff abre o editor de equipe: o código não vai para o navegador do jogador.
-const EditorEquipeStaff = dynamic(
-  () => import("@/components/staff/EditorEquipeStaff").then((m) => m.EditorEquipeStaff),
+// Editor de equipe (staff monta; player convida): carregado só quando abre.
+const EditorEquipe = dynamic(
+  () => import("@/components/equipe/EditorEquipe").then((m) => m.EditorEquipe),
   { ssr: false },
 );
 const EditorFichaCompletaStaff = dynamic(
@@ -244,7 +244,7 @@ export function CarteirinhaNinja({
   sincronizando = false,
 }: CarteirinhaNinjaProps) {
   const router = useRouter();
-  const { mostrarToast, isAdmin } = useApp();
+  const { mostrarToast, isAdmin, usuarioAtual } = useApp();
   const [membros, setMembros] = useState<MembroEquipeResumo[]>(
     membrosEquipeIniciais ?? [],
   );
@@ -404,11 +404,17 @@ export function CarteirinhaNinja({
   useEffect(() => {
     if (equipeInicial !== undefined || !/^[0-9a-f-]{36}$/i.test(jogador.id)) return;
     let vivo = true;
-    void carregarEquipeAction(jogador.id)
-      .then((r) => { if (vivo && r.ok) setEquipe(r.data); })
-      .catch(() => {});
+    const carregar = () => {
+      void carregarEquipeAction(jogador.id)
+        .then((r) => { if (vivo && r.ok) setEquipe(r.data); })
+        .catch(() => {});
+    };
+    carregar();
+    // Convite aceito, alguém saiu, staff mexeu: recarrega o card.
+    window.addEventListener("sw:equipe-mudou", carregar);
     return () => {
       vivo = false;
+      window.removeEventListener("sw:equipe-mudou", carregar);
     };
   }, [jogador.id, equipeInicial]);
 
@@ -817,6 +823,10 @@ export function CarteirinhaNinja({
                   <button type="button" className="ncard-mini-edit" onClick={() => setEditorEquipeAberto(true)}>
                     Editar
                   </button>
+                ) : equipeNova && usuarioAtual?.id === jogador.id ? (
+                  <button type="button" className="ncard-mini-edit" onClick={() => setEditorEquipeAberto(true)}>
+                    {equipeNova.equipe ? "Gerenciar" : "Convidar"}
+                  </button>
                 ) : podeEditar && !equipeNova ? (
                   <button type="button" className="ncard-mini-edit" onClick={() => void abrirEditor("missoes")}>
                     Editar
@@ -867,7 +877,11 @@ export function CarteirinhaNinja({
                 </div>
               ) : equipeNova ? (
                 <p className="nf-vazio" style={{ margin: 0 }}>
-                  {isAdmin ? "Sem equipe. Clique em Editar para montar." : "Nenhum esquadrão definido pela staff ainda."}
+                  {isAdmin
+                    ? "Sem equipe. Clique em Editar para montar."
+                    : usuarioAtual?.id === jogador.id
+                      ? "Sem equipe. Clique em Convidar para chamar companheiros."
+                      : "Nenhum esquadrão definido ainda."}
                 </p>
               ) : jogador.equipe && membros.length > 0 ? (
                 <div className="team-list">
@@ -983,10 +997,12 @@ export function CarteirinhaNinja({
       </div>
       {recursoAberto ? <FichaPorCargo key={recursoAberto.resource_id} recurso={recursoAberto} onFechar={() => setRecursoAberto(null)} /> : null}
 
-      {isAdmin && equipeNova && editorEquipeAberto ? (
-        <EditorEquipeStaff
+      {equipeNova && editorEquipeAberto && (isAdmin || usuarioAtual?.id === jogador.id) ? (
+        <EditorEquipe
           aberto={editorEquipeAberto}
           onFechar={() => setEditorEquipeAberto(false)}
+          ehStaff={isAdmin}
+          viewerId={usuarioAtual?.id ?? null}
           donoId={jogador.id}
           donoNome={nomeExibido}
           donoAvatar={retrato ?? null}
