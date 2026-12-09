@@ -213,7 +213,7 @@ export default function AdminCuponsPage() {
   };
 
   const excluir = async (c: CupomAdmin) => {
-    if (!window.confirm(`Excluir o cupom “${c.codigo}”? Se já foi usado em compras ou resgatado, ele será desativado preservando o histórico.`)) {
+    if (!window.confirm(`Excluir o cupom “${c.codigo}”? O cupom sairá da lista. Compras e resgates já registrados serão preservados.`)) {
       return;
     }
     setOcupado(true);
@@ -223,8 +223,9 @@ export default function AdminCuponsPage() {
       mostrarToast(
         r.data.excluido
           ? `Cupom ${c.codigo} excluído.`
-          : `Cupom ${c.codigo} desativado (já foi usado ou resgatado).`,
+          : `Cupom ${c.codigo} removido da lista. O histórico foi preservado.`,
       );
+      setCupons((lista) => lista.filter((cupom) => cupom.id !== c.id));
       if (editando?.id === c.id) setEditando(null);
       await recarregar();
     } catch {

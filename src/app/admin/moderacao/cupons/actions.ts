@@ -39,16 +39,24 @@ const cupomSchema = z
     { message: "A data final precisa ser depois da inicial.", path: ["fimIso"] },
   );
 
+function colunaCupomAusente(error: { code?: string } | null) {
+  return error?.code === "42703" || error?.code === "PGRST204";
+}
+
 export async function listarCuponsStaff(): Promise<Resultado<CupomAdmin[]>> {
   const { supabase } = await getStaffContext();
   if (!supabase) return negado;
 
   const colunas = "id, codigo, desconto_pct, inicio, fim, usos_max, usos, usos_por_jogador, ativo, created_at";
-  const consultar = (cols: string) =>
-    supabase.from("cupons").select(cols).order("ativo", { ascending: false }).order("created_at", { ascending: false });
+  const consultar = (cols: string, filtrarArquivados = true) => {
+    const consulta = supabase.from("cupons").select(cols);
+    if (filtrarArquivados) consulta.is("arquivado_em", null);
+    return consulta.order("ativo", { ascending: false }).order("created_at", { ascending: false });
+  };
   let { data, error } = await consultar(`${colunas}, premios`);
-  // Sem a migration 0047 a coluna premios não existe: lista como antes.
-  if (error?.code === "42703" || error?.code === "PGRST204") ({ data, error } = await consultar(colunas));
+  // Compatibilidade com o banco durante a publicação das migrations.
+  if (colunaCupomAusente(error)) ({ data, error } = await consultar(`${colunas}, premios`, false));
+  if (colunaCupomAusente(error)) ({ data, error } = await consultar(colunas, false));
 
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível carregar os cupons.") };
 
@@ -103,7 +111,10 @@ export async function salvarCupomStaff(entrada: unknown): Promise<Resultado<{ id
   void _premios;
 
   if (d.id) {
-    let { data: alterados, error } = await supabase.from("cupons").update(campos).eq("id", d.id).select("id");
+    let { data: alterados, error } = await supabase.from("cupons").update(campos).eq("id", d.id).is("arquivado_em", null).select("id");
+    if (colunaCupomAusente(error) && error?.message?.includes("arquivado_em")) {
+      ({ data: alterados, error } = await supabase.from("cupons").update(campos).eq("id", d.id).select("id"));
+    }
     if (semColunaPremios(error)) ({ data: alterados, error } = await supabase.from("cupons").update(camposSemPremios).eq("id", d.id).select("id"));
     if (!error && (alterados ?? []).length === 0) {
       return { ok: false, mensagem: "Cupom não encontrado (pode ter sido excluído). Recarregue a página." };
@@ -144,11 +155,13 @@ export async function alternarCupomStaff(entrada: unknown): Promise<Resultado<nu
   const parsed = z.object({ id: idSchema, ativo: z.boolean() }).strict().safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Cupom inválido." };
 
-  const { data, error } = await supabase
-    .from("cupons")
-    .update({ ativo: parsed.data.ativo })
-    .eq("id", parsed.data.id)
-    .select("id");
+  const atualizar = (filtrarArquivados: boolean) => {
+    const consulta = supabase.from("cupons").update({ ativo: parsed.data.ativo }).eq("id", parsed.data.id);
+    if (filtrarArquivados) consulta.is("arquivado_em", null);
+    return consulta.select("id");
+  };
+  let { data, error } = await atualizar(true);
+  if (colunaCupomAusente(error)) ({ data, error } = await atualizar(false));
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível alterar o cupom.") };
   if ((data ?? []).length === 0) {
     return { ok: false, mensagem: "Cupom não encontrado (pode ter sido excluído). Recarregue a página." };
@@ -164,31 +177,16 @@ export async function excluirCupomStaff(id: unknown): Promise<Resultado<{ exclui
   const parsed = idSchema.safeParse(id);
   if (!parsed.success) return { ok: false, mensagem: "Cupom inválido." };
 
-  const { data, error } = await supabase.rpc("staff_excluir_cupom", { p_id: parsed.data });
-  if (error?.code === "42883" || error?.code === "PGRST202") {
-    const del = await supabase.from("cupons").delete().eq("id", parsed.data);
-    if (del.error) {
-      if (del.error.code === "23503") {
-        const desat = await supabase.from("cupons").update({ ativo: false }).eq("id", parsed.data);
-        if (desat.error) {
-          return {
-            ok: false,
-            mensagem: mensagemDoErro(desat.error, "O cupom tem compras registradas e não foi possível desativá-lo."),
-          };
-        }
-        revalidatePath("/admin/moderacao/cupons");
-        revalidatePath("/loja");
-        return { ok: true, data: { excluido: false } };
-      }
-      return { ok: false, mensagem: mensagemDoErro(del.error, "Não foi possível excluir o cupom.") };
-    }
-    revalidatePath("/admin/moderacao/cupons");
-    revalidatePath("/loja");
-    return { ok: true, data: { excluido: true } };
+  const { error: erroSchema } = await supabase.from("cupons").select("arquivado_em").limit(0);
+  if (colunaCupomAusente(erroSchema)) {
+    return { ok: false, mensagem: "Aplique a migration de arquivamento para excluir cupons." };
   }
+  if (erroSchema) return { ok: false, mensagem: mensagemDoErro(erroSchema, "Não foi possível verificar os cupons.") };
+
+  const { data, error } = await supabase.rpc("staff_excluir_cupom", { p_id: parsed.data });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível excluir o cupom.") };
 
   revalidatePath("/admin/moderacao/cupons");
   revalidatePath("/loja");
-  return { ok: true, data: { excluido: Boolean(data) } };
+  return { ok: true, data: { excluido: data === true } };
 }
