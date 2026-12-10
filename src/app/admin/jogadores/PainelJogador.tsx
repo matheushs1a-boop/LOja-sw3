@@ -175,7 +175,15 @@ const ABAS: { id: AbaId; rotulo: string; icone: IconeNome }[] = [
   { id: "history", rotulo: "Histórico", icone: "clock" },
 ];
 
-export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | null; onFechar: () => void }) {
+export function PainelJogador({
+  jogador,
+  onFechar,
+  abaInicial = "overview",
+}: {
+  jogador: JogadorPerfil | null;
+  onFechar: () => void;
+  abaInicial?: AbaId;
+}) {
   const router = useRouter();
   const {
     itens,
@@ -187,7 +195,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
   } = useApp();
   const ehDono = usuarioAtual?.cargo === "dono";
 
-  const [abaAtiva, setAbaAtiva] = useState<AbaId>("overview");
+  const [abaAtiva, setAbaAtiva] = useState<AbaId>(abaInicial);
   const removendoLinhaRef = useRef<string | null>(null);
   const [removendoLinha, setRemovendoLinha] = useState<string | null>(null);
   const [filtroNota, setFiltroNota] = useState<FiltroNota>("todas");
@@ -255,7 +263,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
   }, [jogador]);
 
   useEffect(() => {
-    setAbaAtiva("overview");
+    setAbaAtiva(abaInicial);
     setFiltroNota("todas");
     setFiltroHist("todas");
     setModo(null);
@@ -268,7 +276,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
     setTimerEditando(null);
     setCargoNovo(jogador?.cargo ?? "jogador");
     void recarregar();
-  }, [jogador?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [jogador?.id, abaInicial]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const subModalAberto = Boolean(modo || pendente);
 

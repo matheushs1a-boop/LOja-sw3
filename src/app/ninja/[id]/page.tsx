@@ -76,11 +76,16 @@ export default function FichaPublicaNinjaPage() {
 
   return (
     <section aria-labelledby="ninjaPublicTitle">
-      <div style={{ marginBottom: 16 }}>
+      <div style={{ marginBottom: 16, display: "flex", flexWrap: "wrap", gap: 8 }}>
         <Link href="/perfil" className="btn sec sm">
           <SwIcon name="i-back" />
           <NarutoText>Voltar para meu ninja</NarutoText>
         </Link>
+        {isAdminPainel && dados ? (
+          <Link href={`/admin/jogadores?j=${encodeURIComponent(dados.jogador.id)}&aba=inventario`} className="btn sec sm">
+            <NarutoText>Gerenciar inventário</NarutoText>
+          </Link>
+        ) : null}
       </div>
 
       <div className="ph">

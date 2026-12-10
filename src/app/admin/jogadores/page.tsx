@@ -133,7 +133,11 @@ export default function AdminJogadoresPage() {
         }
       />
 
-      <PainelJogador jogador={aberto} onFechar={fechar} />
+      <PainelJogador
+        jogador={aberto}
+        onFechar={fechar}
+        abaInicial={abertoId === params.get("j") && params.get("aba") === "inventario" ? "inventory" : "overview"}
+      />
     </>
   );
 }

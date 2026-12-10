@@ -472,6 +472,13 @@ export default function PerfilPage() {
 
               {aba === "inv" ? (
                 <>
+                  {isAdminPainel ? (
+                    <div style={{ marginBottom: 12 }}>
+                      <Link href={`/admin/jogadores?j=${encodeURIComponent(perfil.id)}&aba=inventario`} className="btn sec sm">
+                        <NarutoText>Gerenciar inventário</NarutoText>
+                      </Link>
+                    </div>
+                  ) : null}
                   {extrasSpinCla > 0 && !inventario.some((i) => i.lethItemId === ITEM_TUBO_CELULAS) ? (
                     <div className="inv">
                       <div className="inv-item inv-giro inv-item-giro" style={{ "--rc": "var(--raro)" } as CSSProperties}>
