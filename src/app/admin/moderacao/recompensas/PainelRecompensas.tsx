@@ -5,7 +5,7 @@ import { useDeferredValue, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { NarutoText } from "@/components/NarutoText";
-import { EditorRecompensasExtras, extrasIncompletas } from "@/components/staff/EditorRecompensasExtras";
+import { EditorRecompensasExtras, extrasIncompletas, OPCOES_ORBS } from "@/components/staff/EditorRecompensasExtras";
 import { TabelaStaff, type ColunaStaff } from "@/components/staff/Tabela";
 import { CampoBusca, CampoSelect, Filtros, Resultado, Selo, Vazio, contemBusca } from "@/components/staff/ui";
 import { RARIDADES, ROTULO_TIPO_PREMIO, textoPremio, type LootboxTipo, type PremioLootbox, type TipoPremioLootbox } from "@/lib/lootbox";
@@ -511,7 +511,9 @@ function EditorLootbox({ inicial, aoFechar }: { inicial: LootboxComPremios; aoFe
         />
         <label className="stf-campo">
           <span className="stf-campo-r">Orbs por lootbox — padrão (1–8)</span>
-          <input inputMode="numeric" value={lb.esferas || ""} onChange={(e) => mudar({ esferas: Math.max(1, num(e.target.value, 8)) })} />
+          <select value={lb.esferas} onChange={(e) => mudar({ esferas: Number(e.target.value) })}>
+            {OPCOES_ORBS.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
         </label>
         <label className="stf-campo">
           <span className="stf-campo-r">Limite por jogador (vazio = sem limite)</span>

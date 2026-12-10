@@ -95,8 +95,7 @@ export default function FichaPublicaNinjaPage() {
           </NarutoText>
         </h1>
         <p>
-          Ficha pública shinobi. Saldo, inventário e extrato são privados e
-          visíveis apenas para o dono.
+          Ficha shinobi. Saldo, inventário e extrato ficam no perfil privado.
         </p>
       </div>
 
