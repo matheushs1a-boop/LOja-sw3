@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 const texto = z.string().max(2_000);
+const imagemArquivo = z.string().max(500_000)
+  .regex(/^(?:https:\/\/|\/[^/]|data:image\/(?:png|jpeg|webp|gif);base64,)/).nullable();
 
 export const idArquivo = z.string().regex(/^[a-zA-Z0-9-]{1,64}$/);
 export const fichaArquivo = z.object({
@@ -20,8 +22,8 @@ export const fichaArquivo = z.object({
   resumo: texto,
   biografia: texto,
   habilidades: z.array(texto).max(60),
-  retrato: z.string().max(500_000)
-    .regex(/^(?:https:\/\/|\/[^/]|data:image\/(?:png|jpeg|webp|gif);base64,)/).nullable(),
+  retrato: imagemArquivo,
+  cena: imagemArquivo.optional(),
   playerId: z.string().max(100).nullable(),
 }).strict();
 
