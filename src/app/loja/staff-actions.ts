@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { invalidarCachePublico } from "@/lib/supabase/cache-publico";
-import { invalidarCatalogoPublico } from "@/lib/supabase/catalogo";
 import { z } from "zod";
 import { getModeradorContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
@@ -97,7 +96,6 @@ async function revalidarItem(
   supabase: NonNullable<Awaited<ReturnType<typeof getModeradorContext>>["supabase"]>,
   itemId: number,
 ) {
-  invalidarCatalogoPublico();
   const { data } = await supabase.from("itens").select("slug").eq("id", itemId).maybeSingle();
   await invalidarCachePublico(["catalogo", "sitemap"]);
   revalidatePath("/loja");

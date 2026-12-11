@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { dadosVitrine, type LinhaVitrine } from "@/lib/sincronizacao";
+import { invalidarCachePublico, lerOuCarregarCachePublico } from "@/lib/supabase/cache-publico";
 import { CATEGORIAS } from "@/lib/format";
 import { CATALOGO_ESTILOS } from "@/lib/catalogo-estilos";
 import complementosIro from "@/data/golpes/complementos-iro.json";
@@ -99,41 +100,44 @@ async function lerMetadados(supabase: SupabaseClient) {
   return { itensRes, eventosRes };
 }
 
-const TTL_CATALOGO_PUBLICO_MS = 15_000;
-let metadadosPublicos: Awaited<ReturnType<typeof lerMetadados>> | undefined;
-let ultimaLeituraPublica = 0;
-let revisaoPublica = 0;
-
-export function invalidarCatalogoPublico() {
-  revisaoPublica++;
-  metadadosPublicos = undefined;
-}
-
-async function lerMetadadosPublicos(fresco: boolean) {
-  const inicio = Date.now();
-  const revisao = revisaoPublica;
-  if (metadadosPublicos && !fresco && inicio - ultimaLeituraPublica < TTL_CATALOGO_PUBLICO_MS) {
-    return metadadosPublicos;
-  }
-
-  // Só o resultado concluído pode ser reutilizado entre requisições do Worker.
-  const clienteAnonimo = createClient(
+function clienteAnonimo() {
+  return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
   );
-  const resultado = await lerMetadados(clienteAnonimo);
-  if (!resultado.itensRes.error && !resultado.eventosRes.error
-    && revisao === revisaoPublica && inicio >= ultimaLeituraPublica) {
-    metadadosPublicos = resultado;
-    ultimaLeituraPublica = inicio;
-  }
-  return resultado;
 }
 
-export async function carregarCatalogo(supabase: SupabaseClient, publico: boolean, fresco = false) {
+export type PacoteCatalogo = Awaited<ReturnType<typeof montarCatalogo>>;
+
+/** Invalida o catálogo público (memória do isolate + Cache API da Cloudflare). */
+export async function invalidarCatalogoPublico() {
+  await invalidarCachePublico(["catalogo"]);
+}
+
+/**
+ * Catálogo da loja. Visitante e jogador comum (publico = true) leem o pacote pronto
+ * do cache compartilhado (memória 18 s + Cache API 45 s, como na main), com a vitrine
+ * do bot incluída. A staff lê ao vivo com a própria sessão, para ver itens ocultos e as
+ * próprias edições na hora. `fresco` pula o cache (uso pontual).
+ */
+export async function carregarCatalogo(supabase: SupabaseClient, publico: boolean, fresco = false): Promise<PacoteCatalogo> {
+  if (!publico) return montarCatalogo(supabase);
+  if (fresco) return montarCatalogo(clienteAnonimo());
+  const { dados } = await lerOuCarregarCachePublico<PacoteCatalogo>(
+    "catalogo",
+    async () => {
+      const pacote = await montarCatalogo(clienteAnonimo());
+      return { ok: !pacote.catalogoIndisponivel && !pacote.leituraFalhou, dados: pacote };
+    },
+    { ttlMemoriaMs: 18_000, ttlEdgeSeg: 45 },
+  );
+  return dados;
+}
+
+async function montarCatalogo(supabase: SupabaseClient) {
   const [{ itensRes, eventosRes }, vitrineRes] = await Promise.all([
-    publico ? lerMetadadosPublicos(fresco) : lerMetadados(supabase),
+    lerMetadados(supabase),
     supabase.rpc("vitrine_iro"),
   ]);
   const catalogoIndisponivel = Boolean(itensRes.error || vitrineRes.error);

@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { invalidarCachePublico } from "@/lib/supabase/cache-publico";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { lerSessaoDiscord } from "@/lib/discord/sessao";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
@@ -88,6 +89,8 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
   }
 
   if (!resultado.idempotente) {
+    // O estoque mudou: a próxima leitura do catálogo compartilhado busca a vitrine de novo.
+    await invalidarCachePublico(["catalogo"]);
     notificarDiscordStaff({
       tipo: "compra",
       titulo: "Nova compra para entrega no RP",

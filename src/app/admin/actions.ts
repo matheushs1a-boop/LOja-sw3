@@ -379,7 +379,7 @@ export async function atualizarItemRapidoAction(entrada: unknown): Promise<Resul
     p_limpar_estoque: d.estoque === null,
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível atualizar o item.") };
-  invalidarCatalogoPublico();
+  await invalidarCatalogoPublico();
   revalidatePath("/loja");
   return concluir(null);
 }

@@ -382,6 +382,53 @@ export async function carregarFinanceiro(supabase: SupabaseServidor, userId: str
   };
 }
 
+type ErroLeitura = { code?: string; message?: string } | null;
+interface GargantaBruta {
+  cfg: { data: Record<string, unknown> | null; error: ErroLeitura };
+  itens: { data: Record<string, unknown>[] | null; error: ErroLeitura };
+}
+
+async function lerGargantaDoBanco(cliente: SupabaseCliente): Promise<GargantaBruta> {
+  const [cfg, itens] = await Promise.all([
+    cliente
+      .from("garganta_config")
+      .select("ativa, aba_alvo, pos_x, pos_y, discrecao, intensidade, titulo, subtitulo, expira_em, spawn_id, updated_at")
+      .eq("id", true)
+      .maybeSingle(),
+    // "*": a produção ainda não tem as colunas da 0048 (preços por moeda etc.).
+    cliente
+      .from("garganta_itens")
+      .select("*")
+      .order("ordem", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(120),
+  ]);
+  const erro = (e: { code?: string; message?: string } | null): ErroLeitura =>
+    e ? { code: e.code, message: e.message } : null;
+  return {
+    cfg: { data: (cfg.data as Record<string, unknown> | null) ?? null, error: erro(cfg.error) },
+    itens: { data: (itens.data as Record<string, unknown>[] | null) ?? null, error: erro(itens.error) },
+  };
+}
+
+/**
+ * Garganta do bootstrap. Visitante e jogador leem do cache compartilhado (só itens ativos,
+ * iguais para todos); a staff lê ao vivo para ver itens ocultos. O Realtime da Garganta
+ * continua avisando as abas abertas, e as actions da staff invalidam a chave "garganta".
+ */
+const carregarGargantaBruta = cache(async (supabase: SupabaseCliente, publico: boolean): Promise<GargantaBruta> => {
+  if (!publico) return lerGargantaDoBanco(supabase);
+  const { dados } = await lerOuCarregarCachePublico<GargantaBruta>(
+    "garganta",
+    async () => {
+      const g = await lerGargantaDoBanco(createPublicSupabase());
+      return { ok: !g.cfg.error && !g.itens.error, dados: g };
+    },
+    { ttlMemoriaMs: 18_000, ttlEdgeSeg: 45 },
+  );
+  return dados;
+});
+
 export const carregarDadosIniciais = cache(async (catalogoFresco = false, paginaForcada?: "perfil" | "mural" | "outra"): Promise<InitialAppData | null> => {
   if (!isSupabaseConfigured()) return null;
 
@@ -420,16 +467,10 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
     ] = await Promise.all([
       perfilPromise.then((perfil) =>
         carregarCatalogo(supabase, !user || perfil?.data?.cargo === "jogador", catalogoFresco)),
-      supabase
-        .from("garganta_config")
-        .select("ativa, aba_alvo, pos_x, pos_y, discrecao, intensidade, titulo, subtitulo, expira_em, spawn_id, updated_at")
-        .eq("id", true)
-        .maybeSingle(),
-      supabase
-        .from("garganta_itens")
-        .select("*")
-        .order("ordem", { ascending: true })
-        .order("id", { ascending: true }),
+      perfilPromise.then((perfil) =>
+        carregarGargantaBruta(supabase, !user || perfil?.data?.cargo === "jogador").then((g) => g.cfg)),
+      perfilPromise.then((perfil) =>
+        carregarGargantaBruta(supabase, !user || perfil?.data?.cargo === "jogador").then((g) => g.itens)),
       user
         ? Promise.all([
             perfilPromise,

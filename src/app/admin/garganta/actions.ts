@@ -194,7 +194,7 @@ export async function salvarConfigGargantaAction(
     };
   }
 
-  await invalidarCachePublico(["catalogo"]);
+  await invalidarCachePublico(["catalogo", "garganta"]);
   revalidatePath("/", "layout");
   revalidatePath("/loja");
   revalidatePath("/admin/garganta");
@@ -276,7 +276,7 @@ export async function salvarItemGargantaAction(
         : "Não foi possível salvar o item da Garganta.",
     };
   }
-  await invalidarCachePublico(["catalogo"]);
+  await invalidarCachePublico(["catalogo", "garganta"]);
   revalidatePath("/loja");
   revalidatePath("/admin/garganta");
   return { ok: true, data: mapItem(data as Record<string, unknown>), aviso };
@@ -349,7 +349,7 @@ export async function excluirItemGargantaAction(
     return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível excluir o item.") };
   }
 
-  await invalidarCachePublico(["catalogo"]);
+  await invalidarCachePublico(["catalogo", "garganta"]);
   revalidatePath("/loja");
   revalidatePath("/admin/garganta");
   return { ok: true, data: null };
@@ -452,7 +452,7 @@ export async function comprarItemGargantaAction(
     ],
   });
 
-  await invalidarCachePublico(["catalogo"]);
+  await invalidarCachePublico(["catalogo", "garganta"]);
   revalidatePath("/loja");
   revalidatePath("/perfil");
   revalidatePath("/admin", "layout");

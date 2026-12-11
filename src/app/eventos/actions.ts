@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { invalidarCachePublico } from "@/lib/supabase/cache-publico";
-import { invalidarCatalogoPublico } from "@/lib/supabase/catalogo";
 import { z } from "zod";
 import { getModeradorContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
@@ -33,7 +32,6 @@ const evento = z.object({
 
 async function concluir<T>(data: T): Promise<Resultado<T>> {
   await invalidarCachePublico(["catalogo"]);
-  invalidarCatalogoPublico();
   revalidatePath("/eventos");
   revalidatePath("/loja");
   return { ok: true, data };

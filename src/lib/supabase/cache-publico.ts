@@ -9,7 +9,7 @@ import "server-only";
  * Invalidação explícita via `invalidarCachePublico()` sempre que a staff alterar dados.
  */
 
-export type ChaveCachePublico = "catalogo" | "mural" | "sitemap" | "spin-clas" | "cargos-discord";
+export type ChaveCachePublico = "catalogo" | "garganta" | "mural" | "sitemap" | "spin-clas" | "cargos-discord";
 
 interface EntradaMemoria {
   expiraEm: number;
@@ -35,7 +35,8 @@ function urlDaChave(chave: ChaveCachePublico): string | null {
   const origem = process.env.APP_ORIGIN;
   if (!origem) return null;
   try {
-    return new URL(`/.sw3-cache/v2/${chave}`, origem).href;
+    // v3: o pacote do catálogo mudou de formato na integração de 11/12 (resumo + vitrine).
+    return new URL(`/.sw3-cache/v3/${chave}`, origem).href;
   } catch {
     return null;
   }

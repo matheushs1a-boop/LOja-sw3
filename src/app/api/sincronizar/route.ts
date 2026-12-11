@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { hashEtagRapido } from "@/lib/supabase/cache-publico";
 import { carregarCatalogo, carregarDetalhesItem } from "@/lib/supabase/catalogo";
 import { getSupabaseSession, supabaseConfigurado } from "@/lib/supabase/server";
+import { getModeradorContext } from "@/lib/supabase/staff";
 import { carregarDadosIniciais, carregarFinanceiro, carregarPostsMural } from "@/lib/supabase/bootstrap";
 import { idsEstoque } from "@/lib/sincronizacao";
 import { registrarSincronizacao } from "@/lib/telemetria-sincronizacao";
@@ -94,7 +95,10 @@ async function sincronizar(request: Request, params: URLSearchParams, escopo: st
       linhas: res.data, parcial, usuarioId: user?.id ?? null, leituraFalhou: false,
     }, request, anonimo && !user ? chave : undefined);
   }
-  const catalogo = await carregarCatalogo(supabase, !user, true);
+  // Jogador e visitante: o mesmo pacote do cache compartilhado. A staff (que vê itens
+  // ocultos) lê ao vivo com a própria sessão.
+  const staff = user ? Boolean((await getModeradorContext()).supabase) : false;
+  const catalogo = await carregarCatalogo(supabase, !staff);
   return responder({ ...catalogo, usuarioId: user?.id ?? null }, request);
 }
 

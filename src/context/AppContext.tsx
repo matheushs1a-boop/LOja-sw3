@@ -1044,6 +1044,9 @@ export function AppProvider({
       if (ultimoPathnameRef.current === "/perfil") params.set("pagina", "perfil");
       void fetch(`/api/sincronizar?${params}`, { cache: "no-store", signal: controller.signal })
         .then(async (resposta) => {
+          // 401: sem sessão do banco (ex.: ponte do Discord). Fica a atualização otimista;
+          // a próxima sincronização corrige. Não refaz o bootstrap inteiro por isso.
+          if (resposta.status === 401) return;
           if (!resposta.ok) throw new Error();
           const novo: { usuarioId: string; ryo: number; stoken: number; xp?: number; nivel?: number;
             inventario: ItemInventario[]; extrato?: TransacaoRyo[] } = await resposta.json();
