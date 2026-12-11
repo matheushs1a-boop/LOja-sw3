@@ -53,12 +53,33 @@ export async function carregarFilaMissoes(): Promise<Resultado<RelatoMissaoFila[
 export async function carregarMissoesEmAndamentoStaff(): Promise<Resultado<MissaoEmAndamentoStaff[]>> {
   const { supabase } = await getStaffContext();
   if (!supabase) return negado;
-  const { data, error } = await supabase
-    .from("missoes_jogador")
-    .select("id, codigo_conclusao, iniciada_em, missoes ( titulo ), profiles!missoes_jogador_jogador_id_fkey ( nome_ninja, discord_username )")
-    .eq("status", "em_andamento")
-    .order("iniciada_em", { ascending: true });
+  // O jogador não pode ler codigo_conclusao (migration 0064). A staff recebe os códigos pela
+  // RPC staff_codigos_missoes() (0063), que confere is_staff() no banco.
+  const [lista, codigos] = await Promise.all([
+    supabase
+      .from("missoes_jogador")
+      .select("id, iniciada_em, missoes ( titulo ), profiles!missoes_jogador_jogador_id_fkey ( nome_ninja, discord_username )")
+      .eq("status", "em_andamento")
+      .order("iniciada_em", { ascending: true }),
+    supabase.rpc("staff_codigos_missoes"),
+  ]);
+  const { data, error } = lista;
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível carregar os códigos das missões.") };
+
+  const codigoPorRegistro = new Map<number, string>();
+  if (!codigos.error) {
+    for (const c of (codigos.data ?? []) as { registro_id: number; codigo: string | null }[]) {
+      codigoPorRegistro.set(Number(c.registro_id), String(c.codigo ?? ""));
+    }
+  } else if (codigos.error.code === "PGRST202") {
+    // Banco ainda sem a 0063: lê a coluna direto, como antes.
+    const antigo = await supabase.from("missoes_jogador").select("id, codigo_conclusao").eq("status", "em_andamento");
+    if (antigo.error) return { ok: false, mensagem: mensagemDoErro(antigo.error, "Não foi possível carregar os códigos das missões.") };
+    for (const r of antigo.data ?? []) codigoPorRegistro.set(Number(r.id), String(r.codigo_conclusao ?? ""));
+  } else {
+    return { ok: false, mensagem: mensagemDoErro(codigos.error, "Não foi possível carregar os códigos das missões.") };
+  }
+
   return {
     ok: true,
     data: (data ?? []).map((row) => {
@@ -66,7 +87,7 @@ export async function carregarMissoesEmAndamentoStaff(): Promise<Resultado<Missa
       const profile = um(row.profiles as unknown as { nome_ninja: string; discord_username: string | null } | null);
       return {
         registroId: Number(row.id),
-        codigo: String(row.codigo_conclusao ?? ""),
+        codigo: codigoPorRegistro.get(Number(row.id)) ?? "",
         missaoTitulo: String(mission?.titulo ?? "Missão"),
         jogadorNome: String(profile?.nome_ninja ?? "Ninja"),
         jogadorUsuario: profile?.discord_username ? `@${profile.discord_username}` : "@ninja",
