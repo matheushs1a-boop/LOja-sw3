@@ -537,9 +537,11 @@ export async function lerVitaisAoVivoAction(
   if (!user) return { ok: false, mensagem: "Entre para ver a ficha." };
   // Mesma regra da ficha (0057): dono, staff ou companheiro de equipe.
   // Sem a 0057 no banco (função ausente), segue a regra antiga: qualquer logado.
+  // Qualquer outro erro nega (S8: falha na checagem não pode liberar a ficha).
   if (user.id !== id.data) {
     const { data: pode, error } = await supabase.rpc("pode_ver_ficha", { p_jogador: id.data });
-    if (!error && pode !== true) return { ok: false, mensagem: "Ficha restrita." };
+    const funcaoAusente = error?.code === "PGRST202" || error?.code === "42883";
+    if (error ? !funcaoAusente : pode !== true) return { ok: false, mensagem: "Ficha restrita." };
   }
   const bot = await lerVitaisBot(id.data).catch(() => null);
   if (!bot) return { ok: false, mensagem: "Sem dados do bot." };

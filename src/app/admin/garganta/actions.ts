@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { invalidarCachePublico } from "@/lib/supabase/cache-publico";
 import { z } from "zod";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, getSupabaseSession } from "@/lib/supabase/server";
 import { getModeradorContext, getStaffContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import { notificarDiscordStaff } from "@/lib/discord-webhook";
@@ -372,10 +372,7 @@ export async function comprarItemGargantaAction(
   const parsed = compraSchema.safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Dados da compra inválidos." };
 
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await getSupabaseSession();
   if (!user) return { ok: false, mensagem: "Entre com o Discord para comprar na Garganta." };
 
   let { data, error } = await supabase.rpc("garganta_comprar", {
@@ -418,12 +415,17 @@ export async function comprarItemGargantaAction(
     estoque_restante: number | null;
   };
 
-  // Quem comprou: vem dos metadados do Discord já carregados com a sessão (sem nova consulta).
-  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  // Quem comprou: vem do perfil (S7). O user_metadata é editável pelo próprio usuário
+  // e permitia uma menção falsa (<@id de outra pessoa>) no aviso da staff.
+  const { data: perfilComprador } = await supabase
+    .from("profiles")
+    .select("discord_id, discord_username, discord_global_name")
+    .eq("id", user.id)
+    .maybeSingle();
   const textoMeta = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
-  const usernameDiscord = textoMeta(meta.name) ?? textoMeta(meta.preferred_username);
-  const nomeExibido = textoMeta(meta.full_name);
-  const idDiscord = textoMeta(meta.provider_id);
+  const usernameDiscord = textoMeta(perfilComprador?.discord_username);
+  const nomeExibido = textoMeta(perfilComprador?.discord_global_name);
+  const idDiscord = textoMeta(perfilComprador?.discord_id);
   const comprador =
     [
       nomeExibido && nomeExibido !== usernameDiscord ? nomeExibido : null,
