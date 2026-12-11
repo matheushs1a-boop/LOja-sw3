@@ -8,7 +8,6 @@ export async function proxy(request: NextRequest) {
     const headers = new Headers(request.headers);
     const { pathname } = request.nextUrl;
     headers.set("x-sw3-pagina", pathname === "/perfil" ? "perfil" : pathname === "/mural" ? "mural" : "outra");
-    headers.set("x-sw3-carregar-staff", pathname === "/admin" || pathname.startsWith("/admin/") ? "1" : "0");
     return NextResponse.next({ request: { headers } });
   };
   let response = encaminhar();

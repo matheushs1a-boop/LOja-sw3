@@ -424,7 +424,6 @@ export interface InitialAppData {
   inventario: ItemInventario[];
   extrato: TransacaoRyo[];
   jogadores: JogadorPerfil[];
-  rosterStaffCarregado?: boolean;
   pendenciasNotas?: number;
   eventos: EventoAgenda[];
   posts: PostMuralItem[];

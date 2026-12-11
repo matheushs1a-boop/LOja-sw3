@@ -33,7 +33,9 @@ export async function GET(request: Request) {
 async function sincronizar(request: Request, params: URLSearchParams, escopo: string | null) {
   if (escopo !== "estoque" && escopo !== "catalogo" && escopo !== "detalhe-item" && escopo !== "detalhe-evento" && escopo !== "mural" && escopo !== "financeiro") {
     const pagina = params.get("pagina");
-    return responder(await carregarDadosIniciais(false, escopo === "staff",
+    // "staff" fica aceito por compatibilidade com abas antigas, mas lê o mesmo que o completo:
+    // a lista de jogadores vem só de /admin (carregarDadosStaffAction).
+    return responder(await carregarDadosIniciais(false,
       pagina === "perfil" || pagina === "mural" || pagina === "outra" ? pagina : undefined), request);
   }
   if (!supabaseConfigurado()) return responder(null, request);

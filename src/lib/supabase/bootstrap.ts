@@ -382,7 +382,7 @@ export async function carregarFinanceiro(supabase: SupabaseServidor, userId: str
   };
 }
 
-export const carregarDadosIniciais = cache(async (catalogoFresco = false, staffForcado?: boolean, paginaForcada?: "perfil" | "mural" | "outra"): Promise<InitialAppData | null> => {
+export const carregarDadosIniciais = cache(async (catalogoFresco = false, paginaForcada?: "perfil" | "mural" | "outra"): Promise<InitialAppData | null> => {
   if (!isSupabaseConfigured()) return null;
 
   try {
@@ -392,7 +392,6 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, staffF
       headers(),
     ]);
     if (authError && authError.name !== "AuthSessionMissingError") throw authError;
-    const comJogadoresStaff = staffForcado ?? h.get("x-sw3-carregar-staff") !== "0";
     const pagina = paginaForcada ?? h.get("x-sw3-pagina");
     const comExtrato = pagina === null || pagina === "perfil";
     const sessaoDiscord = user ? null : await lerSessaoDiscord();
@@ -438,7 +437,7 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, staffF
       user
         ? Promise.all([
             perfilPromise,
-            supabase.rpc("saldos", comJogadoresStaff ? {} : { p_jogadores: [user.id] }),
+            supabase.rpc("saldos", { p_jogadores: [user.id] }),
             supabase
               .from("ninja_fichas")
               .select(
@@ -456,7 +455,7 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, staffF
               .eq("jogador_id", user.id)
               .order("created_at", { ascending: false })
               .limit(40) : Promise.resolve({ data: [], error: null }),
-            supabase.rpc("xp_niveis", comJogadoresStaff ? {} : { p_jogadores: [user.id] }),
+            supabase.rpc("xp_niveis", { p_jogadores: [user.id] }),
           ])
         : Promise.resolve(null),
     ]);
@@ -507,7 +506,6 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, staffF
     let inventario: ItemInventario[] = [];
     let extrato: TransacaoRyo[] = [];
     let jogadores: JogadorPerfil[] = [];
-    let rosterStaffCarregado = false;
     let pendenciasNotas: number | undefined;
     const lerPendencias = async (cliente: typeof supabase) => {
       const { count, error } = await cliente.from("player_notes")
@@ -613,67 +611,9 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, staffF
         inventario = mapearInventario(invRes.data ?? []);
         extrato = mapearExtrato(txRes.data ?? []);
 
-        if (comJogadoresStaff && (cargo === "admin" || cargo === "dono")) {
-          const [perfisRes, notasRes] = await Promise.all([
-            supabase
-              .from("profiles")
-              .select(
-                "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo",
-              )
-              .order("nome_ninja", { ascending: true }),
-            supabase
-              .from("player_notes")
-              .select(
-                "id, jogador_id, texto, tipo, status, autor_id, status_por, status_em, created_at",
-              )
-              .order("created_at", { ascending: false })
-              .limit(120),
-          ]);
-
-          if (perfisRes.error || notasRes.error) leituraFalhou = true;
-          else rosterStaffCarregado = true;
-
-          const nomesStaff = new Map<string, string>();
-          for (const pf of perfisRes.data ?? []) {
-            nomesStaff.set(String(pf.id), String(pf.nome_ninja));
-          }
-
-          const notasPorJogador = new Map<string, NotaJogador[]>();
-          for (const n of notasRes.data ?? []) {
-            const jid = String(n.jogador_id);
-            const atorId = n.status_por ?? n.autor_id;
-            const lista = notasPorJogador.get(jid) ?? [];
-            lista.push({
-              id: String(n.id),
-              notaDbId: Number(n.id),
-              texto: String(n.texto),
-              tipo: n.tipo ?? null,
-              status: (n.status ?? "pendente") as StatusNota,
-              alteradoPor: atorId
-                ? (nomesStaff.get(String(atorId)) ?? "Staff")
-                : "Sistema",
-              alteradoEm: formatarDataBr(n.status_em ?? n.created_at),
-            });
-            notasPorJogador.set(jid, lista);
-          }
-
-          jogadores = (perfisRes.data ?? []).map((pf) => ({
-            id: String(pf.id),
-            nome: String(pf.nome_ninja),
-            usuario: pf.discord_username
-              ? `@${pf.discord_username}`
-              : "@ninja",
-            avatarUrl: pf.avatar_url ?? null,
-            vila: String(pf.vila ?? "—"),
-            cla: pf.cla ?? null,
-            rank: String(pf.rank ?? "Genin"),
-            cargo: (pf.cargo ?? "jogador") as CargoUsuario,
-            ryo: saldos.get(String(pf.id))?.sryo ?? 0,
-            stoken: saldos.get(String(pf.id))?.stoken ?? 0,
-            ...comXp(String(pf.id)),
-            notas: notasPorJogador.get(String(pf.id)) ?? [],
-          }));
-        } else if (cargo === "admin" || cargo === "dono" || cargo === "staff") {
+        // A lista de jogadores da staff vem só de /admin (AdminDados → carregarDadosStaffAdmin),
+        // uma vez por entrada no painel. Aqui fica só o contador do selo do topo.
+        if (cargo === "admin" || cargo === "dono" || cargo === "staff") {
           pendenciasNotas = await lerPendencias(supabase);
         }
       }
@@ -837,85 +777,8 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, staffF
               moeda: tx.moeda === "s_token" ? "token" : "sryo",
             }));
 
-            if (comJogadoresStaff && (cargo === "admin" || cargo === "dono")) {
-              const [perfisRes, statusTodosRes, notasRes] =
-                await Promise.all([
-                  service
-                    .from("profiles")
-                    .select(
-                      "id, discord_id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo",
-                    )
-                    .order("nome_ninja", { ascending: true }),
-                  service.from("player_status").select("user_id, sryo, s_token, xp"),
-                  service
-                    .from("player_notes")
-                    .select(
-                      "id, jogador_id, texto, tipo, status, autor_id, status_por, status_em, created_at",
-                    )
-                    .order("created_at", { ascending: false })
-                    .limit(120),
-                ]);
-              if (perfisRes.error || statusTodosRes.error || notasRes.error) leituraFalhou = true;
-              else rosterStaffCarregado = true;
-
-              const saldosPorDiscord = new Map<string, { sryo: number; stoken: number; xp: number }>();
-              for (const st of statusTodosRes.data ?? []) {
-                saldosPorDiscord.set(String(st.user_id), {
-                  sryo: parseNumeroBot(st.sryo),
-                  stoken: parseNumeroBot(st.s_token),
-                  xp: parseNumeroBot(st.xp),
-                });
-              }
-
-              const nomesStaff = new Map<string, string>();
-              for (const pf of perfisRes.data ?? []) {
-                nomesStaff.set(String(pf.id), String(pf.nome_ninja));
-              }
-
-              const notasPorJogador = new Map<string, NotaJogador[]>();
-              for (const n of notasRes.data ?? []) {
-                const jid = String(n.jogador_id);
-                const atorId = n.status_por ?? n.autor_id;
-                const lista = notasPorJogador.get(jid) ?? [];
-                lista.push({
-                  id: String(n.id),
-                  notaDbId: Number(n.id),
-                  texto: String(n.texto),
-                  tipo: n.tipo ?? null,
-                  status: (n.status ?? "pendente") as StatusNota,
-                  alteradoPor: atorId
-                    ? (nomesStaff.get(String(atorId)) ?? "Staff")
-                    : "Sistema",
-                  alteradoEm: formatarDataBr(n.status_em ?? n.created_at),
-                });
-                notasPorJogador.set(jid, lista);
-              }
-
-              jogadores = (perfisRes.data ?? []).map((pf) => {
-                const saldoJog = pf.discord_id
-                  ? saldosPorDiscord.get(String(pf.discord_id))
-                  : undefined;
-                return {
-                  id: String(pf.id),
-                  nome: String(pf.nome_ninja),
-                  usuario: pf.discord_username
-                    ? `@${pf.discord_username}`
-                    : "@ninja",
-                  avatarUrl: pf.avatar_url ?? null,
-                  vila: String(pf.vila ?? "—"),
-                  cla: pf.cla ?? null,
-                  rank: String(pf.rank ?? "Genin"),
-                  cargo: (pf.cargo ?? "jogador") as CargoUsuario,
-                  ryo: saldoJog?.sryo ?? 0,
-                  stoken: saldoJog?.stoken ?? 0,
-                  ...(() => {
-                    const p = progressoNivel(saldoJog?.xp ?? 0);
-                    return { xp: p.xp, nivel: p.nivel };
-                  })(),
-                  notas: notasPorJogador.get(String(pf.id)) ?? [],
-                };
-              });
-
+            if (cargo === "admin" || cargo === "dono" || cargo === "staff") {
+              pendenciasNotas = await lerPendencias(service);
             }
           }
         }
@@ -951,7 +814,6 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, staffF
       extrato,
       posts,
       jogadores,
-      rosterStaffCarregado,
       pendenciasNotas,
       eventos,
       temaInicial,

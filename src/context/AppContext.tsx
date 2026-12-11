@@ -145,7 +145,6 @@ interface AppContextValue {
   eventos: EventoAgenda[];
   notasPendentesCount: number;
   hidratarDadosStaff: (dados: { jogadores: JogadorPerfil[] }) => void;
-  rosterStaffCarregado: boolean;
   temMissaoAtiva: boolean;
   setTemMissaoAtiva: (ativa: boolean) => void;
   relatosPendentesCount: number;
@@ -263,12 +262,7 @@ export function AppProvider({
   // Vira true quando o jogador digita em algum campo da página. Enquanto houver rascunho,
   // voltar para a aba atualiza os dados sem recarregar (para não apagar o que foi digitado).
   const rascunhoRef = useRef(false);
-  const pedirSyncRef = useRef<((entradaStaff: boolean) => void) | null>(null);
-  const rotaStaff = pathname === "/admin" || pathname.startsWith("/admin/");
-  const rotaStaffRef = useRef(rotaStaff);
-  useEffect(() => {
-    rotaStaffRef.current = rotaStaff;
-  }, [rotaStaff]);
+  const pedirSyncRef = useRef<(() => void) | null>(null);
 
   // Sincronização automática com o banco (edições no Supabase e do bot Iro):
   // Avisos do Realtime e revalidação em segundo plano ao voltar de outra aba.
@@ -307,10 +301,8 @@ export function AppProvider({
       requisicao = controller;
       const timeout = setTimeout(() => controller.abort(), 15_000);
       try {
-        const staffSolicitado = escopo === "completo" && rotaStaffRef.current;
         const params = new URLSearchParams();
         if (escopo !== "completo") params.set("escopo", escopo);
-        if (staffSolicitado) params.set("escopo", "staff");
         if (ids) params.set("ids", ids.join(","));
         if (escopo === "estoque") params.set("fresco", "1");
         const pagina = ultimoPathnameRef.current;
@@ -361,7 +353,7 @@ export function AppProvider({
           window.dispatchEvent(new Event("sw3:catalogo-atualizado"));
         } else {
           const novo: InitialAppData = await r.json();
-          if (!ativo || versao !== versaoServidorRef.current || staffSolicitado !== rotaStaffRef.current || pagina !== ultimoPathnameRef.current) return;
+          if (!ativo || versao !== versaoServidorRef.current || pagina !== ultimoPathnameRef.current) return;
           setInitialData((atual) => (atual ? mesclarDados(atual, novo) : atual));
         }
 
@@ -404,10 +396,11 @@ export function AppProvider({
       else if (!pendente || prioridade[escopo] > prioridade[pendente]) pendente = escopo;
       agendar();
     };
-    pedirSyncRef.current = (entradaStaff) => {
+    // Entrar em /admin não relê nada aqui: o painel carrega a lista de jogadores uma vez (AdminDados).
+    pedirSyncRef.current = () => {
       const pagina = ultimoPathnameRef.current;
       if (pagina === "/mural") pedir("mural");
-      else if (entradaStaff || pagina === "/perfil") pedir("completo");
+      else if (pagina === "/perfil") pedir("completo");
     };
     const aoVoltar = () => {
       if (document.hidden) return;
@@ -505,11 +498,9 @@ export function AppProvider({
   useEffect(() => {
     if (!sincronizar) return;
     if (ultimoPathnameRef.current === pathname) return;
-    const anterior = ultimoPathnameRef.current;
     ultimoPathnameRef.current = pathname;
-    const antesEraStaff = anterior === "/admin" || anterior.startsWith("/admin/");
-    pedirSyncRef.current?.(rotaStaff && !antesEraStaff);
-  }, [pathname, rotaStaff, sincronizar]);
+    pedirSyncRef.current?.();
+  }, [pathname, sincronizar]);
 
   const autenticado = Boolean(initialData?.autenticado);
   const [tema, setTema] = useState<PreferenciasTema>(
@@ -611,7 +602,9 @@ export function AppProvider({
     setInventario(initialData.inventario);
     setExtrato(initialData.extrato);
     setPosts(initialData.posts);
-    setJogadores(initialData.jogadores);
+    // A lista de jogadores só chega por hidratarDadosStaff (/admin). Uma leitura do bootstrap
+    // não traz a lista, então não pode apagá-la; só a saída da conta limpa.
+    if (!initialData.autenticado) setJogadores([]);
     setUsuarioServer(initialData.usuarioAtual);
     if (initialData.garganta && !initialData.garganta.tabelaAusente) {
       setGargantaConfig(initialData.garganta.config);
@@ -995,11 +988,10 @@ export function AppProvider({
   const aplicarResumoJogador = useCallback((id: string, dados: Partial<Pick<JogadorPerfil, "ryo" | "stoken" | "xp" | "nivel">>) => {
     // Descarta snapshots iniciados antes da confirmação da escrita.
     versaoServidorRef.current += 1;
-    setInitialData((atual) => atual && ({
-      ...atual,
-      jogadores: atual.jogadores.map((jogador) => jogador.id === id ? { ...jogador, ...dados } : jogador),
-      usuarioAtual: atual.usuarioAtual?.id === id ? { ...atual.usuarioAtual, ...dados } : atual.usuarioAtual,
-    }));
+    setJogadores((lista) => lista.map((jogador) => jogador.id === id ? { ...jogador, ...dados } : jogador));
+    setInitialData((atual) => atual && atual.usuarioAtual?.id === id
+      ? { ...atual, usuarioAtual: { ...atual.usuarioAtual, ...dados } }
+      : atual);
   }, []);
 
   const reconciliarCompra = useRef<AbortController | null>(null);
@@ -1444,14 +1436,14 @@ export function AppProvider({
     [gargantaTabelaAusente, router],
   );
 
-  const rosterStaffCarregado = Boolean(initialData?.rosterStaffCarregado);
+  // Com a lista da staff carregada, o selo acompanha as mudanças feitas no painel;
+  // antes disso, usa a contagem leve do bootstrap.
   const pendenciasNotas = initialData?.pendenciasNotas;
   const notasPendentesCount = useMemo(
     () =>
-      pendenciasNotas ?? jogadores.reduce(
-        (acc, j) => acc + j.notas.filter((n) => n.status === "pendente").length,
-        0,
-      ),
+      jogadores.length > 0
+        ? jogadores.reduce((acc, j) => acc + j.notas.filter((n) => n.status === "pendente").length, 0)
+        : (pendenciasNotas ?? 0),
     [jogadores, pendenciasNotas],
   );
 
@@ -1483,7 +1475,6 @@ export function AppProvider({
       jogadores,
       eventos,
       notasPendentesCount,
-      rosterStaffCarregado,
       temMissaoAtiva,
       setTemMissaoAtiva,
       relatosPendentesCount,
@@ -1545,7 +1536,6 @@ export function AppProvider({
       jogadores,
       eventos,
       notasPendentesCount,
-      rosterStaffCarregado,
       temMissaoAtiva,
       relatosPendentesCount,
       eventoFimMs,
