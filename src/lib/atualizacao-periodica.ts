@@ -17,9 +17,12 @@ export function atualizarPeriodicamente(
   const rodar = () => {
     if (document.visibilityState !== "visible") return;
     ultima = Date.now();
-    void Promise.resolve()
-      .then(atualizar)
-      .catch(() => {});
+    try {
+      const r = atualizar();
+      if (r && typeof (r as Promise<unknown>).catch === "function") (r as Promise<unknown>).catch(() => {});
+    } catch {
+      // Falha numa leitura não pode derrubar o ciclo: a próxima tenta de novo.
+    }
   };
   const aoVoltar = () => {
     if (document.visibilityState === "visible" && Date.now() - ultima >= intervalo) rodar();
