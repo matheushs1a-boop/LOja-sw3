@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidarCatalogoPublico } from "@/lib/supabase/catalogo";
 import { z } from "zod";
 import { getStaffContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
@@ -82,7 +83,7 @@ export async function ajustarRyo(entrada: unknown): Promise<Resultado<{ saldo: n
     ...(parsed.data.moeda ? { p_moeda: parsed.data.moeda } : {}),
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível ajustar o saldo.") };
-  return concluir({ saldo: Number(data) });
+  return { ok: true, data: { saldo: Number(data) } };
 }
 
 const ajusteXp = z.object({
@@ -116,13 +117,13 @@ export async function ajustarXp(entrada: unknown): Promise<Resultado<ResultadoAj
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível ajustar o XP.") };
   const r = data as { xp: number; nivel: number; xp_antes: number; nivel_antes: number; mudou_faixa: boolean };
-  return concluir({
+  return { ok: true, data: {
     xp: Number(r.xp),
     nivel: Number(r.nivel),
     xpAntes: Number(r.xp_antes),
     nivelAntes: Number(r.nivel_antes),
     mudouFaixa: Boolean(r.mudou_faixa),
-  });
+  } };
 }
 
 // ---------------- Painel lateral do jogador ----------------
@@ -374,6 +375,7 @@ export async function atualizarItemRapidoAction(entrada: unknown): Promise<Resul
     p_limpar_estoque: d.estoque === null,
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível atualizar o item.") };
+  invalidarCatalogoPublico();
   revalidatePath("/loja");
   return concluir(null);
 }

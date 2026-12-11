@@ -1,8 +1,9 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import "@/components/arquivo-arkham.css";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -203,6 +204,31 @@ const SEED_PERSONAGENS: PersonagemArkham[] = [
 const CHAVE_ABERTO = "sw3-ark-aberto";
 const CHAVE_REGISTROS = "sw3-arkham-registros";
 
+const FORMATOS_IMAGEM_ARQUIVO = ["image/jpeg", "image/png", "image/webp"];
+
+async function prepararImagemArquivo(arquivo: File, ladoMaximo: number) {
+  if (!FORMATOS_IMAGEM_ARQUIVO.includes(arquivo.type) || arquivo.size > 12 * 1024 * 1024) {
+    throw new Error("Escolha uma imagem JPG, PNG ou WebP de até 12 MB.");
+  }
+  const imagem = await createImageBitmap(arquivo);
+  try {
+    const escala = Math.min(1, ladoMaximo / Math.max(imagem.width, imagem.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(imagem.width * escala));
+    canvas.height = Math.max(1, Math.round(imagem.height * escala));
+    const contexto = canvas.getContext("2d");
+    if (!contexto) throw new Error("Não foi possível preparar a imagem.");
+    contexto.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+    for (const qualidade of [0.85, 0.65, 0.45]) {
+      const src = canvas.toDataURL("image/webp", qualidade);
+      if (src.length <= 230_000 && src.startsWith("data:image/")) return src;
+    }
+    throw new Error("A imagem ficou grande demais. Escolha um arquivo menor.");
+  } finally {
+    imagem.close();
+  }
+}
+
 function DossieConteudo({
   p,
   isAdmin,
@@ -285,6 +311,14 @@ function DossieConteudo({
           </div>
         </div>
       </div>
+
+      {p.cena ? (
+        <figure className="ark-bio-sec ark-cena">
+          <figcaption>Cena do personagem</figcaption>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.cena} alt={`Cena de ${p.nome}`} loading="lazy" />
+        </figure>
+      ) : null}
 
       <div className="ark-bio-sec">
         <h4>Breve descrição</h4>
@@ -382,6 +416,28 @@ export function ArquivoShinobiArkham() {
   const [fBio, setFBio] = useState("");
   const [fHabs, setFHabs] = useState("");
   const [fRetrato, setFRetrato] = useState<string | null>(null);
+  const [fCena, setFCena] = useState<string | null>(null);
+  const [preparandoImagem, setPreparandoImagem] = useState<"retrato" | "cena" | null>(null);
+  const imagemEmPreparo = useRef(false);
+
+  const escolherImagem = async (campo: "retrato" | "cena", arquivo?: File) => {
+    if (!arquivo || imagemEmPreparo.current || ocupado) return;
+    imagemEmPreparo.current = true;
+    setPreparandoImagem(campo);
+    try {
+      const src = await prepararImagemArquivo(arquivo, campo === "retrato" ? 480 : 1100);
+      (campo === "retrato" ? setFRetrato : setFCena)(src);
+    } catch (erro) {
+      mostrarToast(erro instanceof Error ? erro.message : "Não foi possível abrir a imagem.", { erro: true });
+    } finally {
+      imagemEmPreparo.current = false;
+      setPreparandoImagem(null);
+    }
+  };
+
+  const fecharEditor = () => {
+    if (!imagemEmPreparo.current && !ocupado) setEditorAberto(false);
+  };
 
   useEffect(() => {
     try {
@@ -454,11 +510,13 @@ export function ArquivoShinobiArkham() {
     setFBio(p?.biografia ?? "");
     setFHabs(p?.habilidades.join(", ") ?? "");
     setFRetrato(p?.retrato ?? null);
+    setFCena(p?.cena ?? null);
     setEditorAberto(true);
   };
 
   const salvarEditor = async (e: FormEvent) => {
     e.preventDefault();
+    if (imagemEmPreparo.current) return;
     if (!fNome.trim()) {
       mostrarToast("Informe o nome do personagem.", { erro: true });
       return;
@@ -486,6 +544,7 @@ export function ArquivoShinobiArkham() {
       biografia: fBio.trim() || "Sem notas adicionais.",
       habilidades: habs,
       retrato: fRetrato,
+      cena: fCena,
       playerId: editando?.playerId ?? null,
     };
     if (!await persistir(ficha.id, ficha)) return;
@@ -737,7 +796,7 @@ export function ArquivoShinobiArkham() {
       <BottomSheet
         aberto={editorAberto}
         tituloId="h-arkham-editor"
-        onFechar={() => setEditorAberto(false)}
+        onFechar={fecharEditor}
       >
         <h2 id="h-arkham-editor" style={{ fontSize: "1.4rem", marginBottom: 12 }}>
           <NarutoText>
@@ -887,9 +946,38 @@ export function ArquivoShinobiArkham() {
             />
           </label>
 
+          <fieldset className="ark-imagens-editor" disabled={ocupado || Boolean(preparandoImagem)}>
+            <legend>Imagens do personagem</legend>
+            <div className="row2">
+              {([
+                { campo: "retrato", rotulo: "Miniatura de aparência", src: fRetrato, limpar: setFRetrato },
+                { campo: "cena", rotulo: "Imagem de cena", src: fCena, limpar: setFCena },
+              ] as const).map(({ campo, rotulo, src, limpar }) => (
+                <div key={campo} className="ark-imagem-editor">
+                  <label>
+                    {rotulo}
+                    <input type="file" accept={FORMATOS_IMAGEM_ARQUIVO.join(",")} onChange={(e) => {
+                      const arquivo = e.currentTarget.files?.[0];
+                      e.currentTarget.value = "";
+                      void escolherImagem(campo, arquivo);
+                    }} />
+                  </label>
+                  {src ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={src} alt={`Prévia de ${rotulo.toLowerCase()}`} />
+                      <button type="button" className="btn sec sm" onClick={() => limpar(null)}>Remover imagem</button>
+                    </>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+            {preparandoImagem ? <p role="status">Preparando imagem…</p> : null}
+          </fieldset>
+
           {!sincronizado && (
-            <p className="field-err" role="status">
-              {carregando ? "Carregando os dossiês compartilhados…" : "O Arquivo Shinobi está indisponível no banco."}
+            <p className="field-err" role={carregando ? undefined : "status"}>
+              {carregando ? <IndicadorCarregamento texto="Carregando os dossiês compartilhados…" /> : "O Arquivo Shinobi está indisponível no banco."}
             </p>
           )}
           <div className="acts" style={{ marginTop: 8 }}>
@@ -897,7 +985,7 @@ export function ArquivoShinobiArkham() {
               <button
                 type="button"
                 className="btn sec sm"
-                disabled={ocupado || !sincronizado}
+                disabled={ocupado || Boolean(preparandoImagem) || !sincronizado}
                 onClick={() => void excluirEditando()}
               >
                 <NarutoText>Excluir</NarutoText>
@@ -906,11 +994,12 @@ export function ArquivoShinobiArkham() {
             <button
               type="button"
               className="btn sec"
-              onClick={() => setEditorAberto(false)}
+              onClick={fecharEditor}
+              disabled={ocupado || Boolean(preparandoImagem)}
             >
               <NarutoText>Cancelar</NarutoText>
             </button>
-            <button type="submit" disabled={ocupado || !sincronizado} className="btn">
+            <button type="submit" disabled={ocupado || Boolean(preparandoImagem) || !sincronizado} className="btn">
               <NarutoText>Salvar registro</NarutoText>
             </button>
           </div>

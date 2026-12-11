@@ -49,3 +49,88 @@
 }
 .cpf-chip[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); }
 .cpf-bloco .rex { margin: 0; }
+
+.cupons-painel {
+  gap: 14px;
+}
+
+.cupons-painel .cupons-cabecalho {
+  gap: 14px 24px;
+  padding: clamp(14px, 2.5vw, 24px);
+  border: 1px solid var(--stf-borda-suave);
+  border-inline-start: 4px solid var(--acc);
+  border-radius: 12px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--acc) 16%, var(--surface-3)), var(--surface-3) 75%);
+}
+
+.cupons-cabecalho > div {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
+.cupons-cabecalho .stf-h2 {
+  margin-bottom: 6px;
+}
+
+.cupons-cabecalho .stf-meta {
+  max-width: 62ch;
+  line-height: 1.5;
+}
+
+.cupons-lista {
+  min-width: 0;
+  border: 1px solid var(--stf-borda-suave);
+  border-radius: 12px;
+}
+
+.cupons-lista .stf-filtros {
+  padding: 12px 14px 0;
+}
+
+.cupons-lista .stf-filtros > .stf-campo:not(.stf-busca) {
+  flex: 0 1 12rem;
+}
+
+.cupons-lista .stf-campo > :is(input, select) {
+  min-height: 38px;
+}
+
+.cupons-lista .stf-resultado {
+  margin: 8px 14px 12px;
+}
+
+.cupons-lista > .stf-meta {
+  padding: 0 14px 14px;
+}
+
+.cupons-lista .stf-tabela-wrap {
+  border-radius: 0 0 11px 11px;
+}
+
+.cupons-lista .stf-tabela thead {
+  background: var(--surface-3);
+}
+
+.cupons-lista .stf-tabela tbody tr:hover {
+  background: color-mix(in srgb, var(--acc) 8%, var(--surface-3));
+}
+
+.cupons-lista .stf-ninja code {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--acc) 14%, var(--surface-3));
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.cupons-premio {
+  color: var(--text);
+  line-height: 1.35;
+}
+
+@media (max-width: 540px) {
+  .cupons-lista .stf-filtros > .stf-campo:not(.stf-busca) {
+    flex: 1 1 100%;
+  }
+}

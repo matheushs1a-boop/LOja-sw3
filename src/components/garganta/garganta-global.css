@@ -439,6 +439,8 @@ html[data-garganta="ativo"] .sw-shell {
 .gg-horror-layer {
   position: fixed;
   inset: 0;
+  height: 100vh;
+  height: 100dvh;
   z-index: 2;
   pointer-events: none;
   overflow: hidden;
@@ -647,28 +649,49 @@ html[data-garganta="ativo"] .sw-shell {
 }
 
 .gg-txt-frenetico {
-  display: inline-block;
+  display: inline;
   font-variant-ligatures: none;
 }
 
 .gg-txt-frenetico-vis {
   display: inline;
-  letter-spacing: 0.03em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.02em;
+}
+
+.gg-palavra {
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .gg-ch {
   display: inline-block;
-  will-change: transform, filter;
-  white-space: pre;
+  width: 1ch;
+  text-align: center;
+  transform-origin: center 55%;
+  will-change: transform;
 }
 
 .gg-ch.is-blur {
-  filter: blur(1.6px);
-  text-shadow: 2px 0 0 rgba(255, 255, 255, 0.5);
+  filter: blur(1.35px);
+  text-shadow: 2px 0 0 rgba(255, 255, 255, 0.55);
 }
 
 .gg-ch.is-dim {
-  opacity: 0.42;
+  opacity: 0.4;
+}
+
+.gg-ch.is-fantasma {
+  text-shadow:
+    2.2px -0.8px 0 rgba(255, 255, 255, 0.65),
+    -2.2px 0.8px 0 rgba(160, 160, 160, 0.5);
+}
+
+.gg-ch.is-inverso {
+  background: #f0ece4;
+  color: #050505;
+  border-radius: 1px;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.45);
 }
 
 /* ---------- 6. Vitrine da Loja Negra (Mercado Negro) ---------- */
@@ -923,8 +946,9 @@ html[data-garganta="ativo"] .sw-shell {
   background: #101010;
 }
 
-.gg-card.gg-ef-frenetico:hover {
-  animation: gg-card-tremer 0.22s linear infinite;
+.gg-card.gg-ef-frenetico:hover .gg-card-corpo,
+.gg-card.gg-ef-frenetico:hover .gg-card-midia {
+  animation: gg-card-tremer-miolo 0.22s linear infinite;
 }
 
 .gg-card.is-out {
@@ -1049,6 +1073,13 @@ html[data-garganta="ativo"] .sw-shell {
   33% { transform: translate(-3px, -1px); }
   66% { transform: translate(-1px, -3px); }
   100% { transform: translate(-2px, -2px); }
+}
+
+@keyframes gg-card-tremer-miolo {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(-1px, 0.5px); }
+  66% { transform: translate(1px, -0.5px); }
+  100% { transform: translate(0, 0); }
 }
 
 /* Modal de compra da Garganta */
@@ -1431,7 +1462,8 @@ html[data-garganta="ativo"] .sw-shell {
   .gg-olho-wrap,
   .gg-sussurro,
   .gg-txt-borrado-vis,
-  .gg-card.gg-ef-frenetico:hover {
+  .gg-card.gg-ef-frenetico:hover .gg-card-corpo,
+  .gg-card.gg-ef-frenetico:hover .gg-card-midia {
     animation: none !important;
   }
 }
@@ -1908,92 +1940,121 @@ html[data-garganta="ativo"] footer a {
 
   .gg-horror-layer.is-flash { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .gg-susto-flash { display: none; }
-  .gg-card.gg-ef-frenetico:hover { animation: none; }
+  .gg-card.gg-ef-frenetico:hover .gg-card-corpo,
+  .gg-card.gg-ef-frenetico:hover .gg-card-midia { animation: none; }
 }
 
 
 /* ---------- 10. Abismo Hollow Knight: Lanterninha, Segredos, Tentáculos, Pálpebras ---------- */
 
-/* Esconde cursor padrão no abismo (mantém visível em links, botões, inputs e cards) */
-@media (pointer: fine) {
-  html[data-garganta="ativo"],
-  html[data-garganta="ativo"] body {
-    cursor: none !important;
-  }
-  html[data-garganta="ativo"] a,
-  html[data-garganta="ativo"] button,
-  html[data-garganta="ativo"] input,
-  html[data-garganta="ativo"] select,
-  html[data-garganta="ativo"] .gg-card {
-    cursor: pointer !important;
-  }
+/* Mantém o cursor nativo sempre visível e estável no abismo (sem cursor: none nem flicker) */
+html[data-garganta="ativo"],
+html[data-garganta="ativo"] body {
+  cursor: default;
 }
 
-/* Pontinho / brasa discreto no centro da lanterna */
-.gg-cursor-brasa {
+html[data-garganta="ativo"] a,
+html[data-garganta="ativo"] button,
+html[data-garganta="ativo"] select,
+html[data-garganta="ativo"] .gg-card,
+html[data-garganta="ativo"] [role="button"],
+html[data-garganta="ativo"] input:is([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]) {
+  cursor: pointer;
+}
+
+html[data-garganta="ativo"] textarea,
+html[data-garganta="ativo"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]) {
+  cursor: text;
+}
+
+/* Camada fixa de escuridão da lanterninha fraca (canvas GPU-cacheado cobrindo 100dvh) */
+.gg-lanterna-overlay {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 80;
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
-  margin-top: -3.5px;
-  border-radius: 50%;
-  background: #ede9e0;
-  box-shadow:
-    0 0 6px rgba(242, 238, 228, 0.9),
-    0 0 14px rgba(105, 14, 18, 0.55);
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 42;
+  display: block;
   pointer-events: none;
   will-change: transform;
-  transition: width 0.14s ease, height 0.14s ease, margin 0.14s ease, opacity 0.12s ease;
-}
-
-.gg-cursor-brasa.is-hover {
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  margin-top: -7px;
-  background: transparent;
-  border: 1.5px solid #f0ece4;
-}
-
-.gg-cursor-brasa.is-falha {
-  opacity: 0.22;
-}
-
-@media (pointer: coarse) {
-  .gg-cursor-brasa {
-    display: none;
-  }
-}
-
-/* Camada fixa de escuridão da lanterninha fraca */
-.gg-lanterna-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 42;
-  pointer-events: none;
-  background: rgba(0, 0, 0, 0.9);
-  transition: opacity 0.35s ease;
 }
 
 .gg-vinheta-pesada {
   position: fixed;
   inset: 0;
+  height: 100vh;
+  height: 100dvh;
   z-index: 41;
   pointer-events: none;
   box-shadow: inset 0 0 140px rgba(0, 0, 0, 0.95), inset 0 0 42px rgba(0, 0, 0, 0.98);
 }
 
-/* Segunda camada secreta: revelada SOMENTE onde o círculo da lanterna passa */
+/* Segunda camada secreta: revelada SOMENTE onde o círculo da lanterna passa (via CSS vars) */
 .gg-segredos-camada {
   position: fixed;
   inset: 0;
+  height: 100vh;
+  height: 100dvh;
   z-index: 15;
   pointer-events: none;
-  mask-image: radial-gradient(circle 0px at -100px -100px, #000, transparent);
-  -webkit-mask-image: radial-gradient(circle 0px at -100px -100px, #000, transparent);
+  --gg-lx: 50vw;
+  --gg-ly: 50vh;
+  --gg-lr: 148px;
+  mask-image: radial-gradient(
+    circle var(--gg-lr) at var(--gg-lx) var(--gg-ly),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.55) 45%,
+    transparent 100%
+  );
+  -webkit-mask-image: radial-gradient(
+    circle var(--gg-lr) at var(--gg-lx) var(--gg-ly),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.55) 45%,
+    transparent 100%
+  );
+}
+
+/* Botão discreto de permissão de inclinação no iOS */
+.gg-btn-movimento {
+  position: fixed;
+  right: 14px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 60;
+  padding: 8px 12px;
+  min-height: 36px;
+  background: rgba(5, 5, 6, 0.88);
+  color: #ede9e0;
+  border: 1px dashed rgba(240, 236, 228, 0.58);
+  font-family: monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.gg-btn-movimento:active {
+  background: #ede9e0;
+  color: #050506;
+}
+
+/* Toque no mobile: touch-action: none só na área do abismo + redução de efeitos extras */
+@media (hover: none) and (pointer: coarse) {
+  .gg-hero {
+    touch-action: none;
+  }
+
+  .gg-ruido {
+    animation: none;
+    opacity: 0.08;
+  }
+
+  .gg-gota-queda.g2,
+  .gg-gota-queda.g3 {
+    display: none;
+  }
 }
 
 .gg-segredo {
@@ -2916,14 +2977,6 @@ html[data-garganta="ativo"] .brand-logo {
 .gg-preco-mentira {
   color: #b8282c !important;
   text-shadow: 0 0 8px rgba(184, 40, 44, 0.55);
-}
-html[data-garganta="ativo"] a,
-html[data-garganta="ativo"] button,
-html[data-garganta="ativo"] input,
-html[data-garganta="ativo"] select,
-html[data-garganta="ativo"] textarea,
-html[data-garganta="ativo"] [role="button"] {
-  cursor: pointer;
 }
 .gg-adm-box {
   padding: 16px;

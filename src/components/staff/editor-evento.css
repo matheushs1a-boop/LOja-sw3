@@ -412,7 +412,17 @@
   align-items: center;
 }
 
-.eve-rec-linha select {
+.eve-rec-linha.t-lootbox {
+  grid-template-columns: 104px 56px minmax(0, 1fr) 36px;
+}
+
+.eve-rec-qtd {
+  text-align: center;
+  padding-inline: 6px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.eve-rec-linha > select:first-child {
   font-weight: 700;
   border-left: 4px solid var(--eve-tom, var(--eve-borda-campo)) !important;
 }
@@ -420,6 +430,7 @@
 .eve-modal .t-sryo { --eve-tom: var(--acc); }
 .eve-modal .t-stoken { --eve-tom: var(--raro); }
 .eve-modal .t-xp { --eve-tom: var(--pos); }
+.eve-modal .t-lootbox { --eve-tom: var(--epico, var(--raro)); }
 .eve-modal .t-item,
 .eve-modal .t-titulo { --eve-tom: var(--acc-t); }
 
@@ -838,6 +849,15 @@
 
   .eve-rec-linha {
     grid-template-columns: 92px minmax(0, 1fr) 36px;
+  }
+
+  .eve-rec-linha.t-lootbox {
+    grid-template-columns: 92px minmax(0, 1fr) 36px;
+  }
+
+  .eve-rec-linha.t-lootbox .eve-rec-lb-nome {
+    grid-column: 1 / -1;
+    order: 2;
   }
 }
 

@@ -3,6 +3,7 @@
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import { FILTROS_CATEGORIA, RARIDADE_LABEL } from "@/lib/format";
+import { Sons } from "@/lib/sons";
 import type { FiltroCategoria, OrdenacaoLoja, Raridade } from "@/types";
 
 export interface FiltroCategoriasProps {
@@ -50,9 +51,10 @@ export function FiltroCategorias({
           <span className="sr">Ordenar</span>
           <select
             value={ordenacao}
-            onChange={(e) =>
-              onOrdenacaoChange(e.target.value as OrdenacaoLoja)
-            }
+            onChange={(e) => {
+              Sons.tocar("ui_clique");
+              onOrdenacaoChange(e.target.value as OrdenacaoLoja);
+            }}
           >
             <option value="">Relevância</option>
             <option value="asc">Menor preço</option>

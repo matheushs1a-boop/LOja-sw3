@@ -161,6 +161,10 @@
   text-align: center;
 }
 
+.rex-lb-campo input[list] {
+  width: 112px;
+}
+
 .rex-lb-resumo {
   margin-left: auto;
   font-size: 0.78rem;

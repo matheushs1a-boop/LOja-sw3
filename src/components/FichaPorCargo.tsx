@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import "@/components/item-wiki.css";
 import { useEffect, useId, useState } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -58,7 +59,7 @@ export function FichaPorCargo({ recurso, onFechar }: {
   return (
     <BottomSheet aberto tituloId={tituloId} onFechar={onFechar} variante="gaveta">
       <h2 id={tituloId}><NarutoText>{recurso.label}</NarutoText></h2>
-      {!dados ? <p role="status">Consultando a ficha…</p> : dados.mensagem ? (
+      {!dados ? <p><IndicadorCarregamento texto="Consultando a ficha…" /></p> : dados.mensagem ? (
         <p role="status">{dados.mensagem}</p>
       ) : (
         <>

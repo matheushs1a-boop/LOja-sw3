@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -213,7 +214,7 @@ export default function AdminCuponsPage() {
   };
 
   const excluir = async (c: CupomAdmin) => {
-    if (!window.confirm(`Excluir o cupom “${c.codigo}”? Se já foi usado em compras ou resgatado, ele será desativado preservando o histórico.`)) {
+    if (!window.confirm(`Excluir o cupom “${c.codigo}”? O cupom sairá da lista. Compras e resgates já registrados serão preservados.`)) {
       return;
     }
     setOcupado(true);
@@ -223,8 +224,13 @@ export default function AdminCuponsPage() {
       mostrarToast(
         r.data.excluido
           ? `Cupom ${c.codigo} excluído.`
-          : `Cupom ${c.codigo} desativado (já foi usado ou resgatado).`,
+          : r.data.arquivado
+            ? `Cupom ${c.codigo} removido da lista. O histórico foi preservado.`
+            : `Cupom ${c.codigo} desativado. A remoção da lista precisa da migration de arquivamento.`,
       );
+      if (r.data.excluido || r.data.arquivado) {
+        setCupons((lista) => lista.filter((cupom) => cupom.id !== c.id));
+      }
       if (editando?.id === c.id) setEditando(null);
       await recarregar();
     } catch {
@@ -273,12 +279,12 @@ export default function AdminCuponsPage() {
     },
     {
       chave: "desconto",
-      titulo: "Dá",
+      titulo: "Benefício",
       ordenar: (a, b) => a.descontoPct - b.descontoPct,
       renderizar: (c) => (
         <span className="stf-ninja">
           {c.descontoPct > 0 ? <b className="num">{c.descontoPct}% de desconto</b> : null}
-          {c.premios.length ? <small>Prêmio: {c.premios.map(textoExtra).join(", ")}</small> : null}
+          {c.premios.length ? <span className="cupons-premio">{c.premios.map(textoExtra).join(", ")}</span> : null}
         </span>
       ),
     },
@@ -348,20 +354,19 @@ export default function AdminCuponsPage() {
   ];
 
   return (
-    <div className="stf-pilha">
-      <div className="stf-sec-cab">
+    <div className="stf-pilha cupons-painel">
+      <header className="stf-sec-cab cupons-cabecalho">
         <div>
-          <h2 className="stf-h2">
+          <h2 id="cupons-titulo" className="stf-h2">
             <NarutoText>Cupons e códigos</NarutoText>
           </h2>
           <p className="stf-meta">
-            Desconto vale na Loja (&quot;Aplicar cupom&quot;). Prêmio (S Ryō, S Token, lootbox…) é resgatado em Meu ninja → Cupons e Códigos.
-            Um código pode ter os dois.
+            Crie códigos de desconto para a Loja, prêmios para resgate em Meu ninja ou combine os dois no mesmo cupom.
           </p>
         </div>
         <button
           type="button"
-          className="stf-btn sm"
+          className="stf-btn"
           onClick={() => {
             setErro(null);
             setEditando({ ...NOVO_CUPOM });
@@ -369,66 +374,68 @@ export default function AdminCuponsPage() {
         >
           + Novo cupom
         </button>
-      </div>
+      </header>
 
-      <Filtros rotulo="Filtrar cupons">
-        <CampoBusca
-          id="busca-cupom"
-          rotulo="Buscar código"
-          placeholder="Ex.: FESTIVAL20"
-          valor={busca}
-          aoMudar={setBusca}
-        />
-        <CampoSelect
-          id="f-cupom-sit"
-          rotulo="Situação"
-          valor={situacao}
-          aoMudar={setSituacao}
-          opcoes={[
-            { valor: "todos", rotulo: "Todos" },
-            { valor: "ativos", rotulo: "Ativos" },
-            { valor: "inativos", rotulo: "Inativos" },
-          ]}
-        />
-      </Filtros>
+      <section className="cupons-lista" aria-labelledby="cupons-titulo">
+        <Filtros rotulo="Filtrar cupons">
+          <CampoBusca
+            id="busca-cupom"
+            rotulo="Buscar por código"
+            placeholder="Buscar por código"
+            valor={busca}
+            aoMudar={setBusca}
+          />
+          <CampoSelect
+            id="f-cupom-sit"
+            rotulo="Situação"
+            valor={situacao}
+            aoMudar={setSituacao}
+            opcoes={[
+              { valor: "todos", rotulo: "Todos" },
+              { valor: "ativos", rotulo: "Ativos" },
+              { valor: "inativos", rotulo: "Inativos" },
+            ]}
+          />
+        </Filtros>
 
-      <Resultado mostrando={filtrados.length} total={cupons.length} nome="cupons" />
+        <Resultado mostrando={filtrados.length} total={cupons.length} nome="cupons" />
 
-      {carregando && cupons.length === 0 ? (
-        <p className="stf-meta">Carregando cupons…</p>
-      ) : (
-        <TabelaStaff
-          legenda="Lista de cupons e códigos da Loja SW3"
-          colunas={colunas}
-          linhas={filtrados}
-          chave={(c) => c.id}
-          vazio={
-            cupons.length === 0 ? (
-              <Vazio
-                titulo="Nenhum cupom cadastrado"
-                acao={{
-                  rotulo: "Criar primeiro cupom",
-                  onClick: () => {
-                    setErro(null);
-                    setEditando({ ...NOVO_CUPOM });
-                  },
-                }}
-              />
-            ) : (
-              <Vazio
-                titulo="Nenhum cupom com esses filtros"
-                acao={{
-                  rotulo: "Limpar filtros",
-                  onClick: () => {
-                    setBusca("");
-                    setSituacao("todos");
-                  },
-                }}
-              />
-            )
-          }
-        />
-      )}
+        {carregando && cupons.length === 0 ? (
+          <p className="stf-meta"><IndicadorCarregamento texto="Carregando cupons…" /></p>
+        ) : (
+          <TabelaStaff
+            legenda="Lista de cupons e códigos da Loja SW3"
+            colunas={colunas}
+            linhas={filtrados}
+            chave={(c) => c.id}
+            vazio={
+              cupons.length === 0 ? (
+                <Vazio
+                  titulo="Nenhum cupom cadastrado"
+                  acao={{
+                    rotulo: "Criar primeiro cupom",
+                    onClick: () => {
+                      setErro(null);
+                      setEditando({ ...NOVO_CUPOM });
+                    },
+                  }}
+                />
+              ) : (
+                <Vazio
+                  titulo="Nenhum cupom com esses filtros"
+                  acao={{
+                    rotulo: "Limpar filtros",
+                    onClick: () => {
+                      setBusca("");
+                      setSituacao("todos");
+                    },
+                  }}
+                />
+              )
+            }
+          />
+        )}
+      </section>
 
       <BottomSheet
         aberto={editando !== null}

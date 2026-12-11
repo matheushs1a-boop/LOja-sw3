@@ -1,0 +1,398 @@
+/* ==========================================================================
+   CENA HORIZONTAL DA GARGANTA · SW3
+   Apenas transform e opacity animados (zero filter:blur ou box-shadow animado).
+   ========================================================================== */
+
+.gg-loja .gg-hero {
+  isolation: isolate;
+  background: #030303;
+  border: 1px solid #464646;
+  box-shadow: 0 0 0 4px #050505, 0 12px 34px #000;
+}
+
+/* Vinheta escura estática nas bordas + granulado/ruído leve com deslocamento via transform */
+.gg-hero::before,
+.gg-hero::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.gg-hero::before {
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(20, 20, 22, 0.25) 0%,
+    rgba(6, 6, 8, 0.72) 56%,
+    rgba(0, 0, 0, 0.96) 100%
+  );
+}
+
+.gg-hero::after {
+  inset: -12%;
+  z-index: 5;
+  opacity: 0.055;
+  background-image:
+    repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 3px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23fff' d='M0 0H128V128H0z' filter='url(%23n)'/%3E%3C/svg%3E");
+  will-change: transform;
+  animation: gg-fenda-grao-shift 0.42s steps(4) infinite;
+}
+
+@keyframes gg-fenda-grao-shift {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-12px, 8px, 0); }
+  50% { transform: translate3d(10px, -10px, 0); }
+  75% { transform: translate3d(-6px, -8px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.gg-hero .gg-hero-in {
+  position: relative;
+  z-index: 2;
+}
+
+.gg-hero .gg-hero-top,
+.gg-hero .gg-titulo,
+.gg-hero .gg-subtitulo,
+.gg-hero .gg-hero-meta {
+  position: relative;
+  z-index: 3;
+}
+
+.gg-loja .gg-hero .gg-hero-top :is(.gg-selo-abismo, button) {
+  background: #080808;
+  color: #eee;
+  border-color: #666 !important;
+  box-shadow: none;
+}
+
+.gg-hero .gg-hero-top button:hover {
+  background: #eee;
+  color: #060606;
+}
+
+.gg-hero .gg-ponto-vivo {
+  animation: none;
+  box-shadow: 0 0 7px #fff9;
+}
+
+/* ---------- Palco da fenda horizontal + título central ---------- */
+.gg-hero .gg-entidade {
+  --altura-fenda: clamp(190px, 27vw, 320px);
+  position: relative;
+  z-index: 43;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.gg-hero .gg-entidade-btn {
+  position: relative;
+  width: 100%;
+  height: var(--altura-fenda);
+  filter: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.gg-hero .gg-entidade-btn:hover {
+  transform: none;
+}
+
+.gg-hero .gg-entidade-btn:focus-visible {
+  outline: 1px dashed #ddd;
+  outline-offset: 3px;
+}
+
+.gg-fenda-palco,
+.gg-cena-fenda {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.gg-fenda-palco {
+  isolation: isolate;
+}
+
+/* Título "A GARGANTA · SW3" centralizado na fenda, com camadas RGB de glitch (transform + opacity) */
+.gg-hero .gg-entidade .gg-titulo {
+  position: absolute;
+  top: calc(var(--altura-fenda) / 2);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 92%;
+  margin: 0;
+  z-index: 4;
+  font-size: clamp(1.1rem, 4.1vw, 3.05rem);
+  letter-spacing: 0.11em;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  color: #ffffff;
+  text-shadow: 0 2px 6px #000, 0 0 16px #000, 0 0 22px rgba(255, 255, 255, 0.22);
+  animation: none;
+}
+
+.gg-titulo-base {
+  position: relative;
+  z-index: 2;
+  display: block;
+}
+
+.gg-titulo-rgb {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  text-shadow: none;
+  will-change: transform, opacity;
+}
+
+.gg-titulo-rgb-r {
+  color: #ff2b40;
+  mix-blend-mode: screen;
+}
+
+.gg-titulo-rgb-c {
+  color: #8ceeff;
+  mix-blend-mode: screen;
+}
+
+/* Frase ameaçadora embaixo da fenda (digitação + troca rápida de palavra) */
+.gg-hero .gg-entidade-fala {
+  min-width: min(28ch, 100%);
+  max-width: min(58ch, 100%);
+  position: relative;
+  z-index: 3;
+  margin: 0;
+  color: #dedede;
+  background: #060606;
+  border-color: #464646;
+  font-style: normal;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  animation: none;
+}
+
+.gg-fala-troca {
+  color: #ffffff;
+  letter-spacing: 0.08em;
+}
+
+.gg-hero .gg-ent-cursor-txt {
+  color: #fff;
+  animation: gg-fenda-cursor 1.04s steps(1) infinite;
+}
+
+@keyframes gg-fenda-cursor {
+  50% { opacity: 0; }
+}
+
+/* Botão discreto de som ("🔈 ouvir o abismo") — desligado por padrão */
+.gg-btn-ouvir-abismo {
+  position: absolute;
+  top: calc(var(--altura-fenda) - 30px);
+  right: 8px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  background: rgba(6, 6, 8, 0.82);
+  color: #b5b5ba;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-family: monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity 0.18s ease, color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.gg-btn-ouvir-abismo:hover,
+.gg-btn-ouvir-abismo:focus-visible {
+  opacity: 1;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(16, 16, 20, 0.94);
+  outline: none;
+}
+
+.gg-btn-ouvir-abismo[aria-pressed="true"] {
+  opacity: 0.96;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.52);
+  background: rgba(18, 18, 22, 0.92);
+}
+
+.gg-hero .gg-subtitulo {
+  text-shadow: 0 1px 4px #000, 0 0 9px #000;
+}
+
+.gg-hero .gg-hero-meta {
+  background: #030303;
+}
+
+.gg-hero .gg-hero-meta img {
+  filter: grayscale(1);
+}
+
+/* ---------- Camadas SVG da fenda (somente transform e opacity) ---------- */
+.gg-fenda-respira {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.gg-fenda-veias {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.42;
+  will-change: opacity;
+}
+
+.gg-fenda-borda-halo,
+.gg-fenda-borda {
+  fill: none;
+  stroke-linejoin: bevel;
+}
+
+.gg-fenda-borda-halo {
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 11;
+}
+
+.gg-fenda-borda {
+  stroke: #f2f2f2;
+  stroke-width: 4.5;
+}
+
+.gg-fenda-filete {
+  opacity: 0.34;
+  will-change: opacity;
+}
+
+.gg-fenda-escuro {
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* Olhos internos: pálpebras (scaleY), pupilas (translate+scale) e olho vermelho (opacity) */
+.gg-fenda-olhos {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.16s ease;
+}
+
+.gg-olho-pupila {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.gg-olho-palpebra {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.gg-olho-vermelho {
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* Expressões reativas ao toque/eventos da loja (sem sincronizar piscadas!) */
+.gg-exp-cerrado .gg-fenda-olhos { transform: scaleY(0.84); }
+.gg-exp-encolhido .gg-fenda-olhos { transform: scale(0.92); }
+.gg-exp-inclinado .gg-fenda-olhos { transform: rotate(-4deg); }
+.gg-exp-arregalado .gg-fenda-olhos { transform: scale(1.06); }
+.gg-exp-sorriso .gg-fenda-olhos { transform: scaleY(0.92); }
+
+.gg-fenda-garras {
+  fill: #101013;
+  stroke: #76767d;
+  stroke-width: 1.9;
+  stroke-linejoin: bevel;
+}
+
+/* Aba oculta: pausa animações CSS imediatamente */
+.gg-hero[data-fenda-pausa] *,
+.gg-hero[data-fenda-pausa]::before,
+.gg-hero[data-fenda-pausa]::after {
+  animation-play-state: paused !important;
+}
+
+/* ---------- Mobile (touch/coarse): reduz veias e ruído pela metade ---------- */
+@media (hover: none) and (pointer: coarse) {
+  .gg-hero::after {
+    opacity: 0.026;
+  }
+
+  .gg-fenda-veias-sec {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .gg-loja {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gg-hero .gg-hero-in {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 12px;
+  }
+
+  .gg-hero .gg-hero-meta {
+    justify-content: center;
+    overflow-wrap: anywhere;
+  }
+
+  .gg-hero .gg-entidade {
+    --altura-fenda: clamp(180px, 44vw, 240px);
+  }
+
+  .gg-hero .gg-entidade .gg-titulo {
+    font-size: clamp(1rem, 5.2vw, 1.85rem);
+    letter-spacing: 0.09em;
+  }
+
+  .gg-btn-ouvir-abismo {
+    position: static;
+    justify-self: end;
+    margin-top: -4px;
+    font-size: 0.64rem;
+    padding: 4px 8px;
+  }
+}
+
+/* ---------- Acessibilidade: prefers-reduced-motion ---------- */
+/* Mantém piscadas (dirigidas via transform JS mais lento), desliga glitch, ruído animado e respiração */
+@media (prefers-reduced-motion: reduce) {
+  .gg-hero::after {
+    animation: none !important;
+  }
+
+  .gg-hero .gg-ent-cursor-txt {
+    animation: none !important;
+  }
+
+  .gg-titulo-rgb {
+    display: none !important;
+  }
+
+  .gg-fenda-olhos {
+    transition: none !important;
+  }
+}

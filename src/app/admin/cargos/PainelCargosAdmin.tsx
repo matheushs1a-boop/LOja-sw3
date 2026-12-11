@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { NarutoText } from "@/components/NarutoText";
@@ -305,7 +306,7 @@ export function PainelCargosAdmin() {
   if (carregando && !dados) {
     return (
       <div className="panel">
-        <p className="note-s">Carregando catálogo oficial de 246 cargos do Discord...</p>
+        <p className="note-s"><IndicadorCarregamento texto="Carregando catálogo oficial de 246 cargos do Discord..." /></p>
       </div>
     );
   }

@@ -133,13 +133,14 @@ export function ModalCompra({
   const fechar = () => {
     if (enviando.current) return;
     // Compra sem resposta (rede caiu): fecha e recarrega para mostrar o saldo e o inventário reais.
-    const recarregar = Boolean(confirmado) || compraPendente;
+    const recarregar = compraPendente;
     onFechar();
     if (recarregar) window.location.reload();
   };
 
   const escolherMoeda = (novaMoeda: MoedaCompra) => {
     if (novaMoeda === moeda || enviando.current || compraPendente) return;
+    Sons.tocar("ui_clique");
     if (novaMoeda === "misto") {
       // Começa usando o S Ryō e completa com S Token; se o S Ryō já cobre, divide ao meio.
       const complemento = Math.min(Math.max(0, total - saldoSryoUtil), maxToken);
@@ -157,12 +158,15 @@ export function ModalCompra({
   };
 
   const ajustarQuantidade = (delta: number) => {
-    alterarQuantidade(Math.min(maximo, Math.max(1, Math.trunc(quantidade) + delta)));
+    const novaQuantidade = Math.min(maximo, Math.max(1, Math.trunc(quantidade) + delta));
+    if (novaQuantidade !== quantidade) Sons.tocar("ui_clique");
+    alterarQuantidade(novaQuantidade);
   };
 
   const handleConfirmar = async () => {
     if (enviando.current || bloqueado) return;
     enviando.current = true;
+    Sons.tocar("ui_clique");
     setErroCompra(null);
     setComprando(true);
     try {

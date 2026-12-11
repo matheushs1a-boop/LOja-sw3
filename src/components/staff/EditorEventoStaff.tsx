@@ -2,7 +2,7 @@
 
 import { Sons } from "@/lib/sons";
 import "@/components/staff-combate.css";
-import { useId, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import type { DragEvent, FormEvent, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
@@ -11,6 +11,7 @@ import { NarutoText } from "@/components/NarutoText";
 import { SwIcon } from "@/components/Icons";
 import { KANJI_RANK } from "@/components/CarteirinhaNinja";
 import { excluirEvento, salvarEvento } from "@/app/eventos/actions";
+import { listarLootboxTiposAction } from "@/app/lootbox/actions";
 import { uploadMidiaItem } from "@/app/loja/staff-actions";
 import type { EventoAgenda, IconeUiId } from "@/types";
 import "./editor-evento.css";
@@ -47,25 +48,42 @@ const SUGESTOES_REQUISITO = Object.keys(KANJI_RANK).flatMap((r) => [r, `Rank ${r
 // O banco guarda um texto só ("50.000 S Ryō + 200 XP + Título exclusivo").
 // O editor separa esse texto em partes e junta de novo ao salvar.
 
-type TipoRecompensa = "sryo" | "stoken" | "xp" | "item" | "titulo" | "texto";
+type TipoRecompensa = "sryo" | "stoken" | "xp" | "item" | "lootbox" | "titulo" | "texto";
+type TipoLootboxOpt = { id: number; nome: string; ativa: boolean; esferas: number };
 
 const TIPOS_RECOMPENSA: { tipo: TipoRecompensa; rotulo: string; numerico: boolean; sufixo?: string; dica: string }[] = [
   { tipo: "sryo", rotulo: "S Ryō", numerico: true, sufixo: "S Ryō", dica: "50000" },
   { tipo: "stoken", rotulo: "S Token", numerico: true, sufixo: "S Token", dica: "10" },
   { tipo: "xp", rotulo: "XP", numerico: true, sufixo: "XP", dica: "200" },
   { tipo: "item", rotulo: "Item", numerico: false, dica: "Ex.: Pergaminho de invocação" },
+  { tipo: "lootbox", rotulo: "Lootbox", numerico: false, dica: "Ex.: Caixa Shinobi" },
   { tipo: "titulo", rotulo: "Título", numerico: false, dica: "Ex.: Campeão dos Três Clãs" },
   { tipo: "texto", rotulo: "Outro", numerico: false, dica: "Benefício livre" },
 ];
+
+let cacheLootboxesEvento: Promise<TipoLootboxOpt[]> | null = null;
+function carregarLootboxesEvento() {
+  cacheLootboxesEvento ??= listarLootboxTiposAction().catch(() => {
+    cacheLootboxesEvento = null;
+    return [];
+  });
+  return cacheLootboxesEvento;
+}
 
 interface ParteRecompensa {
   id: number;
   tipo: TipoRecompensa;
   valor: string;
+  qtd?: string;
 }
 
 let proximoIdParte = 1;
-const novaParte = (tipo: TipoRecompensa, valor = ""): ParteRecompensa => ({ id: proximoIdParte++, tipo, valor });
+const novaParte = (tipo: TipoRecompensa, valor = "", qtd?: string): ParteRecompensa => ({
+  id: proximoIdParte++,
+  tipo,
+  valor,
+  ...(tipo === "lootbox" ? { qtd: qtd ?? "1" } : {}),
+});
 
 const formatoNumero = new Intl.NumberFormat("pt-BR");
 
@@ -77,6 +95,10 @@ function textoDaParte(p: ParteRecompensa): string {
     const n = Number(v.replace(/\D/g, ""));
     return n > 0 ? `${formatoNumero.format(n)} ${def.sufixo}` : "";
   }
+  if (p.tipo === "lootbox") {
+    const qtd = Math.max(1, Number((p.qtd ?? "1").replace(/\D/g, "")) || 1);
+    return /^lootbox/i.test(v) ? `${qtd}x ${v}` : `${qtd}x Lootbox · ${v}`;
+  }
   if (p.tipo === "titulo") return /^t[ií]tulo\b/i.test(v) ? v : `Título ${v}`;
   return v;
 }
@@ -85,7 +107,7 @@ function juntarRecompensa(partes: ParteRecompensa[]): string {
   return partes.map(textoDaParte).filter(Boolean).join(" + ");
 }
 
-/** Texto salvo → partes. O que não for S Ryō / S Token / XP vira texto livre (nada se perde). */
+/** Texto salvo → partes. O que não for reconhecido vira texto livre (nada se perde). */
 function separarRecompensa(texto: string | null | undefined): ParteRecompensa[] {
   const bruto = (texto ?? "").trim();
   if (!bruto) return [];
@@ -97,6 +119,11 @@ function separarRecompensa(texto: string | null | undefined): ParteRecompensa[] 
       const tipo: TipoRecompensa = u.includes("token") ? "stoken" : u === "xp" ? "xp" : "sryo";
       return novaParte(tipo, n);
     }
+    const lbSep = pedaco.match(/^(\d+)\s*[x×]?\s*lootbox(?:es)?\s*[·:-]\s*(.+)$/i);
+    if (lbSep) return novaParte("lootbox", lbSep[2].trim(), lbSep[1]);
+    const lbNome = pedaco.match(/^(\d+)\s*[x×]?\s*(lootbox(?:es)?(?:\s+.+)?)$/i);
+    if (lbNome) return novaParte("lootbox", lbNome[2].trim(), lbNome[1]);
+    if (/^lootbox(?:es)?\b/i.test(pedaco)) return novaParte("lootbox", pedaco.trim(), "1");
     if (/^t[ií]tulo\s+/i.test(pedaco)) return novaParte("titulo", pedaco.replace(/^t[ií]tulo\s+/i, ""));
     return novaParte("texto", pedaco);
   });
@@ -171,6 +198,16 @@ export function EditorEventoStaff({
   const [desconto, setDesconto] = useState(String(evento?.descontoPct ?? 0));
   const [ativo, setAtivo] = useState(evento?.habilitado ?? true);
   const [partes, setPartes] = useState<ParteRecompensa[]>(() => separarRecompensa(evento?.recompensa));
+  const [lootboxes, setLootboxes] = useState<TipoLootboxOpt[]>([]);
+  useEffect(() => {
+    let vivo = true;
+    void carregarLootboxesEvento().then((l) => {
+      if (vivo) setLootboxes(l);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
   const [requisito, setRequisito] = useState(evento?.requisito ?? "");
   const [localRp, setLocalRp] = useState(evento?.localRp ?? "");
   const [detalhes, setDetalhes] = useState(evento?.detalhes ?? "");
@@ -239,7 +276,9 @@ export function EditorEventoStaff({
     void enviarArquivo(e.dataTransfer.files?.[0]);
   };
 
-  const adicionarParte = (tipo: TipoRecompensa) => setPartes((ps) => [...ps, novaParte(tipo)]);
+  const padraoLootbox = () => (lootboxes.find((l) => l.ativa) ?? lootboxes[0])?.nome ?? "";
+  const adicionarParte = (tipo: TipoRecompensa) =>
+    setPartes((ps) => [...ps, novaParte(tipo, tipo === "lootbox" ? padraoLootbox() : "")]);
   const mudarParte = (id: number, dados: Partial<ParteRecompensa>) =>
     setPartes((ps) => ps.map((p) => (p.id === id ? { ...p, ...dados } : p)));
   const removerParte = (id: number) => setPartes((ps) => ps.filter((p) => p.id !== id));
@@ -485,25 +524,75 @@ export function EditorEventoStaff({
                                 <select
                                   aria-label="Tipo de recompensa"
                                   value={p.tipo}
-                                  onChange={(e) => mudarParte(p.id, { tipo: e.target.value as TipoRecompensa, valor: "" })}
+                                  onChange={(e) => {
+                                    const novoTipo = e.target.value as TipoRecompensa;
+                                    mudarParte(p.id, {
+                                      tipo: novoTipo,
+                                      valor: novoTipo === "lootbox" ? padraoLootbox() : "",
+                                      qtd: novoTipo === "lootbox" ? "1" : undefined,
+                                    });
+                                  }}
                                 >
                                   {TIPOS_RECOMPENSA.map((t) => (
                                     <option key={t.tipo} value={t.tipo}>{t.rotulo}</option>
                                   ))}
                                 </select>
-                                <input
-                                  aria-label={def.numerico ? `Quantidade de ${def.rotulo}` : `Descrição: ${def.rotulo}`}
-                                  inputMode={def.numerico ? "numeric" : undefined}
-                                  list={p.tipo === "item" ? idCampo("itens") : undefined}
-                                  maxLength={def.numerico ? 12 : 80}
-                                  placeholder={def.dica}
-                                  value={def.numerico ? (p.valor ? formatoNumero.format(Number(p.valor)) : "") : p.valor}
-                                  onChange={(e) =>
-                                    mudarParte(p.id, {
-                                      valor: def.numerico ? e.target.value.replace(/\D/g, "").slice(0, 9) : e.target.value,
-                                    })
-                                  }
-                                />
+                                {p.tipo === "lootbox" ? (
+                                  <>
+                                    <input
+                                      className="eve-rec-qtd"
+                                      aria-label="Quantidade de lootboxes"
+                                      inputMode="numeric"
+                                      maxLength={2}
+                                      placeholder="1"
+                                      value={p.qtd ?? "1"}
+                                      onChange={(e) =>
+                                        mudarParte(p.id, { qtd: e.target.value.replace(/\D/g, "").slice(0, 2) })
+                                      }
+                                    />
+                                    {lootboxes.length > 0 ? (
+                                      <select
+                                        className="eve-rec-lb-nome"
+                                        aria-label="Tipo de lootbox"
+                                        value={p.valor}
+                                        onChange={(e) => mudarParte(p.id, { valor: e.target.value })}
+                                      >
+                                        {!p.valor ? <option value="">Escolha a lootbox…</option> : null}
+                                        {p.valor && !lootboxes.some((lb) => lb.nome === p.valor) ? (
+                                          <option value={p.valor}>{p.valor}</option>
+                                        ) : null}
+                                        {lootboxes.map((lb) => (
+                                          <option key={lb.id} value={lb.nome}>
+                                            {lb.nome}{lb.ativa ? "" : " · inativa"}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    ) : (
+                                      <input
+                                        className="eve-rec-lb-nome"
+                                        aria-label="Nome da lootbox"
+                                        maxLength={80}
+                                        placeholder={def.dica}
+                                        value={p.valor}
+                                        onChange={(e) => mudarParte(p.id, { valor: e.target.value })}
+                                      />
+                                    )}
+                                  </>
+                                ) : (
+                                  <input
+                                    aria-label={def.numerico ? `Quantidade de ${def.rotulo}` : `Descrição: ${def.rotulo}`}
+                                    inputMode={def.numerico ? "numeric" : undefined}
+                                    list={p.tipo === "item" ? idCampo("itens") : undefined}
+                                    maxLength={def.numerico ? 12 : 80}
+                                    placeholder={def.dica}
+                                    value={def.numerico ? (p.valor ? formatoNumero.format(Number(p.valor)) : "") : p.valor}
+                                    onChange={(e) =>
+                                      mudarParte(p.id, {
+                                        valor: def.numerico ? e.target.value.replace(/\D/g, "").slice(0, 9) : e.target.value,
+                                      })
+                                    }
+                                  />
+                                )}
                                 <button type="button" className="eve-ic" aria-label={`Remover ${def.rotulo}`} onClick={() => removerParte(p.id)}>
                                   <SwIcon name="i-x" />
                                 </button>

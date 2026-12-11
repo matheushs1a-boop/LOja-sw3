@@ -2,16 +2,34 @@
    Editor Completo da Ficha (Modo Staff) — Ninja Trinity
    ===================================================================== */
 
-.ficha-staff-modal {
-  max-width: 880px !important;
-  width: min(96vw, 880px) !important;
-  max-height: min(92dvh, 860px) !important;
+.scrim:has(> .ficha-staff-modal) {
+  align-items: center;
+  padding: 12px;
+}
+
+.pj-modal.ficha-staff-modal {
+  box-sizing: border-box;
+  width: min(100%, 880px);
+  max-height: min(860px, calc(var(--sw-modal-altura, 100dvh) - 24px));
   display: flex;
   flex-direction: column;
-  padding: 0 !important;
-  overflow: hidden !important;
-  border: 3px solid #2B1505 !important;
-  box-shadow: 6px 6px 0 #2B1505 !important;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--ol);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 4px 4px 0 var(--sombra);
+}
+
+.fse-root {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+.ficha-staff-modal:has(> .fse-root) > .sw-modal-fechar {
+  display: none;
 }
 
 .fse-head {
@@ -68,11 +86,9 @@
   display: flex;
   gap: 6px;
   padding: 10px 16px;
-  overflow-x: auto;
+  flex-wrap: wrap;
   border-bottom: 2px solid var(--line);
-  background: var(--bg);
-  flex: none;
-  scrollbar-width: thin;
+  background: var(--paper);
 }
 
 .fse-tab {
@@ -113,8 +129,10 @@
 }
 
 .fse-body {
-  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
   padding: 16px 20px 24px;
   display: grid;
   gap: 16px;
@@ -421,6 +439,18 @@
   flex: none;
 }
 
+.fse-foot .acts {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+.fse-foot .btn {
+  width: auto;
+  min-width: max-content;
+  padding-inline: 16px;
+  white-space: nowrap;
+}
+
 .fse-foot-info {
   font-size: 0.8rem;
   font-weight: 700;
@@ -539,10 +569,6 @@
 }
 
 /* Modo escuro: o contorno marrom (#2B1505) some no fundo escuro; usa o contorno do tema. */
-html[data-mode="escuro"] .ficha-staff-modal {
-  border-color: var(--ol) !important;
-  box-shadow: 6px 6px 0 var(--sombra) !important;
-}
 html[data-mode="escuro"] .fse-close,
 html[data-mode="escuro"] .fse-tab[aria-selected="true"],
 html[data-mode="escuro"] .fse-auto-btn:hover,
@@ -562,11 +588,18 @@ html[data-mode="escuro"] .fse-aviso-mig {
   color: var(--text);
 }
 
-/* Celular: esmaece a borda da faixa de abas para mostrar que dá para rolar. */
-@media (max-width: 720px) {
+@media (max-width: 600px) {
   .fse-tabs {
-    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
-    mask-image: linear-gradient(90deg, #000 85%, transparent);
-    padding-right: 32px;
+    gap: 4px;
+    padding: 6px 10px;
+  }
+
+  .fse-tab {
+    padding: 5px 7px;
+    font-size: 0.76rem;
+  }
+
+  .fse-foot .btn {
+    padding-inline: 10px;
   }
 }

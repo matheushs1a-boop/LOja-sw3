@@ -72,7 +72,7 @@ function montarEntradasGarganta(root, revelados) {
 
     function corromperTexto(progresso) {
       for (const texto of textos) {
-        const real = Array.from(texto.textContent);
+        const real = Array.from(texto.dataset.ggTextoReal || texto.textContent || "");
         const pronto = Math.floor(real.length * progresso);
         texto.dataset.ggRuido = real.map((char, i) => i < pronto || /\s/.test(char)
           ? char : "▓░Δ×Ø#%?"[Math.floor(Math.random() * 8)]).join("");

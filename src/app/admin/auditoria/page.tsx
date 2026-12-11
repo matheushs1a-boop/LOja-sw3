@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { TabelaStaff, type ColunaStaff } from "@/components/staff/Tabela";
@@ -11,53 +11,32 @@ import {
   Resultado,
   Selo,
   Vazio,
-  contemBusca,
 } from "@/components/staff/ui";
 import type { RegistroAuditoria } from "@/types";
 
-type TipoAuditoria = "todos" | "saldo" | "nota" | "missao" | "combate" | "garganta" | "item" | "compras";
+import { rotuloAuditoria, type TipoAuditoria } from "@/lib/auditoria";
 
-/** Usa o código do banco (l.tipo) quando existe; na prévia, deduz pelo texto. */
-function inferirTipo(acao: string, tipo?: string): Exclude<TipoAuditoria, "todos"> {
-  if (tipo) {
-    if (tipo.startsWith("garganta")) return "garganta";
-    if (tipo.startsWith("combate")) return "combate";
-    if (tipo.startsWith("missao")) return "missao";
-    if (tipo.startsWith("nota")) return "nota";
-    if (tipo === "compra" || tipo.startsWith("compra") || tipo.includes("estorno")) return "compras";
-    if (tipo.includes("ryo")) return "saldo";
-  }
-  const a = acao.toLowerCase();
-  if (a.includes("garganta") || a.includes("mercado negro") || a.includes("fenda")) return "garganta";
-  if (a.includes("combate") || a.includes("boss")) return "combate";
-  if (a.includes("miss") || a.includes("relato")) return "missao";
-  if (a.includes("nota") || a.includes("entreg")) return "nota";
-  if (a.includes("compr")) return "compras";
-  if (a.includes("ryō") || a.includes("ryo") || a.includes("saldo") || a.includes("deu ") || a.includes("retirou")) return "saldo";
-  return "item";
-}
-
-const TIPO_LABEL: Record<Exclude<TipoAuditoria, "todos">, string> = {
-  saldo: "Saldo",
-  nota: "Nota",
-  missao: "Missão",
-  combate: "Combate",
-  garganta: "Garganta",
-  item: "Item",
-  compras: "Compra",
-};
-
-/** AAAA-MM-DD no fuso de Brasília, para comparar com <input type="date">. */
-function diaBrasilia(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
+interface PaginaAuditoria {
+  registros: RegistroAuditoria[];
+  proximo: { antes: string; id: string } | null;
 }
 
 export default function AdminAuditoriaPage() {
-  const { auditoria, jogadores, mostrarToast } = useApp();
+  const { jogadores, mostrarToast } = useApp();
+  const [pagina, setPagina] = useState<PaginaAuditoria>({ registros: [], proximo: null });
+  const [leitura, setLeitura] = useState<"carregando" | "pronta" | "erro">("carregando");
+  const [cursor, setCursor] = useState<PaginaAuditoria["proximo"]>(null);
+  const [revisao, setRevisao] = useState(0);
+  const paginas = useRef(new Map<string, PaginaAuditoria>());
+  const [detalhes, setDetalhes] = useState<Record<string, Pick<RegistroAuditoria, "valorAnterior" | "valorNovo">>>({});
+  const [registroAberto, setRegistroAberto] = useState<string | null>(null);
+  const exportandoRef = useRef(false);
+  const [exportando, setExportando] = useState(false);
+  const auditoria = pagina.registros;
   const params = useSearchParams();
 
   const [busca, setBusca] = useState("");
-  const buscaDiferida = useDeferredValue(busca);
+  const [buscaDiferida, setBuscaDiferida] = useState("");
   const [staffFiltro, setStaffFiltro] = useState("todos");
   const [jogadorFiltro, setJogadorFiltro] = useState("todos");
   const [de, setDe] = useState("");
@@ -70,34 +49,103 @@ export default function AdminAuditoriaPage() {
     return "todos";
   });
 
-  const membrosStaff = useMemo(
-    () => Array.from(new Set(auditoria.map((a) => a.staff))).sort((a, b) => a.localeCompare(b, "pt-BR")),
-    [auditoria],
-  );
+  useEffect(() => {
+    const timer = setTimeout(() => setBuscaDiferida(busca.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [busca]);
 
-  const filtrados = useMemo(
-    () =>
-      auditoria.filter((l) => {
-        if (!contemBusca(buscaDiferida, l.acao, l.staff, l.valorAnterior, l.valorNovo)) return false;
-        if (staffFiltro !== "todos" && l.staff !== staffFiltro) return false;
-        if (tipoFiltro !== "todos" && inferirTipo(l.acao, l.tipo) !== tipoFiltro) return false;
-        if (jogadorFiltro !== "todos") {
-          const j = jogadores.find((x) => x.id === jogadorFiltro);
-          const porId = l.jogadorId === jogadorFiltro;
-          // Na prévia não há jogadorId: cai para o @usuário no texto da ação.
-          const porTexto = !l.jogadorId && j ? l.acao.includes(j.usuario) || l.acao.includes(j.nome) : false;
-          if (!porId && !porTexto) return false;
+  const filtros = useMemo(() => {
+    const params = new URLSearchParams();
+    if (buscaDiferida) params.set("q", buscaDiferida);
+    if (staffFiltro !== "todos") params.set("staff", staffFiltro);
+    if (jogadorFiltro !== "todos") params.set("jogador", jogadorFiltro);
+    if (tipoFiltro !== "todos") params.set("tipo", tipoFiltro);
+    if (de) params.set("de", de);
+    if (ate) params.set("ate", ate);
+    return params.toString();
+  }, [buscaDiferida, staffFiltro, jogadorFiltro, tipoFiltro, de, ate]);
+  const filtroAnterior = useRef(filtros);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const mudouFiltro = filtroAnterior.current !== filtros;
+    filtroAnterior.current = filtros;
+    if (mudouFiltro && cursor) {
+      queueMicrotask(() => { if (!controller.signal.aborted) setCursor(null); });
+      return () => controller.abort();
+    }
+    const params = new URLSearchParams(filtros);
+    if (cursor) {
+      params.set("antes", cursor.antes);
+      params.set("id", cursor.id);
+    }
+    const chave = params.toString();
+    async function carregar() {
+      try {
+        let dados = paginas.current.get(chave);
+        if (!dados) {
+          const resposta = await fetch(`/api/admin/auditoria?${chave}`, {
+            cache: "no-store", signal: controller.signal,
+          });
+          if (!resposta.ok) throw new Error("Falha ao consultar a auditoria.");
+          dados = await resposta.json() as PaginaAuditoria;
+          if (controller.signal.aborted) return;
+          if (paginas.current.size >= 30) paginas.current.delete(paginas.current.keys().next().value!);
+          paginas.current.set(chave, dados);
         }
-        if (de || ate) {
-          if (!l.criadoEmIso) return false;
-          const dia = diaBrasilia(l.criadoEmIso);
-          if (de && dia < de) return false;
-          if (ate && dia > ate) return false;
+        const recebidos = dados;
+        if (controller.signal.aborted) return;
+        setPagina((atual) => ({
+          registros: cursor ? [...atual.registros, ...recebidos.registros] : recebidos.registros,
+          proximo: recebidos.proximo,
+        }));
+        setLeitura("pronta");
+      } catch {
+        if (!controller.signal.aborted) setLeitura("erro");
+      }
+    }
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      setLeitura("carregando");
+      void carregar();
+    });
+    return () => controller.abort();
+  }, [cursor, filtros, revisao]);
+
+  const detalheCarregado = registroAberto !== null && Boolean(detalhes[registroAberto]);
+  useEffect(() => {
+    if (!registroAberto || detalheCarregado) return;
+    const controller = new AbortController();
+    void fetch(`/api/admin/auditoria?registro=${registroAberto}`, { signal: controller.signal })
+      .then(async (r) => {
+        if (!r.ok) throw new Error();
+        const detalhe = await r.json();
+        if (!controller.signal.aborted) setDetalhes((atual) => ({ ...atual, [registroAberto]: detalhe }));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setRegistroAberto(null);
+          mostrarToast("Não foi possível abrir os detalhes.", { erro: true });
         }
-        return true;
-      }),
-    [ate, auditoria, buscaDiferida, de, jogadorFiltro, jogadores, staffFiltro, tipoFiltro],
-  );
+      });
+    return () => controller.abort();
+  }, [detalheCarregado, mostrarToast, registroAberto]);
+
+  const atualizar = () => {
+    paginas.current.clear();
+    setDetalhes({});
+    setLeitura("carregando");
+    setCursor(null);
+    setRevisao((valor) => valor + 1);
+  };
+  const mostrarMais = () => {
+    setLeitura("carregando");
+    setCursor(pagina.proximo);
+  };
+
+  const membrosStaff = useMemo(() => Array.from(new Set([
+    "Sistema", "Staff", ...jogadores.map((j) => j.nome), ...auditoria.map((a) => a.staff),
+  ])).sort((a, b) => a.localeCompare(b, "pt-BR")), [auditoria, jogadores]);
 
   const colunas: ColunaStaff<RegistroAuditoria>[] = [
     {
@@ -115,7 +163,7 @@ export default function AdminAuditoriaPage() {
       titulo: "Tipo",
       largura: "7.5rem",
       ocultarNoCelular: true,
-      renderizar: (l) => <Selo tom="neutro">{TIPO_LABEL[inferirTipo(l.acao, l.tipo)]}</Selo>,
+      renderizar: (l) => <Selo tom="neutro">{rotuloAuditoria(l.tipo)}</Selo>,
     },
     {
       chave: "staff",
@@ -130,39 +178,45 @@ export default function AdminAuditoriaPage() {
       titulo: "Alteração",
       alinhamento: "right",
       largura: "13rem",
-      renderizar: (l) => (
-        <span className="num stf-delta-cel">
-          {l.valorAnterior ?? "—"} → <b>{l.valorNovo ?? "—"}</b>
-        </span>
-      ),
+      renderizar: (l) => {
+        const aberto = registroAberto === l.id;
+        const detalhe = detalhes[l.id];
+        return (
+          <div>
+            <button type="button" className="stf-btn sec sm" aria-expanded={aberto}
+              onClick={() => setRegistroAberto(aberto ? null : l.id)}>
+              {aberto ? "Fechar" : "Ver detalhes"}
+            </button>
+            {aberto && (detalhe ? (
+              <p className="num stf-delta-cel">{detalhe.valorAnterior} → <b>{detalhe.valorNovo}</b></p>
+            ) : <span role="status">Carregando…</span>)}
+          </div>
+        );
+      },
     },
   ];
 
-  const exportarCsv = () => {
-    const cel = (v: string) => `"${v.replace(/"/g, '""')}"`;
-    const linhas = [
-      ["Quando", "Tipo", "Por", "Ação", "Antes", "Depois"].map(cel).join(";"),
-      ...filtrados.map((l) =>
-        [
-          l.horario,
-          TIPO_LABEL[inferirTipo(l.acao, l.tipo)],
-          l.staff,
-          l.acao,
-          l.valorAnterior ?? "",
-          l.valorNovo ?? "",
-        ]
-          .map(cel)
-          .join(";"),
-      ),
-    ].join("\n");
-    const blob = new Blob(["\uFEFF" + linhas], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "auditoria-sw3.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-    mostrarToast(`${filtrados.length} registros exportados em CSV.`);
+  const exportarCsv = async () => {
+    if (exportandoRef.current) return;
+    exportandoRef.current = true;
+    setExportando(true);
+    try {
+      const params = new URLSearchParams(filtros);
+      params.set("modo", "csv");
+      const resposta = await fetch(`/api/admin/auditoria?${params}`, { cache: "no-store" });
+      if (!resposta.ok) throw new Error();
+      const url = URL.createObjectURL(await resposta.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "auditoria-sw3.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      mostrarToast("Não foi possível exportar o histórico.", { erro: true });
+    } finally {
+      exportandoRef.current = false;
+      setExportando(false);
+    }
   };
 
   return (
@@ -223,20 +277,26 @@ export default function AdminAuditoriaPage() {
           ]}
         />
       </Filtros>
-        <button type="button" className="stf-btn sec sm" onClick={exportarCsv} disabled={filtrados.length === 0}>
+        <button type="button" className="stf-btn sec sm" onClick={atualizar} disabled={leitura === "carregando"}>
+          Atualizar
+        </button>
+        <button type="button" className="stf-btn sec sm" onClick={() => void exportarCsv()} disabled={auditoria.length === 0 || exportando || leitura !== "pronta"}>
           Exportar CSV
         </button>
       </div>
 
-      <Resultado mostrando={filtrados.length} total={auditoria.length} nome="registros" />
+      {leitura === "carregando" && <p role="status">Carregando histórico…</p>}
+      {leitura === "erro" && <p role="alert">Não foi possível consultar o histórico. Use Atualizar para tentar novamente.</p>}
+      {leitura === "pronta" && <Resultado mostrando={auditoria.length} total={auditoria.length} nome="registros" />}
 
       <TabelaStaff
         legenda="Histórico de ações da staff com autor, horário e alteração."
         colunas={colunas}
-        linhas={filtrados}
+        linhas={auditoria}
         chave={(l) => l.id}
+        porPagina={Number.POSITIVE_INFINITY}
         vazio={
-          auditoria.length === 0 ? (
+          leitura !== "pronta" ? null : auditoria.length === 0 ? (
             <Vazio titulo="Nenhuma ação registrada">
               Toda ação da staff aparece aqui automaticamente com autor, horário e valores.
             </Vazio>
@@ -258,6 +318,13 @@ export default function AdminAuditoriaPage() {
           )
         }
       />
+      {pagina.proximo && (
+        <div className="stf-acoes">
+          <button type="button" className="stf-btn sec sm" onClick={mostrarMais} disabled={leitura === "carregando"}>
+            Mostrar mais
+          </button>
+        </div>
+      )}
     </div>
   );
 }

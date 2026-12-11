@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
-import { createServerSupabase, createServiceSupabase } from "@/lib/supabase/server";
+import { carregarCatalogo, normalizarIconeItem } from "@/lib/supabase/catalogo";
+import { cookies, headers } from "next/headers";
+import { createServerSupabase, createServiceSupabase, getSupabaseSession } from "@/lib/supabase/server";
 import { lerSessaoDiscord } from "@/lib/discord/sessao";
 import {
   garantirContaSupabasePorDiscord,
@@ -9,17 +10,10 @@ import {
   supabaseBridgeDisponivel,
 } from "@/lib/discord/supabase-bridge";
 import { normalizarCorHex, normalizarNivel } from "@/lib/tema/paleta";
-import { CATEGORIAS, inicioDoDiaBrasilia } from "@/lib/format";
 import { progressoNivel } from "@/lib/nivel";
-import { CATALOGO_ESTILOS } from "@/lib/catalogo-estilos";
 import { GARGANTA_CONFIG_PADRAO, ehTabelaOuFuncaoAusente, mapearItemGarganta, normalizarAbaGarganta } from "@/lib/garganta";
-import complementosIro from "@/data/golpes/complementos-iro.json";
 import type {
-  AbaTecnica,
   CargoUsuario,
-  Categoria,
-  CorNotaItem,
-  EventoAgenda,
   GargantaDiscrecao,
   GargantaEfeitoTexto,
   GargantaEstadoInicial,
@@ -32,41 +26,14 @@ import type {
   ItemLoja,
   JogadorPerfil,
   ModoTema,
-  NotaItem,
   NotaJogador,
   PostMuralItem,
   PreferenciasTema,
   Raridade,
-  RegistroAuditoria,
-  RegistroAuditoriaDetalhe,
-  StatTecnica,
   StatusNota,
-  TecnicaItem,
   TipoPostMural,
-  TipoTecnica,
   TransacaoRyo,
 } from "@/types";
-
-const COMPLEMENTOS_IRO: Record<string, {
-  estiloId?: string;
-  imagemUrl?: string;
-  descricao?: string;
-}> = complementosIro;
-const ESTILOS_POR_ID = new Map(CATALOGO_ESTILOS.map((item) => [item.estiloId, item]));
-const ESTILOS_POR_CHAVE = new Map<string, ItemLoja>();
-
-function normNome(s: string) {
-  return s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "");
-}
-
-for (const estilo of CATALOGO_ESTILOS) {
-  ESTILOS_POR_CHAVE.set(normNome(estilo.nome), estilo);
-  ESTILOS_POR_CHAVE.set(normNome(estilo.slug), estilo);
-}
 
 const DATA_BR = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -76,44 +43,11 @@ const DATA_BR = new Intl.DateTimeFormat("pt-BR", {
   minute: "2-digit",
 });
 
-const VALID_CATS = new Set<Categoria>(CATEGORIAS);
-
-const VALID_ICONS = new Set<IconeItemId>([
-  "kunai",
-  "shuriken",
-  "scroll",
-  "flame",
-  "mask",
-  "flask",
-  "vest",
-  "pill",
-  "spiral",
-  "sword",
-]);
-
 function formatarDataBr(iso?: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
   return DATA_BR.format(d);
-}
-
-/** Descobre o jogador afetado por um registro de auditoria (para o filtro "por jogador"). */
-function jogadorDoLog(l: {
-  alvo_tabela?: string | null;
-  alvo_id?: string | null;
-  dados_antes?: unknown;
-  dados_depois?: unknown;
-}): string | null {
-  if (l.alvo_tabela === "profiles" || l.alvo_tabela === "ninja_fichas") return l.alvo_id ?? null;
-  for (const dados of [l.dados_depois, l.dados_antes]) {
-    if (dados && typeof dados === "object") {
-      const d = dados as Record<string, unknown>;
-      const v = d.jogador ?? d.jogador_id;
-      if (typeof v === "string") return v;
-    }
-  }
-  return null;
 }
 
 function normalizarModo(m?: string | null): ModoTema {
@@ -204,67 +138,106 @@ async function carregarMural(supabase: SupabaseServidor, userId?: string) {
   };
 }
 
-export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | null> => {
+export async function carregarPostsMural(supabase: SupabaseServidor, userId?: string) {
+  const postsRes = await carregarMural(supabase, userId);
+  const posts: PostMuralItem[] = postsRes.data.map((p) => ({
+    id: String(p.id),
+    tipo: (p.tipo ?? "venda") as TipoPostMural,
+    titulo: String(p.titulo),
+    texto: String(p.texto),
+    autor: p.autor ?? "Ninja",
+    meu: userId === p.autor_id,
+    horario: formatarDataBr(p.created_at),
+    fixado: Boolean(p.fixado),
+  }));
+
+  return { posts, error: postsRes.error };
+}
+
+const INVENTARIO_SELECT = "item_id, leth_item_id, quantidade, nome, raridade, icone";
+const EXTRATO_SELECT = "id, valor, moeda, motivo, created_at";
+
+function mapearInventario(linhas: Record<string, unknown>[]): ItemInventario[] {
+  return linhas.map((row) => ({
+    id: `inv-${row.item_id}`,
+    itemId: Number(row.item_id),
+    lethItemId: typeof row.leth_item_id === "string" ? row.leth_item_id : undefined,
+    nome: String(row.nome ?? "Item"),
+    raridade: (row.raridade ?? "comum") as Raridade,
+    icone: normalizarIconeItem((row.icone ?? "kunai") as IconeItemId),
+    quantidade: Number(row.quantidade),
+  }));
+}
+
+function mapearExtrato(linhas: { id: unknown; created_at: string; motivo: unknown; valor: unknown; moeda: string }[]): TransacaoRyo[] {
+  return linhas.map((tx) => ({
+    id: String(tx.id), data: formatarDataBr(tx.created_at), descricao: String(tx.motivo),
+    valor: Number(tx.valor), moeda: tx.moeda === "s_token" ? "token" : "sryo",
+  }));
+}
+
+export async function carregarFinanceiro(supabase: SupabaseServidor, userId: string, comExtrato: boolean, signal: AbortSignal) {
+  const [saldos, xp, inventario, extrato] = await Promise.all([
+    supabase.rpc("saldos", { p_jogadores: [userId] }).abortSignal(signal),
+    supabase.rpc("xp_niveis", { p_jogadores: [userId] }).abortSignal(signal),
+    supabase.from("inventario").select(INVENTARIO_SELECT).eq("jogador_id", userId).abortSignal(signal),
+    comExtrato ? supabase.from("ryo_transacoes").select(EXTRATO_SELECT).eq("jogador_id", userId)
+      .order("created_at", { ascending: false }).limit(40).abortSignal(signal) : null,
+  ]);
+  if (saldos.error || inventario.error || extrato?.error) return null;
+  const saldo = saldos.data?.[0];
+  if (!saldo) return null;
+  const nivel = xp.data?.[0] ? progressoNivel(Number(xp.data[0].xp ?? 0)) : undefined;
+  return {
+    usuarioId: userId, ryo: Number(saldo.sryo), stoken: Number(saldo.s_token),
+    ...(nivel ? { xp: nivel.xp, nivel: nivel.nivel } : {}),
+    inventario: mapearInventario(inventario.data ?? []),
+    ...(extrato ? { extrato: mapearExtrato(extrato.data ?? []) } : {}),
+  };
+}
+
+export const carregarDadosIniciais = cache(async (catalogoFresco = false, staffForcado?: boolean, paginaForcada?: "perfil" | "mural" | "outra"): Promise<InitialAppData | null> => {
   if (!isSupabaseConfigured()) return null;
 
   try {
-    const [supabase, temaCookie] = await Promise.all([
-      createServerSupabase(),
+    const [{ supabase, user }, temaCookie, h] = await Promise.all([
+      getSupabaseSession(),
       lerTemaCookieServer(),
+      headers(),
     ]);
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const comJogadoresStaff = staffForcado ?? h.get("x-sw3-carregar-staff") !== "0";
+    const pagina = paginaForcada ?? h.get("x-sw3-pagina");
+    const comExtrato = pagina === null || pagina === "perfil";
     const sessaoDiscord = user ? null : await lerSessaoDiscord();
 
-    const ITENS_SELECT_FULL = `id, slug, nome, descricao, descricao_longa, raridade, desconto_pct, leth_item_id,
-           evento_id, limite_por_jogador, icone, imagem_url, ativo, tecnicas_gerenciadas,
-           categorias ( nome ),
-           eventos ( nome, ativo, desconto_pct, inicio, fim ),
-           item_notas ( id, rotulo, valor, cor, ordem, updated_at ),
-           item_tecnicas ( id, aba, aba_rotulo, nome, tipo, descricao, comando, condicoes, requisitos, detalhes, midia_path, midia_url, midia_tipo, tags, stats, ordem, updated_at )`;
-    const ITENS_SELECT_LEGADO = `id, slug, nome, descricao, descricao_longa, raridade, desconto_pct, leth_item_id,
-           evento_id, limite_por_jogador, icone, imagem_url, ativo,
-           categorias ( nome ),
-           eventos ( nome, ativo, desconto_pct, inicio, fim ),
-           item_notas ( id, rotulo, valor, cor, ordem, updated_at ),
-           item_tecnicas ( id, aba, nome, tipo, descricao, midia_path, midia_tipo, tags, stats, ordem, updated_at )`;
-    const EVENTOS_SELECT_FULL =
-      "id, nome, descricao, inicio, fim, desconto_pct, ativo, recompensa, requisito, local_rp, detalhes, kanji, thumb, thumb_img";
-    const EVENTOS_SELECT_LEGADO =
-      "id, nome, descricao, inicio, fim, desconto_pct, ativo";
-    const GARGANTA_ITENS_FULL =
-      "id, nome, descricao, moeda, preco, estoque, raridade, efeito_texto, imagem_url, ativo, ordem, preco_sryo, preco_stoken, categoria, limite_por_player, expira_em, recompensa, arquivado";
-    const GARGANTA_ITENS_LEGADO =
-      "id, nome, descricao, moeda, preco, estoque, raridade, efeito_texto, imagem_url, ativo, ordem";
     const PERFIL_SELECT_FULL =
       "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo, tema_modo, tema_cor, cadastro_completo";
     const PERFIL_SELECT_LEGADO =
       "id, nome_ninja, discord_username, avatar_url, vila, cla, rank, cargo, tema_modo, tema_cor";
 
+    const perfilPromise = user
+      ? (async () => {
+          const perfil = await supabase.from("profiles").select(PERFIL_SELECT_FULL).eq("id", user.id).maybeSingle();
+          return perfil.error?.code === "42703"
+            ? supabase.from("profiles").select(PERFIL_SELECT_LEGADO).eq("id", user.id).maybeSingle()
+            : perfil;
+        })()
+      : Promise.resolve(null);
+
     // Dispara as leituras públicas E as leituras do usuário logado na MESMA rodada paralela,
     // eliminando um round-trip completo ao Supabase em toda carga e sincronização.
     const [
-      itensResInicial,
-      eventosResInicial,
+      catalogo,
       postsRes,
-      vitrineRes,
       gargantaCfgRes,
-      gargantaItensResInicial,
+      gargantaItensRes,
       userBundle,
     ] = await Promise.all([
-      supabase
-        .from("itens")
-        .select(ITENS_SELECT_FULL)
-        .order("id", { ascending: true }),
-      supabase
-        .from("eventos")
-        .select(EVENTOS_SELECT_FULL)
-        .order("inicio", { ascending: true }),
-      carregarMural(supabase, user?.id),
-      // Preço, estoque e disponibilidade ao vivo do bot Iro (leth_shop_stock).
-      supabase.rpc("vitrine_iro"),
+      perfilPromise.then((perfil) =>
+        carregarCatalogo(supabase, !user || perfil?.data?.cargo === "jogador", catalogoFresco)),
+      pagina === null || pagina === "mural"
+        ? carregarPostsMural(supabase, user?.id)
+        : Promise.resolve({ posts: [], error: null }),
       supabase
         .from("garganta_config")
         .select("ativa, aba_alvo, pos_x, pos_y, discrecao, intensidade, titulo, subtitulo, expira_em, spawn_id, updated_at")
@@ -272,13 +245,13 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         .maybeSingle(),
       supabase
         .from("garganta_itens")
-        .select(GARGANTA_ITENS_FULL)
+        .select("*")
         .order("ordem", { ascending: true })
         .order("id", { ascending: true }),
       user
         ? Promise.all([
-            supabase.from("profiles").select(PERFIL_SELECT_FULL).eq("id", user.id).maybeSingle(),
-            supabase.rpc("saldos"),
+            perfilPromise,
+            supabase.rpc("saldos", comJogadoresStaff ? {} : { p_jogadores: [user.id] }),
             supabase
               .from("ninja_fichas")
               .select(
@@ -288,36 +261,18 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               .maybeSingle(),
             supabase
               .from("inventario")
-              .select("item_id, leth_item_id, quantidade, nome, raridade, icone")
+              .select(INVENTARIO_SELECT)
               .eq("jogador_id", user.id),
-            supabase
+            comExtrato ? supabase
               .from("ryo_transacoes")
-              .select("id, valor, moeda, motivo, created_at")
+              .select(EXTRATO_SELECT)
               .eq("jogador_id", user.id)
               .order("created_at", { ascending: false })
-              .limit(40),
-            supabase.rpc("xp_niveis"),
+              .limit(40) : Promise.resolve({ data: [], error: null }),
+            supabase.rpc("xp_niveis", comJogadoresStaff ? {} : { p_jogadores: [user.id] }),
           ])
         : Promise.resolve(null),
     ]);
-
-    // Fallback automático caso a migration 0027 ainda não tenha sido aplicada no banco.
-    const itensRes =
-      itensResInicial.error?.code === "42703"
-        ? await supabase.from("itens").select(ITENS_SELECT_LEGADO).order("id", { ascending: true })
-        : itensResInicial;
-    const eventosRes =
-      eventosResInicial.error?.code === "42703"
-        ? await supabase.from("eventos").select(EVENTOS_SELECT_LEGADO).order("inicio", { ascending: true })
-        : eventosResInicial;
-    const gargantaItensRes =
-      gargantaItensResInicial.error?.code === "42703"
-        ? await supabase
-            .from("garganta_itens")
-            .select(GARGANTA_ITENS_LEGADO)
-            .order("ordem", { ascending: true })
-            .order("id", { ascending: true })
-        : gargantaItensResInicial;
 
     // Só "migration não aplicada" quando a tabela/função não existe; qualquer outro
     // erro é temporário: devolve undefined e o cliente mantém o estado que já tinha.
@@ -356,211 +311,35 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
           tabelaAusente: false,
         };
 
-    const catalogoIndisponivel = Boolean(itensRes.error || vitrineRes.error);
-    let leituraFalhou = Boolean(catalogoIndisponivel || eventosRes.error || postsRes.error);
-    const nowMs = Date.now();
-    const vitrine = new Map<number, { valor: number; quantidade: number; aVenda: boolean }>();
-    for (const v of (vitrineRes.data ?? []) as {
-      item_id: number;
-      valor: number | string;
-      quantidade: number;
-      a_venda: boolean;
-    }[]) {
-      vitrine.set(Number(v.item_id), {
-        valor: Number(v.valor),
-        quantidade: Number(v.quantidade),
-        aVenda: Boolean(v.a_venda),
-      });
-    }
+    const { itens, eventos, catalogoIndisponivel } = catalogo;
+    let leituraFalhou = catalogo.leituraFalhou || Boolean(postsRes.error);
 
-    const baseMidiaItem = process.env.NEXT_PUBLIC_SUPABASE_URL
-      ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/item-midia/`
-      : null;
-
-    const itensBrutos: ItemLoja[] = (itensRes.data ?? []).map((row) => {
-      const catRel = Array.isArray(row.categorias)
-        ? row.categorias[0]
-        : row.categorias;
-      const evRel = Array.isArray(row.eventos) ? row.eventos[0] : row.eventos;
-
-      // "Taijutsu" era o nome antigo (antes da migration 0019) de "Estilo de Luta".
-      const catBruta = String(catRel?.nome ?? "Upgrades");
-      const catNome = (catBruta === "Taijutsu" ? "Estilo de Luta" : catBruta) as Categoria;
-      const categoria: Categoria = VALID_CATS.has(catNome) ? catNome : "Upgrades";
-      const iconeRaw = (row.icone ?? "kunai") as IconeItemId;
-      const icone: IconeItemId = VALID_ICONS.has(iconeRaw) ? iconeRaw : "kunai";
-
-      const eventoAtivoAgora =
-        evRel &&
-        evRel.ativo &&
-        new Date(evRel.inicio).getTime() <= nowMs &&
-        new Date(evRel.fim).getTime() > nowMs;
-
-      const descontoEvento = Math.max(
-        Number(row.desconto_pct ?? 0),
-        eventoAtivoAgora ? Number(evRel?.desconto_pct ?? 0) : 0,
-      );
-
-      const notas: NotaItem[] = (row.item_notas ?? [])
-        .map((n) => ({
-          id: Number(n.id),
-          rotulo: String(n.rotulo),
-          valor: String(n.valor),
-          cor: (n.cor ?? "verde") as CorNotaItem,
-          ordem: Number(n.ordem ?? 0),
-          updatedAt: n.updated_at ?? undefined,
-        }))
-        .sort((a, b) => a.ordem - b.ordem || a.id - b.id);
-
-      const tecnicas: TecnicaItem[] = ((row.item_tecnicas ?? []) as Record<string, unknown>[])
-        .map((t) => {
-          const midiaPath = typeof t.midia_path === "string" ? t.midia_path : null;
-          const midiaUrlExterna = typeof t.midia_url === "string" ? t.midia_url : null;
-          const midiaUrl = midiaPath
-            ? (baseMidiaItem
-                ? `${baseMidiaItem}${midiaPath.replace(/^\/+/, "")}`
-                : supabase.storage.from("item-midia").getPublicUrl(midiaPath).data.publicUrl)
-            : midiaUrlExterna;
-          return {
-            id: Number(t.id),
-            aba: String(t.aba ?? "base") as AbaTecnica,
-            abaRotulo: typeof t.aba_rotulo === "string" ? t.aba_rotulo : null,
-            nome: String(t.nome),
-            tipo: (t.tipo ?? "especial") as TipoTecnica,
-            descricao: String(t.descricao),
-            comando: typeof t.comando === "string" ? t.comando : null,
-            condicoes: typeof t.condicoes === "string" ? t.condicoes : null,
-            requisitos: Array.isArray(t.requisitos) ? (t.requisitos as string[]) : [],
-            detalhes: typeof t.detalhes === "string" ? t.detalhes : null,
-            midiaUrl,
-            midiaPath,
-            midiaTipo: (t.midia_tipo as "imagem" | "video" | null) ?? null,
-            tags: Array.isArray(t.tags) ? (t.tags as string[]) : [],
-            stats: Array.isArray(t.stats) ? (t.stats as StatTecnica[]) : [],
-            ordem: Number(t.ordem ?? 0),
-            updatedAt: typeof t.updated_at === "string" ? t.updated_at : undefined,
-          };
-        })
-        .sort((a, b) => a.ordem - b.ordem || a.id - b.id);
-
-      // Item sem linha no estoque do bot não pode ser vendido.
-      const bot = vitrine.get(Number(row.id));
-      const complemento = COMPLEMENTOS_IRO[String(row.leth_item_id)];
-      const zipMatch =
-        ESTILOS_POR_ID.get(complemento?.estiloId) ??
-        ESTILOS_POR_CHAVE.get(normNome(String(row.nome))) ??
-        ESTILOS_POR_CHAVE.get(normNome(String(row.slug).replace(/^\d+-/, ""))) ??
-        null;
-      const imagemUrl = row.imagem_url?.trim() || complemento?.imagemUrl || zipMatch?.imagemUrl || null;
-      const descricao = String(row.descricao ?? "").trim() ||
-        String(row.descricao_longa ?? "").trim() || complemento?.descricao || zipMatch?.descricao || "";
-      const rowExtra = row as Record<string, unknown>;
-      return {
-        id: Number(row.id),
-        slug: String(row.slug),
-        lethItemId: row.leth_item_id ?? undefined,
-        estiloId: zipMatch?.estiloId ?? null,
-        nome: String(row.nome),
-        categoria,
-        raridade: (row.raridade ?? "comum") as Raridade,
-        preco: bot && Number.isFinite(bot.valor) ? Math.max(0, bot.valor) : 0,
-        estoque: bot ? Math.max(0, bot.quantidade) : 0,
-        limitePorJogador:
-          row.limite_por_jogador === null
-            ? null
-            : Number(row.limite_por_jogador),
-        eventoId: row.evento_id === null || row.evento_id === undefined ? null : Number(row.evento_id),
-        eventoNome: evRel?.nome ?? null,
-        icone,
-        imagemUrl,
-        descricao,
-        descricaoCatalogo: row.descricao ?? undefined,
-        descricaoLonga: row.descricao_longa ?? zipMatch?.descricaoLonga ?? null,
-        descontoPct: Number(row.desconto_pct ?? 0),
-        descontoEvento: descontoEvento > 0 ? descontoEvento : undefined,
-        ativo: Boolean(row.ativo && bot?.aVenda && (!row.evento_id || eventoAtivoAgora)),
-        tecnicasGerenciadas: Boolean(rowExtra.tecnicas_gerenciadas),
-        notas,
-        tecnicas,
-        aspecto: zipMatch?.aspecto ?? null,
-        gatilhos: zipMatch?.gatilhos,
-        rank: zipMatch?.rank ?? null,
-        requisito: zipMatch?.requisito ?? null,
-        cor: zipMatch?.cor ?? null,
-        totalGolpes: zipMatch?.totalGolpes,
-        falhando: zipMatch?.falhando,
-        falhas: zipMatch?.falhas,
-        gifsFalhando: zipMatch?.gifsFalhando,
-      };
-    });
-
-    const eventos: EventoAgenda[] = ((eventosRes.data ?? []) as Record<string, unknown>[]).map((ev) => {
-      const inicioIso = String(ev.inicio ?? "");
-      const fimIso = String(ev.fim ?? "");
-      const inicioMs = new Date(inicioIso).getTime();
-      const fimMs = new Date(fimIso).getTime();
-      const acontecendo = Boolean(ev.ativo) && inicioMs <= nowMs && fimMs >= nowMs;
-      const diasAteInicio = Math.max(
-        1,
-        Math.ceil((inicioMs - nowMs) / 86400000),
-      );
-      return {
-        id: String(ev.id),
-        nome: String(ev.nome),
-        descricao: String(ev.descricao ?? ""),
-        faixa: acontecendo
-          ? "Termina em "
-          : inicioMs > nowMs
-            ? `Começa em ${diasAteInicio} ${diasAteInicio === 1 ? "dia" : "dias"}`
-            : "Encerrado",
-        ativo: acontecendo,
-        fimIso: fimIso || null,
-        inicioIso: inicioIso || null,
-        descontoPct: Number(ev.desconto_pct ?? 0),
-        habilitado: Boolean(ev.ativo),
-        recompensa: typeof ev.recompensa === "string" ? ev.recompensa : null,
-        requisito: typeof ev.requisito === "string" ? ev.requisito : null,
-        localRp: typeof ev.local_rp === "string" ? ev.local_rp : null,
-        detalhes: typeof ev.detalhes === "string" ? ev.detalhes : null,
-        kanji: typeof ev.kanji === "string" ? ev.kanji : null,
-        thumb: typeof ev.thumb === "string" ? ev.thumb : null,
-        thumbImg: typeof ev.thumb_img === "string" ? ev.thumb_img : null,
-      };
-    });
-
-    const posts: PostMuralItem[] = postsRes.data.map((p) => ({
-      id: String(p.id),
-      tipo: (p.tipo ?? "venda") as TipoPostMural,
-      titulo: String(p.titulo),
-      texto: String(p.texto),
-      autor: p.autor ?? "Ninja",
-      meu: user?.id === p.autor_id,
-      horario: formatarDataBr(p.created_at),
-      fixado: Boolean(p.fixado),
-    }));
+    const { posts } = postsRes;
 
     let usuarioAtual: JogadorPerfil | null = null;
     let inventario: ItemInventario[] = [];
     let extrato: TransacaoRyo[] = [];
     let jogadores: JogadorPerfil[] = [];
-    let auditoria: RegistroAuditoria[] = [];
-    let vendasHoje = 0;
+    let rosterStaffCarregado = false;
+    let pendenciasNotas: number | undefined;
+    const lerPendencias = async (cliente: typeof supabase) => {
+      const { count, error } = await cliente.from("player_notes")
+        .select("id", { count: "exact", head: true }).eq("status", "pendente");
+      if (error) leituraFalhou = true;
+      return count ?? undefined;
+    };
     let temaInicial: PreferenciasTema | undefined = temaCookie;
 
     if (user && userBundle) {
       const [
-        perfilResInicial,
+        perfilRes,
         { data: saldosData, error: saldosErro },
         fichaRes,
         invRes,
         txRes,
         xpRes,
       ] = userBundle;
-      const perfilRes =
-        perfilResInicial.error?.code === "42703"
-          ? await supabase.from("profiles").select(PERFIL_SELECT_LEGADO).eq("id", user.id).maybeSingle()
-          : perfilResInicial;
-      const meuPerfil = perfilRes.data as (Record<string, unknown> & {
+      const meuPerfil = perfilRes?.data as (Record<string, unknown> & {
         id: string;
         nome_ninja: string;
         discord_username?: string | null;
@@ -573,7 +352,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
         tema_cor?: string | null;
         cadastro_completo?: boolean | null;
       }) | null;
-      const perfilErro = perfilRes.error;
+      const perfilErro = perfilRes?.error;
       if (perfilErro || saldosErro) leituraFalhou = true;
       const saldos = new Map<string, { sryo: number; stoken: number }>();
       for (const s of (saldosData ?? []) as { jogador_id: string; sryo: number | string; s_token: number | string }[]) {
@@ -644,30 +423,11 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
 
         if (invRes.error || txRes.error) leituraFalhou = true;
 
-        inventario = (invRes.data ?? []).map((row) => {
-          const ic = (row.icone ?? "kunai") as IconeItemId;
-          return {
-            id: `inv-${row.item_id}`,
-            lethItemId: row.leth_item_id ?? undefined,
-            nome: String(row.nome ?? "Item"),
-            raridade: (row.raridade ?? "comum") as Raridade,
-            icone: VALID_ICONS.has(ic) ? ic : "kunai",
-            quantidade: Number(row.quantidade),
-          };
-        });
+        inventario = mapearInventario(invRes.data ?? []);
+        extrato = mapearExtrato(txRes.data ?? []);
 
-        extrato = (txRes.data ?? []).map((tx) => ({
-          id: String(tx.id),
-          data: formatarDataBr(tx.created_at),
-          descricao: String(tx.motivo),
-          valor: Number(tx.valor),
-          moeda: tx.moeda === "s_token" ? "token" : "sryo",
-        }));
-
-        if (cargo === "admin" || cargo === "dono" || cargo === "staff") {
-          const inicioHoje = inicioDoDiaBrasilia();
-
-          const [perfisRes, notasRes, logRes, vendasRes] = await Promise.all([
+        if (comJogadoresStaff && (cargo === "admin" || cargo === "dono")) {
+          const [perfisRes, notasRes] = await Promise.all([
             supabase
               .from("profiles")
               .select(
@@ -681,21 +441,10 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               )
               .order("created_at", { ascending: false })
               .limit(120),
-            supabase
-              .from("audit_log")
-              .select(
-                "id, ator_id, acao, alvo_tabela, alvo_id, dados_antes, dados_depois, created_at",
-              )
-              .order("created_at", { ascending: false })
-              .limit(300),
-            supabase
-              .from("compras")
-              .select("id", { count: "exact", head: true })
-              .gte("created_at", inicioHoje.toISOString()),
           ]);
 
-          if (perfisRes.error || notasRes.error || logRes.error || vendasRes.error) leituraFalhou = true;
-          vendasHoje = vendasRes.count ?? 0;
+          if (perfisRes.error || notasRes.error) leituraFalhou = true;
+          else rosterStaffCarregado = true;
 
           const nomesStaff = new Map<string, string>();
           for (const pf of perfisRes.data ?? []) {
@@ -737,21 +486,8 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
             ...comXp(String(pf.id)),
             notas: notasPorJogador.get(String(pf.id)) ?? [],
           }));
-
-          auditoria = (logRes.data ?? []).map((l): RegistroAuditoriaDetalhe => ({
-            id: String(l.id),
-            horario: formatarDataBr(l.created_at),
-            staff: l.ator_id
-              ? (nomesStaff.get(String(l.ator_id)) ?? "Staff")
-              : "Sistema",
-            acao: `${l.acao}${l.alvo_tabela ? ` em ${l.alvo_tabela}` : ""}${l.alvo_id ? ` #${l.alvo_id}` : ""}`,
-            valorAnterior: l.dados_antes ? JSON.stringify(l.dados_antes) : "—",
-            valorNovo: l.dados_depois ? JSON.stringify(l.dados_depois) : "—",
-            tipo: String(l.acao),
-            staffId: l.ator_id ? String(l.ator_id) : null,
-            jogadorId: jogadorDoLog(l),
-            criadoEmIso: l.created_at ?? undefined,
-          }));
+        } else if (cargo === "admin" || cargo === "dono" || cargo === "staff") {
+          pendenciasNotas = await lerPendencias(supabase);
         }
       }
     } else if (sessaoDiscord) {
@@ -790,13 +526,13 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               )
               .eq("jogador_id", conta.userId)
               .maybeSingle(),
-            service
+            comExtrato ? service
               .from("ryo_transacoes")
               .select("id, valor, motivo, moeda, created_at")
               .eq("jogador_id", conta.userId)
               .is("ocultada_em", null)
               .order("created_at", { ascending: false })
-              .limit(40),
+              .limit(40) : Promise.resolve({ data: [], error: null }),
           ]);
           const meuPerfilRes =
             meuPerfilResInicial.error?.code === "42703"
@@ -885,7 +621,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
                 ? (pvRes.data.vars as Record<string, unknown>)
                 : {};
             const itemPorLethId = new Map<string, ItemLoja>();
-            for (const it of itensBrutos) {
+            for (const it of itens) {
               if (it.lethItemId) itemPorLethId.set(it.lethItemId, it);
             }
             for (const [chave, valor] of Object.entries(vars)) {
@@ -897,6 +633,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               if (!itemCat) continue;
               inventario.push({
                 id: `inv-${itemCat.id}`,
+                itemId: itemCat.id,
                 lethItemId: itemCat.lethItemId ?? undefined,
                 nome: itemCat.nome,
                 raridade: itemCat.raridade,
@@ -913,10 +650,8 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
               moeda: tx.moeda === "s_token" ? "token" : "sryo",
             }));
 
-            if (cargo === "admin" || cargo === "dono" || cargo === "staff") {
-              const inicioHoje = inicioDoDiaBrasilia();
-
-              const [perfisRes, statusTodosRes, notasRes, logRes, vendasRes] =
+            if (comJogadoresStaff && (cargo === "admin" || cargo === "dono")) {
+              const [perfisRes, statusTodosRes, notasRes] =
                 await Promise.all([
                   service
                     .from("profiles")
@@ -932,20 +667,9 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
                     )
                     .order("created_at", { ascending: false })
                     .limit(120),
-                  service
-                    .from("audit_log")
-                    .select(
-                      "id, ator_id, acao, alvo_tabela, alvo_id, dados_antes, dados_depois, created_at",
-                    )
-                    .order("created_at", { ascending: false })
-                    .limit(300),
-                  service
-                    .from("compras")
-                    .select("id", { count: "exact", head: true })
-                    .gte("created_at", inicioHoje.toISOString()),
                 ]);
-
-              vendasHoje = vendasRes.count ?? 0;
+              if (perfisRes.error || statusTodosRes.error || notasRes.error) leituraFalhou = true;
+              else rosterStaffCarregado = true;
 
               const saldosPorDiscord = new Map<string, { sryo: number; stoken: number; xp: number }>();
               for (const st of statusTodosRes.data ?? []) {
@@ -1005,22 +729,6 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
                 };
               });
 
-              auditoria = (logRes.data ?? []).map(
-                (l): RegistroAuditoriaDetalhe => ({
-                  id: String(l.id),
-                  horario: formatarDataBr(l.created_at),
-                  staff: l.ator_id
-                    ? (nomesStaff.get(String(l.ator_id)) ?? "Staff")
-                    : "Sistema",
-                  acao: `${l.acao}${l.alvo_tabela ? ` em ${l.alvo_tabela}` : ""}${l.alvo_id ? ` #${l.alvo_id}` : ""}`,
-                  valorAnterior: l.dados_antes ? JSON.stringify(l.dados_antes) : "—",
-                  valorNovo: l.dados_depois ? JSON.stringify(l.dados_depois) : "—",
-                  tipo: String(l.acao),
-                  staffId: l.ator_id ? String(l.ator_id) : null,
-                  jogadorId: jogadorDoLog(l),
-                  criadoEmIso: l.created_at ?? undefined,
-                }),
-              );
             }
           }
         }
@@ -1047,17 +755,18 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
 
     return {
       autenticado: Boolean((user || sessaoDiscord) && usuarioAtual),
+      sessaoSupabaseId: user?.id ?? null,
       usuarioAtual,
-      itens: itensBrutos,
+      itens,
       catalogoIndisponivel,
       leituraFalhou,
       inventario,
       extrato,
       posts,
       jogadores,
-      auditoria,
+      rosterStaffCarregado,
+      pendenciasNotas,
       eventos,
-      vendasHoje,
       temaInicial,
       garganta,
     };
@@ -1072,9 +781,7 @@ export const carregarDadosIniciais = cache(async (): Promise<InitialAppData | nu
       extrato: [],
       posts: [],
       jogadores: [],
-      auditoria: [],
       eventos: [],
-      vendasHoje: 0,
       temaInicial: await lerTemaCookieServer(),
     };
   }

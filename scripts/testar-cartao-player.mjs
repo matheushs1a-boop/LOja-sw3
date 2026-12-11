@@ -160,6 +160,7 @@ test("sessão Discord resolve o perfil correto e a leitura repetida reflete os c
       { jogador_id: "b", combate_id: 7, hp: 15, hp_max: 90, chakra: 10, chakra_max: 90, combates: { boss_nome: "Boss", status: "em_andamento" } },
     ],
     giros_jogador: [],
+    spin_clas_jogador: [],
     ajustes_capacidades_jogador: [],
   };
   const service = {
@@ -181,7 +182,7 @@ test("sessão Discord resolve o perfil correto e a leitura repetida reflete os c
     createServiceSupabase: () => service,
     supabaseConfigurado: () => true,
     // Simula cookie Supabase legado apontando para outra sessão.
-    createServerSupabase: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "b" } } }) } }),
+    getSupabaseSession: async () => ({ user: { id: "b" } }),
   };
   const bridge = { supabaseBridgeDisponivel: () => true };
   const regrasAtivas = await regras.carregarRegrasDesbloqueio();
@@ -343,6 +344,7 @@ test("o cartão renderiza o radar proporcional e as sete pontuações do servido
     "next/navigation": { useRouter: () => ({}) },
     "@/context/AppContext": { useApp: () => ({}) },
     "@/components/BottomSheet": { BottomSheet: vazio },
+    "@/components/IndicadorCarregamento": { IndicadorCarregamento: vazio },
     "@/components/BarraNivel": { BarraNivel: vazio },
     "@/components/Icons": { SwIcon: vazio },
     "@/components/NarutoText": { NarutoText: ({ children }) => children },
@@ -352,6 +354,8 @@ test("o cartão renderiza o radar proporcional e as sete pontuações do servido
       VilaIcone: vazio, SilhuetaNinjaSVG: vazio, VILAS_INFO: [],
     },
     "@/app/perfil/ficha-actions": {},
+    "@/app/perfil/equipe-actions": {},
+    "./staff/editor-ficha-completa.css": {},
     "@/lib/format": { formatarRyo: (valor) => String(valor) },
     "@/lib/discord/roles/nomes": nomes,
   });

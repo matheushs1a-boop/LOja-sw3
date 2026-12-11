@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidarCatalogoPublico } from "@/lib/supabase/catalogo";
 import { z } from "zod";
 import { getModeradorContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
@@ -30,6 +31,7 @@ const evento = z.object({
 });
 
 function concluir<T>(data: T): Resultado<T> {
+  invalidarCatalogoPublico();
   revalidatePath("/eventos");
   revalidatePath("/loja");
   return { ok: true, data };

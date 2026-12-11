@@ -64,7 +64,47 @@ const SUSSURROS_CURSOR = [
 ];
 
 /** Quantas frases da parede aparecem por visita (sorteadas de src/lib/garganta-frases.ts). */
-const QTD_FRASES = 6;
+const QTD_FRASES_DESKTOP = 6;
+const QTD_FRASES_MOBILE = 3;
+
+const MQ_TOUCH = "(hover: none) and (pointer: coarse)";
+const MQ_REDUCED = "(prefers-reduced-motion: reduce)";
+
+interface DeviceOrientationEventComPermissao {
+  requestPermission?: () => Promise<"granted" | "denied">;
+}
+
+function escutarMediaQuery(mq: MediaQueryList, onChange: () => void): () => void {
+  if (typeof mq.addEventListener === "function") {
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }
+  mq.addListener(onChange);
+  return () => mq.removeListener(onChange);
+}
+
+/** Cria sprite offscreen cacheado 256×256 para o recorte suave da lanterna (criado 1 única vez). */
+function criarSpriteLanterna(): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  const size = 256;
+  const off = document.createElement("canvas");
+  off.width = size;
+  off.height = size;
+  const ctx = off.getContext("2d");
+  if (!ctx) return null;
+  const meio = size / 2;
+  const grad = ctx.createRadialGradient(meio, meio, 0, meio, meio, meio);
+  grad.addColorStop(0, "rgba(0, 0, 0, 1)");
+  grad.addColorStop(0.48, "rgba(0, 0, 0, 0.72)");
+  grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  return off;
+}
+
+function clamp(v: number, min: number, max: number): number {
+  return v < min ? min : v > max ? max : v;
+}
 
 /**
  * Segredos escondidos revelados SOMENTE onde o feixe da lanterna passa por cima.
@@ -138,10 +178,13 @@ export function GargantaHorrorLayer() {
   const [sussurroCursor, setSussurroCursor] = useState<SussurroCursor | null>(null);
   const [rostoSumiu, setRostoSumiu] = useState(true);
   const [rostoSaindo, setRostoSaindo] = useState(false);
+  const [isMobileTouch, setIsMobileTouch] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [precisaPermissaoIOS, setPrecisaPermissaoIOS] = useState(false);
+  const [permissaoMovimento, setPermissaoMovimento] = useState<"pendente" | "ativo" | "negado">("pendente");
 
-  const lanternaOverlayRef = useRef<HTMLDivElement | null>(null);
+  const lanternaCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const segredosLayerRef = useRef<HTMLDivElement | null>(null);
-  const brasaRef = useRef<HTMLDivElement | null>(null);
   const olhosRefs = useRef<(HTMLDivElement | null)[]>([]);
   const olhosTravadosRef = useRef(false);
   useEffect(() => {
@@ -152,8 +195,113 @@ export function GargantaHorrorLayer() {
   const prefsRef = useRef<AbismoPrefs>(obterPrefsAbismoAtuais());
   const blackoutAteRef = useRef(0);
   const curPosRef = useRef({ x: 0, y: 0 });
+  const cacheInvalidoRef = useRef(true);
+  const inclinacaoRef = useRef({ ativa: false, dx: 0, dy: 0, recalibrar: true });
 
   const ativo = dentroDaGarganta && !pathname?.startsWith("/admin");
+
+  // Detecta toque e preferência de movimento reduzido via media query (sem user-agent)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mqTouch = window.matchMedia(MQ_TOUCH);
+    const mqRed = window.matchMedia(MQ_REDUCED);
+    const sincronizar = () => {
+      setIsMobileTouch(mqTouch.matches);
+      setReducedMotion(mqRed.matches);
+      const ctor =
+        typeof window.DeviceOrientationEvent !== "undefined"
+          ? (window.DeviceOrientationEvent as unknown as DeviceOrientationEventComPermissao)
+          : null;
+      setPrecisaPermissaoIOS(Boolean(ctor && typeof ctor.requestPermission === "function"));
+      cacheInvalidoRef.current = true;
+    };
+    const t = window.setTimeout(sincronizar, 0);
+    const pararTouch = escutarMediaQuery(mqTouch, sincronizar);
+    const pararRed = escutarMediaQuery(mqRed, sincronizar);
+    return () => {
+      window.clearTimeout(t);
+      pararTouch();
+      pararRed();
+    };
+  }, []);
+
+  // Invalida cache de olhos/rosto quando mudam sem reiniciar a posição da lanterna
+  useEffect(() => {
+    cacheInvalidoRef.current = true;
+  }, [gargantaConfig.intensidade, isMobileTouch, rostoSumiu]);
+
+  const movimentoAutorizado =
+    ativo &&
+    isMobileTouch &&
+    !reducedMotion &&
+    (precisaPermissaoIOS ? permissaoMovimento === "ativo" : permissaoMovimento !== "negado");
+
+  const mostrarBotaoMovimento =
+    ativo &&
+    isMobileTouch &&
+    !reducedMotion &&
+    precisaPermissaoIOS &&
+    permissaoMovimento === "pendente";
+
+  // Escuta inclinação do aparelho (DeviceOrientationEvent) quando autorizada e não reduzida
+  useEffect(() => {
+    const inc = inclinacaoRef.current;
+    if (
+      !movimentoAutorizado ||
+      typeof window === "undefined" ||
+      typeof window.DeviceOrientationEvent === "undefined"
+    ) {
+      inc.ativa = false;
+      inc.dx = 0;
+      inc.dy = 0;
+      return;
+    }
+
+    let baseBeta: number | null = null;
+    let baseGamma: number | null = null;
+    const onOrientation = (e: DeviceOrientationEvent) => {
+      if (e.beta === null || e.gamma === null || !Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) {
+        return;
+      }
+      if (inc.recalibrar || baseBeta === null || baseGamma === null) {
+        baseBeta = e.beta;
+        baseGamma = e.gamma;
+        inc.recalibrar = false;
+      }
+      const dGamma = clamp(e.gamma - baseGamma, -35, 35);
+      const dBeta = clamp(e.beta - baseBeta, -30, 30);
+      inc.ativa = true;
+      inc.dx = (dGamma / 35) * (window.innerWidth * 0.28);
+      inc.dy = (dBeta / 30) * (window.innerHeight * 0.22);
+    };
+
+    window.addEventListener("deviceorientation", onOrientation, { passive: true });
+    return () => {
+      window.removeEventListener("deviceorientation", onOrientation);
+      inc.ativa = false;
+      inc.dx = 0;
+      inc.dy = 0;
+    };
+  }, [movimentoAutorizado]);
+
+  const ativarMovimentoIOS = async () => {
+    if (typeof window === "undefined" || typeof window.DeviceOrientationEvent === "undefined") {
+      setPermissaoMovimento("negado");
+      return;
+    }
+    const ctor = window.DeviceOrientationEvent as unknown as DeviceOrientationEventComPermissao;
+    if (typeof ctor.requestPermission !== "function") {
+      setPermissaoMovimento("ativo");
+      return;
+    }
+    try {
+      const res = await ctor.requestPermission();
+      inclinacaoRef.current.recalibrar = true;
+      setPermissaoMovimento(res === "granted" ? "ativo" : "negado");
+    } catch {
+      setPermissaoMovimento("negado");
+    }
+  };
 
   // Carrega preferências por usuário e escuta atualizações em tempo real do painel da staff
   useEffect(() => {
@@ -181,18 +329,20 @@ export function GargantaHorrorLayer() {
     }
   }, []);
 
-  // Frases da parede: novas a cada visita; de vez em quando uma some e outra surge.
+  // Frases da parede: novas a cada visita; no mobile, metade das frases.
   useEffect(() => {
     if (!ativo) {
       setFrases([]);
       return;
     }
+    const qtdFrases = isMobileTouch ? QTD_FRASES_MOBILE : QTD_FRASES_DESKTOP;
     // Sorteio só no navegador (localStorage), depois da montagem.
-    const t0 = setTimeout(() => setFrases(sortearFrasesDaVisita(QTD_FRASES)), 0);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t0 = setTimeout(() => setFrases(sortearFrasesDaVisita(qtdFrases)), 0);
+    const reduced = window.matchMedia(MQ_REDUCED).matches;
     if (reduced) return () => clearTimeout(t0);
     let troca: ReturnType<typeof setTimeout> | null = null;
     let limpa: ReturnType<typeof setTimeout> | null = null;
+    const fatorEspera = isMobileTouch ? 1.6 : 1;
     const agendar = () => {
       troca = setTimeout(() => {
         if (!document.hidden) {
@@ -206,7 +356,7 @@ export function GargantaHorrorLayer() {
           gargantaAudio.fraseNova(); // frase nova surgindo: sussurra em ~50% das vezes
         }
         agendar();
-      }, 14000 + Math.random() * 12000);
+      }, (14000 + Math.random() * 12000) * fatorEspera);
     };
     agendar();
     return () => {
@@ -214,7 +364,7 @@ export function GargantaHorrorLayer() {
       if (troca) clearTimeout(troca);
       if (limpa) clearTimeout(limpa);
     };
-  }, [ativo]);
+  }, [ativo, isMobileTouch]);
 
   // Aba do navegador: muda title ("não volte" / "ele te viu") e favicon (olho aberto/fechado)
   useEffect(() => {
@@ -300,21 +450,22 @@ export function GargantaHorrorLayer() {
     };
   }, [ativo]);
 
-  // Fendas finas brancas aleatórias no fundo com tentáculos minúsculos se mexendo dentro
+  // Fendas finas brancas aleatórias no fundo (metade da frequência/quantidade no mobile)
   useEffect(() => {
     if (!ativo) {
       setFendas([]);
       return;
     }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia(MQ_REDUCED).matches;
     if (reduced) return;
 
     let spawnTimer: ReturnType<typeof setTimeout> | null = null;
     const removeTimers: ReturnType<typeof setTimeout>[] = [];
     let seq = 1;
+    const fatorMobile = isMobileTouch ? 2 : 1;
 
     const agendar = () => {
-      const wait = 5500 + Math.random() * 8500;
+      const wait = (5500 + Math.random() * 8500) * fatorMobile;
       spawnTimer = setTimeout(() => {
         if (!document.hidden) {
           const id = seq++;
@@ -325,7 +476,7 @@ export function GargantaHorrorLayer() {
             rot: (Math.random() - 0.5) * 64,
             escala: 0.78 + Math.random() * 0.5,
           };
-          setFendas((prev) => [...prev.slice(-2), nova]);
+          setFendas((prev) => (isMobileTouch ? [nova] : [...prev.slice(-2), nova]));
           const rt = setTimeout(() => {
             setFendas((prev) => prev.filter((f) => f.id !== id));
           }, 4200 + Math.random() * 2400);
@@ -340,23 +491,24 @@ export function GargantaHorrorLayer() {
       if (spawnTimer) clearTimeout(spawnTimer);
       removeTimers.forEach(clearTimeout);
     };
-  }, [ativo]);
+  }, [ativo, isMobileTouch]);
 
-  // Sussurros fugazes próximos à lanterna ("mais perto", "você já pagou?", "fica")
+  // Sussurros fugazes próximos à lanterna (metade da frequência no mobile)
   useEffect(() => {
     if (!ativo) {
       setSussurroCursor(null);
       return;
     }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia(MQ_REDUCED).matches;
     if (reduced) return;
 
     let t1: ReturnType<typeof setTimeout> | null = null;
     let t2: ReturnType<typeof setTimeout> | null = null;
     let seq = 1;
+    const fatorMobile = isMobileTouch ? 2 : 1;
 
     const agendar = () => {
-      const wait = 5200 + Math.random() * 7200;
+      const wait = (5200 + Math.random() * 7200) * fatorMobile;
       t1 = setTimeout(() => {
         if (!document.hidden) {
           const pos = curPosRef.current;
@@ -381,9 +533,9 @@ export function GargantaHorrorLayer() {
       if (t1) clearTimeout(t1);
       if (t2) clearTimeout(t2);
     };
-  }, [ativo]);
+  }, [ativo, isMobileTouch]);
 
-  // LOOP ÚNICO requestAnimationFrame (lanterna + máscara secreta + olhos + cards sob luz + Dōjutsu + tentáculos)
+  // LOOP ÚNICO requestAnimationFrame (lanterna em canvas cacheado + máscara via CSS vars + olhos + cards + tentáculos)
   useEffect(() => {
     if (!ativo) {
       motorTentaculos.limparTudo();
@@ -393,22 +545,225 @@ export function GargantaHorrorLayer() {
     }
 
     const cfgL = GARGANTA_ABISMO_CFG.lanterna;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isTouchDevice = "ontouchstart" in window || navigator.maxTouchPoints > 0;
+    const mqTouch = window.matchMedia(MQ_TOUCH);
+    const mqReduced = window.matchMedia(MQ_REDUCED);
+    let isTouchPrimary = mqTouch.matches;
+    let reduced = mqReduced.matches;
 
-    let alvoX = window.innerWidth * 0.5;
-    let alvoY = window.innerHeight * 0.36;
+    const canvas = lanternaCanvasRef.current;
+    const ctx = canvas?.getContext("2d") ?? null;
+    const spriteLanterna = criarSpriteLanterna();
+
+    // Geometria cacheada (recalculada SOMENTE em resize / orientationchange / visualViewport)
+    let containerLeft = 0;
+    let containerTop = 0;
+    let viewW = window.innerWidth || 1;
+    let viewH = window.innerHeight || 1;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let scrollXCache = window.scrollX;
+    let scrollYCache = window.scrollY;
+    let scrollDirty = true;
+
+    const medirContainer = () => {
+      const rect = canvas?.getBoundingClientRect();
+      containerLeft = rect ? rect.left : 0;
+      containerTop = rect ? rect.top : 0;
+      const w = rect && rect.width > 0 ? rect.width : window.innerWidth || 1;
+      const h = rect && rect.height > 0 ? rect.height : window.innerHeight || 1;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = w;
+      viewH = h;
+      if (canvas) {
+        const bw = Math.max(1, Math.round(w * dpr));
+        const bh = Math.max(1, Math.round(h * dpr));
+        if (canvas.width !== bw || canvas.height !== bh) {
+          canvas.width = bw;
+          canvas.height = bh;
+        }
+      }
+    };
+
+    medirContainer();
+
+    // Posição inicial: centro exato no mobile (nunca 0,0 nem fora da tela)
+    let alvoX = viewW * 0.5;
+    let alvoY = isTouchPrimary ? viewH * 0.5 : viewH * 0.36;
     let curX = alvoX;
     let curY = alvoY;
+    let repousoX = alvoX;
+    let repousoY = alvoY;
     let mouseRealX = alvoX;
     let mouseRealY = alvoY;
-    let interativoHover = false;
     curPosRef.current = { x: curX, y: curY };
 
-    // Touch fade & wandering light
+    // Estado de toque (Pointer Events puros)
+    let activePointerId: number | null = null;
     let tocando = false;
-    let ultimoToqueMs = 0;
-    let forcaTouch = isTouchDevice ? 0.55 : 1;
+    let ultimoToqueMs = performance.now();
+    let ultimoMovimentoMs = performance.now();
+    let olhosTravadosLocal = false;
+    let presencaAtivaLocal = false;
+
+    // Caches de elementos DOM (zero querySelector / getBoundingClientRect no rAF)
+    interface OlhoCache {
+      pupila: SVGGElement;
+      cx: number;
+      cy: number;
+      tx: number;
+      ty: number;
+    }
+    interface CardCache {
+      card: HTMLElement;
+      docLeft: number;
+      docTop: number;
+      w: number;
+      h: number;
+      dojutsu: boolean;
+      pupila: SVGGElement | null;
+      sobLuz: boolean;
+      perto: number;
+      px: string;
+      py: string;
+      dojTx: number;
+      dojTy: number;
+    }
+
+    let olhosCache: OlhoCache[] = [];
+    let rostoCentro: { cx: number; cy: number; iluminado: boolean | null } | null = null;
+    let entOlhosEl: HTMLElement | null = null;
+    let entLastTx = Number.NaN;
+    let entLastTy = Number.NaN;
+    let cardsCache: CardCache[] = [];
+
+    const reconstruirCacheFixos = () => {
+      const novosOlhos: OlhoCache[] = [];
+      for (let i = 0; i < olhosRefs.current.length; i++) {
+        const el = olhosRefs.current[i];
+        if (!el || !el.isConnected) continue;
+        const pupila = el.querySelector<SVGGElement>(".gg-pupila");
+        if (!pupila) continue;
+        const r = el.getBoundingClientRect();
+        novosOlhos.push({
+          pupila,
+          cx: r.left - containerLeft + r.width / 2,
+          cy: r.top - containerTop + r.height / 2,
+          tx: Number.NaN,
+          ty: Number.NaN,
+        });
+      }
+      olhosCache = novosOlhos;
+
+      const rostoBtn = rostoBtnRef.current;
+      if (rostoBtn && rostoBtn.isConnected) {
+        const rr = rostoBtn.getBoundingClientRect();
+        rostoCentro = {
+          cx: rr.left - containerLeft + rr.width / 2,
+          cy: rr.top - containerTop + rr.height / 2,
+          iluminado: null,
+        };
+      } else {
+        rostoCentro = null;
+      }
+
+      entOlhosEl = document.getElementById("ggEntOlhosReact");
+      cacheInvalidoRef.current = false;
+    };
+
+    const reconstruirCacheCards = () => {
+      const sx = window.scrollX;
+      const sy = window.scrollY;
+      scrollXCache = sx;
+      scrollYCache = sy;
+      const els = document.querySelectorAll<HTMLElement>(".gg-loja .gg-card");
+      const lista: CardCache[] = [];
+      els.forEach((card) => {
+        const r = card.getBoundingClientRect();
+        const dojutsu = card.dataset.ggDojutsu === "1";
+        lista.push({
+          card,
+          docLeft: r.left + sx,
+          docTop: r.top + sy,
+          w: r.width,
+          h: r.height,
+          dojutsu,
+          pupila: dojutsu ? card.querySelector<SVGGElement>(".gg-dojutsu-pupila") : null,
+          sobLuz: card.classList.contains("gg-sob-luz"),
+          perto: -1,
+          px: "",
+          py: "",
+          dojTx: Number.NaN,
+          dojTy: Number.NaN,
+        });
+      });
+      cardsCache = lista;
+      scrollDirty = true;
+    };
+
+    // Estado anterior de pintura para evitar redesenho / escrita DOM redundante
+    const ultimoCanvas = {
+      x: Number.NaN,
+      y: Number.NaN,
+      r: Number.NaN,
+      centroOp: Number.NaN,
+      foraOp: Number.NaN,
+      w: 0,
+      h: 0,
+      dpr: 0,
+    };
+    const ultimoSegredo = { x: Number.NaN, y: Number.NaN, r: Number.NaN, op: Number.NaN };
+    let ultimoCardCurX = Number.NaN;
+    let ultimoCardCurY = Number.NaN;
+    let ultimoCardBlackout = false;
+
+    const recalcularGeometria = () => {
+      const oldW = Math.max(1, viewW);
+      const oldH = Math.max(1, viewH);
+      const fracCurX = curX / oldW;
+      const fracCurY = curY / oldH;
+      const fracAlvoX = alvoX / oldW;
+      const fracAlvoY = alvoY / oldH;
+      const fracRepX = repousoX / oldW;
+      const fracRepY = repousoY / oldH;
+
+      medirContainer();
+
+      // Mantém a luz na posição proporcional correta ao girar a tela / redimensionar
+      curX = clamp(fracCurX * viewW, 0, viewW);
+      curY = clamp(fracCurY * viewH, 0, viewH);
+      alvoX = clamp(fracAlvoX * viewW, 0, viewW);
+      alvoY = clamp(fracAlvoY * viewH, 0, viewH);
+      repousoX = clamp(fracRepX * viewW, 0, viewW);
+      repousoY = clamp(fracRepY * viewH, 0, viewH);
+      curPosRef.current.x = curX;
+      curPosRef.current.y = curY;
+
+      // Força redesenho no próximo frame e atualiza caches
+      ultimoCanvas.w = 0;
+      inclinacaoRef.current.recalibrar = true;
+      reconstruirCacheFixos();
+      reconstruirCacheCards();
+    };
+
+    reconstruirCacheFixos();
+    reconstruirCacheCards();
+
+    // Observa mudanças na grade de cards (ex: item secreto/admin) com debounce leve
+    let cardsTimer: ReturnType<typeof setTimeout> | null = null;
+    const agendarCacheCards = () => {
+      if (cardsTimer) clearTimeout(cardsTimer);
+      cardsTimer = setTimeout(() => {
+        cardsTimer = null;
+        reconstruirCacheCards();
+      }, 140);
+    };
+    const lojaEl = document.querySelector(".gg-loja");
+    const observer =
+      lojaEl && typeof MutationObserver !== "undefined"
+        ? new MutationObserver(agendarCacheCards)
+        : null;
+    if (observer && lojaEl) {
+      observer.observe(lojaEl, { childList: true, subtree: true });
+    }
 
     // Falha rápida da lanterna (80–200ms)
     let falhaAteMs = 0;
@@ -417,87 +772,88 @@ export function GargantaHorrorLayer() {
       cfgL.falhaIntervaloMinMs +
       Math.random() * (cfgL.falhaIntervaloMaxMs - cfgL.falhaIntervaloMinMs);
 
-    // Timers de ociosidade: olhos travam (3.2s) e Presença no fundo (20s+)
-    let idleOlhosTimer: ReturnType<typeof setTimeout> | null = null;
-    let idlePresencaTimer: ReturnType<typeof setTimeout> | null = null;
-
     // Dōjutsu Sem Dono: tempo sob a luz até piscar e fechar
     let dojutsuLuzMs = 0;
     let dojutsuFechadoAte = 0;
     let ultimoFrameMs = performance.now();
-    let frameCount = 0;
 
-    const armarOciosidade = () => {
-      if (idleOlhosTimer) clearTimeout(idleOlhosTimer);
-      if (idlePresencaTimer) clearTimeout(idlePresencaTimer);
-      setOlhosTravados(false);
-      setPresencaZonaIdx(null);
+    const registrarAtividade = (agora: number) => {
+      ultimoMovimentoMs = agora;
+      if (olhosTravadosLocal) {
+        olhosTravadosLocal = false;
+        setOlhosTravados(false);
+      }
+      if (presencaAtivaLocal) {
+        presencaAtivaLocal = false;
+        setPresencaZonaIdx(null);
+      }
+    };
 
-      idleOlhosTimer = setTimeout(() => {
-        if (!document.hidden) setOlhosTravados(true);
-      }, GARGANTA_ABISMO_CFG.olhos.idleFocoMs);
-
-      // Presença que observa após 20s+ sem mexer o mouse (nunca no mesmo lugar 2x)
-      idlePresencaTimer = setTimeout(() => {
-        const p = prefsRef.current;
-        if (document.hidden || reduced || !p.sustos || !p.sustoSilhueta) return;
-        let idx = Math.floor(Math.random() * ZONAS_PRESENCA.length);
-        if (idx === ultimaPresencaIdxRef.current) {
-          idx = (idx + 1 + Math.floor(Math.random() * (ZONAS_PRESENCA.length - 1))) % ZONAS_PRESENCA.length;
-        }
-        ultimaPresencaIdxRef.current = idx;
-        setPresencaZonaIdx(idx);
-        gargantaAudio.criaturaRespirar(); // a Presença se aproxima do player parado
-      }, GARGANTA_ABISMO_CFG.extras.presencaIdleMs);
+    // Handlers leves: só guardam posição alvo (zero layout/query/setState pesado no pointermove)
+    const onPointerDown = (e: PointerEvent) => {
+      const agora = performance.now();
+      const lx = clamp(e.clientX - containerLeft, 0, viewW);
+      if (e.pointerType === "touch") {
+        if (activePointerId !== null && e.pointerId !== activePointerId) return;
+        const ly = clamp(e.clientY - containerTop - cfgL.deslocamentoToqueY, 0, viewH);
+        activePointerId = e.pointerId;
+        tocando = true;
+        ultimoToqueMs = agora;
+        alvoX = lx;
+        alvoY = ly;
+        repousoX = lx;
+        repousoY = ly;
+        mouseRealX = lx;
+        mouseRealY = ly;
+        ultimoMovimentoMs = agora;
+        return;
+      }
+      const ly = clamp(e.clientY - containerTop, 0, viewH);
+      alvoX = lx;
+      alvoY = ly;
+      mouseRealX = lx;
+      mouseRealY = ly;
+      ultimoMovimentoMs = agora;
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      const moveuPouco = Math.hypot(e.clientX - mouseRealX, e.clientY - mouseRealY) < 5;
-      mouseRealX = e.clientX;
-      mouseRealY = e.clientY;
-      alvoX = e.clientX;
-      alvoY = e.clientY;
+      const lx = clamp(e.clientX - containerLeft, 0, viewW);
       if (e.pointerType === "touch") {
+        if (activePointerId !== null && e.pointerId !== activePointerId) return;
+        const ly = clamp(e.clientY - containerTop - cfgL.deslocamentoToqueY, 0, viewH);
+        const agora = performance.now();
         tocando = true;
-        ultimoToqueMs = performance.now();
-        forcaTouch = 1;
+        ultimoToqueMs = agora;
+        ultimoMovimentoMs = agora;
+        alvoX = lx;
+        alvoY = ly;
+        repousoX = lx;
+        repousoY = ly;
+        mouseRealX = lx;
+        mouseRealY = ly;
+        return;
       }
-      const target = e.target as HTMLElement | null;
-      interativoHover = Boolean(
-        target?.closest("a, button, input, select, textarea, .gg-card, [role='button']"),
-      );
-      if (!moveuPouco) {
-        armarOciosidade();
+      const ly = clamp(e.clientY - containerTop, 0, viewH);
+      const dx = lx - mouseRealX;
+      const dy = ly - mouseRealY;
+      mouseRealX = lx;
+      mouseRealY = ly;
+      alvoX = lx;
+      alvoY = ly;
+      if (dx * dx + dy * dy >= 16) {
+        ultimoMovimentoMs = performance.now();
       }
     };
 
-    const onTouchStart = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (!t) return;
-      tocando = true;
-      ultimoToqueMs = performance.now();
-      forcaTouch = 1;
-      alvoX = t.clientX;
-      alvoY = t.clientY;
-      mouseRealX = t.clientX;
-      mouseRealY = t.clientY;
-      armarOciosidade();
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (!t) return;
-      tocando = true;
-      ultimoToqueMs = performance.now();
-      alvoX = t.clientX;
-      alvoY = t.clientY;
-      mouseRealX = t.clientX;
-      mouseRealY = t.clientY;
-    };
-
-    const onTouchEnd = () => {
+    const onPointerUpOuCancel = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
+      activePointerId = null;
       tocando = false;
       ultimoToqueMs = performance.now();
+      repousoX = alvoX;
+      repousoY = alvoY;
+      inclinacaoRef.current.recalibrar = true;
     };
 
     const onFocusIn = (e: FocusEvent) => {
@@ -505,62 +861,143 @@ export function GargantaHorrorLayer() {
       if (!el || typeof el.getBoundingClientRect !== "function") return;
       const r = el.getBoundingClientRect();
       if (r.width === 0 && r.height === 0) return;
-      alvoX = r.left + r.width / 2;
-      alvoY = r.top + r.height / 2;
-      forcaTouch = 1;
+      const fx = clamp(r.left - containerLeft + r.width / 2, 0, viewW);
+      const fy = clamp(r.top - containerTop + r.height / 2, 0, viewH);
+      alvoX = fx;
+      alvoY = fy;
+      repousoX = fx;
+      repousoY = fy;
+      ultimoMovimentoMs = performance.now();
     };
 
-    const onWheel = () => {
-      armarOciosidade();
+    const onScroll = () => {
+      scrollXCache = window.scrollX;
+      scrollYCache = window.scrollY;
+      scrollDirty = true;
+      ultimoMovimentoMs = performance.now();
     };
 
-    armarOciosidade();
+    const onMediaChange = () => {
+      const eraTouch = isTouchPrimary;
+      isTouchPrimary = mqTouch.matches;
+      reduced = mqReduced.matches;
+      if (isTouchPrimary && !eraTouch) {
+        alvoX = viewW * 0.5;
+        alvoY = viewH * 0.5;
+        repousoX = alvoX;
+        repousoY = alvoY;
+      }
+      ultimoCanvas.w = 0;
+    };
+
+    const pararMqTouch = escutarMediaQuery(mqTouch, onMediaChange);
+    const pararMqReduced = escutarMediaQuery(mqReduced, onMediaChange);
+
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("pointerdown", onPointerMove, { passive: true });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
-    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("pointerup", onPointerUpOuCancel, { passive: true });
+    window.addEventListener("pointercancel", onPointerUpOuCancel, { passive: true });
     window.addEventListener("focusin", onFocusIn, { passive: true });
-    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", recalcularGeometria, { passive: true });
+    window.addEventListener("orientationchange", recalcularGeometria, { passive: true });
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", recalcularGeometria, { passive: true });
 
     let rafId = 0;
 
     const frame = (agoraMs: number) => {
-      if (document.hidden) {
-        ultimoFrameMs = agoraMs;
-        rafId = requestAnimationFrame(frame);
-        return;
+      rafId = 0;
+      if (document.hidden) return;
+
+      if (cacheInvalidoRef.current) {
+        reconstruirCacheFixos();
       }
 
-      const dt = Math.min(60, Math.max(8, agoraMs - ultimoFrameMs));
+      const dt = Math.min(60, Math.max(4, agoraMs - ultimoFrameMs));
       ultimoFrameMs = agoraMs;
-      frameCount += 1;
 
       const tSeg = agoraMs / 1000;
       const prefs = prefsRef.current;
 
-      // Mobile sem toque: apaga devagar e depois vaga suavemente sozinha
-      if (isTouchDevice && !tocando) {
-        const semToqueMs = agoraMs - ultimoToqueMs;
-        if (semToqueMs < 2400) {
-          forcaTouch = Math.max(0.18, 1 - semToqueMs / 2400);
-        } else {
-          forcaTouch = 0.56 + ruidoSuave1D(tSeg * 0.7) * 0.1;
-          alvoX = window.innerWidth * (0.5 + 0.32 * Math.sin(tSeg * 0.37));
-          alvoY = window.innerHeight * (0.45 + 0.26 * Math.cos(tSeg * 0.29));
+      // Controle de ociosidade por timestamp (zero clearTimeout/setState no pointermove)
+      const ociosoMs = agoraMs - ultimoMovimentoMs;
+      if (ociosoMs < GARGANTA_ABISMO_CFG.olhos.idleFocoMs) {
+        if (olhosTravadosLocal || presencaAtivaLocal) {
+          registrarAtividade(ultimoMovimentoMs);
+        }
+      } else {
+        if (!olhosTravadosLocal) {
+          olhosTravadosLocal = true;
+          setOlhosTravados(true);
+        }
+        if (
+          !presencaAtivaLocal &&
+          !reduced &&
+          prefs.sustos &&
+          prefs.sustoSilhueta &&
+          ociosoMs >= GARGANTA_ABISMO_CFG.extras.presencaIdleMs
+        ) {
+          presencaAtivaLocal = true;
+          let idx = Math.floor(Math.random() * ZONAS_PRESENCA.length);
+          if (idx === ultimaPresencaIdxRef.current) {
+            idx =
+              (idx + 1 + Math.floor(Math.random() * (ZONAS_PRESENCA.length - 1))) %
+              ZONAS_PRESENCA.length;
+          }
+          ultimaPresencaIdxRef.current = idx;
+          setPresencaZonaIdx(idx);
+          gargantaAudio.criaturaRespirar();
         }
       }
 
-      // Lerp ~0.15 para parecer lanterna na mão
-      curX += (alvoX - curX) * cfgL.lerp;
-      curY += (alvoY - curY) * cfgL.lerp;
+      // Comportamento no celular: fica onde parou e após 2.5s respira/flutua devagar (ou segue inclinação)
+      let fatorLuz = 1;
+      let fatorRaioResp = 1;
+      if (isTouchPrimary && !tocando) {
+        const semToqueMs = agoraMs - ultimoToqueMs;
+        const inc = inclinacaoRef.current;
+        const tiltX = !reduced && inc.ativa ? inc.dx : 0;
+        const tiltY = !reduced && inc.ativa ? inc.dy : 0;
+
+        if (!reduced && semToqueMs >= cfgL.ociosoRespiracaoMs) {
+          const idlePosMs = semToqueMs - cfgL.ociosoRespiracaoMs;
+          const rampa = Math.min(1, idlePosMs / 1400);
+          const ondaResp = Math.sin(idlePosMs * 0.0022);
+          fatorRaioResp = 1 + ondaResp * 0.075 * rampa;
+          fatorLuz = 0.94 + ondaResp * 0.06 * rampa;
+
+          const ampX = Math.min(viewW * 0.12, 46) * rampa;
+          const ampY = Math.min(viewH * 0.09, 36) * rampa;
+          const driftX = Math.sin(idlePosMs * 0.00055) * ampX;
+          const driftY = Math.cos(idlePosMs * 0.00043) * ampY;
+
+          alvoX = clamp(repousoX + tiltX + driftX, 24, viewW - 24);
+          alvoY = clamp(repousoY + tiltY + driftY, 24, viewH - 24);
+        } else {
+          alvoX = clamp(repousoX + tiltX, 0, viewW);
+          alvoY = clamp(repousoY + tiltY, 0, viewH);
+        }
+      }
+
+      // Lerp responsivo independente de taxa de atualização (60/120/144Hz); fator 1 em reduced-motion
+      const lerpBase = reduced ? 1 : isTouchPrimary ? (tocando ? cfgL.lerpToque : 0.18) : cfgL.lerp;
+      const fatorLerp = lerpBase >= 1 ? 1 : 1 - Math.pow(1 - lerpBase, dt / 16.667);
+      curX += (alvoX - curX) * fatorLerp;
+      curY += (alvoY - curY) * fatorLerp;
+      if (Math.abs(alvoX - curX) < 0.08) curX = alvoX;
+      if (Math.abs(alvoY - curY) < 0.08) curY = alvoY;
       curPosRef.current.x = curX;
       curPosRef.current.y = curY;
 
-      // Flicker orgânico com ruído + falhas de 80–200ms + apagão de 2s do easter egg "abismo"
-      let fatorLuz = forcaTouch;
-      const raioBaseDyn = prefs.raioLanterna;
-      let raioAtual: number = raioBaseDyn;
+      // Raio proporcional no mobile (min(vw, vh) * 0.35), mantendo ajuste staff no desktop e mobile
+      const escalaStaff = prefs.raioLanterna / cfgL.raioBase;
+      const menorLado = Math.min(viewW, viewH);
+      const raioBaseDyn = isTouchPrimary
+        ? clamp(menorLado * cfgL.fatorRaioMobile * escalaStaff, 96, menorLado * 0.48)
+        : prefs.raioLanterna;
+
+      let raioAtual = raioBaseDyn * fatorRaioResp;
       const emBlackoutAbismo = agoraMs < blackoutAteRef.current;
 
       if (emBlackoutAbismo) {
@@ -570,11 +1007,9 @@ export function GargantaHorrorLayer() {
         const n1 = ruidoSuave1D(tSeg * 6.5);
         const n2 = ruidoSuave1D(tSeg * 19.3 + 41.7) * 0.45;
         const flicker = (n1 + n2) * cfgL.flickerForca * Math.max(0.35, prefs.freqGlitch);
-        raioAtual = Math.max(
-          raioBaseDyn - 26,
-          Math.min(raioBaseDyn + 24, raioBaseDyn + flicker * 80),
-        );
-        fatorLuz *= Math.max(0.65, 1 + flicker * 0.42);
+        const raioAlvo = raioAtual + flicker * (isTouchPrimary ? 44 : 80);
+        raioAtual = clamp(raioAlvo, raioBaseDyn * 0.78, raioBaseDyn * 1.18);
+        fatorLuz *= Math.max(0.68, 1 + flicker * (isTouchPrimary ? 0.28 : 0.42));
 
         if (agoraMs >= proximaFalhaMs) {
           const durFalha =
@@ -591,140 +1026,200 @@ export function GargantaHorrorLayer() {
         }
       }
 
-      // 1) Atualiza camada de escuridão da lanterna
-      const ov = lanternaOverlayRef.current;
-      if (ov) {
-        ov.style.opacity = "1";
+      // 1) Atualiza canvas da lanterna (gradiente pré-cacheado, redesenha só quando muda)
+      if (ctx && spriteLanterna) {
         const centroOp = emBlackoutAbismo
           ? 0.99
-          : Math.min(0.88, Math.max(0.08, 1 - 0.88 * fatorLuz));
+          : clamp(1 - 0.88 * fatorLuz, 0.08, 0.88);
         const foraOp = emBlackoutAbismo ? 0.99 : prefs.escuridao;
-        const meioR = Math.round(raioAtual * 0.48);
-        const fimR = Math.round(raioAtual);
-        ov.style.background = `radial-gradient(circle ${fimR}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px, rgba(0,0,0,${centroOp.toFixed(2)}) 0%, rgba(0,0,0,${(centroOp + 0.22).toFixed(2)}) ${meioR}px, rgba(0,0,0,${foraOp.toFixed(2)}) 100%)`;
-      }
+        const mudouCanvas =
+          Math.abs(curX - ultimoCanvas.x) >= 0.25 ||
+          Math.abs(curY - ultimoCanvas.y) >= 0.25 ||
+          Math.abs(raioAtual - ultimoCanvas.r) >= 0.4 ||
+          Math.abs(centroOp - ultimoCanvas.centroOp) >= 0.004 ||
+          Math.abs(foraOp - ultimoCanvas.foraOp) >= 0.004 ||
+          viewW !== ultimoCanvas.w ||
+          viewH !== ultimoCanvas.h ||
+          dpr !== ultimoCanvas.dpr;
 
-      // 2) Atualiza máscara da camada secreta (só aparece onde a lanterna passa)
-      const seg = segredosLayerRef.current;
-      if (seg) {
-        seg.style.opacity = String(Math.min(0.92, fatorLuz));
-        const maskStr = `radial-gradient(circle ${Math.round(raioAtual * 0.96)}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.55) 45%, transparent 100%)`;
-        seg.style.maskImage = maskStr;
-        seg.style.webkitMaskImage = maskStr;
-      }
+        if (mudouCanvas) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = 1;
+          ctx.clearRect(0, 0, viewW, viewH);
+          ctx.fillStyle = `rgba(0, 0, 0, ${foraOp.toFixed(3)})`;
+          ctx.fillRect(0, 0, viewW, viewH);
 
-      // 2b) Libera clique no rosto escondido SOMENTE quando a lanterna ilumina ele
-      const rostoBtn = rostoBtnRef.current;
-      if (rostoBtn) {
-        const rr = rostoBtn.getBoundingClientRect();
-        const rcx = rr.left + rr.width / 2;
-        const rcy = rr.top + rr.height / 2;
-        const distR = Math.hypot(curX - rcx, curY - rcy);
-        const iluminado = !emBlackoutAbismo && distR < raioAtual * 0.95;
-        rostoBtn.style.pointerEvents = iluminado ? "auto" : "none";
-        rostoBtn.style.opacity = iluminado ? "0.88" : "0";
-      }
-
-      // 3) Pontinho/brasa discreto do cursor
-      const brasa = brasaRef.current;
-      if (brasa) {
-        brasa.style.transform = `translate3d(${mouseRealX.toFixed(1)}px, ${mouseRealY.toFixed(1)}px, 0)`;
-        brasa.classList.toggle("is-hover", interativoHover);
-        brasa.classList.toggle("is-falha", agoraMs < falhaAteMs || emBlackoutAbismo);
-      }
-
-      // 4) Rastreamento de todos os olhos laterais + olhos brancos da criatura do Hero
-      for (let i = 0; i < olhosRefs.current.length; i++) {
-        const el = olhosRefs.current[i];
-        if (!el) continue;
-        const pup = el.querySelector<SVGGElement>(".gg-pupila");
-        if (!pup) continue;
-        const rect = el.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const ang = Math.atan2(curY - cy, curX - cx);
-        const dist = olhosTravadosRef.current
-          ? 1
-          : Math.min(1, Math.hypot(curX - cx, curY - cy) / 340);
-        pup.setAttribute(
-          "transform",
-          `translate(${(Math.cos(ang) * 9.5 * dist).toFixed(1)}, ${(Math.sin(ang) * 5.2 * dist).toFixed(1)})`,
-        );
-      }
-
-      const entOlhos = document.getElementById("ggEntOlhosReact");
-      if (entOlhos) {
-        // Com a fenda viva aberta (estágio 4+), os olhos são puxados para ela.
-        const fenda = lerAlvoFenda();
-        const f = fenda ? Math.min(1, Math.max(0, fenda.forca)) : 0;
-        const olharX = fenda ? curX * (1 - f) + fenda.x * f : curX;
-        const olharY = fenda ? curY * (1 - f) + fenda.y * f : curY;
-        const nx = (olharX / Math.max(1, window.innerWidth) - 0.5) * 2;
-        const ny = (olharY / Math.max(1, window.innerHeight) - 0.5) * 2;
-        entOlhos.setAttribute("transform", `translate(${(nx * 5).toFixed(1)}, ${(ny * 3.5).toFixed(1)})`);
-      }
-
-      // 4b) Cards encolhendo sob a lanterna + Dōjutsu Sem Dono (a cada 2 frames, lê tudo antes de escrever para evitar layout thrashing)
-      if (frameCount % 2 === 0 && !reduced) {
-        const cards = document.querySelectorAll<HTMLElement>(".gg-loja .gg-card");
-        const medicoes: {
-          card: HTMLElement;
-          cx: number;
-          cy: number;
-          w: number;
-          h: number;
-          sobLuz: boolean;
-        }[] = [];
-        cards.forEach((card) => {
-          const r = card.getBoundingClientRect();
-          const cx = r.left + r.width / 2;
-          const cy = r.top + r.height / 2;
-          const sobLuz =
-            !emBlackoutAbismo &&
-            Math.hypot(curX - cx, curY - cy) < raioAtual + Math.min(r.width, r.height) * 0.35;
-          medicoes.push({ card, cx, cy, w: r.width, h: r.height, sobLuz });
-        });
-        for (const { card, cx, cy, w, h, sobLuz } of medicoes) {
-          card.classList.toggle("gg-sob-luz", sobLuz);
-
-          // Tentáculos do card: direção do ponteiro e quão perto ele está (CSS faz o resto).
-          const px = Math.max(-1, Math.min(1, (mouseRealX - cx) / (w / 2 + 90)));
-          const py = Math.max(-1, Math.min(1, (mouseRealY - cy) / (h / 2 + 90)));
-          const fora = Math.max(Math.abs(mouseRealX - cx) - w / 2, Math.abs(mouseRealY - cy) - h / 2);
-          const perto = Math.max(0, Math.min(1, 1 - fora / 150));
-          const antes = Number(card.dataset.ggPerto ?? "-1");
-          if (Math.abs(antes - perto) > 0.02 || (perto > 0 && card.dataset.ggPx !== px.toFixed(2))) {
-            card.dataset.ggPerto = perto.toFixed(2);
-            card.dataset.ggPx = px.toFixed(2);
-            card.style.setProperty("--gg-perto", perto.toFixed(2));
-            card.style.setProperty("--gg-px", px.toFixed(2));
-            card.style.setProperty("--gg-py", py.toFixed(2));
+          const cutAlpha = clamp((foraOp - centroOp) / Math.max(0.01, foraOp), 0, 1);
+          if (cutAlpha > 0.005 && raioAtual > 1) {
+            ctx.globalCompositeOperation = "destination-out";
+            ctx.globalAlpha = cutAlpha;
+            ctx.drawImage(
+              spriteLanterna,
+              curX - raioAtual,
+              curY - raioAtual,
+              raioAtual * 2,
+              raioAtual * 2,
+            );
           }
 
-          // Dōjutsu Sem Dono: olho do card segue cursor e fecha se ficar tempo demais sob luz
-          if (card.dataset.ggDojutsu === "1") {
-            const pup = card.querySelector<SVGGElement>(".gg-dojutsu-pupila");
-            if (pup) {
+          ultimoCanvas.x = curX;
+          ultimoCanvas.y = curY;
+          ultimoCanvas.r = raioAtual;
+          ultimoCanvas.centroOp = centroOp;
+          ultimoCanvas.foraOp = foraOp;
+          ultimoCanvas.w = viewW;
+          ultimoCanvas.h = viewH;
+          ultimoCanvas.dpr = dpr;
+        }
+      }
+
+      // 2) Atualiza máscara da camada secreta só por variáveis CSS (sem reconstruir string radial-gradient)
+      const seg = segredosLayerRef.current;
+      if (seg) {
+        const segOp = Math.min(0.92, fatorLuz);
+        const segR = Math.round(raioAtual * 0.96);
+        if (Math.abs(segOp - ultimoSegredo.op) >= 0.015) {
+          seg.style.opacity = segOp.toFixed(2);
+          ultimoSegredo.op = segOp;
+        }
+        if (Math.abs(curX - ultimoSegredo.x) >= 0.4) {
+          seg.style.setProperty("--gg-lx", `${curX.toFixed(1)}px`);
+          ultimoSegredo.x = curX;
+        }
+        if (Math.abs(curY - ultimoSegredo.y) >= 0.4) {
+          seg.style.setProperty("--gg-ly", `${curY.toFixed(1)}px`);
+          ultimoSegredo.y = curY;
+        }
+        if (Math.abs(segR - ultimoSegredo.r) >= 1) {
+          seg.style.setProperty("--gg-lr", `${segR}px`);
+          ultimoSegredo.r = segR;
+        }
+      }
+
+      // 2b) Libera clique no rosto escondido SOMENTE quando a lanterna ilumina ele (posição cacheada)
+      const rostoBtn = rostoBtnRef.current;
+      if (rostoBtn && rostoCentro) {
+        const distR = Math.hypot(curX - rostoCentro.cx, curY - rostoCentro.cy);
+        const iluminado = !emBlackoutAbismo && distR < raioAtual * 0.95;
+        if (rostoCentro.iluminado !== iluminado) {
+          rostoCentro.iluminado = iluminado;
+          rostoBtn.style.pointerEvents = iluminado ? "auto" : "none";
+          rostoBtn.style.opacity = iluminado ? "0.88" : "0";
+        }
+      }
+
+      // 3) Rastreamento dos olhos laterais (geometria e refs cacheadas; zero getBoundingClientRect)
+      for (let i = 0; i < olhosCache.length; i++) {
+        const o = olhosCache[i];
+        const dx = curX - o.cx;
+        const dy = curY - o.cy;
+        const ang = Math.atan2(dy, dx);
+        const dist = olhosTravadosRef.current ? 1 : Math.min(1, Math.hypot(dx, dy) / 340);
+        const tx = Math.round(Math.cos(ang) * 9.5 * dist * 10) / 10;
+        const ty = Math.round(Math.sin(ang) * 5.2 * dist * 10) / 10;
+        if (tx !== o.tx || ty !== o.ty) {
+          o.tx = tx;
+          o.ty = ty;
+          o.pupila.setAttribute("transform", `translate(${tx}, ${ty})`);
+        }
+      }
+
+      if (!entOlhosEl || !entOlhosEl.isConnected) {
+        entOlhosEl = document.getElementById("ggEntOlhosReact");
+      }
+      if (entOlhosEl) {
+        const fenda = lerAlvoFenda();
+        const f = fenda ? clamp(fenda.forca, 0, 1) : 0;
+        const olharX = fenda ? curX * (1 - f) + fenda.x * f : curX;
+        const olharY = fenda ? curY * (1 - f) + fenda.y * f : curY;
+        const tx = Math.round(((olharX / Math.max(1, viewW) - 0.5) * 10) * 10) / 10;
+        const ty = Math.round(((olharY / Math.max(1, viewH) - 0.5) * 7) * 10) / 10;
+        if (tx !== entLastTx || ty !== entLastTy) {
+          entLastTx = tx;
+          entLastTy = ty;
+          entOlhosEl.setAttribute("transform", `translate(${tx}, ${ty})`);
+        }
+      }
+
+      // 4b) Cards sob a lanterna + Dōjutsu Sem Dono (usando rects cacheados + scrollCache, sem reflow!)
+      const precisaAtualizarCards =
+        !reduced &&
+        cardsCache.length > 0 &&
+        (scrollDirty ||
+          emBlackoutAbismo !== ultimoCardBlackout ||
+          Math.abs(curX - ultimoCardCurX) >= 1.5 ||
+          Math.abs(curY - ultimoCardCurY) >= 1.5 ||
+          dojutsuLuzMs > 0 ||
+          dojutsuFechadoAte > 0);
+
+      if (precisaAtualizarCards) {
+        scrollDirty = false;
+        ultimoCardCurX = curX;
+        ultimoCardCurY = curY;
+        ultimoCardBlackout = emBlackoutAbismo;
+
+        for (let i = 0; i < cardsCache.length; i++) {
+          const item = cardsCache[i];
+          const cx = item.docLeft - scrollXCache - containerLeft + item.w / 2;
+          const cy = item.docTop - scrollYCache - containerTop + item.h / 2;
+          const sobLuz =
+            !emBlackoutAbismo &&
+            Math.hypot(curX - cx, curY - cy) < raioAtual + Math.min(item.w, item.h) * 0.35;
+
+          if (sobLuz !== item.sobLuz) {
+            item.sobLuz = sobLuz;
+            item.card.classList.toggle("gg-sob-luz", sobLuz);
+          }
+
+          // Tentáculos reativos ao ponteiro nos cards (desktop; poupado no mobile)
+          if (!isTouchPrimary) {
+            const pxNum = clamp((mouseRealX - cx) / (item.w / 2 + 90), -1, 1);
+            const pyNum = clamp((mouseRealY - cy) / (item.h / 2 + 90), -1, 1);
+            const fora = Math.max(
+              Math.abs(mouseRealX - cx) - item.w / 2,
+              Math.abs(mouseRealY - cy) - item.h / 2,
+            );
+            const perto = clamp(1 - fora / 150, 0, 1);
+            const pxStr = pxNum.toFixed(2);
+            const pyStr = pyNum.toFixed(2);
+            if (Math.abs(item.perto - perto) > 0.02 || (perto > 0 && (item.px !== pxStr || item.py !== pyStr))) {
+              item.perto = perto;
+              item.px = pxStr;
+              item.py = pyStr;
+              const pertoStr = perto.toFixed(2);
+              item.card.style.setProperty("--gg-perto", pertoStr);
+              item.card.style.setProperty("--gg-px", pxStr);
+              item.card.style.setProperty("--gg-py", pyStr);
+            }
+          }
+
+          // Dōjutsu Sem Dono: olho do card segue a luz e fecha se ficar tempo demais iluminado
+          if (item.dojutsu) {
+            if (item.pupila) {
               const ang = Math.atan2(curY - cy, curX - cx);
               const dist = Math.min(1, Math.hypot(curX - cx, curY - cy) / 260);
-              pup.setAttribute(
-                "transform",
-                `translate(${(Math.cos(ang) * 6.5 * dist).toFixed(1)}, ${(Math.sin(ang) * 4.2 * dist).toFixed(1)})`,
-              );
+              const tx = Math.round(Math.cos(ang) * 6.5 * dist * 10) / 10;
+              const ty = Math.round(Math.sin(ang) * 4.2 * dist * 10) / 10;
+              if (tx !== item.dojTx || ty !== item.dojTy) {
+                item.dojTx = tx;
+                item.dojTy = ty;
+                item.pupila.setAttribute("transform", `translate(${tx}, ${ty})`);
+              }
             }
             if (sobLuz && agoraMs > dojutsuFechadoAte) {
-              dojutsuLuzMs += dt * 2;
+              dojutsuLuzMs += dt;
               if (dojutsuLuzMs >= 2400) {
                 dojutsuLuzMs = 0;
                 dojutsuFechadoAte = agoraMs + 3400;
-                card.classList.add("is-olho-fechado");
+                item.card.classList.add("is-olho-fechado");
               }
             } else if (!sobLuz) {
-              dojutsuLuzMs = Math.max(0, dojutsuLuzMs - dt);
+              dojutsuLuzMs = Math.max(0, dojutsuLuzMs - dt * 0.5);
             }
             if (dojutsuFechadoAte > 0 && agoraMs >= dojutsuFechadoAte) {
               dojutsuFechadoAte = 0;
-              card.classList.remove("is-olho-fechado");
+              item.card.classList.remove("is-olho-fechado");
             }
           }
         }
@@ -732,7 +1227,7 @@ export function GargantaHorrorLayer() {
 
       // 5) Atualiza todos os canvases de tentáculos ativos no mesmo rAF!
       if (motorTentaculos.temAtivos()) {
-        motorTentaculos.atualizar(agoraMs, mouseRealX, mouseRealY);
+        motorTentaculos.atualizar(agoraMs, mouseRealX + containerLeft, mouseRealY + containerTop);
       }
 
       // 6) Quem pegou carona no loop único (ex.: fenda viva) desenha no mesmo frame.
@@ -741,19 +1236,45 @@ export function GargantaHorrorLayer() {
       rafId = requestAnimationFrame(frame);
     };
 
-    rafId = requestAnimationFrame(frame);
+    const iniciarLoop = () => {
+      if (rafId || document.hidden) return;
+      ultimoFrameMs = performance.now();
+      rafId = requestAnimationFrame(frame);
+    };
+
+    const pararLoop = () => {
+      if (!rafId) return;
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        pararLoop();
+      } else {
+        iniciarLoop();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    iniciarLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      pararLoop();
+      pararMqTouch();
+      pararMqReduced();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerdown", onPointerMove);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("pointerup", onPointerUpOuCancel);
+      window.removeEventListener("pointercancel", onPointerUpOuCancel);
       window.removeEventListener("focusin", onFocusIn);
-      window.removeEventListener("wheel", onWheel);
-      if (idleOlhosTimer) clearTimeout(idleOlhosTimer);
-      if (idlePresencaTimer) clearTimeout(idlePresencaTimer);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", recalcularGeometria);
+      window.removeEventListener("orientationchange", recalcularGeometria);
+      vv?.removeEventListener("resize", recalcularGeometria);
+      observer?.disconnect();
+      if (cardsTimer) clearTimeout(cardsTimer);
       motorTentaculos.limparTudo();
     };
   }, [ativo]);
@@ -838,7 +1359,10 @@ export function GargantaHorrorLayer() {
         ? 2
         : 1;
 
-  const olhos = OLHOS_ESPALHADOS.filter((o) => o.nivelMin <= nivel);
+  const olhosFiltrados = OLHOS_ESPALHADOS.filter((o) => o.nivelMin <= nivel);
+  const olhos = isMobileTouch
+    ? olhosFiltrados.slice(0, Math.max(2, Math.ceil(olhosFiltrados.length / 2)))
+    : olhosFiltrados;
   const zonaPresenca = presencaZonaIdx !== null ? ZONAS_PRESENCA[presencaZonaIdx] : null;
 
   return (
@@ -1066,13 +1590,20 @@ export function GargantaHorrorLayer() {
         </span>
       ) : null}
 
-      {/* Camada de escuridão fixa da "Lanterninha Fraca" cobrindo a tela inteira */}
-      <div ref={lanternaOverlayRef} className="gg-lanterna-overlay" aria-hidden="true" />
+      {/* Camada de escuridão fixa da "Lanterninha Fraca" em canvas cacheado cobrindo 100dvh */}
+      <canvas ref={lanternaCanvasRef} className="gg-lanterna-overlay" aria-hidden="true" />
       <div className="gg-vinheta-pesada" aria-hidden="true" />
 
-      {/* Cursor customizado (brasa discreta) */}
-      <div ref={brasaRef} className="gg-cursor-brasa" aria-hidden="true" />
-
+      {/* Permissão opcional de movimento/inclinação no iOS */}
+      {mostrarBotaoMovimento ? (
+        <button
+          type="button"
+          className="gg-btn-movimento"
+          onClick={ativarMovimentoIOS}
+        >
+          Ativar movimento
+        </button>
+      ) : null}
     </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -76,11 +77,16 @@ export default function FichaPublicaNinjaPage() {
 
   return (
     <section aria-labelledby="ninjaPublicTitle">
-      <div style={{ marginBottom: 16 }}>
+      <div style={{ marginBottom: 16, display: "flex", flexWrap: "wrap", gap: 8 }}>
         <Link href="/perfil" className="btn sec sm">
           <SwIcon name="i-back" />
           <NarutoText>Voltar para meu ninja</NarutoText>
         </Link>
+        {isAdminPainel && dados ? (
+          <Link href={`/admin/jogadores?j=${encodeURIComponent(dados.jogador.id)}&aba=inventario`} className="btn sec sm">
+            <NarutoText>Gerenciar inventário</NarutoText>
+          </Link>
+        ) : null}
       </div>
 
       <div className="ph">
@@ -90,13 +96,14 @@ export default function FichaPublicaNinjaPage() {
           </NarutoText>
         </h1>
         <p>
-          Ficha pública shinobi. Saldo, inventário e extrato são privados e
-          visíveis apenas para o dono.
+          Ficha shinobi. Saldo, inventário e extrato ficam no perfil privado.
         </p>
       </div>
 
       {carregandoEfetivo ? (
-        <div className="sk-manga" style={{ height: 340 }} />
+        <div className="carregamento-painel" style={{ minHeight: 340 }}>
+          <IndicadorCarregamento texto="Carregando ficha…" />
+        </div>
       ) : dados ? (
         <div className="perfil-stack">
           <CarteirinhaNinja

@@ -1,0 +1,28 @@
+.indicador-carregamento {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65em;
+  vertical-align: middle;
+}
+
+.indicador-carregamento img {
+  flex: none;
+  animation: girar-indicador 1.6s linear infinite;
+}
+
+.carregamento-painel {
+  display: grid;
+  min-height: 180px;
+  place-items: center;
+  padding: 24px;
+}
+
+@keyframes girar-indicador {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicador-carregamento img {
+    animation: none;
+  }
+}

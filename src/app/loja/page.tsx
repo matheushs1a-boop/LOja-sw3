@@ -232,6 +232,7 @@ export default function LojaPage() {
             <button
               type="button"
               className="btn sec sm"
+              data-som="ui_clique"
               onClick={limparFiltros}
             >
               <NarutoText>Limpar filtros</NarutoText>
@@ -252,6 +253,7 @@ export default function LojaPage() {
           <button
             type="button"
             className="btn-naruto-mais"
+            data-som="ui_clique"
             onClick={() => setLimite((n) => n + ITENS_PASSO)}
           >
             <span className="nmais-hanko" aria-hidden="true">

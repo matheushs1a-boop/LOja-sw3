@@ -1,20 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { AdminSubnav } from "@/components/AdminSubnav";
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import { NarutoText } from "@/components/NarutoText";
 import { AdminDadosProvider, useAdminDados } from "./AdminDados";
 import { estaGargantaAtiva } from "@/lib/garganta";
 
 function Conteudo({ children }: { children: React.ReactNode }) {
   const { combates, fila } = useAdminDados();
-  const { gargantaConfig, entrarNaGarganta, notasPendentesCount } = useApp();
+  const { gargantaConfig, entrarNaGarganta, notasPendentesCount, rosterStaffCarregado } = useApp();
+  const router = useRouter();
   const pathname = usePathname();
   const ehAuditoria = pathname.startsWith("/admin/auditoria");
   const ehGarganta = pathname.startsWith("/admin/garganta");
   const secao = pathname.split("/")[2] ?? "combate";
+  const usaJogadores = ["combate", "jogadores", "notas", "auditoria"].includes(secao)
+    || /^\/admin\/moderacao\/(spin|recompensas)(\/|$)/.test(pathname);
   const SUBTITULOS: Record<string, string> = {
     notas: "Pendências dos jogadores: entregas no RP, fichas e recompensas.",
     missoes: "Crie missões e avalie as entregas dos jogadores.",
@@ -67,7 +71,16 @@ function Conteudo({ children }: { children: React.ReactNode }) {
           notasPendentes={notasPendentesCount}
           missoesPendentes={fila.length}
         />
-        <div className="stf-corpo">{children}</div>
+        <div className="stf-corpo">
+          {usaJogadores && !rosterStaffCarregado ? (
+            <div className="stf-acoes">
+              <IndicadorCarregamento />
+              <button type="button" className="stf-btn sec sm" onClick={() => router.refresh()}>
+                Atualizar dados da staff
+              </button>
+            </div>
+          ) : children}
+        </div>
       </div>
     </section>
   );

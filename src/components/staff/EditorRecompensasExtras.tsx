@@ -21,6 +21,7 @@ const OPCOES: { tipo: Tipo; rotulo: string }[] = [
 ];
 
 const MAX_QTD: Record<Tipo, number> = { sryo: 1_000_000, stoken: 1_000_000, xp: 1_000_000, item: 999, lootbox: 50, rp: 1_000_000 };
+export const OPCOES_ORBS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 // Uma busca só por página: vários editores abertos dividem a mesma lista.
 let cacheLootboxes: Promise<TipoLootbox[]> | null = null;
@@ -52,6 +53,7 @@ export function EditorRecompensasExtras({
 }) {
   const { itens, gargantaItens } = useApp();
   const listGargantaId = useId();
+  const listOrbsId = useId();
   const itensBot = useMemo(
     () => itens.filter((i) => i.lethItemId).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
     [itens],
@@ -212,13 +214,19 @@ export function EditorRecompensasExtras({
                       <input
                         aria-label="Orbs por lootbox"
                         inputMode="numeric"
-                        value={orbsPorLb ? String(orbsPorLb) : ""}
-                        placeholder={String(lbSel?.esferas ?? 5)}
+                        list={listOrbsId}
+                        value={e.esferas ?? ""}
+                        placeholder={`Padrão (${lbSel?.esferas ?? 1})`}
                         onChange={(ev) => {
-                          const raw = ev.target.value.replace(/\D/g, "");
-                          if (!raw) return trocar(i, { ...e, esferas: undefined });
-                          const n = Math.min(8, Math.max(1, parseInt(raw, 10)));
-                          trocar(i, { ...e, esferas: n });
+                          const bruto = ev.target.value;
+                          if (bruto === "") {
+                            trocar(i, { ...e, esferas: undefined });
+                          } else if (/^[1-8]$/.test(bruto)) {
+                            trocar(i, { ...e, esferas: Number(bruto) });
+                          } else if (ev.nativeEvent instanceof InputEvent && ev.nativeEvent.inputType === "insertText") {
+                            const digito = ev.nativeEvent.data;
+                            if (digito && /^[1-8]$/.test(digito)) trocar(i, { ...e, esferas: Number(digito) });
+                          }
                         }}
                       />
                     </label>
@@ -232,6 +240,12 @@ export function EditorRecompensasExtras({
             );
           })}
         </ul>
+      ) : null}
+
+      {valor.some((e) => e.tipo === "lootbox") ? (
+        <datalist id={listOrbsId}>
+          {OPCOES_ORBS.map((n) => <option key={n} value={n} />)}
+        </datalist>
       ) : null}
 
       {itensGarganta.length ? (

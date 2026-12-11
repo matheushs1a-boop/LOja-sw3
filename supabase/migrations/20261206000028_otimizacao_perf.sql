@@ -160,8 +160,10 @@ begin
   end if;
 end $$;
 
--- Evita reavaliar `public.is_staff()` linha a linha na vitrine da loja
-create or replace function public.vitrine_iro()
+-- A assinatura de retorno da 0012 inclui leth_item_id e usa numeric para valor.
+-- PostgreSQL exige recriar a função para trocar as colunas de RETURNS TABLE.
+drop function if exists public.vitrine_iro();
+create function public.vitrine_iro()
 returns table (item_id bigint, valor integer, quantidade integer, a_venda boolean)
 language sql stable security definer set search_path = ''
 as $$

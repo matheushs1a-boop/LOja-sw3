@@ -8,12 +8,13 @@ import "./ajustes-sons.css";
 
 const LINHAS: { grupo: GrupoPref; rotulo: string; dica: string }[] = [
   { grupo: "geral", rotulo: "Geral", dica: "Volume de todos os sons do site" },
+  { grupo: "musica", rotulo: "Música", dica: "Volume da trilha que toca em loop em todo o site" },
   { grupo: "interface", rotulo: "Interface", dica: "Abas, cliques, janelas e avisos" },
   { grupo: "efeitos", rotulo: "Efeitos", dica: "Missões, loja, spin, lootbox e combate" },
   { grupo: "ambiente", rotulo: "Ambiente", dica: "Fundo e sussurros do Mercado Negro" },
 ];
 
-/** Painel "Sons" de Ajustes: Mudo + volume geral e por grupo, cada um com "Testar". */
+/** Painel "Sons" de Ajustes: mudo, volume geral e volumes por grupo. */
 export function AjustesSons() {
   const [prefs, setPrefs] = useState<PrefsSons | null>(null);
   const testeAmbiente = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -32,7 +33,7 @@ export function AjustesSons() {
     };
   }, []);
 
-  const testar = (grupo: GrupoPref) => {
+  const testar = (grupo: Exclude<GrupoPref, "musica">) => {
     Sons.destravar();
     if (grupo === "ambiente") {
       if (testeAmbiente.current) clearTimeout(testeAmbiente.current);
@@ -71,7 +72,7 @@ export function AjustesSons() {
           <b>
             <NarutoText>Som ligado</NarutoText>
           </b>
-          <small>Efeitos e ambiente tocando</small>
+          <small>Música, efeitos e ambiente</small>
         </button>
         <button type="button" className="mode-opt" aria-pressed={mudo} onClick={() => Sons.setMudo(true)}>
           <b>
@@ -95,7 +96,7 @@ export function AjustesSons() {
                 type="range"
                 min={0}
                 max={100}
-                step={5}
+                step={grupo === "musica" ? 1 : 5}
                 value={valor}
                 disabled={!prefs || mudo}
                 aria-describedby={`${id}-dica`}
@@ -104,15 +105,17 @@ export function AjustesSons() {
                 onChange={(e) => Sons.setVolume(grupo, Number(e.target.value) / 100)}
               />
               <output htmlFor={id}>{valor}%</output>
-              <button
-                type="button"
-                className="btn sec sm"
-                disabled={!prefs || mudo || valor === 0}
-                aria-label={`Testar volume ${rotulo}`}
-                onClick={() => testar(grupo === "geral" ? "interface" : grupo)}
-              >
-                <NarutoText>Testar</NarutoText>
-              </button>
+              {grupo !== "musica" ? (
+                <button
+                  type="button"
+                  className="btn sec sm"
+                  disabled={!prefs || mudo || valor === 0}
+                  aria-label={`Testar volume ${rotulo}`}
+                  onClick={() => testar(grupo === "geral" ? "interface" : grupo)}
+                >
+                  <NarutoText>Testar</NarutoText>
+                </button>
+              ) : null}
               <small id={`${id}-dica`} className="aj-som-dica">
                 {dica}
               </small>

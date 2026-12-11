@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { createServerSupabase, supabaseConfigurado } from "./server";
+import { getSupabaseSession, supabaseConfigurado } from "./server";
 
 /**
  * Modo Staff = cargo DONO, ADM ou MOD (no Discord, gravado em profiles.cargo pela sincronização).
@@ -22,10 +22,7 @@ const lerCargoDaSessao = cache(async () => {
   }
 
   try {
-    const supabase = await createServerSupabase();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const { supabase, user } = await getSupabaseSession();
     if (!user) {
       return { supabase: null, authenticated: false, cargo: null } as const;
     }

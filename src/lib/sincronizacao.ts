@@ -1,8 +1,8 @@
-import type { InitialAppData } from "@/types";
+import type { InitialAppData, ItemLoja } from "@/types";
 
-export const INTERVALO_SYNC_MS = 30_000;
+export const INTERVALO_SYNC_MS = 60_000;
 /** Menor intervalo entre duas leituras disparadas por avisos do Realtime. */
-export const PAUSA_MINIMA_SYNC_MS = 1_000;
+export const PAUSA_MINIMA_SYNC_MS = 2_000;
 
 /**
  * Junta os dados novos aos que já estão na tela, mantendo a MESMA referência do que não mudou
@@ -37,4 +37,47 @@ export function mesclarDados(atual: InitialAppData, novo: InitialAppData): Initi
     };
   }
   return mudou ? (saida as unknown as InitialAppData) : atual;
+}
+
+export interface LinhaVitrine {
+  item_id: number;
+  valor: number | string;
+  quantidade: number;
+  a_venda: boolean;
+}
+
+export function dadosVitrine(linha?: LinhaVitrine) {
+  const valor = Number(linha?.valor ?? 0);
+  return {
+    preco: Number.isFinite(valor) ? Math.max(0, valor) : 0,
+    estoque: linha ? Math.max(0, Number(linha.quantidade)) : 0,
+    aVenda: Boolean(linha?.a_venda),
+  };
+}
+
+export function idsEstoque(valor: unknown): number[] | null {
+  if (!Array.isArray(valor) || !valor.length || valor.length > 64
+    || !valor.every((id) => Number.isSafeInteger(id) && id > 0)) return null;
+  return [...new Set<number>(valor)].sort((a, b) => a - b);
+}
+
+export function atualizarVitrine(atual: InitialAppData, linhas: LinhaVitrine[], somente?: readonly number[]): ItemLoja[] {
+  const selecionados = somente && new Set(somente);
+  const estoquePorItem = new Map(linhas.map((linha) => [Number(linha.item_id), linha]));
+  const eventosPorId = new Map(atual.eventos.map((evento) => [Number(evento.id), evento]));
+  const agora = Date.now();
+
+  return atual.itens.map((item) => {
+    if (item.ativoCatalogo === undefined || (selecionados && !selecionados.has(item.id))) return item;
+    const { preco, estoque, aVenda } = dadosVitrine(estoquePorItem.get(item.id));
+    const evento = item.eventoId ? eventosPorId.get(item.eventoId) : undefined;
+    const eventoAtivo = Boolean(evento?.habilitado)
+      && Date.parse(evento?.inicioIso ?? "") <= agora
+      && Date.parse(evento?.fimIso ?? "") > agora;
+    const ativo = item.ativoCatalogo && aVenda && (!item.eventoId || eventoAtivo);
+    const desconto = Math.max(item.descontoPct ?? 0, eventoAtivo ? (evento?.descontoPct ?? 0) : 0);
+    const descontoEvento = desconto > 0 ? desconto : undefined;
+    if (item.preco === preco && item.estoque === estoque && item.ativo === ativo && item.descontoEvento === descontoEvento) return item;
+    return { ...item, preco, estoque, ativo, descontoEvento };
+  });
 }

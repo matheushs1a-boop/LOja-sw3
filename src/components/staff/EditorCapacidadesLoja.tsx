@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import { useEffect, useState } from "react";
 import { listarCapacidadesEditor, salvarCapacidadeEditor } from "@/app/perfil/capacidades-actions";
 import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
@@ -73,7 +74,7 @@ export function EditorCapacidadesLoja({ jogadorId, kekkei, onAtualizar }: {
     <details className="ficha-editor-manual">
       <summary>Gerenciar capacidades da loja</summary>
       <p className="note-s">Os cargos são alterados no Discord e sincronizados com o Supabase. Fichas, títulos e Kekkei personalizados valem só na loja.</p>
-      {resultado === null && !erro ? <p role="status">Carregando catálogo…</p> : null}
+      {resultado === null && !erro ? <p><IndicadorCarregamento texto="Carregando catálogo…" /></p> : null}
       {resultado && !resultado.ok ? <p className="field-err" role="alert">{resultado.mensagem}</p> : null}
       {dados ? (
         <>

@@ -9,7 +9,7 @@ import {
 import { supabaseBridgeDisponivel } from "../supabase-bridge";
 import type { DiscordRoleCatalogItem } from "../types";
 import { carregarConfigSistemaCargos, extrairCaracteristicasPersonagem } from "./catalog";
-import { cargosPersonagem, getUnlockedResources } from "./permissions";
+import { cargosPersonagem, getUnlockedResources, type UserRolesSnapshot } from "./permissions";
 import { limparNomeCargo, resolverNomeExibicao, seloLimitBreak } from "./nomes";
 import { calcularProgressao, resolverCaracteristicaExclusiva } from "./progressao";
 
@@ -65,9 +65,9 @@ async function carregarNome(userId: string): Promise<string | null> {
   });
 }
 
-export async function carregarCartaoPlayer(userId: string) {
+export async function carregarCartaoPlayer(userId: string, snapshotInicial?: UserRolesSnapshot) {
   const [{ snapshot, resources, adminPolicy }, config, nome, vitaisBruto, girosKekkei, claSpin] = await Promise.all([
-    getUnlockedResources(userId, { requireFreshSync: true }),
+    getUnlockedResources(userId, { requireFreshSync: true, snapshot: snapshotInicial }),
     carregarConfigSistemaCargos(),
     carregarNome(userId),
     carregarVitaisBruto(userId),

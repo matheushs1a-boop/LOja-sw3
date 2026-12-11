@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
@@ -175,11 +176,20 @@ const ABAS: { id: AbaId; rotulo: string; icone: IconeNome }[] = [
   { id: "history", rotulo: "Histórico", icone: "clock" },
 ];
 
-export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | null; onFechar: () => void }) {
+export function PainelJogador({
+  jogador,
+  onFechar,
+  abaInicial = "overview",
+}: {
+  jogador: JogadorPerfil | null;
+  onFechar: () => void;
+  abaInicial?: AbaId;
+}) {
   const router = useRouter();
   const {
     itens,
     usuarioAtual,
+    aplicarResumoJogador,
     ajustarRyoComDesfazer,
     adicionarNotaJogador,
     alterarStatusNota,
@@ -187,7 +197,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
   } = useApp();
   const ehDono = usuarioAtual?.cargo === "dono";
 
-  const [abaAtiva, setAbaAtiva] = useState<AbaId>("overview");
+  const [abaAtiva, setAbaAtiva] = useState<AbaId>(abaInicial);
   const removendoLinhaRef = useRef<string | null>(null);
   const [removendoLinha, setRemovendoLinha] = useState<string | null>(null);
   const [filtroNota, setFiltroNota] = useState<FiltroNota>("todas");
@@ -255,7 +265,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
   }, [jogador]);
 
   useEffect(() => {
-    setAbaAtiva("overview");
+    setAbaAtiva(abaInicial);
     setFiltroNota("todas");
     setFiltroHist("todas");
     setModo(null);
@@ -268,7 +278,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
     setTimerEditando(null);
     setCargoNovo(jogador?.cargo ?? "jogador");
     void recarregar();
-  }, [jogador?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [jogador?.id, abaInicial]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const subModalAberto = Boolean(modo || pendente);
 
@@ -398,7 +408,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
           mostrarToast(
             `${pendente.sinal > 0 ? "+" : "−"}${formatarRyo(pendente.quantidade)} S Token para ${jogador.usuario}`,
           );
-          router.refresh();
+          aplicarResumoJogador(jogador.id, { stoken: r.data.saldo });
           void recarregar();
         } else {
           const r = await ajustarRyoComDesfazer(jogador.id, pendente.quantidade, pendente.sinal, pendente.motivo);
@@ -973,7 +983,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
                     </button>
                   </div>
                   {!detalhe ? (
-                    <div className="pj-empty">Carregando inventário…</div>
+                    <div className="pj-empty"><IndicadorCarregamento texto="Carregando inventário…" /></div>
                   ) : detalhe.inventario.length ? (
                     <div className="pj-list">
                       {detalhe.inventario.slice(0, 3).map((item) => renderLinhaInventario(item, false))}
@@ -1016,7 +1026,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
                     </button>
                   </div>
                   {!detalhe ? (
-                    <div className="pj-empty">Carregando histórico…</div>
+                    <div className="pj-empty"><IndicadorCarregamento texto="Carregando histórico…" /></div>
                   ) : detalhe.extrato.length ? (
                     <div className="pj-list">
                       {detalhe.extrato.slice(0, 3).map((t) => renderLinhaExtrato(t, false))}
@@ -1133,12 +1143,12 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
                 <span className="pj-hint">
                   {detalhe
                     ? `${detalhe.inventario.length} ${detalhe.inventario.length === 1 ? "tipo de item" : "tipos de item"}`
-                    : "Carregando…"}
+                    : <IndicadorCarregamento compacto />}
                 </span>
               </div>
 
               {!detalhe ? (
-                <div className="pj-empty">Carregando inventário…</div>
+                <div className="pj-empty"><IndicadorCarregamento texto="Carregando inventário…" /></div>
               ) : detalhe.inventario.length ? (
                 <div className="pj-list">
                   {detalhe.inventario.map((item) => renderLinhaInventario(item, true))}
@@ -1252,7 +1262,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
               </p>
 
               {!detalhe ? (
-                <div className="pj-empty">Carregando timers…</div>
+                <div className="pj-empty"><IndicadorCarregamento texto="Carregando timers…" /></div>
               ) : detalhe.timersMissoes && detalhe.timersMissoes.length > 0 ? (
                 <div className="pj-list">
                   {detalhe.timersMissoes.map((tm) => {
@@ -1457,7 +1467,7 @@ export function PainelJogador({ jogador, onFechar }: { jogador: JogadorPerfil | 
 
             <div className="pj-card">
               {!detalhe ? (
-                <div className="pj-empty">Carregando histórico…</div>
+                <div className="pj-empty"><IndicadorCarregamento texto="Carregando histórico…" /></div>
               ) : extratoFiltrado.length ? (
                 <div className="pj-list">
                   {extratoFiltrado.map((t) => renderLinhaExtrato(t, true))}

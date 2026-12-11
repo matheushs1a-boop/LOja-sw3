@@ -3,24 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 import { NarutoText } from "@/components/NarutoText";
-import type {
-  CharacterRpgTraits,
-  DiscordRoleCatalogItem,
-  GuildMembershipStatus,
-} from "@/lib/discord/types";
-
 interface DadosRolesApi {
-  guildMembershipStatus: GuildMembershipStatus;
-  lastRoleSyncAt: string | null;
-  roleSyncStale: boolean;
   needsReauth: boolean;
-  traits: CharacterRpgTraits;
-  roles: DiscordRoleCatalogItem[];
   cartao?: CartaoPlayer;
 }
 
 async function carregarEstadoCargos(signal: AbortSignal): Promise<DadosRolesApi | null> {
-  const resposta = await fetch("/api/me/roles?refresh=auto", {
+  const resposta = await fetch("/api/me/roles?refresh=auto&visao=cartao", {
     credentials: "same-origin",
     cache: "no-store",
     signal,
@@ -44,10 +33,13 @@ export function PerfilCargosDiscord({
   useEffect(() => {
     const controller = new AbortController();
     let ativo = true;
+    let ultima = 0;
+    const intervalo = 60_000;
 
     async function atualizar() {
-      if (atualizando.current || document.hidden) return;
+      if (atualizando.current || document.hidden || Date.now() - ultima < intervalo) return;
       atualizando.current = true;
+      ultima = Date.now();
       try {
         const r = await carregarEstadoCargos(controller.signal);
         if (!ativo || !r) return;
@@ -60,7 +52,7 @@ export function PerfilCargosDiscord({
       }
     }
     void atualizar();
-    const timer = window.setInterval(() => void atualizar(), 60_000);
+    const timer = window.setInterval(() => void atualizar(), intervalo);
     const onVisibilidade = () => void atualizar();
     document.addEventListener("visibilitychange", onVisibilidade);
     return () => {

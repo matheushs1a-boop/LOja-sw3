@@ -192,6 +192,7 @@ export interface ItemLoja {
   descontoEvento?: number;
   novo?: boolean;
   ativo?: boolean;
+  ativoCatalogo?: boolean;
   /** true quando a staff já importou/gerencia as técnicas no banco (substitui o JSON estático). */
   tecnicasGerenciadas?: boolean;
   notas?: NotaItem[];
@@ -212,6 +213,7 @@ export interface ItemLoja {
 
 export interface ItemInventario {
   id: string;
+  itemId?: number;
   lethItemId?: string;
   nome: string;
   raridade: Raridade;
@@ -358,15 +360,16 @@ export interface InitialAppData {
   /** Alguma leitura do banco falhou: a sincronização descarta esta resposta. */
   leituraFalhou?: boolean;
   autenticado: boolean;
+  sessaoSupabaseId?: string | null;
   usuarioAtual: JogadorPerfil | null;
   itens: ItemLoja[];
   inventario: ItemInventario[];
   extrato: TransacaoRyo[];
   posts: PostMuralItem[];
   jogadores: JogadorPerfil[];
-  auditoria: RegistroAuditoria[];
+  rosterStaffCarregado?: boolean;
+  pendenciasNotas?: number;
   eventos: EventoAgenda[];
-  vendasHoje: number;
   temaInicial?: PreferenciasTema;
   garganta?: GargantaEstadoInicial;
 }

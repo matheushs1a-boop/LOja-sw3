@@ -1108,7 +1108,8 @@
 
 .team-list { display: flex; flex-wrap: wrap; gap: 10px; }
 .team-m {
-  width: 58px;
+  min-width: 72px;
+  max-width: min(100%, 11rem);
   min-height: 66px;
   padding: 4px;
   border-radius: 10px;
@@ -1123,6 +1124,13 @@
   gap: 3px;
   text-align: center;
   transition: transform 0.14s, box-shadow 0.14s;
+}
+.team-m-nome {
+  padding-inline: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .team-m:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #2B1505; }
 .team-m.self { outline: 3px solid #F4641E; outline-offset: 2px; }
@@ -2958,32 +2966,6 @@ main.sw-main,
   user-select: none;
 }
 
-.auth-loading-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--acc);
-  animation: authPulse 1.1s ease-in-out infinite;
-}
-
-@keyframes authPulse {
-  0%, 100% {
-    opacity: 0.35;
-    transform: scale(0.85);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .auth-loading-dot {
-    animation: none;
-    opacity: 0.8;
-  }
-}
-
 .auth-user-wrap {
   position: relative;
   display: inline-flex;
@@ -3554,4 +3536,22 @@ html[data-mode="escuro"] .auth-menu-sair:focus-visible {
 .board .note-p {
   content-visibility: auto;
   contain-intrinsic-size: auto 290px;
+}
+
+/* Equipe montada pela staff (0057): selo NPC no card e modal de edição */
+.team-m { position: relative; }
+.team-m-npc { cursor: default; }
+.team-npc {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1.5px solid #2B1505;
+  background: #7d4fd6;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 15px;
+  letter-spacing: 0.04em;
 }

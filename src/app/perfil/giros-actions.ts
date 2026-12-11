@@ -6,8 +6,11 @@ import { GIROS, type TipoGiro } from "@/lib/giros";
 import { createServerSupabase, supabaseConfigurado } from "@/lib/supabase/server";
 
 export async function girarAction(tipo: TipoGiro, chave: string) {
-  if (!Object.hasOwn(GIROS, tipo) || !z.string().uuid().safeParse(chave).success) {
+  if (!Object.hasOwn(GIROS, tipo)) {
     return { erro: "Giro inválido." };
+  }
+  if (!z.string().uuid().safeParse(chave).success) {
+    return { erro: "Chave de giro inválida.", chaveRecusada: true as const };
   }
   if (!supabaseConfigurado()) return { erro: "Giros disponíveis com o Supabase conectado." };
 
@@ -16,6 +19,11 @@ export async function girarAction(tipo: TipoGiro, chave: string) {
   if (error) {
     if (error.code === "PGRST202") {
       return { erro: "O sorteio ainda não foi ativado no Supabase. Nenhum item foi consumido." };
+    }
+    // O banco detecta o conflito antes de descontar o inventário.
+    if (error.code === "P0001" && error.message === "giro_invalido"
+      && error.details === "A chave já pertence a outro giro.") {
+      return { erro: error.details, chaveRecusada: true as const };
     }
     // Registra o motivo real no log do servidor (Cloudflare) para a staff conseguir investigar.
     console.error("executar_giro falhou", { tipo, code: error.code, message: error.message, details: error.details });

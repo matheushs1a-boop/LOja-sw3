@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import { useSonsCombate } from "@/hooks/useSonsCombate";
 import { Sons } from "@/lib/sons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -689,7 +690,7 @@ export default function AdminCombatePage() {
       </div>
 
       {carregando && !combate ? (
-        <p className="stf-meta">Carregando combate…</p>
+        <p className="stf-meta"><IndicadorCarregamento texto="Carregando combate…" /></p>
       ) : !combate ? (
         <Vazio
           titulo="Nenhum combate em andamento"

@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Loja SW3 — Teste 08: ponte com o bot Iro (migration 0012)
--- Banco NOVO: 00_supabase_stub.sql → 00b_iro_stub.sql → migrations 0001..0012 → este arquivo.
+-- Banco NOVO: stubs 00 e 00b, migrations 0001 a 0012 e depois 0022 para a opção de pagamento em S Token.
 -- =====================================================================
 \set ON_ERROR_STOP 1
 \set QUIET 1

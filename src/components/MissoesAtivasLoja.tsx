@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import { Sons } from "@/lib/sons";
 import { textoExtra, textoRecompensasMissao } from "@/lib/recompensas";
 import Link from "next/link";
@@ -303,7 +304,7 @@ export function MissoesAtivasLoja() {
   };
 
   return (
-    <section className="missoes-mural-sec" aria-labelledby="h-missoes-mural" aria-busy={missoes === null}>
+    <section className="missoes-mural-sec" aria-labelledby="h-missoes-mural">
       <div className="missoes-head-row">
         <div className="sec-h">
           <h2 id="h-missoes-mural">
@@ -320,10 +321,8 @@ export function MissoesAtivasLoja() {
       </div>
 
       {missoes === null ? (
-        <div className="missoes-grid">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="sk-manga" style={{ height: 300 }} />
-          ))}
+        <div className="carregamento-painel">
+          <IndicadorCarregamento texto="Carregando missões…" />
         </div>
       ) : lista.length === 0 ? (
         <div className="empty">

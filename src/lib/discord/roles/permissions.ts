@@ -11,7 +11,7 @@ import type {
   UnlockedResourceStatus,
   UsuarioDiscord,
 } from "../types";
-import { createServerSupabase, createServiceSupabase, supabaseConfigurado } from "@/lib/supabase/server";
+import { getSupabaseSession, createServiceSupabase, supabaseConfigurado } from "@/lib/supabase/server";
 import {
   carregarCatalogoCargos,
   carregarConfigSistemaCargos,
@@ -223,10 +223,7 @@ export async function resolverUsuarioAutenticadoServidor(): Promise<ContextoUsua
   let supabaseUserId: string | null = null;
   if (supabaseConfigurado()) {
     try {
-      const supabase = await createServerSupabase();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const { user } = await getSupabaseSession();
       supabaseUserId = user?.id ?? null;
     } catch {
       supabaseUserId = null;
@@ -402,14 +399,14 @@ export async function getUserRoles(userId: string): Promise<UserRolesSnapshot> {
 
 export async function getUnlockedResources(
   userId: string,
-  opcoes?: { requireFreshSync?: boolean },
+  opcoes?: { requireFreshSync?: boolean; snapshot?: UserRolesSnapshot },
 ): Promise<{
   snapshot: UserRolesSnapshot;
   resources: UnlockedResourceStatus[];
   adminPolicy: AdminPolicy;
 }> {
   const [snapshot, { roles: catalogo, fromDatabase }, rules, config] = await Promise.all([
-    getUserRoles(userId),
+    opcoes?.snapshot?.userId === userId ? opcoes.snapshot : getUserRoles(userId),
     carregarCatalogoCargos(),
     carregarRegrasDesbloqueio(true, !opcoes?.requireFreshSync),
     opcoes?.requireFreshSync ? carregarConfigSistemaCargos() : null,

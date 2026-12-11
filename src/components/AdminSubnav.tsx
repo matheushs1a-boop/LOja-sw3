@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NarutoText } from "@/components/NarutoText";
 
@@ -46,7 +47,7 @@ export function AdminSubnav({
           const combateAoVivo = link.href === "/admin/combate" && combatesAtivos > 0;
           const gargantaAberta = link.href === "/admin/garganta" && gargantaAtiva;
           return (
-            <a key={link.href} href={link.href} data-som-aba="" aria-current={ativo ? "page" : undefined}>
+            <Link key={link.href} href={link.href} data-som-aba="" aria-current={ativo ? "page" : undefined}>
               {combateAoVivo ? (
                 <span className="stf-aovivo" aria-hidden="true" title="Combate em andamento" />
               ) : null}
@@ -69,7 +70,7 @@ export function AdminSubnav({
                   {missoesPendentes}
                 </span>
               ) : null}
-            </a>
+            </Link>
           );
         })}
       </nav>

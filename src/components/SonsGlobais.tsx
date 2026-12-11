@@ -22,6 +22,37 @@ export function SonsGlobais({
   saldo: number;
   saldoStoken: number;
 }) {
+  const musicaRef = useRef<HTMLAudioElement>(null);
+
+  useEffect(() => {
+    const musica = musicaRef.current;
+    if (!musica) return;
+
+    const sincronizarMusica = () => {
+      const prefs = Sons.getPrefs();
+      const volume = Math.min(1, Math.max(0, prefs.geral * prefs.musica * 0.35));
+      musica.volume = volume;
+      // A trilha continua tocando em segundo plano quando o usuário troca de aba.
+      if (prefs.mudo || volume === 0) {
+        musica.pause();
+      } else if (musica.paused) {
+        // Navegadores que bloqueiam autoplay permitem uma nova tentativa no primeiro gesto.
+        void musica.play().catch(() => {});
+      }
+    };
+
+    sincronizarMusica();
+    window.addEventListener("sw3:sons-prefs", sincronizarMusica);
+    document.addEventListener("click", sincronizarMusica, true);
+    document.addEventListener("keydown", sincronizarMusica, true);
+    return () => {
+      window.removeEventListener("sw3:sons-prefs", sincronizarMusica);
+      document.removeEventListener("click", sincronizarMusica, true);
+      document.removeEventListener("keydown", sincronizarMusica, true);
+      musica.pause();
+    };
+  }, []);
+
   useEffect(() => {
     Sons.iniciar();
     const aoClicar = (e: MouseEvent) => {
@@ -65,5 +96,5 @@ export function SonsGlobais({
     if (subiu && Sons.msDesdePrincipal() > 3000) Sons.tocar("loja_moeda");
   }, [saldo, saldoStoken]);
 
-  return null;
+  return <audio ref={musicaRef} src="/sons/musica/konoha-peace.m4a" loop preload="none" />;
 }

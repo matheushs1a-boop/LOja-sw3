@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import { Sons } from "@/lib/sons";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -52,17 +53,30 @@ export default function AdminMissoesPage() {
 
   useEffect(() => {
     let ativo = true;
+    let ocupado = false;
+    let ultima = 0;
+    const intervalo = 15_000;
     const atualizar = async () => {
+      if (!ativo || document.hidden || ocupado || Date.now() - ultima < intervalo) return;
+      ocupado = true;
+      ultima = Date.now();
       try {
         const resultado = await carregarMissoesEmAndamentoStaff();
         if (ativo && resultado.ok) setMissoesEmAndamento(resultado.data);
       } catch {
         // Falha de rede na atualização periódica: tenta de novo no próximo ciclo.
+      } finally {
+        ocupado = false;
       }
     };
     void atualizar();
-    const timer = window.setInterval(() => void atualizar(), 15000);
-    return () => { ativo = false; window.clearInterval(timer); };
+    const timer = window.setInterval(atualizar, intervalo);
+    document.addEventListener("visibilitychange", atualizar);
+    return () => {
+      ativo = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", atualizar);
+    };
   }, []);
 
   const [busca, setBusca] = useState("");
@@ -287,7 +301,7 @@ export default function AdminMissoesPage() {
         </h2>
         <p className="stf-meta">Fila de relatos antigos. Aprovar paga S Ryō e soma +1 na ficha; missões novas são concluídas pelo código acima.</p>
         {carregando && fila.length === 0 ? (
-          <p className="stf-meta">Carregando…</p>
+          <p className="stf-meta"><IndicadorCarregamento /></p>
         ) : fila.length === 0 ? (
           <Vazio titulo="Nenhuma entrega esperando">Quando um jogador entregar uma missão, ela aparece aqui.</Vazio>
         ) : (

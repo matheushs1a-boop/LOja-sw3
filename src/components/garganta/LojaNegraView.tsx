@@ -6,9 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "@/context/AppContext";
 import { Countdown } from "@/components/Countdown";
-import { CRIATURAS_GARGANTA } from "@/components/garganta/CriaturasGarganta";
 import { SombraEntidade, avisarEntidadeGarganta } from "@/components/garganta/SombraEntidade";
-import { FendaViva } from "@/components/garganta/FendaViva";
+import { FendaViva } from "./FendaViva";
 import { TextoCorrompido } from "@/components/garganta/TextoCorrompido";
 import { ConteudoCardGarganta } from "@/components/garganta/ConteudoCardGarganta";
 import "../../../public/garganta-entradas.css";
@@ -113,7 +112,6 @@ export function LojaNegraView() {
     moeda: "sryo" | "stoken";
     mensagem: string;
   } | null>(null);
-  const [criaturaBannerIdx, setCriaturaBannerIdx] = useState(5);
   const [moedaCompra, setMoedaCompra] = useState<GargantaMoeda>("sryo");
 
   // Modo staff: criar/editar/duplicar/ocultar/arquivar itens aqui mesmo.
@@ -212,16 +210,6 @@ export function LojaNegraView() {
     window.addEventListener("sw3-abismo-segredo-desbloqueado", onSegredo);
     return () => window.removeEventListener("sw3-abismo-segredo-desbloqueado", onSegredo);
   }, [prefs.itemSecretoAtivo]);
-
-  // Alterna sutilmente a criatura nas sombras do fundo do banner
-  useEffect(() => {
-    const id = setInterval(() => {
-      if (!document.hidden) {
-        setCriaturaBannerIdx((i) => (i + 1) % CRIATURAS_GARGANTA.length);
-      }
-    }, 8500);
-    return () => clearInterval(id);
-  }, []);
 
   // Saldo instável (treme e mostra valor errado + símbolo Ryō vira olho por 1 instante)
   useEffect(() => {
@@ -704,25 +692,6 @@ export function LojaNegraView() {
     >
       {/* Banner principal rasgado da Garganta */}
       <header className="gg-hero">
-        <div className="gg-hero-bg" aria-hidden="true">
-          {/* Criatura única sutil que varia lentamente nas sombras do banner */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            key={criaturaBannerIdx}
-            src={CRIATURAS_GARGANTA[criaturaBannerIdx]}
-            alt=""
-            className="gg-hero-criatura-sutil"
-          />
-          <div className="gg-hero-fade" />
-          {/* Gotas/fios de tinta preta viva escorrendo do topo do hero */}
-          <svg className="gg-hero-gotas" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 0 H1200 V8 C1140 12 1134 54 1128 54 C1122 54 1118 12 1040 10 C960 8 955 72 949 72 C943 72 938 12 840 10 C740 10 734 48 729 48 C724 48 718 10 610 8 C510 8 504 82 498 82 C492 82 486 12 370 10 C270 10 264 62 258 62 C252 62 248 12 140 10 C82 10 76 42 71 42 C66 42 60 10 0 8 Z" fill="#000000" />
-            <circle className="gg-gota-queda g1" cx="258" cy="64" r="3.2" fill="#050505" stroke="rgba(242,238,228,0.65)" strokeWidth="1" />
-            <circle className="gg-gota-queda g2" cx="498" cy="80" r="3.6" fill="#050505" stroke="rgba(242,238,228,0.65)" strokeWidth="1" />
-            <circle className="gg-gota-queda g3" cx="949" cy="70" r="3" fill="#050505" stroke="rgba(242,238,228,0.65)" strokeWidth="1" />
-          </svg>
-        </div>
-
         <div className="gg-hero-in">
           <div className="gg-hero-top">
             <span className="gg-selo-abismo">
@@ -757,16 +726,7 @@ export function LojaNegraView() {
             </div>
           </div>
 
-          {/* Entidade de sombra com fendas luminosas */}
-          <SombraEntidade />
-
-          <h1 id="gg-titulo" className="gg-titulo">
-            <TextoCorrompido
-              texto={gargantaConfig.titulo || "A GARGANTA"}
-              modo={gargantaConfig.intensidade === "abismo" ? "frenetico" : "borrado"}
-              velocidadeMs={135}
-            />
-          </h1>
+          <SombraEntidade titulo={gargantaConfig.titulo || "A GARGANTA · SW3"} />
 
           {gargantaConfig.subtitulo ? (
             <p className="gg-subtitulo">{gargantaConfig.subtitulo}</p>
@@ -807,8 +767,6 @@ export function LojaNegraView() {
             )}
           </div>
         </div>
-
-        {/* Fenda viva: racha e abre com o tempo de aba visível (canvas procedural). */}
         <FendaViva />
       </header>
 
@@ -1069,7 +1027,8 @@ export function LojaNegraView() {
                 <p className="gg-modal-desc">
                   <TextoCorrompido
                     texto={selecionado.descricao || "Os registros deste objeto foram rasgados."}
-                    modo={selecionado.efeitoTexto === "frenetico" ? "borrado" : selecionado.efeitoTexto}
+                    modo={selecionado.efeitoTexto}
+                    intensidade="sutil"
                   />
                 </p>
 

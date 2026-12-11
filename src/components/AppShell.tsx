@@ -14,6 +14,11 @@ import { LateraisDecorativas } from "@/components/LateraisDecorativas";
 import { AvisoNavegadorDiscord } from "@/components/AvisoNavegadorDiscord";
 import { SonsGlobais } from "@/components/SonsGlobais";
 
+// Balão de convite de equipe: só para quem está logado, carregado à parte.
+const ConvitesEquipe = dynamic(
+  () => import("@/components/equipe/ConvitesEquipe").then((m) => m.ConvitesEquipe),
+  { ssr: false },
+);
 const FendaGarganta = dynamic(
   () => import("@/components/garganta/FendaGarganta").then((m) => m.FendaGarganta),
   { ssr: false },
@@ -138,6 +143,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         saldo={saldo}
         saldoStoken={saldoStoken}
       />
+      {autenticado && !modoGargantaVisivel ? <ConvitesEquipe /> : null}
       <KanaFundo />
       {!modoGargantaVisivel ? <LateraisDecorativas /> : null}
       {modoGargantaVisivel ? <GargantaHorrorLayer /> : null}

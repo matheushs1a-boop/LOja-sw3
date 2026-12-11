@@ -1,17 +1,8 @@
-/* Fenda viva da Garganta: faixa própria no pé do banner, atrás do conteúdo, sem cliques. */
 .gg-fenda-viva {
-  position: relative;
-  z-index: 1;
-  height: clamp(108px, 16vw, 180px);
-  margin-top: -4px;
-  pointer-events: none;
-  user-select: none;
-}
-
-.gg-fenda-viva-cv {
   position: absolute;
-  left: 0;
-  width: 100%;
+  inset: auto 0 0;
+  height: 0;
+  z-index: 5;
   pointer-events: none;
 }
 
@@ -19,14 +10,14 @@
 .gg-fenda-viva-frase {
   position: absolute;
   right: 6%;
-  top: -12px;
+  bottom: 2px;
   z-index: 2;
   font-family: monospace;
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.2em;
   text-transform: lowercase;
-  color: rgba(236, 232, 224, 0.72);
+  color: rgba(235, 235, 235, 0.72);
   text-shadow: 0 0 10px #000, 0 0 4px #000, 0 1px 2px #000;
   opacity: 0;
   transition: opacity 4s ease;
@@ -49,7 +40,6 @@ html[data-gg-fenda="5"] .gg-segredo {
 }
 
 @media (max-width: 520px) {
-  .gg-fenda-viva { height: 112px; }
   .gg-fenda-viva-frase {
     right: 50%;
     transform: translateX(50%);
@@ -61,4 +51,13 @@ html[data-gg-fenda="5"] .gg-segredo {
 @media (prefers-reduced-motion: reduce) {
   .gg-fenda-viva-frase { transition: none; }
   html[data-gg-fenda] .gg-segredo { animation: none; }
+}
+
+@keyframes gg-segredo-puxado {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 3px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-gg-fenda="4"] .gg-segredo { animation: gg-segredo-puxado 2.6s ease-in-out infinite; }
 }

@@ -5,7 +5,7 @@
  *   Sons.tocar("loja_comprar");
  *   Sons.tocar("ui_aba_papel");                 // sorteia entre ui_aba_papel_1/2/3 sem repetir o último
  *   Sons.loop("garganta_ambiente_loop", { fadeIn: 3 });  Sons.pararLoop("garganta_ambiente_loop", 2);
- *   Sons.setVolume("efeitos", 0.7);             // grupos: geral, interface, efeitos, ambiente
+ *   Sons.setVolume("efeitos", 0.7);             // geral, música, interface, efeitos e ambiente
  *   Sons.setMudo(true);
  *
  * Atalhos no HTML: data-som="ui_clique" (clique) e data-som-hover="ui_hover" (hover, só com mouse).
@@ -21,7 +21,7 @@
  */
 
 export type GrupoVolume = "interface" | "efeitos" | "ambiente";
-export type GrupoPref = "geral" | GrupoVolume;
+export type GrupoPref = "geral" | "musica" | GrupoVolume;
 export type PrefsSons = Record<GrupoPref, number> & { mudo: boolean };
 
 type InfoSom = { id: string; grupoVolume?: GrupoVolume; loop?: boolean; duracao?: number };
@@ -41,7 +41,7 @@ type HandleLoop = { src: AudioBufferSourceNode | null; gain: GainNode | null; pa
 const VERSAO = "1";
 const BASE = "/sons/";
 const CHAVE = "sw3.sons.v1";
-const PADRAO: PrefsSons = { geral: 0.6, interface: 0.8, efeitos: 1.0, ambiente: 0.5, mudo: false };
+const PADRAO: PrefsSons = { geral: 0.6, musica: 0.5, interface: 0.8, efeitos: 1.0, ambiente: 0.5, mudo: false };
 const GAP_PADRAO = 0.045; // s mínimos entre dois disparos do mesmo som
 const GAP_ESPECIAL: Record<string, number> = {
   ui_hover: 0.09,

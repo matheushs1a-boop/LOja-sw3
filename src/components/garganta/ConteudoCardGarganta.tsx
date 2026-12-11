@@ -97,14 +97,15 @@ export function ConteudoCardGarganta({
       </div>
 
       <div className="gg-card-corpo">
-        <h3 className="gg-card-nome" data-gg-texto="nome">
-          {item.nome}
+        <h3 className="gg-card-nome" data-gg-texto="nome" data-gg-texto-real={item.nome}>
+          <TextoCorrompido texto={item.nome} modo={item.efeitoTexto} />
         </h3>
 
         <p className="gg-card-desc">
           <TextoCorrompido
             texto={item.descricao || "Sem registro. Apenas ruído."}
-            modo={item.efeitoTexto === "frenetico" ? "borrado" : item.efeitoTexto}
+            modo={item.efeitoTexto}
+            intensidade="sutil"
           />
         </p>
 

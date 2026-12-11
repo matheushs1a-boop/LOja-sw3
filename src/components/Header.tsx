@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import { memo, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -253,7 +254,7 @@ export const Header = memo(function Header({
 
           <div className="auth-menu-sep" role="separator" />
 
-          <a
+          <Link
             href="/perfil"
             className={`auth-menu-item${dentroDaGarganta ? " gg-nav-bloq" : ""}`}
             role="menuitem"
@@ -264,9 +265,9 @@ export const Header = memo(function Header({
           >
             <SwIcon name="i-perfil" />
             <span>Meu ninja</span>
-          </a>
+          </Link>
 
-          <a
+          <Link
             href="/ajustes"
             className={`auth-menu-item${dentroDaGarganta ? " gg-nav-bloq" : ""}`}
             role="menuitem"
@@ -277,7 +278,7 @@ export const Header = memo(function Header({
           >
             <SwIcon name="i-ajustes" />
             <span>Ajustes</span>
-          </a>
+          </Link>
 
           {contasLembradas.length > 1 ? (
             <>
@@ -393,7 +394,7 @@ export const Header = memo(function Header({
                 );
               }
               return (
-                <a
+                <Link
                   key={item.key}
                   href={item.href}
                   data-som-aba=""
@@ -416,7 +417,7 @@ export const Header = memo(function Header({
                       !
                     </span>
                   ) : null}
-                </a>
+                </Link>
               );
             })}
           </nav>
@@ -483,14 +484,8 @@ export const Header = memo(function Header({
               <>
                 {botaoAjustes}
                 {carregandoDiscord ? (
-                  <span
-                    className="auth-loading"
-                    role="status"
-                    aria-live="polite"
-                    aria-label="Verificando sessão"
-                  >
-                    <span className="auth-loading-dot" aria-hidden="true" />
-                    <span className="auth-loading-txt">Conta</span>
+                  <span className="auth-loading">
+                    <IndicadorCarregamento texto="Verificando sessão" compacto />
                   </span>
                 ) : (
                   <a href={destinoPosLogin} className="btn sm">
@@ -525,7 +520,7 @@ export const Header = memo(function Header({
             );
           }
           return (
-            <a
+            <Link
               key={item.key}
               href={item.href}
               data-som-aba=""
@@ -548,7 +543,7 @@ export const Header = memo(function Header({
                   !
                 </span>
               ) : null}
-            </a>
+            </Link>
           );
         })}
       </nav>

@@ -90,16 +90,21 @@ Todas as RPCs disparam `raise exception '<codigo>' using detail = '<frase em pt-
 São duas rodadas, cada uma num banco novo:
 
 ```bash
-# 1) Ponte com o bot (estado atual)
+# 1) Contrato da ponte original, com a opção de pagamento em S Token da 0022
 createdb sw3_ponte
 psql -d sw3_ponte -v ON_ERROR_STOP=1 -f tests/00_supabase_stub.sql -f tests/00b_iro_stub.sql
-for f in migrations/*.sql; do psql -d sw3_ponte -v ON_ERROR_STOP=1 -f "$f"; done
+for f in migrations/202611280000*.sql migrations/202611290000{09,10,11,12}_*.sql; do
+  psql -d sw3_ponte -v ON_ERROR_STOP=1 -f "$f" || exit 1
+done
+psql -d sw3_ponte -v ON_ERROR_STOP=1 -f migrations/20261206000022_moeda_compra.sql
 psql -d sw3_ponte -v ON_ERROR_STOP=1 -f tests/08_ponte_iro.sql
 
 # 2) Funcionalidades das migrations 0001–0011 (mural, notas, cargos, ficha, missões, combate)
 createdb sw3_legado
 psql -d sw3_legado -v ON_ERROR_STOP=1 -f tests/00_supabase_stub.sql -f tests/00b_iro_stub.sql
-for f in $(ls migrations/*.sql | grep -v 000012); do psql -d sw3_legado -v ON_ERROR_STOP=1 -f "$f"; done
+for f in migrations/202611280000*.sql migrations/202611290000{09,10,11}_*.sql; do
+  psql -d sw3_legado -v ON_ERROR_STOP=1 -f "$f" || exit 1
+done
 for t in tests/0[1-7]_*.sql; do psql -d sw3_legado -v ON_ERROR_STOP=1 -f "$t"; done
 ```
 

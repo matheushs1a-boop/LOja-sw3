@@ -311,6 +311,7 @@ export async function uploadImagemBoss(formData: FormData): Promise<Resultado<{ 
   const path = `boss/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from("boss-midia").upload(path, file, {
     contentType: file.type,
+    cacheControl: "86400",
     upsert: false,
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível enviar a imagem.") };

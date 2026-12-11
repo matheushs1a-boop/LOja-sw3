@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import { Sons } from "@/lib/sons";
 import { textoExtra, textoRecompensasMissao } from "@/lib/recompensas";
 import Link from "next/link";
@@ -346,10 +347,8 @@ export default function MissoesPage() {
 
       <div style={{ minHeight: 540 }}>
       {carregando ? (
-        <div className="mis-grid" aria-busy="true" aria-label="Carregando missões">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="sk-manga" style={{ height: 185 }} />
-          ))}
+        <div className="carregamento-painel">
+          <IndicadorCarregamento texto="Carregando missões…" />
         </div>
       ) : missoesResolvidas.length === 0 ? (
         <div className="empty">

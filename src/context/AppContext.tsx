@@ -34,12 +34,14 @@ function carregarGargantaAudio() {
 }
 import {
   carregarGargantaAction,
+  carregarGargantaConfigAction,
   comprarItemGargantaAction,
   excluirItemGargantaAction,
   salvarConfigGargantaAction,
   salvarItemGargantaAction,
 } from "@/app/admin/garganta/actions";
-import { INTERVALO_SYNC_MS, mesclarDados, PAUSA_MINIMA_SYNC_MS } from "@/lib/sincronizacao";
+import { lerEstoqueEntreAbas } from "@/lib/estoque-abas";
+import { atualizarVitrine, idsEstoque, INTERVALO_SYNC_MS, mesclarDados, PAUSA_MINIMA_SYNC_MS, type LinhaVitrine } from "@/lib/sincronizacao";
 import { formatarRyo, STATUS_NOTA_META } from "@/lib/format";
 import {
   aplicarTemaNoDocumento,
@@ -73,7 +75,6 @@ import type {
   PostMuralItem,
   NivelAdaptacao,
   PreferenciasTema,
-  RegistroAuditoria,
   StatusNota,
   TipoPostMural,
   ToastAcao,
@@ -136,10 +137,9 @@ interface AppContextValue {
   extrato: TransacaoRyo[];
   posts: PostMuralItem[];
   jogadores: JogadorPerfil[];
-  auditoria: RegistroAuditoria[];
   eventos: EventoAgenda[];
-  vendasHoje: number;
   notasPendentesCount: number;
+  rosterStaffCarregado: boolean;
   temMissaoAtiva: boolean;
   setTemMissaoAtiva: (ativa: boolean) => void;
   relatosPendentesCount: number;
@@ -163,6 +163,7 @@ interface AppContextValue {
   criarPostMural: (
     input: NovoPostInput,
   ) => Promise<{ ok: boolean; erro?: string }>;
+  aplicarResumoJogador: (id: string, dados: Partial<Pick<JogadorPerfil, "ryo" | "stoken" | "xp" | "nivel">>) => void;
   ajustarRyoComDesfazer: (
     jogadorId: string,
     quantidade: number,
@@ -228,6 +229,11 @@ const AppContext = createContext<AppContextValue | null>(null);
 const ERRO_GARGANTA_AUSENTE =
   "A Garganta ainda não foi instalada no banco. Peça à staff para rodar a migration da Garganta.";
 
+function mesmaSessaoLoja(dados: InitialAppData, usuarioId: string | null) {
+  // O bridge legado do Discord usa um catálogo lido sem sessão Supabase.
+  return usuarioId === (dados.sessaoSupabaseId ?? null);
+}
+
 export function AppProvider({
   initialData: dadosServidor,
   children,
@@ -247,116 +253,183 @@ export function AppProvider({
   }, [dadosServidor]);
 
   const sheetsAbertasRef = useRef(0);
-  const ultimoRefreshAbaRef = useRef(0);
   const ultimoPathnameRef = useRef(pathname);
-  const esteveOcultaRef = useRef(false);
-  const montadoEmRef = useRef(0);
   // Vira true quando o jogador digita em algum campo da página. Enquanto houver rascunho,
   // voltar para a aba atualiza os dados sem recarregar (para não apagar o que foi digitado).
   const rascunhoRef = useRef(false);
-  const pedirSyncRef = useRef<(() => void) | null>(null);
+  const pedirSyncRef = useRef<((entradaStaff: boolean) => void) | null>(null);
+  const rotaStaff = pathname === "/admin" || pathname.startsWith("/admin/");
+  const rotaStaffRef = useRef(rotaStaff);
+  useEffect(() => {
+    rotaStaffRef.current = rotaStaff;
+  }, [rotaStaff]);
 
   // Sincronização automática com o banco (edições no Supabase e do bot Iro):
-  // aviso do Realtime (migration 0016) na hora + recarregamento real ao voltar de outra aba.
+  // Avisos do Realtime e revalidação em segundo plano ao voltar de outra aba.
   const sincronizar = Boolean(dadosServidor);
   useEffect(() => {
     if (!sincronizar) return;
-    montadoEmRef.current = Date.now();
     let ativo = true;
     let ocupado = false;
-    let pendente = false;
+    type Escopo = "estoque" | "catalogo" | "mural" | "completo";
+    const prioridade: Record<Escopo, number> = { estoque: 0, catalogo: 1, mural: 1, completo: 2 };
+    let pendente: Escopo | null = null;
+    let pendentesEstoque: number[] | null = [];
+    let revisoesEstoque: Set<string> | null = new Set();
     let ultima = Date.now();
+    let ultimaCompleta = ultima;
+    let requisicao: AbortController | null = null;
     let agendado: ReturnType<typeof setTimeout> | null = null;
     // ETag da última leitura aplicada; só vale enquanto o Next não trouxer dados novos.
-    let etag: string | null = null;
-    let versaoEtag = -1;
+    const etags: Partial<Record<Escopo, { valor: string; versao: number }>> = {};
 
     const buscar = async () => {
-      if (!ativo || ocupado || document.visibilityState !== "visible") return;
+      if (!ativo || ocupado || !pendente || document.hidden) return;
       ocupado = true;
-      pendente = false;
+      const escopo = pendente;
+      const ids = escopo === "estoque" && pendentesEstoque?.length ? pendentesEstoque : undefined;
+      const chaveAbas = ids && revisoesEstoque?.size
+        ? `${ids.join(",")}:${[...revisoesEstoque].sort().join(",")}` : null;
+      pendente = null;
+      pendentesEstoque = [];
+      revisoesEstoque = new Set();
       ultima = Date.now();
+      if (escopo === "completo") ultimaCompleta = ultima;
       const versao = versaoServidorRef.current;
+      const etag = etags[escopo];
+      const controller = new AbortController();
+      requisicao = controller;
+      const timeout = setTimeout(() => controller.abort(), 15_000);
       try {
-        const r = await fetch("/api/sincronizar", {
-          cache: "no-store",
-          headers: etag && versaoEtag === versao ? { "If-None-Match": etag } : undefined,
-          signal: AbortSignal.timeout(INTERVALO_SYNC_MS),
-        });
-        // 304: nada mudou desde a última leitura; a tela já está certa.
-        if (r.status === 304) return;
-        if (!r.ok) return;
-        const novo = (await r.json()) as InitialAppData;
-        if (!ativo) return;
-        // Chegou dado do servidor enquanto esta leitura estava no caminho: descarta e relê.
-        if (versao !== versaoServidorRef.current) {
-          pendente = true;
-          return;
+        const staffSolicitado = escopo === "completo" && rotaStaffRef.current;
+        const params = new URLSearchParams();
+        if (escopo !== "completo") params.set("escopo", escopo);
+        if (staffSolicitado) params.set("escopo", "staff");
+        if (ids) params.set("ids", ids.join(","));
+        if (escopo === "estoque") params.set("fresco", "1");
+        const pagina = ultimoPathnameRef.current;
+        if (escopo === "completo") params.set("pagina", pagina === "/perfil" || pagina === "/mural" ? pagina.slice(1) : "outra");
+        const endpoint = `/api/sincronizar?${params}`;
+        if (chaveAbas && ids) {
+          const compartilhado = await lerEstoqueEntreAbas(endpoint, chaveAbas, controller.signal);
+          if (!ativo || versao !== versaoServidorRef.current || controller.signal.aborted) return;
+          if (compartilhado) {
+            setInitialData((atual) => {
+              if (!atual) return atual;
+              const itens = atualizarVitrine(atual, compartilhado, ids);
+              return itens.every((item, i) => item === atual.itens[i]) ? atual : { ...atual, itens };
+            });
+            for (const chave of Object.keys(etags) as Escopo[]) delete etags[chave];
+            return;
+          }
         }
-        setInitialData((atual) => (atual ? mesclarDados(atual, novo) : atual));
-        etag = r.headers.get("ETag");
-        versaoEtag = versao;
+        const r = await fetch(endpoint, {
+          cache: "no-store",
+          headers: etag?.versao === versao && !ids ? { "If-None-Match": etag.valor } : undefined,
+          signal: controller.signal,
+        });
+        if (r.status === 304 || !r.ok) return;
+
+        if (escopo === "estoque") {
+          if (ids) delete etags.estoque;
+          const { linhas, usuarioId, parcial }: { linhas: LinhaVitrine[]; usuarioId: string | null; parcial?: boolean } = await r.json();
+          if (!ativo || versao !== versaoServidorRef.current) return;
+          setInitialData((atual) => {
+            if (!atual || !mesmaSessaoLoja(atual, usuarioId)) return atual;
+            const itens = atualizarVitrine(atual, linhas, parcial ? ids : undefined);
+            return itens.every((item, i) => item === atual.itens[i]) ? atual : { ...atual, itens };
+          });
+        } else if (escopo === "mural") {
+          const novo: { posts: PostMuralItem[]; usuarioId: string | null } = await r.json();
+          if (!ativo || versao !== versaoServidorRef.current || ultimoPathnameRef.current !== "/mural") return;
+          setInitialData((atual) => atual && mesmaSessaoLoja(atual, novo.usuarioId)
+            ? mesclarDados(atual, { ...atual, posts: novo.posts }) : atual);
+        } else if (escopo === "catalogo") {
+          const novo: Pick<InitialAppData, "itens" | "eventos" | "catalogoIndisponivel"> & { usuarioId: string | null } = await r.json();
+          if (!ativo || versao !== versaoServidorRef.current) return;
+          setInitialData((atual) => {
+            if (!atual || !mesmaSessaoLoja(atual, novo.usuarioId)) return atual;
+            const { itens, eventos, catalogoIndisponivel } = novo;
+            return mesclarDados(atual, { ...atual, itens, eventos, catalogoIndisponivel });
+          });
+          window.dispatchEvent(new Event("sw3:catalogo-atualizado"));
+        } else {
+          const novo: InitialAppData = await r.json();
+          if (!ativo || versao !== versaoServidorRef.current || staffSolicitado !== rotaStaffRef.current || pagina !== ultimoPathnameRef.current) return;
+          setInitialData((atual) => (atual ? mesclarDados(atual, novo) : atual));
+        }
+
+        const valor = r.headers.get("ETag");
+        // Cada escopo pode substituir parte do catálogo. O ETag anterior da
+        // outra resposta já não prova que os dados exibidos continuam iguais.
+        for (const chave of Object.keys(etags) as Escopo[]) {
+          if (chave !== escopo) delete etags[chave];
+        }
+        if (valor && !ids) etags[escopo] = { valor, versao };
       } catch {
-        // Sem rede: mantém o que está na tela e tenta no próximo ciclo.
+        // A próxima navegação, reconexão ou mudança pode tentar novamente.
       } finally {
+        clearTimeout(timeout);
+        requisicao = null;
         ocupado = false;
-        if (pendente) pedir();
+        agendar();
       }
     };
-    // Junta avisos seguidos e espalha as leituras de quem está com o site aberto.
-    const pedir = () => {
-      pendente = true;
-      if (!ativo || ocupado || agendado || document.visibilityState !== "visible") return;
-      const espera =
-        Math.max(0, PAUSA_MINIMA_SYNC_MS - (Date.now() - ultima)) + Math.random() * 300;
+
+    const agendar = () => {
+      if (!ativo || !pendente || ocupado || agendado || document.hidden) return;
+      const espera = Math.max(0, PAUSA_MINIMA_SYNC_MS - (Date.now() - ultima)) + Math.random() * 300;
       agendado = setTimeout(() => {
         agendado = null;
         void buscar();
       }, espera);
     };
-    pedirSyncRef.current = () => {
-      void buscar();
+    const pedir = (escopo: Escopo, ids?: number[] | null, revisao?: unknown) => {
+      if (escopo === "estoque") {
+        pendentesEstoque = ids && pendentesEstoque
+          ? idsEstoque([...new Set([...pendentesEstoque, ...ids])]) : null;
+        if (revisoesEstoque && typeof revisao === "string" && /^[0-9a-f-]{36}$/i.test(revisao) && revisoesEstoque.size < 64) {
+          revisoesEstoque.add(revisao);
+        } else {
+          revisoesEstoque = null;
+        }
+      }
+      if (pendente && pendente !== escopo && (pendente === "mural" || escopo === "mural")) pendente = "completo";
+      else if (!pendente || prioridade[escopo] > prioridade[pendente]) pendente = escopo;
+      agendar();
     };
-    const aoMudarVisibilidade = () => {
-      if (document.hidden || document.visibilityState !== "visible") {
-        esteveOcultaRef.current = true;
-        return;
-      }
-      const agora = Date.now();
-      // Ao voltar de outra aba do navegador, recarrega a página para garantir dados 100% frescos
-      // (evita interromper caso haja um modal/editor aberto no momento).
-      if (
-        esteveOcultaRef.current &&
-        sheetsAbertasRef.current === 0 &&
-        !rascunhoRef.current &&
-        agora - montadoEmRef.current > 2500
-      ) {
-        esteveOcultaRef.current = false;
-        window.location.reload();
-        return;
-      }
-      esteveOcultaRef.current = false;
-      if (pendente || agora - ultima > 1500) {
-        void buscar();
-      }
+    pedirSyncRef.current = (entradaStaff) => {
+      const pagina = ultimoPathnameRef.current;
+      if (pagina === "/mural") pedir("mural");
+      else if (entradaStaff || pagina === "/perfil") pedir("completo");
     };
-    const aoFocar = () => {
-      if (document.visibilityState !== "visible") return;
-      const agora = Date.now();
-      if (pendente || agora - ultima > 2000) {
-        void buscar();
-      }
-      if (sheetsAbertasRef.current === 0 && agora - ultimoRefreshAbaRef.current > 2500) {
-        ultimoRefreshAbaRef.current = agora;
-        router.refresh();
+    const aoVoltar = () => {
+      if (document.hidden) return;
+      if (Date.now() - ultimaCompleta >= 30_000) {
+        const pagina = ultimoPathnameRef.current;
+        if (pagina === "/mural" || pagina === "/loja" || pagina === "/eventos") {
+          if (Date.now() - ultima >= 30_000) pedir(pagina === "/mural" ? "mural" : "catalogo");
+          else agendar();
+          return;
+        }
+        if (!ocupado && !pendente && sheetsAbertasRef.current === 0 && !rascunhoRef.current) {
+          ultima = ultimaCompleta = Date.now();
+          router.refresh();
+          return;
+        }
+        pedir("completo");
+      } else {
+        agendar();
       }
     };
     let realtimeConectado = false;
     const timer = setInterval(() => {
-      if (!document.hidden && !realtimeConectado) void buscar();
+      if (!document.hidden && !realtimeConectado) {
+        pedir(Date.now() - ultimaCompleta >= 300_000 ? "completo" : "estoque");
+      }
     }, INTERVALO_SYNC_MS);
-    document.addEventListener("visibilitychange", aoMudarVisibilidade);
-    window.addEventListener("focus", aoFocar);
+    document.addEventListener("visibilitychange", aoVoltar);
+    window.addEventListener("focus", aoVoltar);
 
     let desligarCanal = () => {};
     try {
@@ -365,13 +438,16 @@ export function AppProvider({
       let jaConectou = false;
       const canal = supabase
         .channel("loja-sw3")
-        .on("broadcast", { event: "mudou" }, pedir)
+        .on("broadcast", { event: "mudou" }, ({ payload }) => {
+          if (payload?.estoque === true) pedir("estoque", idsEstoque(payload.ids), payload.revisao);
+          else pedir("catalogo");
+        })
         // Ao reconectar depois de queda, relê: avisos podem ter sido perdidos.
         // Na 1ª conexão logo após SSR o dado inicial já está fresco.
         .subscribe((status) => {
           realtimeConectado = status === "SUBSCRIBED";
           if (status === "SUBSCRIBED") {
-            if (jaConectou) pedir();
+            if (jaConectou) pedir("catalogo");
             jaConectou = true;
           }
         });
@@ -383,10 +459,11 @@ export function AppProvider({
     return () => {
       ativo = false;
       pedirSyncRef.current = null;
+      requisicao?.abort();
       clearInterval(timer);
       if (agendado) clearTimeout(agendado);
-      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
-      window.removeEventListener("focus", aoFocar);
+      document.removeEventListener("visibilitychange", aoVoltar);
+      window.removeEventListener("focus", aoVoltar);
       desligarCanal();
     };
   }, [router, sincronizar]);
@@ -422,12 +499,11 @@ export function AppProvider({
   useEffect(() => {
     if (!sincronizar) return;
     if (ultimoPathnameRef.current === pathname) return;
+    const anterior = ultimoPathnameRef.current;
     ultimoPathnameRef.current = pathname;
-    const agora = Date.now();
-    ultimoRefreshAbaRef.current = agora;
-    pedirSyncRef.current?.();
-    router.refresh();
-  }, [pathname, router, sincronizar]);
+    const antesEraStaff = anterior === "/admin" || anterior.startsWith("/admin/");
+    pedirSyncRef.current?.(rotaStaff && !antesEraStaff);
+  }, [pathname, rotaStaff, sincronizar]);
 
   const autenticado = Boolean(initialData?.autenticado);
   const [tema, setTema] = useState<PreferenciasTema>(
@@ -451,11 +527,7 @@ export function AppProvider({
   const [usuarioServer, setUsuarioServer] = useState<JogadorPerfil | null>(
     initialData?.usuarioAtual ?? null,
   );
-  const [auditoria, setAuditoria] = useState<RegistroAuditoria[]>(
-    initialData?.auditoria ?? [],
-  );
   const eventos: EventoAgenda[] = useMemo(() => initialData?.eventos ?? [], [initialData?.eventos]);
-  const vendasHoje = initialData?.vendasHoje ?? 0;
   const [cupomAtivo, setCupomAtivo] = useState("");
   const [descontoCupom, setDescontoCupom] = useState(0);
 
@@ -535,7 +607,6 @@ export function AppProvider({
     setPosts(initialData.posts);
     setJogadores(initialData.jogadores);
     setUsuarioServer(initialData.usuarioAtual);
-    setAuditoria(initialData.auditoria);
     if (initialData.garganta && !initialData.garganta.tabelaAusente) {
       setGargantaConfig(initialData.garganta.config);
       setGargantaItens(initialData.garganta.itens);
@@ -562,8 +633,24 @@ export function AppProvider({
     const supabase = createBrowserSupabase();
     if (!supabase) return;
     let ativo = true;
-    const recarregar = () => {
-      void carregarGargantaAction().then((res) => {
+    let ocupado = false;
+    let pendente = false;
+    let itensPendentes = false;
+    let recarregarTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const recarregar = async () => {
+      if (!ativo || document.hidden || ocupado || !pendente) return;
+      pendente = false;
+      ocupado = true;
+      const incluirItens = itensPendentes;
+      itensPendentes = false;
+      try {
+        if (!incluirItens) {
+          const res = await carregarGargantaConfigAction();
+          if (ativo && res.ok) setGargantaConfig(res.data);
+          return;
+        }
+        const res = await carregarGargantaAction();
         if (!ativo || !res.ok) return;
         if (res.data.tabelaAusente) {
           setGargantaTabelaAusente(true);
@@ -571,18 +658,30 @@ export function AppProvider({
         }
         setGargantaConfig(res.data.config);
         setGargantaItens(res.data.itens);
-      });
+      } catch {
+        // Preserva a última leitura durante uma falha de transporte.
+      } finally {
+        ocupado = false;
+        agendar();
+      }
     };
 
-    let recarregarTimer: ReturnType<typeof setTimeout> | null = null;
-    const agendarRecarregar = () => {
-      if (!ativo || document.visibilityState !== "visible") return;
-      if (recarregarTimer) return;
+    const agendar = () => {
+      if (!ativo || document.hidden || ocupado || !pendente || recarregarTimer) return;
       recarregarTimer = setTimeout(() => {
         recarregarTimer = null;
-        recarregar();
+        void recarregar();
       }, 350);
     };
+    const agendarRecarregar = () => {
+      pendente = true;
+      agendar();
+    };
+    const agendarComItens = () => {
+      itensPendentes = true;
+      agendarRecarregar();
+    };
+    document.addEventListener("visibilitychange", agendar);
 
     const channel = supabase
       .channel("sw3-garganta-sync")
@@ -594,13 +693,14 @@ export function AppProvider({
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "garganta_itens" },
-        agendarRecarregar,
+        agendarComItens,
       )
       .subscribe();
 
     return () => {
       ativo = false;
       if (recarregarTimer) clearTimeout(recarregarTimer);
+      document.removeEventListener("visibilitychange", agendar);
       void supabase.removeChannel(channel);
     };
   }, [gargantaTabelaAusente]);
@@ -884,6 +984,19 @@ export function AppProvider({
     [mostrarToast],
   );
 
+  const aplicarResumoJogador = useCallback((id: string, dados: Partial<Pick<JogadorPerfil, "ryo" | "stoken" | "xp" | "nivel">>) => {
+    // Descarta snapshots iniciados antes da confirmação da escrita.
+    versaoServidorRef.current += 1;
+    setInitialData((atual) => atual && ({
+      ...atual,
+      jogadores: atual.jogadores.map((jogador) => jogador.id === id ? { ...jogador, ...dados } : jogador),
+      usuarioAtual: atual.usuarioAtual?.id === id ? { ...atual.usuarioAtual, ...dados } : atual.usuarioAtual,
+    }));
+  }, []);
+
+  const reconciliarCompra = useRef<AbortController | null>(null);
+  useEffect(() => () => reconciliarCompra.current?.abort(), []);
+
   const executarCompra = useCallback(
     async (
       item: ItemLoja,
@@ -906,16 +1019,36 @@ export function AppProvider({
         return { ok: false, mensagem: res.mensagem };
       }
 
-      setUsuarioServer((prev) =>
-        prev ? { ...prev, ryo: res.data.saldo, stoken: res.data.saldo_stoken } : prev,
-      );
-      setItens((prev) =>
-        prev.map((it) =>
+      versaoServidorRef.current += 1;
+      setInitialData((atual) => atual && atual.usuarioAtual?.id === usuarioServer?.id ? ({
+        ...atual,
+        usuarioAtual: atual.usuarioAtual
+          ? { ...atual.usuarioAtual, ryo: res.data.saldo, stoken: res.data.saldo_stoken } : null,
+        itens: atual.itens.map((it) =>
           !res.data.idempotente && it.id === item.id && it.estoque !== null
-            ? { ...it, estoque: Math.max(0, it.estoque - quantidade) }
-            : it,
-        ),
-      );
+            ? { ...it, estoque: Math.max(0, it.estoque - quantidade) } : it),
+      }) : atual);
+      reconciliarCompra.current?.abort();
+      const controller = new AbortController();
+      reconciliarCompra.current = controller;
+      const params = new URLSearchParams({ escopo: "financeiro" });
+      if (ultimoPathnameRef.current === "/perfil") params.set("pagina", "perfil");
+      void fetch(`/api/sincronizar?${params}`, { cache: "no-store", signal: controller.signal })
+        .then(async (resposta) => {
+          if (!resposta.ok) throw new Error();
+          const novo: { usuarioId: string; ryo: number; stoken: number; xp?: number; nivel?: number;
+            inventario: ItemInventario[]; extrato?: TransacaoRyo[] } = await resposta.json();
+          if (controller.signal.aborted) return;
+          setInitialData((atual) => {
+            if (!atual?.usuarioAtual || !mesmaSessaoLoja(atual, novo.usuarioId)) return atual;
+            return {
+              ...atual, inventario: novo.inventario, extrato: novo.extrato ?? atual.extrato,
+              usuarioAtual: { ...atual.usuarioAtual, ryo: novo.ryo, stoken: novo.stoken,
+                xp: novo.xp ?? atual.usuarioAtual.xp, nivel: novo.nivel ?? atual.usuarioAtual.nivel },
+            };
+          });
+        })
+        .catch(() => { if (!controller.signal.aborted) router.refresh(); });
       // Limpa o cupom ativo imediatamente após o uso para impedir reutilização dupla.
       // Se o cupom tiver mais usos por pessoa, a revalidação na recarga libera novamente se o jogador aplicar.
       if (cupomAtivo && !res.data.idempotente) {
@@ -927,10 +1060,9 @@ export function AppProvider({
           // ignore
         }
       }
-      router.refresh();
       return { ok: true, modoPreview: false, compra: res.data };
     },
-    [cupomAtivo, router],
+    [cupomAtivo, router, usuarioServer?.id],
   );
 
   const criarPostMural = useCallback(
@@ -968,14 +1100,7 @@ export function AppProvider({
       });
       if (!res.ok) return { ok: false, erro: res.mensagem };
 
-      const novoSaldo = res.data.saldo;
-      setJogadores((prev) =>
-        prev.map((j) => (j.id === jogadorId ? { ...j, ryo: novoSaldo } : j)),
-      );
-      if (usuarioServer?.id === jogadorId) {
-        setUsuarioServer((prev) => (prev ? { ...prev, ryo: novoSaldo } : prev));
-      }
-      router.refresh();
+      aplicarResumoJogador(jogadorId, { ryo: res.data.saldo });
 
       mostrarToast(
         `${sinal > 0 ? "Você deu" : "Você tirou"} 両 ${formatarRyo(quantidade)} ${sinal > 0 ? "para" : "de"} ${alvo.usuario}`,
@@ -990,8 +1115,8 @@ export function AppProvider({
                 motivo: `Desfeito: ${motivoLimpo}`.slice(0, 200),
               }).then((undoRes) => {
                 if (undoRes.ok) {
+                  aplicarResumoJogador(jogadorId, { ryo: undoRes.data.saldo });
                   mostrarToast(`Ajuste em ${alvo.usuario} desfeito`);
-                  router.refresh();
                 } else {
                   mostrarToast(undoRes.mensagem, { erro: true });
                 }
@@ -1002,7 +1127,7 @@ export function AppProvider({
       );
       return { ok: true };
     },
-    [jogadores, mostrarToast, router, usuarioServer?.id],
+    [aplicarResumoJogador, jogadores, mostrarToast],
   );
 
   const adicionarNotaJogador = useCallback(
@@ -1311,13 +1436,15 @@ export function AppProvider({
     [gargantaTabelaAusente, router],
   );
 
+  const rosterStaffCarregado = Boolean(initialData?.rosterStaffCarregado);
+  const pendenciasNotas = initialData?.pendenciasNotas;
   const notasPendentesCount = useMemo(
     () =>
-      jogadores.reduce(
+      pendenciasNotas ?? jogadores.reduce(
         (acc, j) => acc + j.notas.filter((n) => n.status === "pendente").length,
         0,
       ),
-    [jogadores],
+    [jogadores, pendenciasNotas],
   );
 
   const catalogoIndisponivel = Boolean(initialData?.catalogoIndisponivel ?? true);
@@ -1346,10 +1473,9 @@ export function AppProvider({
       extrato,
       posts,
       jogadores,
-      auditoria,
       eventos,
-      vendasHoje,
       notasPendentesCount,
+      rosterStaffCarregado,
       temMissaoAtiva,
       setTemMissaoAtiva,
       relatosPendentesCount,
@@ -1360,6 +1486,7 @@ export function AppProvider({
       aplicarCupom,
       executarCompra,
       criarPostMural,
+      aplicarResumoJogador,
       ajustarRyoComDesfazer,
       adicionarNotaJogador,
       alterarStatusNota,
@@ -1407,10 +1534,9 @@ export function AppProvider({
       extrato,
       posts,
       jogadores,
-      auditoria,
       eventos,
-      vendasHoje,
       notasPendentesCount,
+      rosterStaffCarregado,
       temMissaoAtiva,
       relatosPendentesCount,
       eventoFimMs,
@@ -1419,6 +1545,7 @@ export function AppProvider({
       aplicarCupom,
       executarCompra,
       criarPostMural,
+      aplicarResumoJogador,
       ajustarRyoComDesfazer,
       adicionarNotaJogador,
       alterarStatusNota,

@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { lerSessaoDiscord } from "@/lib/discord/sessao";
@@ -44,7 +43,6 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
   const { data: { user } } = await supabase.auth.getUser();
 
   let resultado: CompraConcluida;
-  let itemSlug: string | null = null;
   let itemNome: string | null = null;
 
   if (user) {
@@ -73,10 +71,9 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
     resultado = data as CompraConcluida;
     const { data: item } = await supabase
       .from("itens")
-      .select("slug, nome")
+      .select("nome")
       .eq("id", parsed.data.item_id)
       .maybeSingle();
-    itemSlug = item?.slug ?? null;
     itemNome = item?.nome ?? null;
   } else {
     // Compra só pela RPC atômica comprar_item (trava jogador e item). Sem sessão do banco,
@@ -107,9 +104,6 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
     });
   }
 
-  revalidatePath("/loja");
-  if (itemSlug) revalidatePath(`/loja/${itemSlug}`);
-  revalidatePath("/perfil");
   return { ok: true, data: resultado };
 }
 

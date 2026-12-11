@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidarCatalogoPublico } from "@/lib/supabase/catalogo";
 import { z } from "zod";
 import { getModeradorContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
@@ -95,6 +96,7 @@ async function revalidarItem(
   supabase: NonNullable<Awaited<ReturnType<typeof getModeradorContext>>["supabase"]>,
   itemId: number,
 ) {
+  invalidarCatalogoPublico();
   const { data } = await supabase.from("itens").select("slug").eq("id", itemId).maybeSingle();
   revalidatePath("/loja");
   revalidatePath("/admin/itens");
@@ -211,6 +213,7 @@ export async function uploadMidiaItem(
   const path = `${pasta}/${crypto.randomUUID()}.${meta.ext}`;
   const { error } = await supabase.storage.from("item-midia").upload(path, file, {
     contentType: file.type,
+    cacheControl: "86400",
     upsert: false,
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível enviar o arquivo.") };

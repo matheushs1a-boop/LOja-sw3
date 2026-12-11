@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import { Sons } from "@/lib/sons";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -118,7 +119,7 @@ export function CuponsCodigos({ onLootbox }: { onLootbox?: () => void }) {
       <section aria-labelledby="cc-hist-t" className="cc-hist">
         <h3 id="cc-hist-t">Códigos resgatados</h3>
         {historico === null ? (
-          <p className="cc-dica">Carregando…</p>
+          <p className="cc-dica"><IndicadorCarregamento /></p>
         ) : historico.length ? (
           <ul>
             {historico.map((h) => (

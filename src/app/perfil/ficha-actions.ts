@@ -232,6 +232,29 @@ export interface MembroEquipeResumo {
   id: string;
   nome: string;
   avatarUrl: string | null;
+  fotoAlternativa?: string | null;
+}
+
+function fotoEquipe(valor: unknown): string | null {
+  const url = typeof valor === "string" ? valor.trim() : "";
+  return /^https:\/\/[^\s"'<>]+$/.test(url) ? url : null;
+}
+
+async function carregarIdentidadesEquipe(ids: string[]) {
+  if (ids.length === 0 || !supabaseBridgeDisponivel()) return new Map();
+  try {
+    const service = createServiceSupabase();
+    const { data: perfis } = await service.from("profiles").select("id, discord_id").in("id", ids);
+    const vinculados = (perfis ?? []).filter((perfil) => perfil.discord_id);
+    if (vinculados.length === 0) return new Map();
+    const { data: jogadores } = await service.from("player_status")
+      .select("user_id, display_name, username, nome, fotodorgshinobi")
+      .in("user_id", vinculados.map((perfil) => perfil.discord_id));
+    const porDiscord = new Map((jogadores ?? []).map((jogador) => [jogador.user_id, jogador]));
+    return new Map(vinculados.map((perfil) => [perfil.id, porDiscord.get(perfil.discord_id)]));
+  } catch {
+    return new Map();
+  }
 }
 
 export async function carregarMembrosEquipeAction(
@@ -243,21 +266,53 @@ export async function carregarMembrosEquipeAction(
     const supabase = await createServerSupabase();
     const { data, error } = await supabase
       .from("fichas_publicas")
-      .select("jogador_id, nome_ninja, avatar_url")
-      .ilike("equipe", eq)
+      .select("jogador_id, nome_ninja, discord_username, avatar_url, retrato_path")
+      .ilike("equipe", eq.replace(/[\\%_]/g, "\\$&"))
       .order("nome_ninja", { ascending: true });
-    if (error || !data) return { ok: true, data: [] };
+    if (error || !data) return { ok: false, mensagem: "Não foi possível carregar os membros da equipe." };
+
+    // Complementa apenas os perfis visíveis da equipe que têm dados incompletos.
+    const identidades = await carregarIdentidadesEquipe(data
+      .filter((r) => !r.discord_username?.trim() || !fotoEquipe(r.avatar_url) || !r.retrato_path)
+      .map((r) => String(r.jogador_id)));
     return {
       ok: true,
-      data: data.map((r) => ({
-        id: String(r.jogador_id),
-        nome: String(r.nome_ninja ?? "Ninja"),
-        avatarUrl: r.avatar_url ?? null,
-      })),
+      data: data.map((r) => {
+        const id = String(r.jogador_id);
+        const identidade = identidades.get(id);
+        const nome = [r.discord_username, identidade?.display_name, identidade?.username, identidade?.nome, r.nome_ninja]
+          .map((valor) => typeof valor === "string" ? valor.trim() : "")
+          .find(Boolean) || "Ninja";
+        const retrato = r.retrato_path && process.env.NEXT_PUBLIC_SUPABASE_URL
+          ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/retratos/${r.retrato_path}`
+          : null;
+        return {
+          id,
+          nome,
+          avatarUrl: fotoEquipe(r.avatar_url),
+          fotoAlternativa: fotoEquipe(identidade?.fotodorgshinobi) || retrato,
+        };
+      }),
     };
   } catch {
-    return { ok: true, data: [] };
+    return { ok: false, mensagem: "Não foi possível carregar os membros da equipe." };
   }
+}
+
+export async function carregarEquipeDaFichaAction(id: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || !isSupabaseConfigured()) return null;
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("fichas_publicas")
+    .select("equipe")
+    .eq("jogador_id", id)
+    .maybeSingle();
+  if (error || !data) return null;
+  const equipe = typeof data.equipe === "string" ? data.equipe : null;
+  if (!equipe) return { equipe, membros: [] };
+  const membros = await carregarMembrosEquipeAction(equipe);
+  if (!membros.ok) return null;
+  return { equipe, membros: membros.data };
 }
 
 export async function carregarFichaPublicaAction(

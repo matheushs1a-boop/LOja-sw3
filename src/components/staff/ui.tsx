@@ -98,18 +98,20 @@ export function CampoSelect<V extends string>({
   rotulo,
   valor,
   aoMudar,
+  aoFocar,
   opcoes,
 }: {
   id: string;
   rotulo: string;
   valor: V;
   aoMudar: (v: V) => void;
+  aoFocar?: () => void;
   opcoes: { valor: V; rotulo: string }[];
 }) {
   return (
     <label className="stf-campo" htmlFor={id}>
       <span className="stf-campo-r">{rotulo}</span>
-      <select id={id} value={valor} onChange={(e) => aoMudar(e.target.value as V)}>
+      <select id={id} value={valor} onFocus={aoFocar} onChange={(e) => aoMudar(e.target.value as V)}>
         {opcoes.map((o) => (
           <option key={o.valor} value={o.valor}>
             {o.rotulo}
