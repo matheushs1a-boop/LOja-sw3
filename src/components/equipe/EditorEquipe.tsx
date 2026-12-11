@@ -1,5 +1,6 @@
 "use client";
 
+import { comprimirImagem } from "@/lib/imagem-compressao";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { NarutoText } from "@/components/NarutoText";
@@ -264,7 +265,7 @@ export function EditorEquipe({
       form.set("nome", npcNome.trim());
       form.set("descricao", npcDesc.trim());
       form.set("avatarUrl", npcArquivo ? "" : npcLink.trim());
-      if (npcArquivo) form.set("imagem", npcArquivo);
+      if (npcArquivo) form.set("imagem", await comprimirImagem(npcArquivo, 768));
       const r = await salvarNpcEquipeAction(form);
       if (!r.ok) { mostrarToast(r.mensagem, { erro: true }); return true; }
       mostrarToast(membro ? "Personagem atualizado." : `${npcNome.trim()} entrou na equipe.`);

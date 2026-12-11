@@ -1,5 +1,6 @@
 "use client";
 
+import { comprimirImagem } from "@/lib/imagem-compressao";
 import { Sons } from "@/lib/sons";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -239,6 +240,8 @@ export default function PerfilPage() {
   const salvarAvatar = async (form: FormData) => {
     setSalvandoAvatar(true);
     try {
+      const foto = form.get("foto");
+      if (foto instanceof File && foto.size > 0) form.set("foto", await comprimirImagem(foto, 768));
       const resultado = await salvarAvatarAction(form);
       if (!resultado.ok) {
         mostrarToast(resultado.mensagem, { erro: true });

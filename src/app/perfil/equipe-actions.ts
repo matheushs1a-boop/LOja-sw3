@@ -274,7 +274,7 @@ export async function salvarNpcEquipeAction(form: FormData): Promise<Resultado<{
     if (!ext) return { ok: false, mensagem: "Use uma imagem PNG, JPG, WebP ou GIF." };
     const caminho = `${p.data.equipeId}/${crypto.randomUUID()}.${ext}`;
     const bucket = supabase.storage.from(BUCKET_EQUIPE_NPC);
-    const { error } = await bucket.upload(caminho, arquivo, { contentType: arquivo.type });
+    const { error } = await bucket.upload(caminho, arquivo, { contentType: arquivo.type, cacheControl: "31536000" });
     if (error) return { ok: false, mensagem: "Não foi possível enviar a imagem. Tente de novo ou use um link." };
     avatar = bucket.getPublicUrl(caminho).data.publicUrl;
   }

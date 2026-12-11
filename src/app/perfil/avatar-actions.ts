@@ -53,7 +53,7 @@ export async function salvarAvatarAction(
   let caminho: string | undefined;
   if (extensao && arquivo instanceof File) {
     caminho = `${id}/${crypto.randomUUID()}.${extensao}`;
-    const { error } = await bucket.upload(caminho, arquivo, { contentType: arquivo.type });
+    const { error } = await bucket.upload(caminho, arquivo, { contentType: arquivo.type, cacheControl: "31536000" });
     if (error) return { ok: false, mensagem: "Não foi possível enviar a foto. Tente novamente." };
     url = bucket.getPublicUrl(caminho).data.publicUrl;
   }

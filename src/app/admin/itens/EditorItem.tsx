@@ -1,5 +1,6 @@
 "use client";
 
+import { comprimirImagem } from "@/lib/imagem-compressao";
 import "@/components/staff-combate.css";
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -54,7 +55,7 @@ export function EditorItem({ item, fechar, concluido }: {
       const fd = new FormData();
       fd.set("itemId", String(item.id));
       fd.set("permitirVideo", "false");
-      fd.set("file", file);
+      fd.set("file", await comprimirImagem(file, 1280));
       const r = await uploadMidiaItem(fd);
       if (!r.ok) return setErro(r.mensagem);
       setImagemUrl(r.data.url);

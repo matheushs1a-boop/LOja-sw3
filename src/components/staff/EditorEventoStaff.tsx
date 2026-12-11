@@ -1,5 +1,6 @@
 "use client";
 
+import { comprimirImagem } from "@/lib/imagem-compressao";
 import { Sons } from "@/lib/sons";
 import "@/components/staff-combate.css";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
@@ -258,7 +259,7 @@ export function EditorEventoStaff({
       const fd = new FormData();
       fd.set("permitirVideo", "false");
       fd.set("pasta", "eventos");
-      fd.set("file", file);
+      fd.set("file", await comprimirImagem(file, 1600));
       const r = await uploadMidiaItem(fd);
       if (!r.ok) return falhar(r.mensagem, "capa");
       setThumbImg(r.data.url);

@@ -1,5 +1,6 @@
 "use client";
 
+import { comprimirImagem } from "@/lib/imagem-compressao";
 import { useSonsCombate } from "@/hooks/useSonsCombate";
 import { Sons } from "@/lib/sons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -285,7 +286,7 @@ export default function AdminCombatePage() {
     setSubindoImg(true);
     try {
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", await comprimirImagem(file, 1280));
       const r = await uploadImagemBoss(fd);
       if (!r.ok) {
         mostrarToast(r.mensagem, { erro: true });

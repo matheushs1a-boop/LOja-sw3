@@ -1,5 +1,6 @@
 "use client";
 
+import { comprimirImagem } from "@/lib/imagem-compressao";
 import { useMemo, useRef, useState, useTransition } from "react";
 import type { ChangeEvent, CSSProperties, FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -436,7 +437,7 @@ export function SheetTecnica({
     try {
       const fd = new FormData();
       fd.set("itemId", String(itemId));
-      fd.set("file", file);
+      fd.set("file", await comprimirImagem(file, 1280));
       const r = await uploadMidiaItem(fd);
       if (!r.ok) {
         setErro(r.mensagem);
