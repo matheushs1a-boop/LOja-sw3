@@ -76,7 +76,7 @@ const EVENTOS_SELECT_LEGADO =
 
 async function lerMetadados(supabase: SupabaseClient) {
   const [itensInicial, eventosInicial] = await Promise.all([
-    supabase.from("itens").select(`${ITENS_RESUMO}, tecnicas_gerenciadas, resumo_catalogo`).order("id", { ascending: true }),
+    supabase.from("itens").select(`${ITENS_RESUMO}, tecnicas_gerenciadas, negociavel, resumo_catalogo`).order("id", { ascending: true }),
     supabase.from("eventos").select(EVENTOS_SELECT_FULL).order("inicio", { ascending: true }),
   ]);
 
@@ -84,7 +84,7 @@ async function lerMetadados(supabase: SupabaseClient) {
   // descrição longa ainda serve como fallback, sem trazer notas ou técnicas.
   const colunaAusente = (erro: { code?: string } | null) => erro?.code === "42703" || erro?.code === "PGRST204" || erro?.code === "PGRST200";
   async function lerItensLegados() {
-    const atual = await supabase.from("itens").select(`${ITENS_RESUMO}, tecnicas_gerenciadas, descricao_longa`).order("id");
+    const atual = await supabase.from("itens").select(`${ITENS_RESUMO}, tecnicas_gerenciadas, negociavel, descricao_longa`).order("id");
     return colunaAusente(atual.error)
       ? supabase.from("itens").select(`${ITENS_RESUMO}, descricao_longa`).order("id")
       : atual;
@@ -207,6 +207,8 @@ async function montarCatalogo(supabase: SupabaseClient) {
       ativoCatalogo: Boolean(row.ativo),
       ativo: Boolean(row.ativo && aVenda && (!row.evento_id || eventoAtivoAgora)),
       tecnicasGerenciadas: Boolean(rowExtra.tecnicas_gerenciadas),
+      // Pode ir para troca/venda entre players (flag da staff, migration 0053); sem a coluna, libera.
+      negociavel: rowExtra.negociavel !== false,
       aspecto: zipMatch?.aspecto ?? null,
       gatilhos: zipMatch?.gatilhos,
       rank: zipMatch?.rank ?? null,

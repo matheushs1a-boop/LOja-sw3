@@ -11,6 +11,7 @@ import { cookies, headers } from "next/headers";
 import { createServerSupabase, createServiceSupabase, getSupabaseSession } from "@/lib/supabase/server";
 import { lerSessaoDiscord } from "@/lib/discord/sessao";
 import {
+  buscarContaExistentePorDiscord,
   garantirContaSupabasePorDiscord,
   parseNumeroBot,
   supabaseBridgeDisponivel,
@@ -658,7 +659,10 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
       const discordUser = sessaoDiscord.user;
 
       if (supabaseBridgeDisponivel()) {
-        const conta = await garantirContaSupabasePorDiscord(discordUser);
+        // Caminho rápido (1 SELECT) sem reescrever perfil/auth a cada página;
+        // só chama `garantirContaSupabasePorDiscord` se o perfil ainda não existir.
+        const existente = await buscarContaExistentePorDiscord(discordUser.id);
+        const conta = existente ?? (await garantirContaSupabasePorDiscord(discordUser));
         if (conta) {
           const service = createServiceSupabase();
           const [
