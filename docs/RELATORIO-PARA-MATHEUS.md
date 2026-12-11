@@ -1,7 +1,7 @@
 # Relatório para o Matheus: otimização da loja SW3 (11/12/2026)
 
 ## Resumo
-1. A versão otimizada foi **publicada** hoje (commit `6090499` na `main`). Ela junta a integração de egress do Codex com as correções da revisão e 14 itens novos.
+1. A versão otimizada foi **publicada** hoje (commit `6090499` na `main`; Worker `b0118c93`, testado no ar como visitante). Ela junta a integração de egress do Codex com as correções da revisão e 14 itens novos.
 2. Ninguém mais recarrega a página inteira ao voltar para a aba antes de 15 min. O painel e a aba oculta param de consultar o banco, o login é conferido 1 vez por página (antes eram 2 a 3), e a Garganta só relê os itens para quem está dentro dela.
 3. No celular, cada página caiu de **9 MB para cerca de 0,5 MB**: a música de fundo (8,5 MB) era baixada em toda visita, mesmo pausada.
 4. A revisão independente achou e eu corrigi uma falha séria da integração (a fenda da Garganta sumia e o jogador era expulso a cada compra na loja) e um furo na minha correção S3.
