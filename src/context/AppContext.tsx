@@ -34,12 +34,14 @@ function carregarGargantaAudio() {
 }
 import {
   carregarGargantaAction,
+  carregarGargantaConfigAction,
   comprarItemGargantaAction,
   excluirItemGargantaAction,
   salvarConfigGargantaAction,
   salvarItemGargantaAction,
 } from "@/app/admin/garganta/actions";
-import { CACHE_PAGINA_MS, INTERVALO_SYNC_MS, mesclarDados, PAUSA_MINIMA_SYNC_MS } from "@/lib/sincronizacao";
+import { lerEstoqueEntreAbas } from "@/lib/estoque-abas";
+import { atualizarVitrine, idsEstoque, INTERVALO_SYNC_MS, mesclarDados, PAUSA_MINIMA_SYNC_MS, type LinhaVitrine } from "@/lib/sincronizacao";
 import { formatarRyo, STATUS_NOTA_META } from "@/lib/format";
 import {
   aplicarTemaNoDocumento,
@@ -56,7 +58,6 @@ import {
 } from "@/app/admin/actions";
 import { salvarTema as salvarTemaAction } from "@/app/ajustes/actions";
 import { publicarMural as publicarMuralAction } from "@/app/mural/actions";
-import type { ConfigAnuncioMural } from "@/lib/mural";
 import type {
   CorTemaHex,
   EstadoToast,
@@ -71,14 +72,16 @@ import type {
   JogadorPerfil,
   ModoTema,
   MoedaCompra,
+  PostMuralItem,
   NivelAdaptacao,
   PreferenciasTema,
-  RegistroAuditoria,
   StatusNota,
   TipoPostMural,
   ToastAcao,
   TransacaoRyo,
 } from "@/types";
+
+import type { ConfigAnuncioMural } from "@/lib/mural";
 
 export interface NovoPostInput {
   tipo: TipoPostMural;
@@ -137,13 +140,12 @@ interface AppContextValue {
   itens: ItemLoja[];
   inventario: ItemInventario[];
   extrato: TransacaoRyo[];
+  posts: PostMuralItem[];
   jogadores: JogadorPerfil[];
-  auditoria: RegistroAuditoria[];
   eventos: EventoAgenda[];
-  vendasHoje: number;
   notasPendentesCount: number;
-  /** Hidrata lista de jogadores e vendas quando a staff entra em /admin/*. */
-  hidratarDadosStaff: (dados: { jogadores: JogadorPerfil[]; vendasHoje: number }) => void;
+  hidratarDadosStaff: (dados: { jogadores: JogadorPerfil[] }) => void;
+  rosterStaffCarregado: boolean;
   temMissaoAtiva: boolean;
   setTemMissaoAtiva: (ativa: boolean) => void;
   relatosPendentesCount: number;
@@ -153,7 +155,7 @@ interface AppContextValue {
   // Cupom e compra
   cupomAtivo: string;
   descontoCupom: number;
-  aplicarCupom: (codigo: string) => Promise<{ ok: boolean; erro?: string }>;
+  aplicarCupom: (codigo: string) => Promise<{ ok: boolean; erro?: string; id?: string }>;
   executarCompra: (
     item: ItemLoja,
     quantidade?: number,
@@ -167,6 +169,7 @@ interface AppContextValue {
   criarPostMural: (
     input: NovoPostInput,
   ) => Promise<{ ok: boolean; erro?: string; id?: string }>;
+  aplicarResumoJogador: (id: string, dados: Partial<Pick<JogadorPerfil, "ryo" | "stoken" | "xp" | "nivel">>) => void;
   ajustarRyoComDesfazer: (
     jogadorId: string,
     quantidade: number,
@@ -232,6 +235,11 @@ const AppContext = createContext<AppContextValue | null>(null);
 const ERRO_GARGANTA_AUSENTE =
   "A Garganta ainda não foi instalada no banco. Peça à staff para rodar a migration da Garganta.";
 
+function mesmaSessaoLoja(dados: InitialAppData, usuarioId: string | null) {
+  // O bridge legado do Discord usa um catálogo lido sem sessão Supabase.
+  return usuarioId === (dados.sessaoSupabaseId ?? null);
+}
+
 export function AppProvider({
   initialData: dadosServidor,
   children,
@@ -251,103 +259,180 @@ export function AppProvider({
   }, [dadosServidor]);
 
   const sheetsAbertasRef = useRef(0);
-  const ultimoRefreshAbaRef = useRef(0);
   const ultimoPathnameRef = useRef(pathname);
-  // Quando cada página do site foi vista pela última vez (para saber se veio do cache do navegador).
-  const vistasRef = useRef<Map<string, number>>(new Map());
   // Vira true quando o jogador digita em algum campo da página. Enquanto houver rascunho,
   // voltar para a aba atualiza os dados sem recarregar (para não apagar o que foi digitado).
   const rascunhoRef = useRef(false);
-  const pedirSyncRef = useRef<(() => void) | null>(null);
+  const pedirSyncRef = useRef<((entradaStaff: boolean) => void) | null>(null);
+  const rotaStaff = pathname === "/admin" || pathname.startsWith("/admin/");
+  const rotaStaffRef = useRef(rotaStaff);
+  useEffect(() => {
+    rotaStaffRef.current = rotaStaff;
+  }, [rotaStaff]);
 
   // Sincronização automática com o banco (edições no Supabase e do bot Iro):
-  // aviso do Realtime (migration 0016) na hora + releitura em segundo plano ao voltar de outra aba
-  // (sem recarregar a página: a tela continua na hora e os dados novos entram por cima).
+  // Avisos do Realtime e revalidação em segundo plano ao voltar de outra aba.
   const sincronizar = Boolean(dadosServidor);
   useEffect(() => {
     if (!sincronizar) return;
     let ativo = true;
     let ocupado = false;
-    let pendente = false;
+    type Escopo = "estoque" | "catalogo" | "mural" | "completo";
+    const prioridade: Record<Escopo, number> = { estoque: 0, catalogo: 1, mural: 1, completo: 2 };
+    let pendente: Escopo | null = null;
+    let pendentesEstoque: number[] | null = [];
+    let revisoesEstoque: Set<string> | null = new Set();
     let ultima = Date.now();
-    let ultimaVolta = ultima;
+    let ultimaCompleta = ultima;
+    let requisicao: AbortController | null = null;
     let agendado: ReturnType<typeof setTimeout> | null = null;
     // ETag da última leitura aplicada; só vale enquanto o Next não trouxer dados novos.
-    let etag: string | null = null;
-    let versaoEtag = -1;
+    const etags: Partial<Record<Escopo, { valor: string; versao: number }>> = {};
 
     const buscar = async () => {
-      if (!ativo || ocupado || document.visibilityState !== "visible") return;
+      if (!ativo || ocupado || !pendente || document.hidden) return;
       ocupado = true;
-      pendente = false;
+      const escopo = pendente;
+      const ids = escopo === "estoque" && pendentesEstoque?.length ? pendentesEstoque : undefined;
+      const chaveAbas = ids && revisoesEstoque?.size
+        ? `${ids.join(",")}:${[...revisoesEstoque].sort().join(",")}` : null;
+      pendente = null;
+      pendentesEstoque = [];
+      revisoesEstoque = new Set();
       ultima = Date.now();
+      if (escopo === "completo") ultimaCompleta = ultima;
       const versao = versaoServidorRef.current;
+      const etag = etags[escopo];
+      const controller = new AbortController();
+      requisicao = controller;
+      const timeout = setTimeout(() => controller.abort(), 15_000);
       try {
-        const r = await fetch("/api/sincronizar", {
+        const staffSolicitado = escopo === "completo" && rotaStaffRef.current;
+        const params = new URLSearchParams();
+        if (escopo !== "completo") params.set("escopo", escopo);
+        if (staffSolicitado) params.set("escopo", "staff");
+        if (ids) params.set("ids", ids.join(","));
+        if (escopo === "estoque") params.set("fresco", "1");
+        const pagina = ultimoPathnameRef.current;
+        if (escopo === "completo") params.set("pagina", pagina === "/perfil" || pagina === "/mural" ? pagina.slice(1) : "outra");
+        const endpoint = `/api/sincronizar?${params}`;
+        if (chaveAbas && ids) {
+          const compartilhado = await lerEstoqueEntreAbas(endpoint, chaveAbas, controller.signal);
+          if (!ativo || versao !== versaoServidorRef.current || controller.signal.aborted) return;
+          if (compartilhado) {
+            setInitialData((atual) => {
+              if (!atual) return atual;
+              const itens = atualizarVitrine(atual, compartilhado, ids);
+              return itens.every((item, i) => item === atual.itens[i]) ? atual : { ...atual, itens };
+            });
+            for (const chave of Object.keys(etags) as Escopo[]) delete etags[chave];
+            return;
+          }
+        }
+        const r = await fetch(endpoint, {
           cache: "no-store",
-          headers: etag && versaoEtag === versao ? { "If-None-Match": etag } : undefined,
-          signal: AbortSignal.timeout(INTERVALO_SYNC_MS),
+          headers: etag?.versao === versao && !ids ? { "If-None-Match": etag.valor } : undefined,
+          signal: controller.signal,
         });
-        // 304: nada mudou desde a última leitura; a tela já está certa.
-        if (r.status === 304) return;
-        if (!r.ok) throw new Error("Sincronização indisponível");
-        const novo = (await r.json()) as InitialAppData;
-        if (!ativo) return;
-        // Chegou dado do servidor enquanto esta leitura estava no caminho: descarta e relê.
-        if (versao !== versaoServidorRef.current) {
-          pendente = true;
-          return;
+        if (r.status === 304 || !r.ok) return;
+
+        if (escopo === "estoque") {
+          if (ids) delete etags.estoque;
+          const { linhas, usuarioId, parcial }: { linhas: LinhaVitrine[]; usuarioId: string | null; parcial?: boolean } = await r.json();
+          if (!ativo || versao !== versaoServidorRef.current) return;
+          setInitialData((atual) => {
+            if (!atual || !mesmaSessaoLoja(atual, usuarioId)) return atual;
+            const itens = atualizarVitrine(atual, linhas, parcial ? ids : undefined);
+            return itens.every((item, i) => item === atual.itens[i]) ? atual : { ...atual, itens };
+          });
+        } else if (escopo === "mural") {
+          const novo: { posts: PostMuralItem[]; usuarioId: string | null } = await r.json();
+          if (!ativo || versao !== versaoServidorRef.current || ultimoPathnameRef.current !== "/mural") return;
+          setInitialData((atual) => atual && mesmaSessaoLoja(atual, novo.usuarioId)
+            ? mesclarDados(atual, { ...atual, posts: novo.posts }) : atual);
+        } else if (escopo === "catalogo") {
+          const novo: Pick<InitialAppData, "itens" | "eventos" | "catalogoIndisponivel"> & { usuarioId: string | null } = await r.json();
+          if (!ativo || versao !== versaoServidorRef.current) return;
+          setInitialData((atual) => {
+            if (!atual || !mesmaSessaoLoja(atual, novo.usuarioId)) return atual;
+            const { itens, eventos, catalogoIndisponivel } = novo;
+            return mesclarDados(atual, { ...atual, itens, eventos, catalogoIndisponivel });
+          });
+          window.dispatchEvent(new Event("sw3:catalogo-atualizado"));
+        } else {
+          const novo: InitialAppData = await r.json();
+          if (!ativo || versao !== versaoServidorRef.current || staffSolicitado !== rotaStaffRef.current || pagina !== ultimoPathnameRef.current) return;
+          setInitialData((atual) => (atual ? mesclarDados(atual, novo) : atual));
         }
-        setInitialData((atual) => (atual ? mesclarDados(atual, novo) : atual));
-        etag = r.headers.get("ETag");
-        versaoEtag = versao;
+
+        const valor = r.headers.get("ETag");
+        // Cada escopo pode substituir parte do catálogo. O ETag anterior da
+        // outra resposta já não prova que os dados exibidos continuam iguais.
+        for (const chave of Object.keys(etags) as Escopo[]) {
+          if (chave !== escopo) delete etags[chave];
+        }
+        if (valor && !ids) etags[escopo] = { valor, versao };
       } catch {
-        if (ativo && versao === versaoServidorRef.current) {
-          // Mantém os dados existentes e sinaliza a falha até a próxima leitura.
-          etag = null;
-          setInitialData((atual) => atual && !atual.leituraFalhou ? { ...atual, leituraFalhou: true } : atual);
-        }
+        // A próxima navegação, reconexão ou mudança pode tentar novamente.
       } finally {
+        clearTimeout(timeout);
+        requisicao = null;
         ocupado = false;
-        if (pendente) pedir();
+        agendar();
       }
     };
-    // Junta avisos seguidos e espalha as leituras de quem está com o site aberto.
-    const pedir = () => {
-      pendente = true;
-      if (!ativo || ocupado || agendado || document.visibilityState !== "visible") return;
-      const espera =
-        Math.max(0, PAUSA_MINIMA_SYNC_MS - (Date.now() - ultima)) + Math.random() * 300;
+
+    const agendar = () => {
+      if (!ativo || !pendente || ocupado || agendado || document.hidden) return;
+      const espera = Math.max(0, PAUSA_MINIMA_SYNC_MS - (Date.now() - ultima)) + Math.random() * 300;
       agendado = setTimeout(() => {
         agendado = null;
         void buscar();
       }, espera);
     };
-    pedirSyncRef.current = pedir;
+    const pedir = (escopo: Escopo, ids?: number[] | null, revisao?: unknown) => {
+      if (escopo === "estoque") {
+        pendentesEstoque = ids && pendentesEstoque
+          ? idsEstoque([...new Set([...pendentesEstoque, ...ids])]) : null;
+        if (revisoesEstoque && typeof revisao === "string" && /^[0-9a-f-]{36}$/i.test(revisao) && revisoesEstoque.size < 64) {
+          revisoesEstoque.add(revisao);
+        } else {
+          revisoesEstoque = null;
+        }
+      }
+      if (pendente && pendente !== escopo && (pendente === "mural" || escopo === "mural")) pendente = "completo";
+      else if (!pendente || prioridade[escopo] > prioridade[pendente]) pendente = escopo;
+      agendar();
+    };
+    pedirSyncRef.current = (entradaStaff) => {
+      const pagina = ultimoPathnameRef.current;
+      if (pagina === "/mural") pedir("mural");
+      else if (entradaStaff || pagina === "/perfil") pedir("completo");
+    };
     const aoVoltar = () => {
-      if (document.visibilityState !== "visible") return;
-      const agora = Date.now();
-      // O navegador pode emitir visibilitychange e focus para a mesma volta.
-      if (agora - ultimaVolta < 1500) return;
-      ultimaVolta = agora;
-      if (
-        sheetsAbertasRef.current === 0 &&
-        !rascunhoRef.current &&
-        !ocupado &&
-        !agendado &&
-        !pendente &&
-        agora - ultimoRefreshAbaRef.current > 2500
-      ) {
-        ultimoRefreshAbaRef.current = agora;
-        ultima = agora;
-        router.refresh();
-      } else if (pendente || agora - ultima > 1500) {
-        pedir();
+      if (document.hidden) return;
+      if (Date.now() - ultimaCompleta >= 30_000) {
+        const pagina = ultimoPathnameRef.current;
+        if (pagina === "/mural" || pagina === "/loja" || pagina === "/eventos") {
+          if (Date.now() - ultima >= 30_000) pedir(pagina === "/mural" ? "mural" : "catalogo");
+          else agendar();
+          return;
+        }
+        if (!ocupado && !pendente && sheetsAbertasRef.current === 0 && !rascunhoRef.current) {
+          ultima = ultimaCompleta = Date.now();
+          router.refresh();
+          return;
+        }
+        pedir("completo");
+      } else {
+        agendar();
       }
     };
     let realtimeConectado = false;
     const timer = setInterval(() => {
-      if (!document.hidden && !realtimeConectado) void buscar();
+      if (!document.hidden && !realtimeConectado) {
+        pedir(Date.now() - ultimaCompleta >= 300_000 ? "completo" : "estoque");
+      }
     }, INTERVALO_SYNC_MS);
     document.addEventListener("visibilitychange", aoVoltar);
     window.addEventListener("focus", aoVoltar);
@@ -359,13 +444,16 @@ export function AppProvider({
       let jaConectou = false;
       const canal = supabase
         .channel("loja-sw3")
-        .on("broadcast", { event: "mudou" }, pedir)
+        .on("broadcast", { event: "mudou" }, ({ payload }) => {
+          if (payload?.estoque === true) pedir("estoque", idsEstoque(payload.ids), payload.revisao);
+          else pedir("catalogo");
+        })
         // Ao reconectar depois de queda, relê: avisos podem ter sido perdidos.
         // Na 1ª conexão logo após SSR o dado inicial já está fresco.
         .subscribe((status) => {
           realtimeConectado = status === "SUBSCRIBED";
           if (status === "SUBSCRIBED") {
-            if (jaConectou) pedir();
+            if (jaConectou) pedir("catalogo");
             jaConectou = true;
           }
         });
@@ -377,6 +465,7 @@ export function AppProvider({
     return () => {
       ativo = false;
       pedirSyncRef.current = null;
+      requisicao?.abort();
       clearInterval(timer);
       if (agendado) clearTimeout(agendado);
       document.removeEventListener("visibilitychange", aoVoltar);
@@ -411,25 +500,16 @@ export function AppProvider({
     rascunhoRef.current = false;
   }, [pathname]);
 
-  // Ao trocar de aba dentro do site (Loja, Eventos, Mural, Meu Ninja, Staff...):
-  // - página nova ou vista há mais de 30 s: a navegação já trouxe ela fresca do servidor;
-  // - página vista há pouco: aparece na hora pelo cache do navegador (staleTimes no
-  //   next.config) e é relida em segundo plano, sem esperar.
-  // Ao reaproveitar uma página, o refresh também atualiza os dados do topo.
+  // Ao trocar de aba dentro do site (Loja, Eventos, Mural, Meu Ninja, Staff...),
+  // atualiza os dados da página automaticamente.
   useEffect(() => {
     if (!sincronizar) return;
-    const agora = Date.now();
-    const vistaEm = vistasRef.current.get(pathname);
-    vistasRef.current.set(pathname, agora);
     if (ultimoPathnameRef.current === pathname) return;
+    const anterior = ultimoPathnameRef.current;
     ultimoPathnameRef.current = pathname;
-    ultimoRefreshAbaRef.current = agora;
-    if (vistaEm !== undefined && agora - vistaEm < CACHE_PAGINA_MS) {
-      router.refresh();
-    } else {
-      pedirSyncRef.current?.();
-    }
-  }, [pathname, router, sincronizar]);
+    const antesEraStaff = anterior === "/admin" || anterior.startsWith("/admin/");
+    pedirSyncRef.current?.(rotaStaff && !antesEraStaff);
+  }, [pathname, rotaStaff, sincronizar]);
 
   const autenticado = Boolean(initialData?.autenticado);
   const [tema, setTema] = useState<PreferenciasTema>(
@@ -444,17 +524,16 @@ export function AppProvider({
   const [extrato, setExtrato] = useState<TransacaoRyo[]>(
     initialData?.extrato ?? [],
   );
+  const [posts, setPosts] = useState<PostMuralItem[]>(
+    initialData?.posts ?? [],
+  );
   const [jogadores, setJogadores] = useState<JogadorPerfil[]>(
     initialData?.jogadores ?? [],
   );
   const [usuarioServer, setUsuarioServer] = useState<JogadorPerfil | null>(
     initialData?.usuarioAtual ?? null,
   );
-  const [auditoria, setAuditoria] = useState<RegistroAuditoria[]>(
-    initialData?.auditoria ?? [],
-  );
   const eventos: EventoAgenda[] = useMemo(() => initialData?.eventos ?? [], [initialData?.eventos]);
-  const [vendasHoje, setVendasHoje] = useState<number>(initialData?.vendasHoje ?? 0);
   const [cupomAtivo, setCupomAtivo] = useState("");
   const [descontoCupom, setDescontoCupom] = useState(0);
 
@@ -531,16 +610,8 @@ export function AppProvider({
     setItens(initialData.itens);
     setInventario(initialData.inventario);
     setExtrato(initialData.extrato);
-    // Jogadores e auditoria são carregados sob demanda em /admin/*: não zera se já hidratados.
-    if (!initialData.autenticado) {
-      setJogadores([]);
-      setAuditoria([]);
-      setVendasHoje(0);
-    } else {
-      if (initialData.jogadores.length > 0) setJogadores(initialData.jogadores);
-      if (initialData.auditoria.length > 0) setAuditoria(initialData.auditoria);
-      if (initialData.vendasHoje > 0) setVendasHoje(initialData.vendasHoje);
-    }
+    setPosts(initialData.posts);
+    setJogadores(initialData.jogadores);
     setUsuarioServer(initialData.usuarioAtual);
     if (initialData.garganta && !initialData.garganta.tabelaAusente) {
       setGargantaConfig(initialData.garganta.config);
@@ -550,14 +621,6 @@ export function AppProvider({
       setGargantaTabelaAusente(true);
     }
   }, [initialData]);
-
-  const hidratarDadosStaff = useCallback(
-    (dados: { jogadores: JogadorPerfil[]; vendasHoje: number }) => {
-      setJogadores(dados.jogadores);
-      setVendasHoje(dados.vendasHoje);
-    },
-    [],
-  );
 
   // Reabre a Garganta se o jogador recarregou a página lá dentro (só estado da aba)
   useEffect(() => {
@@ -576,8 +639,24 @@ export function AppProvider({
     const supabase = createBrowserSupabase();
     if (!supabase) return;
     let ativo = true;
-    const recarregar = () => {
-      void carregarGargantaAction().then((res) => {
+    let ocupado = false;
+    let pendente = false;
+    let itensPendentes = false;
+    let recarregarTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const recarregar = async () => {
+      if (!ativo || document.hidden || ocupado || !pendente) return;
+      pendente = false;
+      ocupado = true;
+      const incluirItens = itensPendentes;
+      itensPendentes = false;
+      try {
+        if (!incluirItens) {
+          const res = await carregarGargantaConfigAction();
+          if (ativo && res.ok) setGargantaConfig(res.data);
+          return;
+        }
+        const res = await carregarGargantaAction();
         if (!ativo || !res.ok) return;
         if (res.data.tabelaAusente) {
           setGargantaTabelaAusente(true);
@@ -585,18 +664,30 @@ export function AppProvider({
         }
         setGargantaConfig(res.data.config);
         setGargantaItens(res.data.itens);
-      });
+      } catch {
+        // Preserva a última leitura durante uma falha de transporte.
+      } finally {
+        ocupado = false;
+        agendar();
+      }
     };
 
-    let recarregarTimer: ReturnType<typeof setTimeout> | null = null;
-    const agendarRecarregar = () => {
-      if (!ativo || document.visibilityState !== "visible") return;
-      if (recarregarTimer) return;
+    const agendar = () => {
+      if (!ativo || document.hidden || ocupado || !pendente || recarregarTimer) return;
       recarregarTimer = setTimeout(() => {
         recarregarTimer = null;
-        recarregar();
+        void recarregar();
       }, 350);
     };
+    const agendarRecarregar = () => {
+      pendente = true;
+      agendar();
+    };
+    const agendarComItens = () => {
+      itensPendentes = true;
+      agendarRecarregar();
+    };
+    document.addEventListener("visibilitychange", agendar);
 
     const channel = supabase
       .channel("sw3-garganta-sync")
@@ -608,13 +699,14 @@ export function AppProvider({
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "garganta_itens" },
-        agendarRecarregar,
+        agendarComItens,
       )
       .subscribe();
 
     return () => {
       ativo = false;
       if (recarregarTimer) clearTimeout(recarregarTimer);
+      document.removeEventListener("visibilitychange", agendar);
       void supabase.removeChannel(channel);
     };
   }, [gargantaTabelaAusente]);
@@ -668,14 +760,12 @@ export function AppProvider({
   const podeAcessarPainel = usuarioAtual?.cargo === "admin" || usuarioAtual?.cargo === "dono";
   const podeUsarStaff = podeAcessarPainel || usuarioAtual?.cargo === "staff";
 
-  // Quem é staff já entra com o Modo Staff LIGADO (pedido do dono, 08/12/2026) e pode
-  // desligar no botão do topo; a escolha vale para esta aba (sessionStorage).
-  // Dentro de /admin ele fica sempre ligado. Quem não é staff nunca o vê: `podeUsarStaff`
-  // vem do cargo lido no servidor, e cada ação da staff confere o cargo de novo no banco.
-  const [modoStaffLigado, setModoStaffLigado] = useState(true);
+  // Como no loja-sw3.html: o Modo Staff começa desligado e é alternado no botão do topo.
+  // Dentro de /admin ele fica sempre ligado. Vale só para esta aba (sessionStorage).
+  const [modoStaffLigado, setModoStaffLigado] = useState(false);
   useEffect(() => {
     try {
-      if (window.sessionStorage.getItem(CHAVE_MODO_STAFF) === "0") setModoStaffLigado(false);
+      if (window.sessionStorage.getItem(CHAVE_MODO_STAFF) === "1") setModoStaffLigado(true);
     } catch {
       // ignore
     }
@@ -900,6 +990,19 @@ export function AppProvider({
     [mostrarToast],
   );
 
+  const aplicarResumoJogador = useCallback((id: string, dados: Partial<Pick<JogadorPerfil, "ryo" | "stoken" | "xp" | "nivel">>) => {
+    // Descarta snapshots iniciados antes da confirmação da escrita.
+    versaoServidorRef.current += 1;
+    setInitialData((atual) => atual && ({
+      ...atual,
+      jogadores: atual.jogadores.map((jogador) => jogador.id === id ? { ...jogador, ...dados } : jogador),
+      usuarioAtual: atual.usuarioAtual?.id === id ? { ...atual.usuarioAtual, ...dados } : atual.usuarioAtual,
+    }));
+  }, []);
+
+  const reconciliarCompra = useRef<AbortController | null>(null);
+  useEffect(() => () => reconciliarCompra.current?.abort(), []);
+
   const executarCompra = useCallback(
     async (
       item: ItemLoja,
@@ -922,16 +1025,36 @@ export function AppProvider({
         return { ok: false, mensagem: res.mensagem };
       }
 
-      setUsuarioServer((prev) =>
-        prev ? { ...prev, ryo: res.data.saldo, stoken: res.data.saldo_stoken } : prev,
-      );
-      setItens((prev) =>
-        prev.map((it) =>
+      versaoServidorRef.current += 1;
+      setInitialData((atual) => atual && atual.usuarioAtual?.id === usuarioServer?.id ? ({
+        ...atual,
+        usuarioAtual: atual.usuarioAtual
+          ? { ...atual.usuarioAtual, ryo: res.data.saldo, stoken: res.data.saldo_stoken } : null,
+        itens: atual.itens.map((it) =>
           !res.data.idempotente && it.id === item.id && it.estoque !== null
-            ? { ...it, estoque: Math.max(0, it.estoque - quantidade) }
-            : it,
-        ),
-      );
+            ? { ...it, estoque: Math.max(0, it.estoque - quantidade) } : it),
+      }) : atual);
+      reconciliarCompra.current?.abort();
+      const controller = new AbortController();
+      reconciliarCompra.current = controller;
+      const params = new URLSearchParams({ escopo: "financeiro" });
+      if (ultimoPathnameRef.current === "/perfil") params.set("pagina", "perfil");
+      void fetch(`/api/sincronizar?${params}`, { cache: "no-store", signal: controller.signal })
+        .then(async (resposta) => {
+          if (!resposta.ok) throw new Error();
+          const novo: { usuarioId: string; ryo: number; stoken: number; xp?: number; nivel?: number;
+            inventario: ItemInventario[]; extrato?: TransacaoRyo[] } = await resposta.json();
+          if (controller.signal.aborted) return;
+          setInitialData((atual) => {
+            if (!atual?.usuarioAtual || !mesmaSessaoLoja(atual, novo.usuarioId)) return atual;
+            return {
+              ...atual, inventario: novo.inventario, extrato: novo.extrato ?? atual.extrato,
+              usuarioAtual: { ...atual.usuarioAtual, ryo: novo.ryo, stoken: novo.stoken,
+                xp: novo.xp ?? atual.usuarioAtual.xp, nivel: novo.nivel ?? atual.usuarioAtual.nivel },
+            };
+          });
+        })
+        .catch(() => { if (!controller.signal.aborted) router.refresh(); });
       // Limpa o cupom ativo imediatamente após o uso para impedir reutilização dupla.
       // Se o cupom tiver mais usos por pessoa, a revalidação na recarga libera novamente se o jogador aplicar.
       if (cupomAtivo && !res.data.idempotente) {
@@ -943,11 +1066,14 @@ export function AppProvider({
           // ignore
         }
       }
-      router.refresh();
       return { ok: true, modoPreview: false, compra: res.data };
     },
-    [cupomAtivo, router],
+    [cupomAtivo, router, usuarioServer?.id],
   );
+
+  const hidratarDadosStaff = useCallback((dados: { jogadores: JogadorPerfil[] }) => {
+    setJogadores(dados.jogadores);
+  }, []);
 
   const criarPostMural = useCallback(
     async (input: NovoPostInput): Promise<{ ok: boolean; erro?: string; id?: string }> => {
@@ -980,14 +1106,7 @@ export function AppProvider({
       });
       if (!res.ok) return { ok: false, erro: res.mensagem };
 
-      const novoSaldo = res.data.saldo;
-      setJogadores((prev) =>
-        prev.map((j) => (j.id === jogadorId ? { ...j, ryo: novoSaldo } : j)),
-      );
-      if (usuarioServer?.id === jogadorId) {
-        setUsuarioServer((prev) => (prev ? { ...prev, ryo: novoSaldo } : prev));
-      }
-      router.refresh();
+      aplicarResumoJogador(jogadorId, { ryo: res.data.saldo });
 
       mostrarToast(
         `${sinal > 0 ? "Você deu" : "Você tirou"} 両 ${formatarRyo(quantidade)} ${sinal > 0 ? "para" : "de"} ${alvo.usuario}`,
@@ -1002,8 +1121,8 @@ export function AppProvider({
                 motivo: `Desfeito: ${motivoLimpo}`.slice(0, 200),
               }).then((undoRes) => {
                 if (undoRes.ok) {
+                  aplicarResumoJogador(jogadorId, { ryo: undoRes.data.saldo });
                   mostrarToast(`Ajuste em ${alvo.usuario} desfeito`);
-                  router.refresh();
                 } else {
                   mostrarToast(undoRes.mensagem, { erro: true });
                 }
@@ -1014,7 +1133,7 @@ export function AppProvider({
       );
       return { ok: true };
     },
-    [jogadores, mostrarToast, router, usuarioServer?.id],
+    [aplicarResumoJogador, jogadores, mostrarToast],
   );
 
   const adicionarNotaJogador = useCallback(
@@ -1323,15 +1442,16 @@ export function AppProvider({
     [gargantaTabelaAusente, router],
   );
 
-  const notasPendentesCount = useMemo(() => {
-    if (jogadores.length > 0) {
-      return jogadores.reduce(
+  const rosterStaffCarregado = Boolean(initialData?.rosterStaffCarregado);
+  const pendenciasNotas = initialData?.pendenciasNotas;
+  const notasPendentesCount = useMemo(
+    () =>
+      pendenciasNotas ?? jogadores.reduce(
         (acc, j) => acc + j.notas.filter((n) => n.status === "pendente").length,
         0,
-      );
-    }
-    return initialData?.notasPendentesCount ?? 0;
-  }, [initialData?.notasPendentesCount, jogadores]);
+      ),
+    [jogadores, pendenciasNotas],
+  );
 
   const catalogoIndisponivel = Boolean(initialData?.catalogoIndisponivel ?? true);
   const bancoIndisponivel = !initialData || Boolean(initialData.leituraFalhou);
@@ -1357,12 +1477,11 @@ export function AppProvider({
       itens,
       inventario,
       extrato,
+      posts,
       jogadores,
-      auditoria,
       eventos,
-      vendasHoje,
       notasPendentesCount,
-      hidratarDadosStaff,
+      rosterStaffCarregado,
       temMissaoAtiva,
       setTemMissaoAtiva,
       relatosPendentesCount,
@@ -1372,7 +1491,9 @@ export function AppProvider({
       descontoCupom,
       aplicarCupom,
       executarCompra,
+      hidratarDadosStaff,
       criarPostMural,
+      aplicarResumoJogador,
       ajustarRyoComDesfazer,
       adicionarNotaJogador,
       alterarStatusNota,
@@ -1418,12 +1539,11 @@ export function AppProvider({
       itens,
       inventario,
       extrato,
+      posts,
       jogadores,
-      auditoria,
       eventos,
-      vendasHoje,
       notasPendentesCount,
-      hidratarDadosStaff,
+      rosterStaffCarregado,
       temMissaoAtiva,
       relatosPendentesCount,
       eventoFimMs,
@@ -1431,7 +1551,9 @@ export function AppProvider({
       descontoCupom,
       aplicarCupom,
       executarCompra,
+      hidratarDadosStaff,
       criarPostMural,
+      aplicarResumoJogador,
       ajustarRyoComDesfazer,
       adicionarNotaJogador,
       alterarStatusNota,

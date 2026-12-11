@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import "@/components/item-wiki.css";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -27,7 +28,8 @@ import {
   type Estilo,
   type Golpe,
 } from "@/lib/golpes";
-import type { AbaTecnica, CorNotaItem, NotaItem, Raridade, TecnicaItem } from "@/types";
+import type { DetalhesItemLoja } from "@/lib/supabase/catalogo";
+import type { AbaTecnica, CorNotaItem, NotaItem, Raridade } from "@/types";
 import { MoedaRyo } from "@/components/MoedaRyo";
 import { SwIcon } from "@/components/Icons";
 import type { TecnicaInicialEditor } from "@/components/staff/FerramentasItemStaff";
@@ -166,15 +168,11 @@ function DescricaoMarkdown({ texto }: { texto: string }) {
 export function LojaItemCliente({
   slug,
   estiloId,
-  notasIniciais,
-  tecnicasIniciais,
-  descricaoLonga,
+  detalhes,
 }: {
   slug: string;
   estiloId: string | null;
-  notasIniciais?: NotaItem[];
-  tecnicasIniciais?: TecnicaItem[];
-  descricaoLonga?: string | null;
+  detalhes: DetalhesItemLoja | null;
 }) {
   const router = useRouter();
   const queryVoltar = useSearchParams().get("voltar");
@@ -235,25 +233,41 @@ export function LojaItemCliente({
   } catch {
     param = slug;
   }
-  const itemBase =
+  const resumo =
     itens.find(
       (x) =>
         (isAdmin || itemVisivelNaLoja(x)) &&
         (x.slug === param || x.estiloId === param || String(x.id) === param),
     ) ?? null;
 
-  const item = useMemo(
-    () =>
-      itemBase
-        ? {
-            ...itemBase,
-            descricaoLonga: descricaoLonga ?? itemBase.descricaoLonga,
-            notas: notasIniciais ?? itemBase.notas ?? [],
-            tecnicas: tecnicasIniciais ?? itemBase.tecnicas ?? [],
-          }
-        : null,
-    [descricaoLonga, itemBase, notasIniciais, tecnicasIniciais],
-  );
+  const [detalhesRemotos, setDetalhesRemotos] = useState<{ base: typeof detalhes; dados: NonNullable<typeof detalhes> } | null>(null);
+  const itemId = resumo?.id;
+  const estiloItem = resumo?.estiloId;
+  useEffect(() => {
+    if (!itemId) return;
+    let requisicao: AbortController | undefined;
+    const atualizar = () => {
+      requisicao?.abort();
+      const controller = new AbortController();
+      requisicao = controller;
+      const params = new URLSearchParams({ escopo: "detalhe-item", id: String(itemId) });
+      if (estiloItem) params.set("estilo", estiloItem);
+      void fetch(`/api/sincronizar?${params}`, { signal: controller.signal })
+        .then(async (r) => {
+          if (!r.ok) return;
+          const dados = await r.json() as NonNullable<typeof detalhes>;
+          if (!controller.signal.aborted) setDetalhesRemotos({ base: detalhes, dados });
+        }).catch(() => {});
+    };
+    if (detalhes?.id !== itemId) atualizar();
+    window.addEventListener("sw3:catalogo-atualizado", atualizar);
+    return () => {
+      requisicao?.abort();
+      window.removeEventListener("sw3:catalogo-atualizado", atualizar);
+    };
+  }, [detalhes, estiloItem, itemId]);
+  const ficha = detalhesRemotos?.base === detalhes ? detalhesRemotos.dados : detalhes;
+  const item = resumo && ficha?.id === resumo.id ? { ...resumo, ...ficha } : resumo;
 
   const tecnicasEstiloImportaveis = useMemo(
     () => (estilo ? estilo.golpes.map(golpeParaTecnicaImportavel) : []),
@@ -670,7 +684,9 @@ export function LojaItemCliente({
               />
             ) : carregandoEstilo ? (
               <div className="tec-panel">
-                <div className="sk-manga" style={{ height: 180 }} />
+                <div className="carregamento-painel">
+                  <IndicadorCarregamento texto="Carregando técnicas…" />
+                </div>
               </div>
             ) : (item.tecnicas?.length ?? 0) > 0 || isAdmin ? null : (
               <div className="tec-panel">

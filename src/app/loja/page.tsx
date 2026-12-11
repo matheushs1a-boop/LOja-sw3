@@ -269,6 +269,7 @@ export default function LojaPage() {
             <button
               type="button"
               className="btn sec sm"
+              data-som="ui_clique"
               onClick={limparFiltros}
             >
               <NarutoText>Limpar filtros</NarutoText>

@@ -3,7 +3,7 @@
 import "@/components/arquivo-arkham.css";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
@@ -73,15 +73,52 @@ function estiloStatus(st: "live" | "soon" | "ended"): CSSProperties | undefined 
 }
 
 export default function EventosPage() {
-  const { eventos, isAdmin } = useApp();
+  const { eventos, isAdmin, mostrarToast } = useApp();
   const [eventoAberto, setEventoAberto] = useState<EventoAgenda | null>(null);
   // Modo Staff: null = fechado; { evento: null } = novo evento.
   const [editor, setEditor] = useState<{ evento: EventoAgenda | null; chave: number } | null>(null);
 
+  const requisicaoDetalhe = useRef<AbortController | null>(null);
+  const [carregandoDetalhe, setCarregandoDetalhe] = useState(false);
+  useEffect(() => () => requisicaoDetalhe.current?.abort(), []);
+
+  const cancelarDetalhe = () => {
+    requisicaoDetalhe.current?.abort();
+    requisicaoDetalhe.current = null;
+    setCarregandoDetalhe(false);
+  };
+  const abrirEvento = async (evento: EventoAgenda, editar = false) => {
+    cancelarDetalhe();
+    const controller = new AbortController();
+    requisicaoDetalhe.current = controller;
+    if (editar) setEventoAberto(null);
+    else setEventoAberto(evento);
+    setCarregandoDetalhe(true);
+    try {
+      const res = await fetch(`/api/sincronizar?escopo=detalhe-evento&id=${encodeURIComponent(evento.id)}`, {
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new Error("Falha ao carregar o evento.");
+      const detalhes = await res.json() as Pick<EventoAgenda, "requisito" | "localRp" | "detalhes">;
+      if (controller.signal.aborted) return;
+      const completo = { ...evento, ...detalhes };
+      if (editar) setEditor({ evento: completo, chave: Date.now() });
+      else setEventoAberto(completo);
+    } catch {
+      if (!controller.signal.aborted) mostrarToast("Não foi possível carregar os detalhes do evento.", { erro: true });
+    } finally {
+      if (!controller.signal.aborted) setCarregandoDetalhe(false);
+    }
+  };
+  const fecharEvento = () => {
+    cancelarDetalhe();
+    setEventoAberto(null);
+  };
+
   const abrirPorTeclado = (e: KeyboardEvent, ev: EventoAgenda) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      setEventoAberto(ev);
+      void abrirEvento(ev);
     }
   };
 
@@ -103,7 +140,7 @@ export default function EventosPage() {
           <button
             type="button"
             className="btn sm"
-            onClick={() => setEditor({ evento: null, chave: Date.now() })}
+            onClick={() => { cancelarDetalhe(); setEditor({ evento: null, chave: Date.now() }); }}
           >
             <SwIcon name="i-plus" />
             <NarutoText>Novo evento</NarutoText>
@@ -133,7 +170,7 @@ export default function EventosPage() {
                 role="button"
                 aria-label={`Abrir detalhes do evento ${ev.nome}`}
                 data-som="ninja_whoosh_rapido"
-                onClick={() => setEventoAberto(ev)}
+                onClick={() => void abrirEvento(ev)}
                 onKeyDown={(e) => abrirPorTeclado(e, ev)}
               >
                 <div className={`band ${clsCapa}`}>
@@ -155,7 +192,7 @@ export default function EventosPage() {
                       className="band-edit-btn"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setEditor({ evento: ev, chave: Date.now() });
+                        void abrirEvento(ev, true);
                       }}
                       onKeyDown={(e) => e.stopPropagation()}
                     >
@@ -215,7 +252,7 @@ export default function EventosPage() {
       <BottomSheet
         aberto={Boolean(eventoAberto)}
         tituloId="h-evento-detalhe"
-        onFechar={() => setEventoAberto(null)}
+        onFechar={fecharEvento}
       >
         {eventoAberto && stAberto ? (
           <>
@@ -264,18 +301,19 @@ export default function EventosPage() {
             </h2>
             <p className="ev-det-lead">{eventoAberto.descricao}</p>
 
-            <div className="ev-det-specs">
+            {carregandoDetalhe && <p role="status">Carregando detalhes…</p>}
+            <div className="ev-det-specs" aria-busy={carregandoDetalhe}>
               <div className="ev-det-spec">
                 <small>Recompensa / Benefício</small>
                 <b>{eventoAberto.recompensa || "Evento oficial do servidor"}</b>
               </div>
               <div className="ev-det-spec">
                 <small>Requisito</small>
-                <b>{eventoAberto.requisito || "Aberto a todos os ninjas"}</b>
+                <b>{carregandoDetalhe ? "…" : eventoAberto.requisito || "Aberto a todos os ninjas"}</b>
               </div>
               <div className="ev-det-spec">
                 <small>Local no RP</small>
-                <b>{eventoAberto.localRp || "Servidor Discord SW3"}</b>
+                <b>{carregandoDetalhe ? "…" : eventoAberto.localRp || "Servidor Discord SW3"}</b>
               </div>
               <div className="ev-det-spec">
                 <small>Prazo</small>
@@ -299,14 +337,14 @@ export default function EventosPage() {
               <button
                 type="button"
                 className="btn sec"
-                onClick={() => setEventoAberto(null)}
+                onClick={fecharEvento}
               >
                 <NarutoText>Fechar</NarutoText>
               </button>
               <Link
                 href="/loja"
                 className="btn"
-                onClick={() => setEventoAberto(null)}
+                onClick={fecharEvento}
               >
                 <NarutoText>Ir para a loja</NarutoText>
               </Link>

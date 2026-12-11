@@ -5,6 +5,6 @@ const config = defineCloudflareConfig();
 
 // `npm run build` agora gera o pacote da Cloudflare (o painel pode usar esse comando).
 // O Next em si é compilado pelo script `build:next`, chamado aqui pelo OpenNext.
-config.buildCommand = "npm run build:next";
+config.buildCommand = "npm run build:next -- --webpack";
 
 export default config;

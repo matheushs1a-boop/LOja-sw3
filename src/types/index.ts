@@ -195,6 +195,7 @@ export interface ItemLoja {
   descontoEvento?: number;
   novo?: boolean;
   ativo?: boolean;
+  ativoCatalogo?: boolean;
   /** true quando a staff já importou/gerencia as técnicas no banco (substitui o JSON estático). */
   tecnicasGerenciadas?: boolean;
   /** Pode ir para troca/venda entre players (flag da staff, migration 0053). */
@@ -417,14 +418,16 @@ export interface InitialAppData {
   /** Alguma leitura do banco falhou: a sincronização descarta esta resposta. */
   leituraFalhou?: boolean;
   autenticado: boolean;
+  sessaoSupabaseId?: string | null;
   usuarioAtual: JogadorPerfil | null;
   itens: ItemLoja[];
   inventario: ItemInventario[];
   extrato: TransacaoRyo[];
   jogadores: JogadorPerfil[];
-  auditoria: RegistroAuditoria[];
+  rosterStaffCarregado?: boolean;
+  pendenciasNotas?: number;
   eventos: EventoAgenda[];
-  vendasHoje: number;
+  posts: PostMuralItem[];
   /** Contagem leve de notas pendentes para o selo do topo (sem carregar todos os jogadores). */
   notasPendentesCount?: number;
   temaInicial?: PreferenciasTema;

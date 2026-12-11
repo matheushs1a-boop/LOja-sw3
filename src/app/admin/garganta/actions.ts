@@ -108,6 +108,16 @@ const GARGANTA_CONFIG_COLS =
 // "*": inclui as colunas da 0048 quando aplicada, sem quebrar antes dela.
 const GARGANTA_ITEM_COLS = "*";
 
+export async function carregarGargantaConfigAction(): Promise<Resultado<GargantaEstadoInicial["config"]>> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.from("garganta_config")
+    .select(GARGANTA_CONFIG_COLS).eq("id", true).maybeSingle();
+  if (error) {
+    return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível carregar a configuração da Garganta.") };
+  }
+  return { ok: true, data: data ? mapConfig(data) : GARGANTA_CONFIG_PADRAO };
+}
+
 export async function carregarGargantaAction(): Promise<Resultado<GargantaEstadoInicial>> {
   const supabase = await createServerSupabase();
   const [cfgRes, itensRes] = await Promise.all([
@@ -288,6 +298,7 @@ export async function enviarImagemGargantaAction(formData: FormData): Promise<Re
   const path = `garganta/${crypto.randomUUID()}.webp`;
   const { error } = await supabase.storage.from("item-midia").upload(path, file, {
     contentType: "image/webp",
+    cacheControl: "86400",
     upsert: false,
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível enviar a imagem.") };

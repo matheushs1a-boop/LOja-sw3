@@ -61,8 +61,16 @@ export async function listarCuponsStaff(): Promise<Resultado<CupomAdmin[]>> {
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível carregar os cupons.") };
 
   const resgates = new Map<number, number>();
-  const r = await supabase.from("cupom_resgates").select("cupom_id").not("cupom_id", "is", null).limit(20000);
-  for (const x of r.data ?? []) resgates.set(Number(x.cupom_id), (resgates.get(Number(x.cupom_id)) ?? 0) + 1);
+  const totais = await supabase.rpc("cupons_total_resgates");
+  if (totais.error?.code === "PGRST202" || totais.error?.code === "42883") {
+    const legado = await supabase.from("cupom_resgates").select("cupom_id").not("cupom_id", "is", null).limit(20000);
+    if (legado.error) return { ok: false, mensagem: mensagemDoErro(legado.error, "Não foi possível contar os resgates.") };
+    for (const x of legado.data ?? []) resgates.set(Number(x.cupom_id), (resgates.get(Number(x.cupom_id)) ?? 0) + 1);
+  } else if (totais.error) {
+    return { ok: false, mensagem: mensagemDoErro(totais.error, "Não foi possível contar os resgates.") };
+  } else {
+    for (const x of totais.data ?? []) resgates.set(Number(x.cupom_id), Number(x.total));
+  }
 
   return {
     ok: true,

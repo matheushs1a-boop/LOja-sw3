@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useApp } from "@/context/AppContext";
 import { ajustarXp } from "@/app/admin/actions";
 import { BarraNivel } from "@/components/BarraNivel";
 import { formatarRyo } from "@/lib/format";
@@ -27,7 +27,7 @@ interface Props {
 
 /** Cartão do painel da staff: XP e nível do bot Iro (RPC staff_ajustar_xp). */
 export function AjusteXpStaff({ jogadorId, nomeJogador, xp, onToast }: Props) {
-  const router = useRouter();
+  const { aplicarResumoJogador } = useApp();
   const [modo, setModo] = useState<ModoXp>("adicionar");
   const [valor, setValor] = useState("");
   const [motivo, setMotivo] = useState("");
@@ -78,7 +78,7 @@ export function AjusteXpStaff({ jogadorId, nomeJogador, xp, onToast }: Props) {
         `${nomeJogador}: ${formatarRyo(r.data.xpAntes)} → ${formatarRyo(r.data.xp)} XP${nivelTxt}.` +
           (r.data.mudouFaixa ? " Peça para usar !rs no Discord (HP/Chakra mudam de faixa)." : ""),
       );
-      router.refresh();
+      aplicarResumoJogador(jogadorId, { xp: r.data.xp, nivel: r.data.nivel });
     } catch {
       setErro("Falha de conexão com o servidor. Confira a internet e tente de novo.");
     } finally {

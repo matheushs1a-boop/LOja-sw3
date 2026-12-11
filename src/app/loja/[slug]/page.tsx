@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { itemVisivelNaLoja } from "@/lib/format";
-import { carregarDadosIniciais, carregarDetalhesItem } from "@/lib/supabase/bootstrap";
+import { carregarDetalhesItem } from "@/lib/supabase/catalogo";
+import { getSupabaseSession } from "@/lib/supabase/server";
+import { carregarDadosIniciais } from "@/lib/supabase/bootstrap";
 import { LojaItemCliente } from "./LojaItemCliente";
 
 export async function generateMetadata({
@@ -68,15 +70,9 @@ export default async function LojaItemDetalhePage({
   // fora do Worker, e é carregada pelo navegador (salvo quando a staff já assumiu a gestão no banco).
   const estiloId = item?.tecnicasGerenciadas ? null : (item?.estiloId ?? (dados ? null : chave));
   // Notas e técnicas do banco são carregadas sob demanda só para o item aberto (fora do bootstrap global).
-  const detalhes = item ? await carregarDetalhesItem(item.id, item.estiloId) : null;
 
-  return (
-    <LojaItemCliente
-      slug={slug}
-      estiloId={estiloId ?? null}
-      notasIniciais={detalhes?.notas}
-      tecnicasIniciais={detalhes?.tecnicas}
-      descricaoLonga={detalhes?.descricaoLonga}
-    />
-  );
+  const detalhes = item
+    ? await getSupabaseSession().then(({ supabase }) => carregarDetalhesItem(supabase, item.id, item.estiloId))
+    : null;
+  return <LojaItemCliente slug={slug} estiloId={estiloId ?? null} detalhes={detalhes} />;
 }
