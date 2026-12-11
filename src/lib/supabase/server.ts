@@ -52,6 +52,20 @@ export function createServiceSupabase() {
   });
 }
 
+/** `sub` do access token guardado no cookie (decodificado localmente; não confere assinatura). */
+async function subDoCookie(supabase: Awaited<ReturnType<typeof createServerSupabase>>): Promise<string | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    const corpo = token?.split(".")[1];
+    if (!corpo) return null;
+    const json = JSON.parse(atob(corpo.replace(/-/g, "+").replace(/_/g, "/")));
+    return typeof json.sub === "string" ? json.sub : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Id conferido pelo proxy nesta mesma requisição (ver usuario-proxy.ts), ou null. */
 async function usuarioConferidoPeloProxy(): Promise<User | null> {
   try {
@@ -80,7 +94,11 @@ async function usuarioConferidoPeloProxy(): Promise<User | null> {
 export const getSupabaseSession = cache(async () => {
   const supabase = await createServerSupabase();
   const conferido = await usuarioConferidoPeloProxy();
-  if (conferido) return { supabase, user: conferido, error: null };
+  // Defesa extra: o id do proxy precisa ser o mesmo do token no cookie desta requisição
+  // (lido localmente, sem rede). Mesmo com o segredo vazado, não dá para virar outra pessoa.
+  if (conferido && (await subDoCookie(supabase)) === conferido.id) {
+    return { supabase, user: conferido, error: null };
+  }
   const { data: { user }, error } = await supabase.auth.getUser();
   return { supabase, user, error };
 });

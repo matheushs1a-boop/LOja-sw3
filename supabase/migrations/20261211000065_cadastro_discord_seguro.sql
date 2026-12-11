@@ -4,12 +4,15 @@
 -- que qualquer pessoa preenche num auth.signUp público. Com o cadastro público ligado, alguém
 -- criava uma conta com o Discord ID de outro jogador e gastava o saldo dele no Iro.
 --
--- Agora o discord_id vem, nesta ordem:
+-- Agora o discord_id vem só de:
 --   1. raw_app_meta_data.discord_id — só a service_role grava (supabase-bridge.ts, admin.createUser);
---   2. transição: provider_id/sub do user_metadata SÓ se o e-mail for o sintético do site
---      (discord-<id>@users.loja-sw3.app) e o <id> do e-mail for o mesmo ID;
---   3. login pelo provider Discord do próprio Supabase (raw_app_meta_data.provider = 'discord').
+--   2. login pelo provider Discord do próprio Supabase (raw_app_meta_data.provider = 'discord',
+--      que o Supabase grava; o usuário não escolhe).
 -- Qualquer outro cadastro nasce sem discord_id (sem acesso a saldo do Iro).
+-- (Não há regra pelo e-mail sintético: num signUp público o atacante escolhe e-mail E metadata.)
+--
+-- ORDEM: publicar o site com o app_metadata (commit do S3) ANTES de rodar esta migration.
+-- Rodada antes, uma conta NOVA criada pelo site antigo nasceria sem discord_id e o login dela falharia.
 -- A outra camada é de configuração: "Allow new users to sign up" DESLIGADO no painel do Auth.
 --
 -- Não muda contas existentes. Pode rodar no irobrain e no projeto novo.
@@ -24,13 +27,8 @@ declare
   a jsonb := coalesce(new.raw_app_meta_data, '{}'::jsonb);
   v_nome text;
   v_did text;
-  v_email_id text := substring(lower(coalesce(new.email, '')) from '^discord-([0-9]+)@users\.loja-sw3\.app$');
 begin
   v_did := nullif(btrim(a ->> 'discord_id'), '');
-  if v_did is null and v_email_id is not null
-     and coalesce(m ->> 'provider_id', m ->> 'sub') = v_email_id then
-    v_did := v_email_id;
-  end if;
   if v_did is null and a ->> 'provider' = 'discord' then
     v_did := coalesce(m ->> 'provider_id', m ->> 'sub');
   end if;

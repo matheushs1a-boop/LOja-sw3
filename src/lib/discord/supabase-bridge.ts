@@ -155,8 +155,14 @@ export async function garantirContaSupabasePorDiscord(
           type: "magiclink",
           email,
         });
-        if (linkLookup?.user?.id) {
+        // Só adota a conta que o próprio site criou para ESTE Discord (app_metadata, que só
+        // a service_role grava). Uma conta com o e-mail sintético criada por cadastro público
+        // não é adotada (S3): fica registrado para a staff.
+        const discordDaConta = (linkLookup?.user?.app_metadata as { discord_id?: unknown } | undefined)?.discord_id;
+        if (linkLookup?.user?.id && discordDaConta === usuario.id) {
           userId = linkLookup.user.id;
+        } else if (linkLookup?.user?.id) {
+          console.error("[vinculo-discord] e-mail sintético ocupado por conta não criada pelo site; vínculo recusado.");
         }
       }
     }
