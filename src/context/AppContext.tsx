@@ -644,6 +644,21 @@ export function AppProvider({
     }
   }, []);
 
+  // Itens da Garganta ao vivo só para quem precisa deles agora (E6 do CONTEXTO): dentro da
+  // Garganta ou no /admin/garganta. As outras abas só marcam como desatualizado e releem
+  // ao entrar. A configuração (abrir/fechar a fenda) continua ao vivo em todas as abas.
+  const precisaItensGargantaRef = useRef(false);
+  const itensGargantaDesatualizadosRef = useRef(false);
+  const recarregarItensGargantaRef = useRef<(() => void) | null>(null);
+  const precisaItensGarganta = dentroDaGarganta || Boolean(pathname?.startsWith("/admin/garganta"));
+  useEffect(() => {
+    precisaItensGargantaRef.current = precisaItensGarganta;
+    if (precisaItensGarganta && itensGargantaDesatualizadosRef.current) {
+      itensGargantaDesatualizadosRef.current = false;
+      recarregarItensGargantaRef.current?.();
+    }
+  }, [precisaItensGarganta]);
+
   // Sincronização em tempo real via Supabase Realtime quando tabelas existem
   useEffect(() => {
     if (gargantaTabelaAusente) return;
@@ -695,9 +710,14 @@ export function AppProvider({
       agendar();
     };
     const agendarComItens = () => {
+      if (!precisaItensGargantaRef.current) {
+        itensGargantaDesatualizadosRef.current = true;
+        return;
+      }
       itensPendentes = true;
       agendarRecarregar();
     };
+    recarregarItensGargantaRef.current = agendarComItens;
     document.addEventListener("visibilitychange", agendar);
 
     const channel = supabase
@@ -716,6 +736,7 @@ export function AppProvider({
 
     return () => {
       ativo = false;
+      recarregarItensGargantaRef.current = null;
       if (recarregarTimer) clearTimeout(recarregarTimer);
       document.removeEventListener("visibilitychange", agendar);
       void supabase.removeChannel(channel);
