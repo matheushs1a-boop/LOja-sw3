@@ -160,3 +160,14 @@ test("assinatura do proxy: sem segredo no isolate ou diferente, não confia", as
   assert.equal(mod.assinaturaValida(segredo.slice(0, -1) + (segredo.endsWith("0") ? "1" : "0")), false);
   assert.equal(mod.assinaturaValida(null), false);
 });
+
+test("sincronização parcial não volta a Garganta à foto do carregamento", () => {
+  // Regressão achada na revisão de 11/12: o efeito em [initialData] reaplicava a Garganta a cada
+  // compra/estoque, a fenda sumia e quem estava dentro era expulso.
+  const app = ler("src/context/AppContext.tsx");
+  const efeitos = app.split("useEffect(").slice(1).map((e) => e.slice(0, e.indexOf("}, [") + 40));
+  const doInitialData = efeitos.find((e) => /\}, \[initialData\]\);/.test(e));
+  assert.ok(doInitialData, "efeito de initialData não encontrado");
+  assert.doesNotMatch(doInitialData, /setGarganta(Config|Itens)\(/);
+  assert.match(app, /\}, \[gargantaServidor\]\);/);
+});

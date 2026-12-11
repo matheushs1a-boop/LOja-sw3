@@ -270,6 +270,7 @@ export function AppProvider({
   // voltar para a aba atualiza os dados sem recarregar (para não apagar o que foi digitado).
   const rascunhoRef = useRef(false);
   const pedirSyncRef = useRef<(() => void) | null>(null);
+  const pedirCompletoRef = useRef<(() => void) | null>(null);
   // Posts do mural lidos pela sincronização "mural" (null = use os da própria página).
   const [postsMural, setPostsMural] = useState<PostMuralItem[] | null>(null);
 
@@ -407,11 +408,11 @@ export function AppProvider({
       agendar();
     };
     // Entrar em /admin não relê nada aqui: o painel carrega a lista de jogadores uma vez (AdminDados).
+    // O /mural já traz os posts pela própria página (não relê aqui de novo).
     pedirSyncRef.current = () => {
-      const pagina = ultimoPathnameRef.current;
-      if (pagina === "/mural") pedir("mural");
-      else if (pagina === "/perfil") pedir("completo");
+      if (ultimoPathnameRef.current === "/perfil") pedir("completo");
     };
+    pedirCompletoRef.current = () => pedir("completo");
     // Volta à aba (E1 do CONTEXTO): o Realtime já entrega as mudanças de loja enquanto
     // a aba fica oculta, então só relê depois de 2 min fora, e com o escopo leve da página.
     // A página inteira (router.refresh = bootstrap completo) só depois de 15 min fora.
@@ -428,14 +429,18 @@ export function AppProvider({
       const pagina = ultimoPathnameRef.current;
       if (fora >= VOLTA_COMPLETA_MS && Date.now() - ultimaCompleta >= VOLTA_COMPLETA_MS
         && pagina !== "/mural" && pagina !== "/loja" && pagina !== "/eventos"
-        && !ocupado && !pendente && sheetsAbertasRef.current === 0 && !rascunhoRef.current) {
+        && !ocupado && sheetsAbertasRef.current === 0 && !rascunhoRef.current) {
+        // A página inteira substitui qualquer releitura pendente.
+        pendente = null;
         ultima = ultimaCompleta = Date.now();
         router.refresh();
         return;
       }
       if (fora >= VOLTA_LEVE_MS && Date.now() - ultima >= VOLTA_LEVE_MS) {
+        // Logado: o "completo" traz saldo, inventário e XP (o bot pode ter mudado) com o
+        // catálogo do cache. Visitante: só o catálogo. Mural: os posts.
         if (pagina === "/mural") pedir("mural");
-        else if (!realtimeConectado || pagina === "/loja" || pagina === "/eventos") pedir("catalogo");
+        else pedir(dadosAtuaisRef.current?.autenticado ? "completo" : "catalogo");
         return;
       }
       agendar();
@@ -478,6 +483,7 @@ export function AppProvider({
     return () => {
       ativo = false;
       pedirSyncRef.current = null;
+      pedirCompletoRef.current = null;
       requisicao?.abort();
       clearInterval(timer);
       if (agendado) clearTimeout(agendado);
@@ -624,14 +630,22 @@ export function AppProvider({
     // não traz a lista, então não pode apagá-la; só a saída da conta limpa.
     if (!initialData.autenticado) setJogadores([]);
     setUsuarioServer(initialData.usuarioAtual);
-    if (initialData.garganta && !initialData.garganta.tabelaAusente) {
-      setGargantaConfig(initialData.garganta.config);
-      setGargantaItens(initialData.garganta.itens);
+  }, [initialData]);
+
+  // A Garganta só volta à leitura do servidor quando ESSA parte mudou. As sincronizações
+  // parciais (estoque, catálogo, compra, financeiro) copiam o resto de initialData com a mesma
+  // referência de garganta; aplicar de novo apagaria a config ao vivo do Realtime (a fenda
+  // sumia e quem estava dentro era expulso a cada compra na loja).
+  const gargantaServidor = initialData?.garganta;
+  useEffect(() => {
+    if (gargantaServidor && !gargantaServidor.tabelaAusente) {
+      setGargantaConfig(gargantaServidor.config);
+      setGargantaItens(gargantaServidor.itens);
       setGargantaTabelaAusente(false);
-    } else if (initialData.garganta?.tabelaAusente) {
+    } else if (gargantaServidor?.tabelaAusente) {
       setGargantaTabelaAusente(true);
     }
-  }, [initialData]);
+  }, [gargantaServidor]);
 
   // Reabre a Garganta se o jogador recarregou a página lá dentro (só estado da aba)
   useEffect(() => {
@@ -1076,7 +1090,11 @@ export function AppProvider({
         .then(async (resposta) => {
           // 401: sem sessão do banco (ex.: ponte do Discord). Fica a atualização otimista;
           // a próxima sincronização corrige. Não refaz o bootstrap inteiro por isso.
-          if (resposta.status === 401) return;
+          // Pede o "completo" pela rota, que reconhece a sessão do Discord.
+          if (resposta.status === 401) {
+            pedirCompletoRef.current?.();
+            return;
+          }
           if (!resposta.ok) throw new Error();
           const novo: { usuarioId: string; ryo: number; stoken: number; xp?: number; nivel?: number;
             inventario: ItemInventario[]; extrato?: TransacaoRyo[] } = await resposta.json();
