@@ -3,7 +3,7 @@
 import { normalizarExtras } from "@/lib/recompensas";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createServerSupabase, createServiceSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, createServiceSupabase, getSupabaseSession } from "@/lib/supabase/server";
 import { lerSessaoDiscord } from "@/lib/discord/sessao";
 import {
   garantirContaSupabasePorDiscord,
@@ -21,10 +21,7 @@ export async function carregarMinhasMissoes(): Promise<
   if (!isSupabaseConfigured()) {
     return { ok: false, mensagem: "A loja está sem conexão com o banco. Tente de novo em instantes." };
   }
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await getSupabaseSession();
   if (!user) {
     // Se o jogador entrou via sessão Discord sem cookie Supabase Auth, lê o timer individual dele.
     const sessaoDiscord = await lerSessaoDiscord();

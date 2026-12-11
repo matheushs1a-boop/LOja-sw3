@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createServerSupabase, supabaseConfigurado } from "@/lib/supabase/server";
+import { createServerSupabase, supabaseConfigurado, getSupabaseSession } from "@/lib/supabase/server";
 import { lerResultadoAbertura, raridadeValida, type GrupoLootbox, type ResultadoAbertura } from "@/lib/lootbox";
 import { normalizarExtras } from "@/lib/recompensas";
 import type { RecompensaExtra } from "@/types";
@@ -13,8 +13,7 @@ const NAO_ATIVADO = new Set(["42P01", "PGRST202", "PGRST205", "42883"]);
 /** Lootboxes fechadas do jogador logado, agrupadas por tipo. */
 export async function minhasLootboxesAction(): Promise<{ ok: true; grupos: GrupoLootbox[] } | { ok: false; mensagem: string }> {
   if (!supabaseConfigurado()) return { ok: false, mensagem: SEM_BANCO };
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { supabase, user } = await getSupabaseSession();
   if (!user) return { ok: true, grupos: [] };
   let { data, error } = await supabase
     .from("lootbox_jogador")
@@ -132,8 +131,7 @@ export interface ResgateHistorico {
 
 export async function meusResgatesAction(): Promise<ResgateHistorico[]> {
   if (!supabaseConfigurado()) return [];
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { supabase, user } = await getSupabaseSession();
   if (!user) return [];
   const { data, error } = await supabase
     .from("cupom_resgates")

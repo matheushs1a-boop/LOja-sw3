@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createServerSupabase, createServiceSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, createServiceSupabase, getSupabaseSession } from "@/lib/supabase/server";
 import { parseNumeroBot, supabaseBridgeDisponivel } from "@/lib/discord/supabase-bridge";
 import { progressoNivel } from "@/lib/nivel";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
@@ -533,8 +533,7 @@ export async function lerVitaisAoVivoAction(
 ): Promise<Resultado<{ hp: number | null; hpMax: number | null; chakra: number | null; chakraMax: number | null }>> {
   const id = z.string().uuid().safeParse(jogadorId);
   if (!id.success) return { ok: false, mensagem: "Jogador inválido." };
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { supabase, user } = await getSupabaseSession();
   if (!user) return { ok: false, mensagem: "Entre para ver a ficha." };
   // Mesma regra da ficha (0057): dono, staff ou companheiro de equipe.
   // Sem a 0057 no banco (função ausente), segue a regra antiga: qualquer logado.

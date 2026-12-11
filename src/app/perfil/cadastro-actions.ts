@@ -7,7 +7,7 @@ import {
   garantirContaSupabasePorDiscord,
   supabaseBridgeDisponivel,
 } from "@/lib/discord/supabase-bridge";
-import { createServerSupabase, createServiceSupabase } from "@/lib/supabase/server";
+import { createServiceSupabase, getSupabaseSession } from "@/lib/supabase/server";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 
 const schemaCadastro = z.object({ nome: z.string().trim().min(2).max(40) }).strict();
@@ -19,10 +19,7 @@ export async function completarCadastroAction(entrada: unknown): Promise<Resulta
     return { ok: false, campo: "nome", mensagem: "O nome do ninja precisa ter de 2 a 40 caracteres." };
   }
 
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await getSupabaseSession();
 
   if (user) {
     const { error } = await supabase.rpc("completar_cadastro", { p_nome: parsed.data.nome });

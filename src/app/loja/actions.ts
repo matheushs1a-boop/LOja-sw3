@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { invalidarCachePublico } from "@/lib/supabase/cache-publico";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, getSupabaseSession } from "@/lib/supabase/server";
 import { lerSessaoDiscord } from "@/lib/discord/sessao";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import { LIMITES } from "@/lib/limites";
@@ -40,8 +40,7 @@ export async function comprarItem(entrada: unknown): Promise<Resultado<CompraCon
   const parsed = pedido.safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Dados da compra inválidos." };
 
-  const supabase = await createServerSupabase();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { supabase, user } = await getSupabaseSession();
 
   let resultado: CompraConcluida;
   let itemNome: string | null = null;

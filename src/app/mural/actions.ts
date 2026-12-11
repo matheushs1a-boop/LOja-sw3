@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { invalidarCachePublico } from "@/lib/supabase/cache-publico";
 import { z } from "zod";
 import { getModeradorContext } from "@/lib/supabase/staff";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, getSupabaseSession } from "@/lib/supabase/server";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 
 const postSchema = z
@@ -62,10 +62,7 @@ export async function publicarMural(
     };
   }
 
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await getSupabaseSession();
   if (!user) {
     return { ok: false, mensagem: "Entre com o Discord para publicar no mural." };
   }

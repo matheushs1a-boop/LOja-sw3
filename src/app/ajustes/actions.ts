@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { getSupabaseSession } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 import type { Resultado } from "@/lib/supabase/erros";
 
@@ -70,10 +70,7 @@ export async function salvarTema(
 
   if (isSupabaseConfigured()) {
     try {
-      const supabase = await createServerSupabase();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const { supabase, user } = await getSupabaseSession();
 
       if (user) {
         const { data, error } = await supabase

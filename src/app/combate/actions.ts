@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { getSupabaseSession } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import type { CombateStatus, CombateVisaoJogador, RecursoCombate } from "@/types";
@@ -37,10 +37,7 @@ export async function carregarCombateJogador(
     return { ok: false, mensagem: "Combate inválido." };
   }
 
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await getSupabaseSession();
   if (!user) {
     return { ok: false, mensagem: "Entre com o Discord para acompanhar o combate." };
   }
