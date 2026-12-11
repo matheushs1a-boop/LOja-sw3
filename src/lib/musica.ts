@@ -153,7 +153,11 @@ function aplicarInicio(a: HTMLAudioElement, inicio: number) {
 
 /** Liga/desliga e ajusta o volume conforme as preferências. Seguro de chamar a qualquer hora. */
 function sincronizar() {
-  if (!audio || !lider || !pronta) return;
+  if (!audio || !lider) return;
+  if (!pronta) {
+    pedirTrilhaSeForTocar(); // ligou a música / saiu da pausa: agora sim baixa
+    return;
+  }
   if (fade) {
     clearInterval(fade);
     fade = null;
@@ -242,6 +246,7 @@ function destravar() {
   if (!audio || !lider || pausaManual || silenciada || volumeAlvo() === 0) return;
   if (!pronta) {
     geracao += 1; // descarta o download em andamento
+    trilhaPedida = true;
     audio.src = trilha().arquivo;
     pronta = true;
     const pos = lerPosicao();
@@ -279,14 +284,30 @@ function ligarMediaSession() {
   }
 }
 
-function virarLider() {
-  if (lider || !audio) return;
-  lider = true;
+/**
+ * A faixa (~8,5 MB) só é baixada quando vai tocar de verdade: música ligada, não pausada,
+ * fora da Garganta e com o navegador liberando o som. Com o autoplay bloqueado (quase todo
+ * celular), espera o primeiro toque: destravar() toca direto do arquivo nesse gesto.
+ */
+let trilhaPedida = false;
+function pedirTrilhaSeForTocar() {
+  if (trilhaPedida || pronta || !audio || !lider) return;
+  if (volumeAlvo() === 0 || pausaManual || silenciada) return;
+  if (!navigator.userActivation?.hasBeenActive && autoplayBloqueado()) return;
+  trilhaPedida = true;
   const pos = lerPosicao();
   const i = pos ? TRILHAS.findIndex((t) => t.id === pos.id) : -1;
   carregarTrilha(i >= 0 ? i : 0, i >= 0 && pos ? pos.t : 0);
+}
+
+function virarLider() {
+  if (lider || !audio) return;
+  lider = true;
+  indice = Math.max(0, TRILHAS.findIndex((t) => t.id === lerPosicao()?.id));
+  atualizarMediaSession();
+  pedirTrilhaSeForTocar();
   ligarMediaSession();
-  // Já mostra a TelaEntrada enquanto a faixa baixa (sem esperar o play() falhar).
+  // Mostra a TelaEntrada (o toque que libera o som) sem esperar o play() falhar.
   if (volumeAlvo() > 0 && !pausaManual && !silenciada && autoplayBloqueado()) marcarBloqueada(true);
   setInterval(() => {
     if (audio && !audio.paused) salvarPosicao();
