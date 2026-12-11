@@ -55,6 +55,14 @@ Por isso precisam estar também em **Settings → Build → Variables**.
 
 ## Publicar
 
+**Antes de todo deploy:** `npm run test:consumo` precisa passar. É o orçamento de consumo do
+Supabase: ele falha se voltar algum padrão do alarme de dezembro de 2026 (4,31 de 5 GB de egress).
+São eles: recarga automática, atualização com menos de 60 s ou com a aba oculta, `select("*")` novo
+e o cabeçalho de login do proxy aceito do navegador.
+**24 h depois de cada deploy:** olhe o egress em Supabase → Organization → Usage. Acima de 100 MB
+por dia, investigue no mesmo dia; acima de 150 MB por dia, volte a versão (veja abaixo).
+Relatório só de leitura: `node scripts/relatorio-consumo.mjs`.
+
 - Push na `main`: a Cloudflare (Workers Builds) faz o build e publica em produção.
 - Push em outro branch: gera uma **versão de preview** (`npx wrangler versions upload`)
   com link próprio, sem mexer na produção. Teste ali antes de levar para a `main`.
