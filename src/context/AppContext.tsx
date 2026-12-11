@@ -412,33 +412,43 @@ export function AppProvider({
       if (pagina === "/mural") pedir("mural");
       else if (pagina === "/perfil") pedir("completo");
     };
+    // Volta à aba (E1 do CONTEXTO): o Realtime já entrega as mudanças de loja enquanto
+    // a aba fica oculta, então só relê depois de 2 min fora, e com o escopo leve da página.
+    // A página inteira (router.refresh = bootstrap completo) só depois de 15 min fora.
+    const VOLTA_LEVE_MS = 120_000;
+    const VOLTA_COMPLETA_MS = 15 * 60_000;
+    let ocultaDesde = document.hidden ? Date.now() : 0;
     const aoVoltar = () => {
-      if (document.hidden) return;
-      if (Date.now() - ultimaCompleta >= 30_000) {
-        const pagina = ultimoPathnameRef.current;
-        if (pagina === "/mural" || pagina === "/loja" || pagina === "/eventos") {
-          if (Date.now() - ultima >= 30_000) pedir(pagina === "/mural" ? "mural" : "catalogo");
-          else agendar();
-          return;
-        }
-        if (!ocupado && !pendente && sheetsAbertasRef.current === 0 && !rascunhoRef.current) {
-          ultima = ultimaCompleta = Date.now();
-          router.refresh();
-          return;
-        }
-        pedir("completo");
-      } else {
-        agendar();
+      if (document.hidden) {
+        if (!ocultaDesde) ocultaDesde = Date.now();
+        return;
       }
+      const fora = ocultaDesde ? Date.now() - ocultaDesde : 0;
+      ocultaDesde = 0;
+      const pagina = ultimoPathnameRef.current;
+      if (fora >= VOLTA_COMPLETA_MS && Date.now() - ultimaCompleta >= VOLTA_COMPLETA_MS
+        && pagina !== "/mural" && pagina !== "/loja" && pagina !== "/eventos"
+        && !ocupado && !pendente && sheetsAbertasRef.current === 0 && !rascunhoRef.current) {
+        ultima = ultimaCompleta = Date.now();
+        router.refresh();
+        return;
+      }
+      if (fora >= VOLTA_LEVE_MS && Date.now() - ultima >= VOLTA_LEVE_MS) {
+        if (pagina === "/mural") pedir("mural");
+        else if (!realtimeConectado || pagina === "/loja" || pagina === "/eventos") pedir("catalogo");
+        return;
+      }
+      agendar();
     };
     let realtimeConectado = false;
     const timer = setInterval(() => {
       if (!document.hidden && !realtimeConectado) {
-        pedir(Date.now() - ultimaCompleta >= 300_000 ? "completo" : "estoque");
+        pedir(Date.now() - ultimaCompleta >= VOLTA_COMPLETA_MS ? "completo" : "estoque");
       }
     }, INTERVALO_SYNC_MS);
+    // Só visibilitychange: "focus" também dispara ao clicar de volta numa janela que
+    // nunca ficou oculta (dois monitores), e não indica dado desatualizado.
     document.addEventListener("visibilitychange", aoVoltar);
-    window.addEventListener("focus", aoVoltar);
 
     let desligarCanal = () => {};
     try {
@@ -472,7 +482,6 @@ export function AppProvider({
       clearInterval(timer);
       if (agendado) clearTimeout(agendado);
       document.removeEventListener("visibilitychange", aoVoltar);
-      window.removeEventListener("focus", aoVoltar);
       desligarCanal();
     };
   }, [router, sincronizar]);
