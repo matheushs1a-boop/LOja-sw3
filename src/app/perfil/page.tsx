@@ -47,6 +47,7 @@ export default function PerfilPage() {
     inventario,
     itens,
     extrato,
+    extratoCarregado,
     autenticado,
     isAdminPainel,
     mostrarToast,
@@ -648,6 +649,8 @@ export default function PerfilPage() {
                     </div>
                   ) : null}
                 </>
+              ) : !extratoCarregado ? (
+                <div className="empty" aria-busy="true">Carregando movimentações…</div>
               ) : (
                 <div className="empty">
                   <b>

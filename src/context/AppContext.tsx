@@ -140,6 +140,8 @@ interface AppContextValue {
   itens: ItemLoja[];
   inventario: ItemInventario[];
   extrato: TransacaoRyo[];
+  /** false enquanto o extrato desta sessão ainda não veio do servidor (não é "vazio"). */
+  extratoCarregado: boolean;
   /** Posts do mural vindos da sincronização; null enquanto valem os da página. */
   posts: PostMuralItem[] | null;
   jogadores: JogadorPerfil[];
@@ -530,6 +532,7 @@ export function AppProvider({
   }, [pathname, sincronizar]);
 
   const autenticado = Boolean(initialData?.autenticado);
+  const extratoCarregado = initialData?.extratoCarregado !== false;
   const [tema, setTema] = useState<PreferenciasTema>(
     initialData?.temaInicial ?? TEMA_PADRAO,
   );
@@ -664,7 +667,8 @@ export function AppProvider({
   const precisaItensGargantaRef = useRef(false);
   const itensGargantaDesatualizadosRef = useRef(false);
   const recarregarItensGargantaRef = useRef<(() => void) | null>(null);
-  const precisaItensGarganta = dentroDaGarganta || Boolean(pathname?.startsWith("/admin/garganta"));
+  // /admin inteiro: as recompensas da staff também escolhem itens da Garganta.
+  const precisaItensGarganta = dentroDaGarganta || Boolean(pathname?.startsWith("/admin"));
   useEffect(() => {
     precisaItensGargantaRef.current = precisaItensGarganta;
     if (precisaItensGarganta && itensGargantaDesatualizadosRef.current) {
@@ -1532,6 +1536,7 @@ export function AppProvider({
       itens,
       inventario,
       extrato,
+      extratoCarregado,
       posts: postsMural,
       jogadores,
       eventos,
@@ -1593,6 +1598,7 @@ export function AppProvider({
       itens,
       inventario,
       extrato,
+      extratoCarregado,
       postsMural,
       jogadores,
       eventos,
