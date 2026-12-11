@@ -1,5 +1,6 @@
 "use client";
 
+import { atualizarPeriodicamente } from "@/lib/atualizacao-periodica";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
@@ -13,8 +14,9 @@ import {
 import { EVENTO_EQUIPE_MUDOU } from "./EditorEquipe";
 import "./equipe.css";
 
-/** Confere convites a cada 45 s, só com a aba visível (1 RPC leve). */
-const INTERVALO_MS = 45_000;
+/** Confere convites a cada 2 min, só com a aba visível (1 RPC leve). Enviar
+ * ou responder um convite neste navegador avisa na hora (EVENTO_EQUIPE_MUDOU). */
+const INTERVALO_MS = 120_000;
 
 /** Balão por cima do site: "X te convidou para a equipe Y" com Aceitar / Recusar. */
 export function ConvitesEquipe() {
@@ -38,13 +40,11 @@ export function ConvitesEquipe() {
 
   useEffect(() => {
     const primeira = window.setTimeout(buscar, 1500);
-    const t = window.setInterval(buscar, INTERVALO_MS);
-    document.addEventListener("visibilitychange", buscar);
+    const desligar = atualizarPeriodicamente(buscar, INTERVALO_MS, { imediato: false });
     window.addEventListener(EVENTO_EQUIPE_MUDOU, buscar);
     return () => {
       window.clearTimeout(primeira);
-      window.clearInterval(t);
-      document.removeEventListener("visibilitychange", buscar);
+      desligar();
       window.removeEventListener(EVENTO_EQUIPE_MUDOU, buscar);
     };
   }, [buscar]);

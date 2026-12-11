@@ -1,5 +1,6 @@
 "use client";
 
+import { atualizarPeriodicamente } from "@/lib/atualizacao-periodica";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -345,7 +346,7 @@ export function CarteirinhaNinja({
     (progresso?.limitBreak ? { nome: progresso.limitBreak.nome, selo: seloLimitBreak(progresso.limitBreak.nome) } : null);
   const racas = cartao?.identidade.racas ?? [];
   const vitais = cartao?.vitais;
-  // HP/Chakra do bot atualizam sozinhos (a cada 20 s, só com a aba visível).
+  // HP/Chakra do bot atualizam sozinhos (a cada 60 s, só com a aba visível).
   const [vitaisAoVivo, setVitaisAoVivo] = useState<{
     hp: number | null; hpMax: number | null; chakra: number | null; chakraMax: number | null;
   } | null>(null);
@@ -359,12 +360,10 @@ export function CarteirinhaNinja({
         .then((r) => { if (vivo && r.ok) setVitaisAoVivo(r.data); })
         .catch(() => {});
     };
-    const t = window.setInterval(atualizar, 20_000);
-    document.addEventListener("visibilitychange", atualizar);
+    const desligar = atualizarPeriodicamente(atualizar, 60_000, { imediato: false });
     return () => {
       vivo = false;
-      window.clearInterval(t);
-      document.removeEventListener("visibilitychange", atualizar);
+      desligar();
     };
   }, [jogadorIdVivo]);
   const recursos = cartao?.recursos ?? [];

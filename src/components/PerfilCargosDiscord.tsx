@@ -1,5 +1,6 @@
 "use client";
 
+import { atualizarPeriodicamente } from "@/lib/atualizacao-periodica";
 import { useEffect, useRef, useState } from "react";
 import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 import { NarutoText } from "@/components/NarutoText";
@@ -59,16 +60,13 @@ export function PerfilCargosDiscord({
         if (ativo) atualizando.current = false;
       }
     }
-    void atualizar();
-    const timer = window.setInterval(() => void atualizar(), 60_000);
-    const onVisibilidade = () => void atualizar();
-    document.addEventListener("visibilitychange", onVisibilidade);
+    // Cargos do Discord mudam raramente: 5 min (e na volta à aba depois disso).
+    const desligar = atualizarPeriodicamente(atualizar, 300_000);
     return () => {
       ativo = false;
       atualizando.current = false;
       controller.abort();
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisibilidade);
+      desligar();
     };
   }, [onCartaoChange]);
 

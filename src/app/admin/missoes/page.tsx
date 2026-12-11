@@ -1,5 +1,6 @@
 "use client";
 
+import { atualizarPeriodicamente } from "@/lib/atualizacao-periodica";
 import { Sons } from "@/lib/sons";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -60,9 +61,9 @@ export default function AdminMissoesPage() {
         // Falha de rede na atualização periódica: tenta de novo no próximo ciclo.
       }
     };
-    void atualizar();
-    const timer = window.setInterval(() => void atualizar(), 15000);
-    return () => { ativo = false; window.clearInterval(timer); };
+    // 60 s e só com a aba visível (antes: 15 s, mesmo oculta).
+    const desligar = atualizarPeriodicamente(atualizar, 60_000);
+    return () => { ativo = false; desligar(); };
   }, []);
 
   const [busca, setBusca] = useState("");
