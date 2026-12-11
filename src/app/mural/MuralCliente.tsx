@@ -301,7 +301,7 @@ function MiniPerfil({
 }
 
 export function MuralCliente({
-  posts,
+  posts: postsDaPagina,
   falhou,
   cargos,
 }: {
@@ -310,7 +310,18 @@ export function MuralCliente({
   cargos: CargoDiscordOpcao[];
 }) {
   const router = useRouter();
-  const { isAdmin, autenticado, usuarioAtual, criarPostMural, mostrarToast, inventario, itens: catalogo } = useApp();
+  const { isAdmin, autenticado, usuarioAtual, criarPostMural, mostrarToast, inventario, itens: catalogo, posts: postsAoVivo } = useApp();
+  // Vale a leitura mais recente: a da página (navegação/router.refresh) ou a da sincronização "mural".
+  // Ajuste durante a renderização (padrão do React para estado derivado de props).
+  const [posts, setPosts] = useState(postsDaPagina);
+  const [fontes, setFontes] = useState({ pagina: postsDaPagina, aoVivo: postsAoVivo });
+  if (fontes.pagina !== postsDaPagina) {
+    setFontes({ pagina: postsDaPagina, aoVivo: postsAoVivo });
+    setPosts(postsDaPagina);
+  } else if (fontes.aoVivo !== postsAoVivo) {
+    setFontes({ pagina: postsDaPagina, aoVivo: postsAoVivo });
+    if (postsAoVivo) setPosts(postsAoVivo);
+  }
   // Staff = Modo Staff ligado. O banco confere o cargo de verdade em cada ação.
   const ehStaff = isAdmin;
   const [tipo, setTipo] = useState<TipoPostMural>("venda");

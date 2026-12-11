@@ -414,16 +414,12 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
     // eliminando um round-trip completo ao Supabase em toda carga e sincronização.
     const [
       catalogo,
-      postsRes,
       gargantaCfgRes,
       gargantaItensRes,
       userBundle,
     ] = await Promise.all([
       perfilPromise.then((perfil) =>
         carregarCatalogo(supabase, !user || perfil?.data?.cargo === "jogador", catalogoFresco)),
-      pagina === null || pagina === "mural"
-        ? carregarPostsMural(supabase, user?.id)
-        : Promise.resolve({ posts: [], error: null }),
       supabase
         .from("garganta_config")
         .select("ativa, aba_alvo, pos_x, pos_y, discrecao, intensidade, titulo, subtitulo, expira_em, spawn_id, updated_at")
@@ -498,9 +494,9 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
         };
 
     const { itens, eventos, catalogoIndisponivel } = catalogo;
-    let leituraFalhou = catalogo.leituraFalhou || Boolean(postsRes.error);
-
-    const { posts } = postsRes;
+    // O mural não entra aqui: /mural carrega os posts na própria página (carregarMuralDaPagina)
+    // e a sincronização "mural" atualiza só eles.
+    let leituraFalhou = catalogo.leituraFalhou;
 
     let usuarioAtual: JogadorPerfil | null = null;
     let inventario: ItemInventario[] = [];
@@ -812,7 +808,8 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
       leituraFalhou,
       inventario,
       extrato,
-      posts,
+      // Fora de /perfil o extrato não é lido; o cliente mantém o que já tinha.
+      extratoCarregado: comExtrato,
       jogadores,
       pendenciasNotas,
       eventos,
@@ -828,7 +825,6 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
       leituraFalhou: true,
       inventario: [],
       extrato: [],
-      posts: [],
       jogadores: [],
       eventos: [],
       temaInicial: await lerTemaCookieServer(),

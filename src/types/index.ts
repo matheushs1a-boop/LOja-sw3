@@ -426,7 +426,8 @@ export interface InitialAppData {
   jogadores: JogadorPerfil[];
   pendenciasNotas?: number;
   eventos: EventoAgenda[];
-  posts: PostMuralItem[];
+  /** false quando esta leitura não trouxe o extrato (só /perfil traz). */
+  extratoCarregado?: boolean;
   /** Contagem leve de notas pendentes para o selo do topo (sem carregar todos os jogadores). */
   notasPendentesCount?: number;
   temaInicial?: PreferenciasTema;

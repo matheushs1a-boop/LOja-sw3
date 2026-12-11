@@ -140,7 +140,8 @@ interface AppContextValue {
   itens: ItemLoja[];
   inventario: ItemInventario[];
   extrato: TransacaoRyo[];
-  posts: PostMuralItem[];
+  /** Posts do mural vindos da sincronização; null enquanto valem os da página. */
+  posts: PostMuralItem[] | null;
   jogadores: JogadorPerfil[];
   eventos: EventoAgenda[];
   notasPendentesCount: number;
@@ -257,12 +258,20 @@ export function AppProvider({
     setInitialData(dadosServidor);
   }, [dadosServidor]);
 
+  // Último initialData aplicado, para conferências fora do setState (ex.: posts do mural).
+  const dadosAtuaisRef = useRef(initialData);
+  useEffect(() => {
+    dadosAtuaisRef.current = initialData;
+  }, [initialData]);
+
   const sheetsAbertasRef = useRef(0);
   const ultimoPathnameRef = useRef(pathname);
   // Vira true quando o jogador digita em algum campo da página. Enquanto houver rascunho,
   // voltar para a aba atualiza os dados sem recarregar (para não apagar o que foi digitado).
   const rascunhoRef = useRef(false);
   const pedirSyncRef = useRef<(() => void) | null>(null);
+  // Posts do mural lidos pela sincronização "mural" (null = use os da própria página).
+  const [postsMural, setPostsMural] = useState<PostMuralItem[] | null>(null);
 
   // Sincronização automática com o banco (edições no Supabase e do bot Iro):
   // Avisos do Realtime e revalidação em segundo plano ao voltar de outra aba.
@@ -340,8 +349,9 @@ export function AppProvider({
         } else if (escopo === "mural") {
           const novo: { posts: PostMuralItem[]; usuarioId: string | null } = await r.json();
           if (!ativo || versao !== versaoServidorRef.current || ultimoPathnameRef.current !== "/mural") return;
-          setInitialData((atual) => atual && mesmaSessaoLoja(atual, novo.usuarioId)
-            ? mesclarDados(atual, { ...atual, posts: novo.posts }) : atual);
+          const dadosAtuais = dadosAtuaisRef.current;
+          if (!dadosAtuais || !mesmaSessaoLoja(dadosAtuais, novo.usuarioId)) return;
+          setPostsMural((atual) => atual && JSON.stringify(atual) === JSON.stringify(novo.posts) ? atual : novo.posts);
         } else if (escopo === "catalogo") {
           const novo: Pick<InitialAppData, "itens" | "eventos" | "catalogoIndisponivel"> & { usuarioId: string | null } = await r.json();
           if (!ativo || versao !== versaoServidorRef.current) return;
@@ -499,6 +509,8 @@ export function AppProvider({
     if (!sincronizar) return;
     if (ultimoPathnameRef.current === pathname) return;
     ultimoPathnameRef.current = pathname;
+    // Ao entrar ou sair do mural, a página traz os posts dela; a leitura antiga não vale mais.
+    setPostsMural(null);
     pedirSyncRef.current?.();
   }, [pathname, sincronizar]);
 
@@ -514,9 +526,6 @@ export function AppProvider({
   );
   const [extrato, setExtrato] = useState<TransacaoRyo[]>(
     initialData?.extrato ?? [],
-  );
-  const [posts, setPosts] = useState<PostMuralItem[]>(
-    initialData?.posts ?? [],
   );
   const [jogadores, setJogadores] = useState<JogadorPerfil[]>(
     initialData?.jogadores ?? [],
@@ -600,8 +609,8 @@ export function AppProvider({
     if (!initialData) return;
     setItens(initialData.itens);
     setInventario(initialData.inventario);
-    setExtrato(initialData.extrato);
-    setPosts(initialData.posts);
+    if (!initialData.autenticado) setExtrato([]);
+    else if (initialData.extratoCarregado !== false) setExtrato(initialData.extrato);
     // A lista de jogadores só chega por hidratarDadosStaff (/admin). Uma leitura do bootstrap
     // não traz a lista, então não pode apagá-la; só a saída da conta limpa.
     if (!initialData.autenticado) setJogadores([]);
@@ -1042,7 +1051,8 @@ export function AppProvider({
           setInitialData((atual) => {
             if (!atual?.usuarioAtual || !mesmaSessaoLoja(atual, novo.usuarioId)) return atual;
             return {
-              ...atual, inventario: novo.inventario, extrato: novo.extrato ?? atual.extrato,
+              ...atual, inventario: novo.inventario,
+              ...(novo.extrato ? { extrato: novo.extrato, extratoCarregado: true } : {}),
               usuarioAtual: { ...atual.usuarioAtual, ryo: novo.ryo, stoken: novo.stoken,
                 xp: novo.xp ?? atual.usuarioAtual.xp, nivel: novo.nivel ?? atual.usuarioAtual.nivel },
             };
@@ -1471,7 +1481,7 @@ export function AppProvider({
       itens,
       inventario,
       extrato,
-      posts,
+      posts: postsMural,
       jogadores,
       eventos,
       notasPendentesCount,
@@ -1532,7 +1542,7 @@ export function AppProvider({
       itens,
       inventario,
       extrato,
-      posts,
+      postsMural,
       jogadores,
       eventos,
       notasPendentesCount,
