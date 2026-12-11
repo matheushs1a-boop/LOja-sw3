@@ -132,6 +132,9 @@ export async function garantirContaSupabasePorDiscord(
       const { data: criado, error: erroCriar } = await service.auth.admin.createUser({
         email,
         email_confirm: true,
+        // app_metadata só pode ser gravado pela service_role: é dele que o trigger
+        // handle_new_user tira o discord_id (migration 0065, falha S3).
+        app_metadata: { discord_id: usuario.id },
         user_metadata: {
           provider_id: usuario.id,
           sub: usuario.id,
