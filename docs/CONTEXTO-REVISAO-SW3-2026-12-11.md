@@ -278,3 +278,48 @@ Completo em `../MIGRACAO-SW3/inventario-antigo.md`. Resumo:
 
 ### Próximo passo
 O Matheus manda o print de Usage, roda a 0064 e responde à Parada 0 (A/B/C/D, a organização e a janela de horário). Se for migrar: primeiro a Etapa 2 no ar e os testes da Fase 1, depois a instalação das ferramentas e a criação do projeto novo.
+
+## Contexto 12: otimização autônoma (11/12/2026, noite)
+
+Base: o prompt mestre "otimização máxima" (substitui os prompts de preservação, de ajustes e de varredura). Branch `otimizacao/autonoma` = `main` (`cf570f2`) + `claude/integracao-ajustes` + `claude/s3-cadastro` + os commits abaixo. **Publicada:** push com avanço direto na `main` (`6090499`). Rollback: a versão `92c66441`.
+
+**Estado no início:**
+- A pasta do Matheus era idêntica ao retrato `codex/egress-2026-12-10` (nada a preservar).
+- O Codex (a extensão do VS Code) e o Antigravity seguiam abertos, então trabalhei só em worktrees.
+- Por volta das 18h a CLI do Supabase passou a responder 403 no `irobrain` (o projeto sumiu da lista da conta). Por isso não há `pg_stat_statements` nem verificação da 0064 depois disso.
+
+**Itens (um commit cada):**
+
+| Commit | Item |
+|---|---|
+| `1e88ec0`, `1a41e52` | **E1**, volta à aba: menos de 2 min fora, nada; 2–15 min, `completo` via API se logado (saldo, inventário e XP, com o catálogo do cache) ou `catalogo` se visitante; 15 min ou mais, `router.refresh`. Saiu o listener de `focus`. A leitura completa sem Realtime passou de 5 para 15 min. |
+| `83582b2` | **E7**, `src/lib/atualizacao-periodica.ts` (mínimo de 60 s, nada com a aba oculta, a volta à aba respeita o intervalo): Carteirinha 60 s, Cargos 5 min, Convites 2 min, `/admin/missoes` 60 s. |
+| `5c3160f`, `c4f7722` | **E6**: `garganta_itens` ao vivo só dentro da Garganta e no `/admin`; as outras abas marcam como desatualizado. A config segue ao vivo em todas. |
+| `e387e2a`, `cb85613` | **E5**: o proxy repassa o uid em `x-sw3-uid` + `x-sw3-uid-ass`. A assinatura é um segredo aleatório por isolate em `globalThis.__sw3SegredoProxy`. O proxy apaga esses cabeçalhos vindos do navegador. `getSupabaseSession` só confia se a assinatura bater **e** o `sub` do token do cookie for igual ao uid. Senão, chama `getUser`. 8 actions passaram a usar `getSupabaseSession`. Cabeçalhos forjados foram testados no `wrangler dev` e ignorados. |
+| `1a41e52` | **E5b**: a rota `/api/sincronizar?escopo=catalogo` lê o cargo com a própria sessão (`React.cache` não vale em route handler). |
+| `1a41e52` | **R1 (regressão da integração 52bf144):** o efeito em `[initialData]` reaplicava a Garganta a cada sincronização parcial; agora fica num efeito em `[initialData?.garganta]`. A navegação para `/mural` não relê os posts. O 401 do `financeiro` (ponte do Discord) pede o `completo`. |
+| `d218f78`, `cb85613` | **S7**: menção do comprador vem de `profiles`. **S8**: os vitais negam em qualquer erro. **S3**: a 0065 sem a regra do e-mail sintético (só `app_metadata.discord_id` ou `provider = 'discord'`); a ponte só adota conta com `app_metadata.discord_id` igual. **A 0065 roda depois do deploy.** |
+| `a716ef4` | **Storage**: `comprimirImagem` (WebP no navegador; GIF e vídeo intactos) e `cacheControl: 31536000` nos uploads com nome UUID. |
+| `2174003` | **Celular**: a música (8,5 MB) só baixa quando vai tocar. O peso por página foi de 9.037 para cerca de 500 KiB. |
+| `a0310dc` | **E8**: migration 0066 `cc_listar_var` (service_role) + diff do bot fora do repositório (`~/Área de Trabalho/BOT-IRO-PROPOSTA/`), que cai no caminho antigo sem a função. |
+| `19b8f10`, `1a41e52` | `npm run test:consumo` (16 testes; os cenários c, d e e com relógio falso + regras do código; falha no código anterior). |
+| `42648ed` | `scripts/relatorio-consumo.mjs` (só leitura). |
+
+**Revisão independente (2 subagentes de contexto limpo):**
+- O de segurança achou o furo da regra de transição da 0065 e a adoção de conta pela ponte. Corrigido.
+- O de consumo achou a R1 (alta), a volta à aba que perdia o pendente e o saldo velho na `/loja`, o `getUser` 2x na rota, a leitura dupla do mural, o extrato "vazio" e o 401 da ponte. Tudo corrigido.
+- Ficou aberto um achado plausível baixo: o catálogo do cache pode mostrar o estoque antigo por até ~45 s depois de um aviso de catálogo.
+
+**Portões:**
+- build OpenNext ok; pacote de 2.283 KiB gzip;
+- tsc e eslint sem erros (39 avisos antigos);
+- `test:consumo` 16/16;
+- essência conferida (o Modo Staff começa ligado; a Garganta, o lootbox, os clãs e o tema não foram mexidos por esta rodada);
+- o código funciona sem 0064, 0065 e 0066.
+
+**Pendente:**
+- **Matheus:** rodar a 0064 → desligar o cadastro público e o login anônimo → rodar a 0065; mandar o print de egress de 24 h; devolver o acesso da CLI; fazer o teste logado; rodar a 0066 + o bot.
+- **Decisões:** E4 (domínio próprio ou KV), S4, retenção do `audit_log`, S5, recomprimir as imagens antigas depois de o ciclo renovar.
+- **Próxima rodada:** C9 (estoque × cache do catálogo), `comTimeout` no bootstrap, revisar os índices com o `pg_stat_statements`.
+
+O relatório em linguagem simples está em `docs/RELATORIO-PARA-MATHEUS.md`.
