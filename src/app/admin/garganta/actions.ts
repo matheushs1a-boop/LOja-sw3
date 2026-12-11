@@ -108,6 +108,16 @@ const GARGANTA_CONFIG_COLS =
 // "*": inclui as colunas da 0048 quando aplicada, sem quebrar antes dela.
 const GARGANTA_ITEM_COLS = "*";
 
+export async function carregarGargantaConfigAction(): Promise<Resultado<GargantaEstadoInicial["config"]>> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.from("garganta_config")
+    .select(GARGANTA_CONFIG_COLS).eq("id", true).maybeSingle();
+  if (error) {
+    return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível carregar a configuração da Garganta.") };
+  }
+  return { ok: true, data: data ? mapConfig(data) : GARGANTA_CONFIG_PADRAO };
+}
+
 export async function carregarGargantaAction(): Promise<Resultado<GargantaEstadoInicial>> {
   const supabase = await createServerSupabase();
   const [cfgRes, itensRes] = await Promise.all([
@@ -184,7 +194,7 @@ export async function salvarConfigGargantaAction(
     };
   }
 
-  await invalidarCachePublico(["catalogo"]);
+  await invalidarCachePublico(["catalogo", "garganta"]);
   revalidatePath("/", "layout");
   revalidatePath("/loja");
   revalidatePath("/admin/garganta");
@@ -266,7 +276,7 @@ export async function salvarItemGargantaAction(
         : "Não foi possível salvar o item da Garganta.",
     };
   }
-  await invalidarCachePublico(["catalogo"]);
+  await invalidarCachePublico(["catalogo", "garganta"]);
   revalidatePath("/loja");
   revalidatePath("/admin/garganta");
   return { ok: true, data: mapItem(data as Record<string, unknown>), aviso };
@@ -288,6 +298,7 @@ export async function enviarImagemGargantaAction(formData: FormData): Promise<Re
   const path = `garganta/${crypto.randomUUID()}.webp`;
   const { error } = await supabase.storage.from("item-midia").upload(path, file, {
     contentType: "image/webp",
+    cacheControl: "86400",
     upsert: false,
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível enviar a imagem.") };
@@ -338,7 +349,7 @@ export async function excluirItemGargantaAction(
     return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível excluir o item.") };
   }
 
-  await invalidarCachePublico(["catalogo"]);
+  await invalidarCachePublico(["catalogo", "garganta"]);
   revalidatePath("/loja");
   revalidatePath("/admin/garganta");
   return { ok: true, data: null };
@@ -441,7 +452,7 @@ export async function comprarItemGargantaAction(
     ],
   });
 
-  await invalidarCachePublico(["catalogo"]);
+  await invalidarCachePublico(["catalogo", "garganta"]);
   revalidatePath("/loja");
   revalidatePath("/perfil");
   revalidatePath("/admin", "layout");

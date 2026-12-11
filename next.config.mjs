@@ -35,6 +35,7 @@ const nextConfig = {
     },
   },
   experimental: {
+    useTypeScriptCli: false,
     // Página já vista volta na hora por 30 s (o AppContext relê ela em segundo plano).
     // Manter igual a CACHE_PAGINA_MS em src/lib/sincronizacao.ts.
     staleTimes: { dynamic: 30 },

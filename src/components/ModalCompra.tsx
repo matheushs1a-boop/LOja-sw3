@@ -133,7 +133,7 @@ export function ModalCompra({
   const fechar = () => {
     if (enviando.current) return;
     // Compra sem resposta (rede caiu): fecha e recarrega para mostrar o saldo e o inventário reais.
-    const recarregar = Boolean(confirmado) || compraPendente;
+    const recarregar = compraPendente;
     onFechar();
     if (recarregar) window.location.reload();
   };

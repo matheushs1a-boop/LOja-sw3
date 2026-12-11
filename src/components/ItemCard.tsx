@@ -44,6 +44,7 @@ export const ItemCard = memo(function ItemCard({ item, descontoCupom = 0, priori
   return (
     <Link
       href={href}
+      prefetch={false}
       onNavigate={() => {
         if (queryVoltar !== undefined) registrarAberturaNaLoja(href);
         aoAbrir?.();

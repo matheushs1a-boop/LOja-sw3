@@ -213,6 +213,7 @@ export async function uploadMidiaItem(
   const path = `${pasta}/${crypto.randomUUID()}.${meta.ext}`;
   const { error } = await supabase.storage.from("item-midia").upload(path, file, {
     contentType: file.type,
+    cacheControl: "86400",
     upsert: false,
   });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível enviar o arquivo.") };

@@ -1,5 +1,6 @@
 "use client";
 
+import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import { useSonsCombate } from "@/hooks/useSonsCombate";
 import "@/components/staff-combate.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -75,25 +76,31 @@ export default function CombateJogadorPage() {
     [meuId, mostrarToast],
   );
 
-  const carregar = useCallback(async () => {
-    if (!autenticado) {
-      setCombate(null);
-      setCarregando(false);
-      return;
-    }
-    const r = await carregarCombateJogador(combateParam);
-    if (r.ok) {
-      setErro(null);
-      aplicarEstado(r.data);
-    } else {
-      setErro(r.mensagem);
-    }
-    setCarregando(false);
-  }, [aplicarEstado, autenticado, combateParam]);
-
   useEffect(() => {
-    void carregar();
-  }, [carregar]);
+    let ativo = true;
+    async function carregar() {
+      if (!autenticado) {
+        aplicarEstado(null);
+        setCarregando(false);
+        return;
+      }
+      const r = await carregarCombateJogador(combateParam);
+      if (!ativo) return;
+      if (r.ok) {
+        setErro(null);
+        aplicarEstado(r.data);
+      } else {
+        setErro(r.mensagem);
+      }
+      setCarregando(false);
+    }
+    void carregar().catch(() => {
+      if (!ativo) return;
+      setErro("Não foi possível carregar o combate.");
+      setCarregando(false);
+    });
+    return () => { ativo = false; };
+  }, [aplicarEstado, autenticado, combateParam]);
 
   useEffect(() => {
     return () => {
@@ -105,22 +112,34 @@ export default function CombateJogadorPage() {
   // - Com Supabase: escuta `combate_sinais` (zero dados sensíveis trafegam pelo Realtime)
   //   e recarrega a RPC filtrada `combate_visao_jogador` com debounce para evitar rajadas.
   useEffect(() => {
-    if (!combate?.id) return;
+    if (!autenticado || !combate?.id) return;
     const combateId = combate.id;
     let ativo = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let consultando = false;
+    let pendente = false;
     let canal: ReturnType<NonNullable<ReturnType<typeof createBrowserSupabase>>["channel"]> | null = null;
     let supa: ReturnType<typeof createBrowserSupabase> = null;
     try {
       supa = createBrowserSupabase();
       if (!supa) return;
       const agendar = () => {
-        if (!ativo || timer) return;
-        timer = setTimeout(() => {
+        if (!ativo) return;
+        pendente = true;
+        if (timer || consultando) return;
+        timer = setTimeout(async () => {
           timer = null;
-          void carregarCombateJogador(combateId).then((r) => {
+          consultando = true;
+          pendente = false;
+          try {
+            const r = await carregarCombateJogador(combateId);
             if (ativo && r.ok) aplicarEstado(r.data);
-          });
+          } catch {
+            // O próximo sinal ou a reconexão permite recuperar o snapshot.
+          } finally {
+            consultando = false;
+            if (pendente) agendar();
+          }
         }, 200);
       };
       canal = supa
@@ -130,7 +149,10 @@ export default function CombateJogadorPage() {
           { event: "*", schema: "public", table: "combate_sinais", filter: `combate_id=eq.${combateId}` },
           agendar,
         )
-        .subscribe();
+        .subscribe((status) => {
+          // Recupera mudanças entre a leitura inicial e a assinatura e durante desconexões.
+          if (status === "SUBSCRIBED") agendar();
+        });
     } catch {
       // Realtime opcional
     }
@@ -139,7 +161,7 @@ export default function CombateJogadorPage() {
       if (timer) clearTimeout(timer);
       if (supa && canal) void supa.removeChannel(canal);
     };
-  }, [aplicarEstado, combate?.id]);
+  }, [aplicarEstado, autenticado, combate?.id]);
 
   useSonsCombate(
     combate
@@ -212,7 +234,7 @@ export default function CombateJogadorPage() {
           </a>
         </div>
       ) : carregando ? (
-        <p className="stf-meta">Carregando combate…</p>
+        <p className="stf-meta"><IndicadorCarregamento texto="Carregando combate…" /></p>
       ) : erro ? (
         <p className="field-err" role="alert">
           {erro}

@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import { cache } from "react";
 import { cookies } from "next/headers";
 
 export function supabaseConfigurado() {
@@ -48,3 +49,10 @@ export function createServiceSupabase() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
+
+/** Compartilha cliente e verificação Auth entre os Server Components da requisição. */
+export const getSupabaseSession = cache(async () => {
+  const supabase = await createServerSupabase();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  return { supabase, user, error };
+});
