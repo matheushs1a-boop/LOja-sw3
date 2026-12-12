@@ -1,12 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
-import {
-  Bangers,
-  Zen_Kaku_Gothic_New,
-} from "next/font/google";
+import { Bangers } from "next/font/google";
 import localFont from "next/font/local";
 import { AppProvider } from "@/context/AppContext";
 import { AppShell } from "@/components/AppShell";
+import { CarregarFonteJaponesa } from "@/components/CarregarFonteJaponesa";
 import {
   carregarDadosIniciais,
   lerTemaCookieServer,
@@ -20,17 +18,6 @@ const ninjaNaruto = localFont({
   src: "../../public/fontes/njnaruto.woff2",
   variable: "--font-naruto",
   display: "swap",
-});
-
-const zenKaku = Zen_Kaku_Gothic_New({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-ui",
-  display: "swap",
-  // Fonte japonesa: o Google divide em ~180 pedaços. Sem preload, o navegador
-  // baixa só os pedaços com os caracteres usados na página (com preload: true o
-  // Next pré-carrega os 73 pedaços, mesmo com subsets: ["latin"]).
-  preload: false,
 });
 
 const bangers = Bangers({
@@ -115,7 +102,7 @@ export default async function RootLayout({
       data-adapt={temaInicial.nivel ?? "harmonica"}
       style={htmlStyle}
       suppressHydrationWarning
-      className={`${ninjaNaruto.variable} ${zenKaku.variable} ${bangers.variable}${semKana ? " sem-kana" : ""}`}
+      className={`${ninjaNaruto.variable} ${bangers.variable}${semKana ? " sem-kana" : ""}`}
     >
       <head>
         {/* Supabase: uma conexão CORS (fetch/realtime) e outra sem CORS (imagens dos itens). */}
@@ -133,6 +120,7 @@ export default async function RootLayout({
         />
       </head>
       <body>
+        <CarregarFonteJaponesa />
         <AppProvider initialData={initialData}>
           <AppShell>{children}</AppShell>
         </AppProvider>

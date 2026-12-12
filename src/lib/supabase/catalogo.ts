@@ -135,6 +135,23 @@ export async function carregarCatalogo(supabase: SupabaseClient, publico: boolea
   return dados;
 }
 
+/**
+ * Tira do item os campos opcionais vazios ou iguais ao padrão. O catálogo inteiro vai no HTML de
+ * toda página, e as telas já tratam "ausente" como o padrão. `estoque: null` fica (= ilimitado).
+ */
+function enxugarItem(item: ItemLoja): ItemLoja {
+  if (item.descricaoCatalogo === item.descricao) delete item.descricaoCatalogo;
+  if (item.negociavel) delete item.negociavel;
+  const saida: Record<string, unknown> = {};
+  for (const [chave, valor] of Object.entries(item)) {
+    const vazio = valor === undefined || valor === null || (Array.isArray(valor) && valor.length === 0)
+      || (valor === false && (chave === "falhando" || chave === "tecnicasGerenciadas"))
+      || (valor === 0 && (chave === "descontoPct" || chave === "gifsFalhando"));
+    if (!vazio || chave === "estoque") saida[chave] = valor;
+  }
+  return saida as unknown as ItemLoja;
+}
+
 async function montarCatalogo(supabase: SupabaseClient) {
   const [{ itensRes, eventosRes }, vitrineRes] = await Promise.all([
     lerMetadados(supabase),
@@ -182,7 +199,7 @@ async function montarCatalogo(supabase: SupabaseClient) {
     const descricao = String(row.descricao ?? "").trim() ||
       String(rowExtra.resumo_catalogo ?? rowExtra.descricao_longa ?? "").trim() ||
       complemento?.descricao || zipMatch?.descricao || "";
-    return {
+    return enxugarItem({
       id: Number(row.id),
       slug: String(row.slug),
       lethItemId: row.leth_item_id ?? undefined,
@@ -218,7 +235,7 @@ async function montarCatalogo(supabase: SupabaseClient) {
       falhando: zipMatch?.falhando,
       falhas: zipMatch?.falhas,
       gifsFalhando: zipMatch?.gifsFalhando,
-    };
+    });
   });
 
   const eventos: EventoAgenda[] = ((eventosRes.data ?? []) as Record<string, unknown>[]).map((ev) => {
