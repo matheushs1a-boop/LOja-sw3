@@ -369,23 +369,6 @@
   border: 1px solid var(--ol);
   border-radius: 8px;
 }
-.ark-imagens-editor {
-  min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--ol);
-  border-radius: 8px;
-}
-.ark-imagens-editor legend { padding: 0 4px; font-weight: 700; }
-.ark-imagem-editor { min-width: 0; display: grid; gap: 6px; align-content: start; }
-.ark-imagem-editor input[type="file"] { width: 100%; min-width: 0; }
-.ark-imagem-editor img {
-  display: block;
-  max-width: 100%;
-  max-height: 120px;
-  object-fit: contain;
-  border-radius: 6px;
-}
-.ark-imagem-editor button { justify-self: start; }
 .ark-portrait-sil {
   width: 78%;
   height: 78%;
@@ -545,3 +528,245 @@
   justify-content: space-between;
 }
 
+/* Editor do dossiê (staff): ficha ao vivo de um lado, campos do outro.
+   Só o miolo rola; título e botões ficam sempre à vista. */
+.sheet.ark-ed {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.ark-ed > .grab { margin: 10px auto 0; flex: none; }
+.ark-ed > .sw-modal-fechar { display: none; }
+.ark-ed-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.ark-ed-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px 8px 16px;
+  border-bottom: 2.5px solid var(--ol);
+}
+.ark-ed-topo h2 { font-size: 1.5rem; line-height: 1.2; color: var(--text); }
+.ark-ed-x {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+}
+.ark-ed-x:hover { background: var(--surface-3); }
+.ark-ed-corpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
+}
+
+/* Ficha ao vivo */
+.ark-ed-ficha {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px 14px;
+  align-content: start;
+  padding: 16px;
+  background: var(--surface-3);
+  border-bottom: 2.5px solid var(--ol);
+}
+.ark-ed-img { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.ark-ed-img.retrato { grid-row: span 2; }
+.ark-ed-quadro {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 2.5px solid var(--ol);
+  border-radius: 12px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--acc) 30%, var(--paper)), var(--paper));
+  color: var(--text);
+  cursor: pointer;
+}
+.retrato > .ark-ed-quadro { aspect-ratio: 3 / 4; }
+.cena > .ark-ed-quadro { height: 84px; background: var(--paper); border-style: dashed; }
+.cena > .ark-ed-quadro:has(img) { border-style: solid; }
+.ark-ed-quadro:hover { border-color: var(--acc-b); }
+.ark-ed-quadro:has(:focus-visible) { outline: 3px solid var(--acc-b); outline-offset: 2px; }
+.ark-ed-quadro:has(:disabled) { cursor: progress; }
+.ark-ed-quadro > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ark-ed-quadro > svg { width: 78%; height: 78%; opacity: 0.25; }
+.ark-ed-vazio {
+  align-self: start;
+  padding-top: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.ark-ed-trocar {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 2px solid var(--ol);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ark-ed-trocar .i { width: 15px; height: 15px; }
+.ark-ed-id { min-width: 0; display: grid; gap: 4px; justify-items: start; align-content: start; }
+.ark-ed-id strong {
+  max-width: 100%;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.4rem;
+  line-height: 1.15;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.ark-ed-cod { max-width: 100%; font-size: 0.9rem; font-weight: 700; color: var(--acc-t); overflow-wrap: anywhere; }
+.ark-ed-st {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.ark-ed-st::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--ol);
+  background: var(--st);
+}
+.ark-ed-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-2);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ark-ed-link .i { width: 18px; height: 18px; }
+.ark-ed-link.perigo { color: var(--neg); font-size: 0.94rem; text-decoration: none; }
+.ark-ed-link:not(:disabled):hover { background: var(--surface-3); }
+.ark-ed-link:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Campos */
+.ark-ed-campos { display: grid; gap: 26px; align-content: start; padding: 18px 16px 22px; min-width: 0; }
+.ark-ed-campos section { display: grid; gap: 14px; min-width: 0; }
+.ark-ed-campos h3 { font-size: 1.2rem; line-height: 1.2; color: var(--acc-t); }
+.ark-ed-campos label {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.ark-ed-campos :is(input:not([type="checkbox"]), select, textarea) { border-width: 2px; font-weight: 400; }
+.ark-ed-campos textarea { resize: vertical; line-height: 1.5; }
+.ark-ed-linha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ark-ed-rot { display: flex; justify-content: space-between; gap: 8px; }
+.ark-ed-campos small { font-size: 0.8rem; font-weight: 400; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.ark-ed-vilas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.ark-ed-vilas button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 6px 2px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.ark-ed-vilas svg { width: 32px; height: 32px; }
+.ark-ed-vilas button:hover { border-color: var(--acc-b); }
+.ark-ed-vilas button[aria-pressed="true"] {
+  border-color: var(--ol);
+  background: var(--espiral);
+  color: var(--tinta);
+  box-shadow: 2px 2px 0 var(--sombra);
+}
+.ark-ed-campos .ark-ed-reneg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text);
+  cursor: pointer;
+}
+.ark-ed-reneg input { width: 22px; height: 22px; min-height: 0; margin: 0; flex: none; accent-color: var(--acc); }
+.ark-ed-campos .ark-ed-reneg input:focus { box-shadow: none; }
+.ark-ed-reneg small { display: block; }
+
+/* Ações */
+.ark-ed-pe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 2.5px solid var(--ol);
+  background: var(--surface);
+}
+.ark-ed-pe .field-err { flex: 1 0 100%; }
+.ark-ed-pe .perigo { margin-right: auto; }
+@media (max-width: 359px) {
+  .ark-ed-pe { gap: 8px; }
+  .ark-ed-pe .btn { padding-inline: 9px; }
+  .ark-ed-pe .perigo { padding-inline: 0; }
+}
+
+@media (min-width: 860px) {
+  .sheet.ark-ed { max-width: 940px; }
+  .ark-ed-topo { padding-left: 22px; }
+  /* Cada lado rola sozinho: a ficha continua à vista enquanto se preenche o resto. */
+  .ark-ed-corpo { display: grid; grid-template-columns: 264px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+  .ark-ed-corpo > * { overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 16px; }
+  .ark-ed-ficha {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 20px;
+    border-bottom: 0;
+    border-right: 2.5px solid var(--ol);
+  }
+  .ark-ed-img.retrato { grid-row: auto; }
+  .cena > .ark-ed-quadro { height: 104px; }
+  .ark-ed-campos { padding: 20px 22px 26px; }
+  .ark-ed-linha.quatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ark-ed-vilas { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .ark-ed-pe { padding-inline: 22px; }
+}

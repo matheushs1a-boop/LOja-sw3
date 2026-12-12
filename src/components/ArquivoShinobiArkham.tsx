@@ -3,7 +3,7 @@
 import "@/components/arquivo-arkham.css";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, FormEvent } from "react";
+import type { CSSProperties, FormEvent, ReactNode } from "react";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { SwIcon } from "@/components/Icons";
@@ -434,6 +434,54 @@ export function ArquivoShinobiArkham() {
     }
   };
 
+  const imagensTravadas = ocupado || Boolean(preparandoImagem);
+  const habilidadesDigitadas = fHabs.split(",").map((h) => h.trim()).filter(Boolean);
+
+  /** Quadro de imagem do editor: clicar ou soltar um arquivo em cima troca a foto. */
+  const quadroDeImagem = (campo: "retrato" | "cena", rotulo: string, vazio: ReactNode, extra?: ReactNode) => {
+    const src = campo === "retrato" ? fRetrato : fCena;
+    const limpar = campo === "retrato" ? setFRetrato : setFCena;
+    return (
+      <div className={`ark-ed-img ${campo}`}>
+        <label
+          className="ark-ed-quadro"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            void escolherImagem(campo, e.dataTransfer.files?.[0]);
+          }}
+        >
+          <input
+            type="file"
+            className="sr"
+            aria-label={rotulo}
+            accept={FORMATOS_IMAGEM_ARQUIVO.join(",")}
+            disabled={imagensTravadas}
+            onChange={(e) => {
+              const arquivo = e.currentTarget.files?.[0];
+              e.currentTarget.value = "";
+              void escolherImagem(campo, arquivo);
+            }}
+          />
+          {src ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={src} alt={`Prévia: ${rotulo.toLowerCase()}`} />
+          ) : vazio}
+          {extra}
+          <span className="ark-ed-trocar" aria-hidden="true">
+            <SwIcon name="i-img" />
+            {preparandoImagem === campo ? "Preparando…" : src ? "Trocar" : "Escolher"}
+          </span>
+        </label>
+        {src ? (
+          <button type="button" className="ark-ed-link" disabled={imagensTravadas} onClick={() => limpar(null)}>
+            {campo === "retrato" ? "Remover retrato" : "Remover cena"}
+          </button>
+        ) : null}
+      </div>
+    );
+  };
+
   const fecharEditor = () => {
     if (!imagemEmPreparo.current && !ocupado) setEditorAberto(false);
   };
@@ -796,212 +844,170 @@ export function ArquivoShinobiArkham() {
         aberto={editorAberto}
         tituloId="h-arkham-editor"
         onFechar={fecharEditor}
+        className="ark-ed"
       >
-        <h2 id="h-arkham-editor" style={{ fontSize: "1.4rem", marginBottom: 12 }}>
-          <NarutoText>
-            {editando ? `Editar ${editando.codigo}` : "Novo registro no Arquivo"}
-          </NarutoText>
-        </h2>
-        <form className="tform" onSubmit={salvarEditor}>
-          <div className="row2">
-            <label>
-              Nome
-              <input
-                value={fNome}
-                maxLength={50}
-                required
-                onChange={(e) => setFNome(e.target.value)}
-              />
-            </label>
-            <label>
-              Codinome
-              <input
-                value={fCodinome}
-                maxLength={50}
-                onChange={(e) => setFCodinome(e.target.value)}
-              />
-            </label>
-          </div>
+        <form className="ark-ed-form" onSubmit={salvarEditor}>
+          <header className="ark-ed-topo">
+            <h2 id="h-arkham-editor">
+              <NarutoText>
+                {editando ? `Editar ${editando.codigo}` : "Novo registro"}
+              </NarutoText>
+            </h2>
+            <button type="button" className="ark-ed-x" aria-label="Fechar" onClick={fecharEditor} disabled={imagensTravadas}>
+              <SwIcon name="i-x" />
+            </button>
+          </header>
 
-          <div className="row2">
-            <label>
-              Categoria
-              <select
-                value={fCat}
-                onChange={(e) => setFCat(e.target.value as CategoriaArkham)}
-              >
-                <option value="aliado">Aliados</option>
-                <option value="renegado">Renegados</option>
-                <option value="lenda">Lendas</option>
-              </select>
-            </label>
-            <label>
-              Status
-              <select
-                value={fStatus}
-                onChange={(e) => setFStatus(e.target.value as StatusArkham)}
-              >
-                <option value="Ativo">Ativo</option>
-                <option value="Procurado">Procurado</option>
-                <option value="Lendário">Lendário</option>
-                <option value="Desaparecido">Desaparecido</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="row2">
-            <label>
-              Rank
-              <input
-                value={fRank}
-                maxLength={24}
-                onChange={(e) => setFRank(e.target.value)}
-              />
-            </label>
-            <label>
-              Classificação / Ameaça
-              <input
-                value={fAmeaca}
-                maxLength={24}
-                onChange={(e) => setFAmeaca(e.target.value)}
-              />
-            </label>
-          </div>
-
-          <div className="row2">
-            <label>
-              Vila
-              <input
-                value={fVila}
-                maxLength={40}
-                onChange={(e) => setFVila(e.target.value)}
-              />
-            </label>
-            <label>
-              Afiliação
-              <input
-                value={fAfiliacao}
-                maxLength={50}
-                onChange={(e) => setFAfiliacao(e.target.value)}
-              />
-            </label>
-          </div>
-
-          <fieldset>
-            <legend>Símbolo da vila</legend>
-            <div className="vila-simb-grid">
-              {VILAS_INFO.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  className="vila-simb-btn"
-                  aria-pressed={fSimbolo === v.id}
-                  onClick={() => {
-                    setFSimbolo(v.id);
-                    setFVila(v.nome);
-                  }}
-                >
-                  <VilaIcone simbolo={v.id} renegado={fRenegado} />
-                  <span>{v.nome}</span>
-                </button>
-              ))}
+          <div className="ark-ed-corpo">
+            <div className="ark-ed-ficha">
+              {quadroDeImagem(
+                "retrato",
+                "Retrato do personagem",
+                <SilhuetaNinjaSVG />,
+                <span className="ark-portrait-seal">
+                  <VilaIcone simbolo={fSimbolo} renegado={fRenegado} />
+                </span>,
+              )}
+              <div className="ark-ed-id" aria-hidden="true">
+                <strong><NarutoText>{fNome.trim() || "Sem nome"}</NarutoText></strong>
+                <span className="ark-ed-cod">{fCodinome.trim() || "Sem codinome"}</span>
+                <span className="ark-ed-st" style={{ "--st": ARKHAM_ST_COR[fStatus] } as CSSProperties}>{fStatus}</span>
+              </div>
+              {quadroDeImagem(
+                "cena",
+                "Imagem de cena",
+                <span className="ark-ed-vazio">Imagem de cena</span>,
+              )}
+              <p className="sr" role="status">{preparandoImagem ? "Preparando imagem…" : ""}</p>
             </div>
-            <label className="vila-ren-toggle" style={{ marginTop: 10 }}>
-              <input
-                type="checkbox"
-                checked={fRenegado}
-                onChange={(e) => setFRenegado(e.target.checked)}
-              />
-              <span>Ninja Renegado (símbolo riscado)</span>
-            </label>
-          </fieldset>
 
-          <label>
-            Breve descrição
-            <textarea
-              rows={2}
-              maxLength={320}
-              value={fResumo}
-              onChange={(e) => setFResumo(e.target.value)}
-            />
-          </label>
-
-          <label>
-            Notas do arquivo (biografia)
-            <textarea
-              rows={4}
-              maxLength={1200}
-              value={fBio}
-              onChange={(e) => setFBio(e.target.value)}
-            />
-          </label>
-
-          <label>
-            Habilidades (separadas por vírgula)
-            <input
-              value={fHabs}
-              onChange={(e) => setFHabs(e.target.value)}
-              placeholder="Kenjutsu, Selos de Vento, Percepção sensorial"
-            />
-          </label>
-
-          <fieldset className="ark-imagens-editor" disabled={ocupado || Boolean(preparandoImagem)}>
-            <legend>Imagens do personagem</legend>
-            <div className="row2">
-              {([
-                { campo: "retrato", rotulo: "Miniatura de aparência", src: fRetrato, limpar: setFRetrato },
-                { campo: "cena", rotulo: "Imagem de cena", src: fCena, limpar: setFCena },
-              ] as const).map(({ campo, rotulo, src, limpar }) => (
-                <div key={campo} className="ark-imagem-editor">
+            <div className="ark-ed-campos">
+              <section>
+                <h3><NarutoText>Identidade</NarutoText></h3>
+                <div className="ark-ed-linha">
                   <label>
-                    {rotulo}
-                    <input type="file" accept={FORMATOS_IMAGEM_ARQUIVO.join(",")} onChange={(e) => {
-                      const arquivo = e.currentTarget.files?.[0];
-                      e.currentTarget.value = "";
-                      void escolherImagem(campo, arquivo);
-                    }} />
+                    Nome
+                    <input value={fNome} maxLength={50} required onChange={(e) => setFNome(e.target.value)} />
                   </label>
-                  {src ? (
-                    <>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={src} alt={`Prévia de ${rotulo.toLowerCase()}`} />
-                      <button type="button" className="btn sec sm" onClick={() => limpar(null)}>Remover imagem</button>
-                    </>
-                  ) : null}
+                  <label>
+                    Codinome
+                    <input value={fCodinome} maxLength={50} onChange={(e) => setFCodinome(e.target.value)} />
+                  </label>
                 </div>
-              ))}
-            </div>
-            {preparandoImagem ? <p role="status">Preparando imagem…</p> : null}
-          </fieldset>
+                <div className="ark-ed-linha quatro">
+                  <label>
+                    Categoria
+                    <select value={fCat} onChange={(e) => setFCat(e.target.value as CategoriaArkham)}>
+                      <option value="aliado">Aliados</option>
+                      <option value="renegado">Renegados</option>
+                      <option value="lenda">Lendas</option>
+                    </select>
+                  </label>
+                  <label>
+                    Status
+                    <select value={fStatus} onChange={(e) => setFStatus(e.target.value as StatusArkham)}>
+                      <option value="Ativo">Ativo</option>
+                      <option value="Procurado">Procurado</option>
+                      <option value="Lendário">Lendário</option>
+                      <option value="Desaparecido">Desaparecido</option>
+                    </select>
+                  </label>
+                  <label>
+                    Rank
+                    <input value={fRank} maxLength={24} onChange={(e) => setFRank(e.target.value)} />
+                  </label>
+                  <label>
+                    Ameaça
+                    <input value={fAmeaca} maxLength={24} onChange={(e) => setFAmeaca(e.target.value)} />
+                  </label>
+                </div>
+              </section>
 
-          {!sincronizado && (
-            <p className="field-err" role="status">
-              {carregando ? "Carregando os dossiês compartilhados…" : "O Arquivo Shinobi está indisponível no banco."}
-            </p>
-          )}
-          <div className="acts" style={{ marginTop: 8 }}>
+              <section>
+                <h3><NarutoText>Vila</NarutoText></h3>
+                <div className="ark-ed-vilas" role="group" aria-label="Símbolo da vila">
+                  {VILAS_INFO.map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      aria-pressed={fSimbolo === v.id}
+                      onClick={() => {
+                        setFSimbolo(v.id);
+                        setFVila(v.nome);
+                      }}
+                    >
+                      <VilaIcone simbolo={v.id} renegado={fRenegado} />
+                      <span>{v.nome}</span>
+                    </button>
+                  ))}
+                </div>
+                <label className="ark-ed-reneg">
+                  <input type="checkbox" checked={fRenegado} onChange={(e) => setFRenegado(e.target.checked)} />
+                  <span>Ninja renegado <small>O símbolo da vila aparece riscado</small></span>
+                </label>
+                <div className="ark-ed-linha">
+                  <label>
+                    Nome da vila
+                    <input value={fVila} maxLength={40} onChange={(e) => setFVila(e.target.value)} />
+                  </label>
+                  <label>
+                    Afiliação
+                    <input value={fAfiliacao} maxLength={50} onChange={(e) => setFAfiliacao(e.target.value)} />
+                  </label>
+                </div>
+              </section>
+
+              <section>
+                <h3><NarutoText>História</NarutoText></h3>
+                <label>
+                  <span className="ark-ed-rot">Breve descrição <small>{fResumo.length}/320</small></span>
+                  <textarea rows={2} maxLength={320} value={fResumo} onChange={(e) => setFResumo(e.target.value)} />
+                </label>
+                <label>
+                  <span className="ark-ed-rot">Biografia <small>{fBio.length}/1200</small></span>
+                  <textarea rows={6} maxLength={1200} value={fBio} onChange={(e) => setFBio(e.target.value)} />
+                </label>
+                <label>
+                  Habilidades (separe por vírgula)
+                  <input
+                    value={fHabs}
+                    onChange={(e) => setFHabs(e.target.value)}
+                    placeholder="Kenjutsu, Selos de Vento, Percepção sensorial"
+                  />
+                </label>
+                {habilidadesDigitadas.length > 0 ? (
+                  <ul className="ark-traits" aria-hidden="true">
+                    {habilidadesDigitadas.map((h, i) => <li key={`${i}-${h}`} className="ark-trait">{h}</li>)}
+                  </ul>
+                ) : null}
+              </section>
+            </div>
+          </div>
+
+          <footer className="ark-ed-pe">
+            {!sincronizado && (
+              <p className="field-err" role="status">
+                {carregando ? "Carregando os dossiês compartilhados…" : "O Arquivo Shinobi está indisponível no banco."}
+              </p>
+            )}
             {editando ? (
               <button
                 type="button"
-                className="btn sec sm"
-                disabled={ocupado || Boolean(preparandoImagem) || !sincronizado}
+                className="ark-ed-link perigo"
+                disabled={imagensTravadas || !sincronizado}
                 onClick={() => void excluirEditando()}
               >
-                <NarutoText>Excluir</NarutoText>
+                <SwIcon name="i-trash" />
+                Excluir
               </button>
             ) : null}
-            <button
-              type="button"
-              className="btn sec"
-              onClick={fecharEditor}
-              disabled={ocupado || Boolean(preparandoImagem)}
-            >
+            <button type="button" className="btn sec sm" onClick={fecharEditor} disabled={imagensTravadas}>
               <NarutoText>Cancelar</NarutoText>
             </button>
-            <button type="submit" disabled={ocupado || Boolean(preparandoImagem) || !sincronizado} className="btn">
-              <NarutoText>Salvar registro</NarutoText>
+            <button type="submit" disabled={imagensTravadas || !sincronizado} className="btn sm">
+              <NarutoText>{ocupado ? "Salvando…" : "Salvar"}</NarutoText>
             </button>
-          </div>
+          </footer>
         </form>
       </BottomSheet>
     </section>
