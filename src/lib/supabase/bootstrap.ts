@@ -336,6 +336,12 @@ export async function carregarMuralDaPagina(usuarioId?: string | null) {
   return { posts, falhou, cargos };
 }
 
+/** Cargos para "Quem pode ver/responder" em /mural/novo; visitante não publica, então não lê. */
+export async function carregarCargosDoMural(): Promise<CargoDiscordOpcao[]> {
+  if (!isSupabaseConfigured() || !(await getSupabaseSession()).user) return [];
+  return carregarCargosDiscordCacheado();
+}
+
 export async function carregarPostsMural(_supabase: SupabaseServidor, userId?: string) {
   const resultado = await carregarMuralDaPagina(userId ?? null);
   return { posts: resultado.posts, error: resultado.falhou };

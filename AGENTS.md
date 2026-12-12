@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Deploy (regra para qualquer IA)
+
+A `main` do GitHub é a única versão oficial do site, e o push nela publica sozinho. Nunca publique (`wrangler deploy`, `opennextjs-cloudflare deploy`) de uma pasta atrás da `origin/main` ou com mudanças sem commit: em 11/12/2026 isso desfez o site inteiro. Antes de publicar, rode `node scripts/conferir-deploy.mjs` e `npm run test:consumo`.

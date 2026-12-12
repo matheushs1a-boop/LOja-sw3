@@ -2634,6 +2634,17 @@ html[data-mode="escuro"] .ticket label {
   border-radius: 16px;
   box-shadow: 4px 4px 0 var(--sombra);
 }
+/* Página /mural/novo: o mesmo formulário do modal, em cartão na página. */
+.mural-novo {
+  box-sizing: border-box;
+  width: min(48rem, 100%);
+  min-width: 0;
+  padding: clamp(12px, 3vw, 24px);
+  background: var(--surface);
+  border: 2px solid var(--ol);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--sombra);
+}
 .mural-editor > .sw-modal-fechar {
   display: flex;
   justify-content: flex-end;

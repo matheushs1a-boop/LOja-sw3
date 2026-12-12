@@ -171,3 +171,19 @@ test("sincronização parcial não volta a Garganta à foto do carregamento", ()
   assert.doesNotMatch(doInitialData, /setGarganta(Config|Itens)\(/);
   assert.match(app, /\}, \[gargantaServidor\]\);/);
 });
+
+// Regressões de 11/12: uma publicação feita de pasta antiga tirou estas três coisas do ar.
+test("Modo Staff começa ligado para quem é staff", () => {
+  const app = ler("src/context/AppContext.tsx");
+  assert.match(app, /\[modoStaffLigado, setModoStaffLigado\] = useState\(true\)/);
+});
+
+test("Novo anúncio abre a página /mural/novo", () => {
+  assert.match(ler("src/app/mural/MuralCliente.tsx"), /<Link href="\/mural\/novo"/);
+  assert.ok(statSync(join(SRC, "app/mural/novo/page.tsx")).isFile());
+});
+
+test("a rotina agendada das imagens do mural continua no Worker", () => {
+  assert.match(ler("wrangler.jsonc"), /"main": "worker-sw3\.mjs"/);
+  assert.match(ler("wrangler.jsonc"), /"crons": \[/);
+});

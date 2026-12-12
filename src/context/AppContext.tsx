@@ -290,6 +290,7 @@ export function AppProvider({
     let revisoesEstoque: Set<string> | null = new Set();
     let ultima = Date.now();
     let ultimaCompleta = ultima;
+    let ultimaMural = ultima;
     let requisicao: AbortController | null = null;
     let agendado: ReturnType<typeof setTimeout> | null = null;
     // ETag da última leitura aplicada; só vale enquanto o Next não trouxer dados novos.
@@ -307,6 +308,7 @@ export function AppProvider({
       revisoesEstoque = new Set();
       ultima = Date.now();
       if (escopo === "completo") ultimaCompleta = ultima;
+      if (escopo === "mural") ultimaMural = ultima; // o "completo" não traz os posts
       const versao = versaoServidorRef.current;
       const etag = etags[escopo];
       const controller = new AbortController();
@@ -449,7 +451,12 @@ export function AppProvider({
     };
     let realtimeConectado = false;
     const timer = setInterval(() => {
-      if (!document.hidden && !realtimeConectado) {
+      if (document.hidden) return;
+      // O Realtime não avisa sobre o mural: com ele aberto e visível, relê a cada 2 min.
+      // Um pedido por vez: juntar "mural" com outro escopo vira "completo", que não traz os posts.
+      if (ultimoPathnameRef.current === "/mural" && Date.now() - ultimaMural >= VOLTA_LEVE_MS) {
+        pedir("mural");
+      } else if (!realtimeConectado) {
         pedir(Date.now() - ultimaCompleta >= VOLTA_COMPLETA_MS ? "completo" : "estoque");
       }
     }, INTERVALO_SYNC_MS);

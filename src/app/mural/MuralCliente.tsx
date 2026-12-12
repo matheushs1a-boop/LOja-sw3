@@ -1,9 +1,11 @@
 "use client";
 
 import { Sons } from "@/lib/sons";
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { apagarMural, apagarVariosMural, definirImagensMural, definirItensMural, editarAnuncioMural, encerrarMural, fixarMural, ocultarMural } from "./actions";
+import { CONFIG_PADRAO, ConfiguracoesAnuncio, ERRO_CONEXAO, MAX_IMAGENS, salvarImagens } from "./componentes";
 import { SeletorImagensMural } from "@/components/SeletorImagensMural";
 import {
   CamposNegocioMural,
@@ -48,28 +50,6 @@ const FILTROS: readonly { id: FiltroMural; label: string }[] = [
   { id: "procura", label: "Procura" },
 ];
 
-const CONFIG_PADRAO: ConfigAnuncioMural = {
-  duracao: "7d",
-  expiraEm: null,
-  visibilidade: "todos",
-  visivelCargos: [],
-  interacao: "todos",
-  interacaoCargos: [],
-};
-
-const MAX_IMAGENS = 4;
-
-/** Envia as imagens ao Storage e registra no anúncio. Devolve a mensagem de erro, se houver. */
-async function salvarImagens(usuarioId: string, postId: string, itens: ImagemMuralItem[]): Promise<string | null> {
-  try {
-    const paths = await enviarImagensMural(usuarioId, itens);
-    const res = await definirImagensMural({ id: postId, paths });
-    return res.ok ? null : res.mensagem;
-  } catch (e) {
-    return e instanceof Error ? e.message : "Não foi possível enviar as imagens.";
-  }
-}
-
 /** Preço e itens do anúncio aberto (Venda/Troca). */
 function DetalheNegocio({ post }: { post: PostMuralItem }) {
   const oferece = (post.itens ?? []).filter((i) => i.papel === "oferece");
@@ -98,149 +78,6 @@ function DetalheNegocio({ post }: { post: PostMuralItem }) {
       ) : null}
       {post.aceitaPropostas ? <p className="note-s">Aceita propostas.</p> : null}
     </div>
-  );
-}
-
-const ERRO_CONEXAO = "Não foi possível falar com o servidor. Confira sua conexão e tente de novo.";
-
-/** Escolha de cargos do Discord com busca (quem vê / quem interage). */
-function SeletorCargos({
-  cargos,
-  valor,
-  onMudar,
-  rotulo,
-}: {
-  cargos: CargoDiscordOpcao[];
-  valor: string[];
-  onMudar: (ids: string[]) => void;
-  rotulo: string;
-}) {
-  const [busca, setBusca] = useState("");
-  const filtrados = useMemo(() => {
-    const q = busca.trim().toLowerCase();
-    return (q ? cargos.filter((c) => c.nome.toLowerCase().includes(q) || c.categoria.toLowerCase().includes(q)) : cargos).slice(0, 60);
-  }, [busca, cargos]);
-  const nomes = new Map(cargos.map((c) => [c.id, c.nome]));
-  const alternar = (id: string) =>
-    onMudar(valor.includes(id) ? valor.filter((x) => x !== id) : valor.length >= 20 ? valor : [...valor, id]);
-
-  return (
-    <fieldset className="mural-cargos">
-      <legend>{rotulo}</legend>
-      {valor.length > 0 ? (
-        <div className="mural-cargos-escolhidos">
-          {valor.map((id) => (
-            <button key={id} type="button" className="chip" aria-pressed="true" onClick={() => alternar(id)}>
-              {nomes.get(id) ?? id} ✕
-            </button>
-          ))}
-        </div>
-      ) : (
-        <p className="note-s">Nenhum cargo escolhido.</p>
-      )}
-      <input
-        type="search"
-        placeholder="Buscar cargo (ex.: Uchiha, Konoha, Jōnin)"
-        value={busca}
-        onChange={(e) => setBusca(e.target.value)}
-        aria-label={`Buscar cargo — ${rotulo}`}
-      />
-      <div className="mural-cargos-lista" role="group" aria-label={rotulo}>
-        {filtrados.map((c) => (
-          <label key={c.id} className="mural-cargo-op">
-            <input type="checkbox" checked={valor.includes(c.id)} onChange={() => alternar(c.id)} />
-            <span>
-              {c.nome} <small>{c.categoria}</small>
-            </span>
-          </label>
-        ))}
-        {filtrados.length === 0 ? <p className="note-s">Nenhum cargo encontrado.</p> : null}
-      </div>
-    </fieldset>
-  );
-}
-
-/** Bloco "Configurações" do anúncio: duração, visibilidade e quem pode interagir. */
-function ConfiguracoesAnuncio({
-  config,
-  onMudar,
-  ehStaff,
-  cargos,
-  mostrarDuracao = true,
-}: {
-  config: ConfigAnuncioMural;
-  onMudar: (c: ConfigAnuncioMural) => void;
-  ehStaff: boolean;
-  cargos: CargoDiscordOpcao[];
-  mostrarDuracao?: boolean;
-}) {
-  const set = (parcial: Partial<ConfigAnuncioMural>) => onMudar({ ...config, ...parcial });
-  return (
-    <details className="mural-config" open>
-      <summary>
-        <NarutoText>Configurações</NarutoText>
-      </summary>
-      {mostrarDuracao ? (
-        <label>
-          Duração
-          <select value={config.duracao} onChange={(e) => set({ duracao: e.target.value as ConfigAnuncioMural["duracao"] })}>
-            {DURACOES_MURAL.filter((d) => !d.soStaff || ehStaff).map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      {mostrarDuracao && config.duracao === "custom" ? (
-        <label>
-          Termina em
-          <input
-            type="datetime-local"
-            onChange={(e) => set({ expiraEm: campoDataParaIso(e.target.value) })}
-          />
-        </label>
-      ) : null}
-      <label>
-        Quem pode ver
-        <select
-          value={config.visibilidade}
-          onChange={(e) => set({ visibilidade: e.target.value as ConfigAnuncioMural["visibilidade"] })}
-        >
-          {VISIBILIDADES_MURAL.filter((v) => !v.soStaff || ehStaff).map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {config.visibilidade === "cargos" ? (
-        <SeletorCargos
-          cargos={cargos}
-          valor={config.visivelCargos}
-          onMudar={(ids) => set({ visivelCargos: ids })}
-          rotulo="Cargos que podem ver"
-        />
-      ) : null}
-      <label>
-        Quem pode responder (chamar o autor, propor troca)
-        <select
-          value={config.interacao}
-          onChange={(e) => set({ interacao: e.target.value as ConfigAnuncioMural["interacao"] })}
-        >
-          <option value="todos">Todos os jogadores logados</option>
-          <option value="cargos">Cargos específicos</option>
-        </select>
-      </label>
-      {config.interacao === "cargos" ? (
-        <SeletorCargos
-          cargos={cargos}
-          valor={config.interacaoCargos}
-          onMudar={(ids) => set({ interacaoCargos: ids })}
-          rotulo="Cargos que podem responder"
-        />
-      ) : null}
-    </details>
   );
 }
 
@@ -324,16 +161,29 @@ export function MuralCliente({
   }
   // Staff = Modo Staff ligado. O banco confere o cargo de verdade em cada ação.
   const ehStaff = isAdmin;
-  const [tipo, setTipo] = useState<TipoPostMural>("venda");
-  const [avisoComoStaff, setAvisoComoStaff] = useState(true);
-  const [titulo, setTitulo] = useState("");
-  const [texto, setTexto] = useState("");
-  const [config, setConfig] = useState<ConfigAnuncioMural>(CONFIG_PADRAO);
-  const [imagens, setImagens] = useState<ImagemMuralItem[]>([]);
-  const [negocio, setNegocio] = useState<NegocioMural>(NEGOCIO_VAZIO);
   const [filtro, setFiltro] = useState<FiltroMural>("todos");
-  const [formAberto, setFormAberto] = useState(false);
-  const [postId, setPostId] = useState<string | null>(null);
+  // O anúncio aberto tem endereço próprio (/mural?anuncio=ID): dá para compartilhar, e o
+  // "voltar" do navegador/celular volta para o mural em vez de sair dele.
+  const postId = useSearchParams().get("anuncio");
+  const abertoPeloMural = useRef(false);
+  const abrirAnuncio = (id: string) => {
+    abertoPeloMural.current = true;
+    setEdicao(null);
+    window.history.pushState(null, "", `/mural?anuncio=${encodeURIComponent(id)}`);
+    window.scrollTo(0, 0);
+  };
+  const fecharAnuncio = () => {
+    setEdicao(null);
+    if (abertoPeloMural.current) window.history.back();
+    else window.history.replaceState(null, "", "/mural");
+    abertoPeloMural.current = false;
+  };
+  /** Anúncio apagado/encerrado: troca o endereço na hora, sem deixar o link morto no histórico. */
+  const sairDoAnuncio = () => {
+    setEdicao(null);
+    abertoPeloMural.current = false;
+    window.history.replaceState(null, "", "/mural");
+  };
   const postAberto = posts.find((post) => post.id === postId);
   const [edicao, setEdicao] = useState<{
     tipo: TipoPostMural;
@@ -349,74 +199,12 @@ export function MuralCliente({
   const [perfilAberto, setPerfilAberto] = useState<{ autor: AutorMural; podeChamar: boolean } | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [imagemZoom, setImagemZoom] = useState<{ nome: string; url: string } | null>(null);
-  const [enviando, setEnviando] = useState(false);
-  const [erros, setErros] = useState<{ titulo?: string; texto?: string; geral?: string }>({});
   // Seleção da staff para apagar vários de uma vez (null = fora do modo de seleção).
   const [selecao, setSelecao] = useState<Set<string> | null>(null);
   const selecionando = ehStaff && selecao !== null;
 
   const tipos = Object.entries(TIPOS_MURAL) as [TipoPostMural, { label: string; color: string }][];
   const postsFiltrados = useMemo(() => posts.filter((p) => passaNoFiltro(p, filtro)), [filtro, posts]);
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    const proximosErros: { titulo?: string; texto?: string; geral?: string } = {};
-    if (titulo.trim().length < 3) proximosErros.titulo = "O título precisa ter pelo menos 3 caracteres.";
-    if (texto.trim().length < 3) proximosErros.texto = "Os detalhes precisam ter pelo menos 3 caracteres.";
-    if (config.duracao === "custom" && !config.expiraEm) proximosErros.geral = "Escolha a data e a hora em que o anúncio termina.";
-    if (config.visibilidade === "cargos" && config.visivelCargos.length === 0) proximosErros.geral = "Escolha ao menos um cargo que pode ver.";
-    if (config.interacao === "cargos" && config.interacaoCargos.length === 0) proximosErros.geral = "Escolha ao menos um cargo que pode responder.";
-    const temNegocio = tipo === "venda" || tipo === "troca";
-    const erroNegocio = temNegocio ? validarNegocio(tipo, negocio) : null;
-    if (erroNegocio) proximosErros.geral = erroNegocio;
-    if (proximosErros.titulo || proximosErros.texto || proximosErros.geral) {
-      Sons.tocar("ui_erro");
-      setErros(proximosErros);
-      return;
-    }
-
-    setErros({});
-    setEnviando(true);
-    try {
-      // Aviso de player: o banco grava de_staff=false; da staff, true (só se for staff de verdade).
-      const res = await criarPostMural({
-        tipo,
-        titulo,
-        texto,
-        config: { ...config },
-        deStaff: tipo === "aviso" ? ehStaff && avisoComoStaff : undefined,
-      });
-      if (!res.ok) {
-        Sons.tocar("ui_erro");
-        setErros({ geral: res.erro ?? "Não foi possível publicar." });
-        return;
-      }
-      if (tipo === "procura" && imagens.length > 0 && res.id && usuarioAtual) {
-        const erroImg = await salvarImagens(usuarioAtual.id, res.id, imagens);
-        if (erroImg) mostrarToast(`Anúncio publicado, mas as imagens falharam: ${erroImg}`, { erro: true });
-        router.refresh();
-      }
-      const envio = temNegocio ? negocioParaEnvio(tipo, negocio) : null;
-      if (envio && res.id) {
-        const r = await definirItensMural({ id: res.id, ...envio });
-        if (!r.ok) mostrarToast(`Anúncio publicado, mas os itens falharam: ${r.mensagem} Abra o anúncio e edite.`, { erro: true });
-        router.refresh();
-      }
-      Sons.tocar("ninja_shuriken_lancar");
-      setNegocio(NEGOCIO_VAZIO);
-      setImagens([]);
-      setTitulo("");
-      setTexto("");
-      setConfig(CONFIG_PADRAO);
-      setFiltro("todos");
-      setFormAberto(false);
-    } catch {
-      Sons.tocar("ui_erro");
-      setErros({ geral: ERRO_CONEXAO });
-    } finally {
-      setEnviando(false);
-    }
-  };
 
   const executar = async (acao: () => Promise<{ ok: boolean; mensagem?: string }>, ok: string, depois?: () => void) => {
     setOcupado(true);
@@ -438,10 +226,7 @@ export function MuralCliente({
     void executar(
       () => apagarMural({ id: post.id, moderar: ehStaff && !post.meu }),
       "Anúncio apagado do mural.",
-      () => {
-        setPostId(null);
-        setEdicao(null);
-      },
+      sairDoAnuncio,
     );
   };
 
@@ -484,7 +269,7 @@ export function MuralCliente({
 
   const encerrar = (post: PostMuralItem) => {
     if (!window.confirm(`Encerrar “${post.titulo}”? Ele sai do mural.`)) return;
-    void executar(() => encerrarMural({ id: post.id }), "Anúncio encerrado.", () => setPostId(null));
+    void executar(() => encerrarMural({ id: post.id }), "Anúncio encerrado.", sairDoAnuncio);
   };
 
   const salvarEdicao = (e: FormEvent) => {
@@ -529,7 +314,7 @@ export function MuralCliente({
     return (
       <section aria-labelledby="mpostTitle">
         <div className="mural-topo-detalhe">
-          <button type="button" className="btn sec sm" onClick={() => { setPostId(null); setEdicao(null); }}>
+          <button type="button" className="btn sec sm" onClick={fecharAnuncio}>
             <SwIcon name="i-back" />
             <NarutoText>Voltar para o mural</NarutoText>
           </button>
@@ -762,95 +547,11 @@ export function MuralCliente({
           </h2>
           <span className="brush" aria-hidden="true" />
         </div>
-        <button type="button" className="btn sm" id="btnNovoAnuncio" aria-haspopup="dialog"
-          onClick={() => setFormAberto(true)}>
+        <Link href="/mural/novo" className="btn sm" id="btnNovoAnuncio">
           <SwIcon name="i-plus" />
           <NarutoText>Novo anúncio</NarutoText>
-        </button>
+        </Link>
       </div>
-
-      <BottomSheet aberto={formAberto} tituloId="mural-novo-titulo"
-        onFechar={() => setFormAberto(false)} variante="modal" className="mural-editor">
-        <h2 id="mural-novo-titulo"><NarutoText>Novo anúncio</NarutoText></h2>
-        {!autenticado ? (
-          <div style={{ display: "grid", gap: 10 }}>
-            <p className="note-s">Entre com sua conta do Discord para anunciar no mural.</p>
-            <a href="/auth/discord?next=/mural" className="btn sm">
-              <NarutoText>Entrar com Discord</NarutoText>
-            </a>
-          </div>
-        ) : (
-          <form className="form" onSubmit={handleSubmit} noValidate>
-            <label htmlFor="mural-tipo">
-              Categoria
-              <select id="mural-tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoPostMural)}>
-                {tipos.map(([chave, m]) => (
-                  <option key={chave} value={chave}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {tipo === "aviso" && ehStaff ? (
-              <label className="mural-check">
-                <input type="checkbox" checked={avisoComoStaff} onChange={(e) => setAvisoComoStaff(e.target.checked)} />
-                Publicar em “Avisos da Staff” (com selo STAFF)
-              </label>
-            ) : null}
-
-            <label htmlFor="mural-titulo">
-              Título
-              <input id="mural-titulo" maxLength={60} placeholder="Ex.: Vendo Máscara do Corvo" value={titulo}
-                aria-invalid={erros.titulo ? "true" : undefined}
-                aria-describedby={erros.titulo ? "erro-mural-titulo" : undefined}
-                onChange={(e) => {
-                  setTitulo(e.target.value);
-                  if (erros.titulo) setErros((prev) => ({ ...prev, titulo: undefined }));
-                }} />
-              {erros.titulo ? (
-                <span id="erro-mural-titulo" className="field-err" role="alert">{erros.titulo}</span>
-              ) : null}
-            </label>
-
-            <label htmlFor="mural-texto">
-              Detalhes completos
-              <textarea id="mural-texto" rows={4} maxLength={400}
-                placeholder="Escreva os detalhes, regras, preço ou como falar com você" value={texto}
-                aria-invalid={erros.texto ? "true" : undefined}
-                aria-describedby={erros.texto ? "erro-mural-texto" : undefined}
-                onChange={(e) => {
-                  setTexto(e.target.value);
-                  if (erros.texto) setErros((prev) => ({ ...prev, texto: undefined }));
-                }} />
-              {erros.texto ? (
-                <span id="erro-mural-texto" className="field-err" role="alert">{erros.texto}</span>
-              ) : null}
-            </label>
-
-            {(tipo === "venda" || tipo === "troca") && autenticado ? (
-              <CamposNegocioMural tipo={tipo} valor={negocio} onMudar={setNegocio}
-                inventario={inventario} catalogo={catalogo} desabilitado={enviando} />
-            ) : null}
-
-            {tipo === "procura" ? (
-              <SeletorImagensMural itens={imagens} onMudar={setImagens} maximo={MAX_IMAGENS} desabilitado={enviando} />
-            ) : null}
-
-            <ConfiguracoesAnuncio config={config} onMudar={setConfig} ehStaff={ehStaff} cargos={cargos} />
-
-            {erros.geral ? <p className="field-err" role="alert">{erros.geral}</p> : null}
-
-            <button className="btn" type="submit" disabled={enviando}>
-              <NarutoText>{enviando ? "Publicando..." : "Publicar anúncio"}</NarutoText>
-            </button>
-            <p className="note-s">
-              Os avisos fixados pela staff ficam no topo. O anúncio some sozinho quando a duração acaba.
-              Cada player pode ter até 5 anúncios ativos.
-            </p>
-          </form>
-        )}
-      </BottomSheet>
 
       <div className="two form-fechado" id="muralTwo">
         <div className="feed">
@@ -923,7 +624,7 @@ export function MuralCliente({
                 <PostMural
                   key={post.id}
                   post={post}
-                  onAbrir={(p) => { setPostId(p.id); setEdicao(null); }}
+                  onAbrir={(p) => abrirAnuncio(p.id)}
                   selecionando={selecionando}
                   selecionado={selecao?.has(post.id) ?? false}
                   onSelecionar={alternarSelecao}
