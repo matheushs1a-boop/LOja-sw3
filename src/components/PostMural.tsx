@@ -25,6 +25,11 @@ export const KANJI_TIPO_MURAL: Record<TipoPostMural, string> = {
   procura: "求",
 };
 
+/** Avatar do Discord vem em até 1024 px; aqui ele aparece com no máximo 72 px. */
+function fotoPequena(url: string) {
+  return /^https:\/\/cdn\.discordapp\.com\/avatars\//.test(url) ? url.replace(/([?&]size=)\d+/, (_, p) => `${p}128`) : url;
+}
+
 /** Avatar do autor: foto da ficha ou do Discord; sem foto (ou link quebrado), a inicial do nome. */
 export function AvatarAutorMural({ autor, tamanho = 28 }: { autor?: AutorMural; tamanho?: number }) {
   const [quebrou, setQuebrou] = useState(false);
@@ -41,7 +46,7 @@ export function AvatarAutorMural({ autor, tamanho = 28 }: { autor?: AutorMural; 
       <img
         ref={ref}
         className="mural-avatar"
-        src={autor.foto}
+        src={fotoPequena(autor.foto)}
         alt=""
         width={tamanho}
         height={tamanho}
