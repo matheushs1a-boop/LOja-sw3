@@ -96,15 +96,18 @@
 .spn-girar { font-size: 1.2rem; }
 
 /* Emblema */
-.spn-emb {
+/* Classe dobrada: dentro da fita do giro, .kg-cel img/span também estilizam. */
+.spn-emb.spn-emb {
+  min-width: 0;
   display: inline-grid; place-items: center; flex: none;
   border-radius: 50%; overflow: hidden;
+  /* Papel claro nos dois modos: quase todo brasão é preto e sumia no fundo escuro. */
   border: 2px solid var(--cc);
-  background: color-mix(in srgb, var(--cc) 35%, #120804);
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
+  background: #fff8e6;
 }
-.spn-emb img { width: 100%; height: 100%; object-fit: cover; }
-.spn-emb-txt { color: #fff; font-family: var(--display); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
+/* multiply: o fundo branco/cinza de alguns arquivos vira o próprio papel. */
+.spn-emb.spn-emb img { width: 72%; height: 72%; object-fit: contain; filter: none; mix-blend-mode: multiply; }
+.spn-emb-txt { color: #2b1505; font-family: var(--display); }
 
 /* Revelação */
 .spn-revela {

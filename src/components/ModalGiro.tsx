@@ -369,10 +369,10 @@ export function ModalGiro({
                     } as CSSProperties
                   }
                 >
-                  {opcao.imagem || !opcao.cor ? (
+                  {!opcao.cor ? (
                     <ThumbItem src={opcao.imagem} alt="" size={56} />
                   ) : (
-                    <EmblemaCla nome={opcao.nome} cor={opcao.cor} icone={opcao.emblema ?? ""} tamanho={56} carregarJa />
+                    <EmblemaCla nome={opcao.nome} cor={opcao.cor} icone={opcao.imagem || opcao.emblema || ""} tamanho={56} carregarJa />
                   )}
                   <span>
                     <b>{opcao.nome}</b>
@@ -389,7 +389,9 @@ export function ModalGiro({
           <div className="kg-resultado" aria-live="polite">
             {fase === "resultado" && premio ? (
               <>
-                {premio.imagem ? (
+                {premio.cor ? (
+                  <EmblemaCla nome={premio.nome} cor={premio.cor} icone={premio.imagem || premio.emblema || ""} tamanho={96} />
+                ) : premio.imagem ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     className="kg-res-img"
@@ -398,8 +400,6 @@ export function ModalGiro({
                     width={96}
                     height={96}
                   />
-                ) : premio.cor ? (
-                  <EmblemaCla nome={premio.nome} cor={premio.cor} icone={premio.emblema ?? ""} tamanho={96} />
                 ) : null}
                 {premio.raridade ? (
                   <span

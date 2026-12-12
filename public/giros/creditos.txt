@@ -1,0 +1,28 @@
+Brasões dos clãs (Spin de Clãs)
+
+Arquivos do Wikimedia Commons, convertidos para tinta preta em fundo transparente, recortados e reduzidos para 160 px.
+As versões daqui seguem a mesma licença de cada original.
+CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
+CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+
+cla-namikaze.webp: "Japanese Crest Nito Tatsunami.svg", Gameposo, vectorised by Marnanel, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Nito_Tatsunami.svg
+cla-kazekage.webp: "Sunagakure Symbol.svg", ShounenSuki, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Sunagakure_Symbol.svg
+cla-shimura.webp: "Japanese Crest Maru ni chigai Kashiwa.svg", Gameposo, vectorised by Marnanel, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Maru_ni_chigai_Kashiwa.svg
+cla-chinoike.webp: "Japanese Crest Mitu Kouhone.svg", Mukai, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Mitu_Kouhone.svg
+cla-mitsash.webp: "Japanese Crest Maru ni Chigaimasakari.svg", Gameposo, vectorised by Marnanel, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Maru_ni_Chigaimasakari.svg
+cla-kamaitachi.webp: "Japanese Crest onaga mitu Tomoe.svg", Mukai, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_onaga_mitu_Tomoe.svg
+cla-hoshikage.webp: "Japanese Crest Hosokawa Kuyou.svg", Mukai, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Hosokawa_Kuyou.svg
+cla-fuuma.webp: "Japanese Crest Gennji kuruma.svg", Mukai, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Gennji_kuruma.svg
+cla-watari.webp: "Japanese Crest futatu Karigane.svg", Mukai, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_futatu_Karigane.svg
+cla-otenki.webp: "Japanese Crest Yagyuu Kasa.svg", Mukai, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Yagyuu_Kasa.svg
+cla-shirogane.webp: "Japanese Crest Ginboshi.svg", Gameposo, Public domain, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Ginboshi.svg
+cla-tatsushiru.webp: "Japanese Crest Houjou Uroko.svg", Mukai, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Houjou_Uroko.svg
+cla-tenro.webp: "Japanese Crest mutu Hosi(White background).svg", Mukai, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_mutu_Hosi(White_background).svg
+cla-maito.webp: "Japanese Crest Daiichi Daiman Daikichi.svg", Gameposo, vectorised by Marnanel, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Daiichi_Daiman_Daikichi.svg
+cla-rinha.webp: "Japanese Crest Hana Wachigai.svg", Mukai, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Hana_Wachigai.svg
+cla-amagiri.webp: "Japanese Crest Oboroduki.svg", Gameposo, vectorised by Marnanel, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Oboroduki.svg
+cla-suikazan.webp: "Japanese Crest mutu Suisha.svg", Mukai, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_mutu_Suisha.svg
+cla-kenichi.webp: "Japanese Crest ken Katabami.svg", Mukai, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_ken_Katabami.svg
+cla-onikuma.webp: "Japanese Crest Gosann Oni Kiri.svg", Mukai, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Gosann_Oni_Kiri.svg
+cla-yuuih.webp: "Japanese Crest Maru ni Hinomaru Sen.svg", Gameposo, vectorised by Marnanel, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Maru_ni_Hinomaru_Sen.svg
+cla-taketori.webp: "Japanese Crest Torii Sasa.svg", Mukai, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Japanese_Crest_Torii_Sasa.svg

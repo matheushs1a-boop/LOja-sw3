@@ -27,6 +27,40 @@ export const ORIGEM_LABEL: Record<OrigemSpin, string> = {
   tubo: "Tubo Células",
 };
 
+/**
+ * Brasões dos clãs que nasceram na 0045 só com a inicial. Créditos em public/giros/creditos.txt.
+ * Quase todos são brasões japoneses reais, escolhidos pelo sentido do nome do clã.
+ */
+const BRASAO_DO_CLA: Record<string, string> = {
+  Namikaze: "namikaze",
+  Kazekage: "kazekage",
+  Shimura: "shimura",
+  Chinoike: "chinoike",
+  Mitsash: "mitsash",
+  Kamaitachi: "kamaitachi",
+  Hoshikage: "hoshikage",
+  Fuuma: "fuuma",
+  "Watari Ninja": "watari",
+  Otenki: "otenki",
+  Shirogane: "shirogane",
+  Tatsushiru: "tatsushiru",
+  Tenro: "tenro",
+  Maito: "maito",
+  Rinha: "rinha",
+  Amagiri: "amagiri",
+  Suikazan: "suikazan",
+  Yamanazaki: "yamanazaki",
+  Kenichi: "kenichi",
+  Onikuma: "onikuma",
+  Yuuih: "yuuih",
+  Taketori: "taketori",
+};
+
+/** Só troca a inicial padrão (ou vazio): outro texto ou imagem posto pela staff continua valendo. */
+export function iconeDoCla(nome: string, icone: string): string {
+  const brasao = BRASAO_DO_CLA[nome];
+  return brasao && (!icone || icone === nome.charAt(0)) ? `/giros/cla-${brasao}.webp` : icone;
+}
 
 export function iconeEhImagem(icone: string): boolean {
   return /^\/giros\/[a-z0-9-]+\.webp$/.test(icone);

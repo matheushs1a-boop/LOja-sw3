@@ -7,7 +7,7 @@ import { NarutoText } from "@/components/NarutoText";
 import { EmblemaCla } from "@/components/spin/EmblemaCla";
 import { TabelaStaff, type ColunaStaff } from "@/components/staff/Tabela";
 import { CampoBusca, CampoSelect, Filtros, Resultado, Selo, Vazio, contemBusca } from "@/components/staff/ui";
-import { ORIGEM_LABEL, type ClaSpin, type OrigemSpin } from "@/lib/spin-clas";
+import { ORIGEM_LABEL, iconeDoCla, type ClaSpin, type OrigemSpin } from "@/lib/spin-clas";
 import { darSpinExtraAction, resetarClaSpinAction, salvarClaSpinAction } from "./actions";
 import "@/components/spin/spin-clas.css";
 
@@ -60,7 +60,7 @@ export function PainelSpinStaff({
   }, [jogadores]);
   const estadoDe = useMemo(() => new Map(estados.map((e) => [e.jogadorId, e])), [estados]);
 
-  const atual = (c: ClaSpin) => rascunho[c.id] ?? c;
+  const atual = (c: ClaSpin) => rascunho[c.id] ?? { ...c, icone: iconeDoCla(c.nome, c.icone) };
   const mudou = (c: ClaSpin) => {
     const r = rascunho[c.id];
     return Boolean(r && (r.cor !== c.cor || r.icone !== c.icone || r.ativo !== c.ativo || r.peso !== c.peso));

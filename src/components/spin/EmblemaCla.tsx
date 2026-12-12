@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
-import { iconeEhImagem } from "@/lib/spin-clas";
+import { iconeDoCla, iconeEhImagem } from "@/lib/spin-clas";
 
-/** Emblema do clã: imagem de /giros ou a letra/kanji curto no círculo da cor do clã. */
+/** Emblema do clã: brasão de /giros (ou o texto curto da staff) em papel claro, com o aro na cor do clã. */
 export function EmblemaCla({
   nome,
   cor,
-  icone,
+  icone: iconeSalvo,
   tamanho = 56,
   carregarJa = false,
 }: {
@@ -16,6 +16,7 @@ export function EmblemaCla({
   /** Na faixa do spin as células passam rápido: sem lazy-load para não aparecerem vazias. */
   carregarJa?: boolean;
 }) {
+  const icone = iconeDoCla(nome, iconeSalvo);
   const estilo = { "--cc": cor, width: tamanho, height: tamanho } as CSSProperties;
   if (iconeEhImagem(icone)) {
     return (

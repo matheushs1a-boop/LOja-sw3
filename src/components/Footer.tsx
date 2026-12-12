@@ -51,6 +51,7 @@ export function Footer() {
           </h2>
           <p>Arte: thumb e logo oficiais “Ninja Trinity” do SW3.</p>
           <p>Fonte de títulos: Ninja Naruto, por sk89q / The Risen Realm.</p>
+          <p>Brasões dos clãs: <a href="/giros/creditos.txt">autores e licenças</a>, via Wikimedia Commons.</p>
           <small>Projeto de fãs, sem vínculo com os detentores de Naruto.</small>
           <small className="rodape-legal">
             <Link href="/privacidade">Privacidade e LGPD</Link> · <Link href="/termos">Termos de uso</Link> ·{" "}
