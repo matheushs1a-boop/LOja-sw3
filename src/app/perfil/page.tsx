@@ -22,6 +22,7 @@ const ModalGiro = dynamic(() => import("@/components/ModalGiro").then((m) => m.M
   ssr: false,
 });
 import { MoedaRyo, MoedaRyoBot } from "@/components/MoedaRyo";
+import { HistoricoRyoBot } from "@/components/HistoricoRyoBot";
 import { GIROS, tipoGiroDoItem, type TipoGiro } from "@/lib/giros";
 import { ITEM_TUBO_CELULAS, iconeEhImagem } from "@/lib/spin-clas";
 import { carregarSpinClasAction, girarClaAction } from "@/app/spin/actions";
@@ -667,6 +668,7 @@ export default function PerfilPage() {
                   Suas compras e recompensas de S Ryō aparecerão aqui.
                 </div>
               )}
+              {aba === "hist" ? <HistoricoRyoBot /> : null}
             </div>
           </div>
         </div>
