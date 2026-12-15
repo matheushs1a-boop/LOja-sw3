@@ -57,7 +57,9 @@ export default function LojaPage() {
   const rar = params.get("rar");
   const raridade = Object.hasOwn(RARIDADE_ORDEM, rar ?? "") ? (rar as Raridade) : "";
   // Duas lojas separadas: S-Ryo (catálogo do site) e Ryo (Loja de Ryo do bot). Os itens nunca se misturam.
-  const lojaAtiva: "sryo" | "ryo" = params.get("loja") === "ryo" ? "ryo" : "sryo";
+  // A Loja de Ryo está liberada só para quem está no Modo Staff (pedido do dono, 14/12/2026);
+  // o servidor e o banco conferem o cargo de novo.
+  const lojaAtiva: "sryo" | "ryo" = isAdmin && params.get("loja") === "ryo" ? "ryo" : "sryo";
   const paginaParam = Number(params.get("p"));
   const pagina = Number.isSafeInteger(paginaParam) && paginaParam > 0 ? paginaParam : 1;
   const limite = Math.min(itens.length, ITENS_INICIAIS + (pagina - 1) * ITENS_PASSO);
@@ -154,7 +156,7 @@ export default function LojaPage() {
     return <LojaNegraView />;
   }
 
-  const abas = (
+  const abas = !isAdmin ? null : (
     <div className="tabs loja-abas" role="tablist" aria-label="Lojas">
       <button
         type="button"

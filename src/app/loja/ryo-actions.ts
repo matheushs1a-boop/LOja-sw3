@@ -1,13 +1,16 @@
 "use server";
 
 import { z } from "zod";
-import { getSupabaseSession } from "@/lib/supabase/server";
+import { getModeradorContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import { notificarDiscordStaff } from "@/lib/discord-webhook";
 import { formatarRyo } from "@/lib/format";
 
 // Loja de Ryo do bot Iro (itens com moeda = 'ryo' em leth_shop_stock).
 // Fica separada da loja de S-Ryo: outra vitrine, outra RPC, outro histórico.
+// Por enquanto só a staff (ADM, DONO e Mod) vê e compra: o cargo é conferido aqui no servidor
+// e de novo no banco (0069).
+const restrita = { ok: false, mensagem: "A Loja de Ryo está liberada só para a staff por enquanto." } as const;
 
 export interface RequisitoRyo {
   tipo: "level" | "cargo" | string;
@@ -46,11 +49,9 @@ export interface LojaRyoDados {
 }
 
 export async function lerLojaRyo(): Promise<Resultado<LojaRyoDados>> {
-  const { supabase, user } = await getSupabaseSession();
-  const [vitrine, conta] = await Promise.all([
-    supabase.rpc("loja_ryo"),
-    user ? supabase.rpc("meu_ryo") : Promise.resolve({ data: null, error: null }),
-  ]);
+  const { supabase } = await getModeradorContext();
+  if (!supabase) return restrita;
+  const [vitrine, conta] = await Promise.all([supabase.rpc("loja_ryo"), supabase.rpc("meu_ryo")]);
   if (vitrine.error) {
     console.error("loja_ryo:", vitrine.error.message);
     return { ok: false, mensagem: "Não conseguimos ler a Loja de Ryo agora." };
@@ -92,8 +93,8 @@ export async function comprarItemRyo(entrada: unknown): Promise<Resultado<Compra
   const parsed = pedidoRyo.safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Dados da compra inválidos." };
 
-  const { supabase, user } = await getSupabaseSession();
-  if (!user) return { ok: false, mensagem: "Entre com o Discord para comprar." };
+  const { supabase } = await getModeradorContext();
+  if (!supabase) return restrita;
 
   // Preço, estoque, requisitos e saldo de Ryo são conferidos dentro de comprar_item_ryo().
   const { data, error } = await supabase.rpc("comprar_item_ryo", {
