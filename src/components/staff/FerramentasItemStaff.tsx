@@ -114,14 +114,45 @@ function useAcaoStaff() {
   return { pendente, executar };
 }
 
+type RespostaAcao = Promise<{ ok: true } | { ok: false; mensagem: string }>;
+
+/** O que as ferramentas de descrição, notas e técnicas chamam no servidor. */
+export interface AcoesItemStaff {
+  salvarDescricao: (e: { itemId: number | string; texto: string }) => RespostaAcao;
+  adicionarNota: (e: { itemId: number | string; rotulo: string; valor: string; cor: CorNotaItem }) => RespostaAcao;
+  editarNota: (e: { itemId: number | string; id: number; rotulo: string; valor: string; cor: CorNotaItem }) => RespostaAcao;
+  removerNota: (e: { itemId: number | string; id: number }) => RespostaAcao;
+  salvarTecnica: (e: Record<string, unknown> & { itemId: number | string }) => RespostaAcao;
+  removerTecnica: (e: { itemId: number | string; id: number }) => RespostaAcao;
+  reordenarTecnicas: (e: { itemId: number | string; ids: number[] }) => RespostaAcao;
+  /** null = sem envio de arquivo (só link). */
+  uploadMidia: ((fd: FormData) => Promise<
+    { ok: true; data: { path: string; url: string; tipo: "imagem" | "video" } } | { ok: false; mensagem: string }
+  >) | null;
+}
+
+export const ACOES_ITEM_SRYO: AcoesItemStaff = {
+  salvarDescricao: salvarDescricaoItem,
+  adicionarNota: adicionarNotaItem,
+  editarNota: editarNotaItem,
+  removerNota: removerNotaItem,
+  salvarTecnica: salvarTecnicaItem,
+  removerTecnica: removerTecnicaItem,
+  reordenarTecnicas: reordenarTecnicasItem,
+  uploadMidia: uploadMidiaItem,
+};
+
 // ---------------------------------------------------------------- Descrição
 
 export function EditorDescricaoItem({
   itemId,
+  acoes = ACOES_ITEM_SRYO,
   textoAtual,
   onFechar,
 }: {
-  itemId: number;
+  itemId: number | string;
+  /** Ações do servidor; padrão = loja de S Ryō (tabela itens). A Loja de Ryō passa as dela. */
+  acoes?: AcoesItemStaff;
   textoAtual: string;
   onFechar: () => void;
 }) {
@@ -130,7 +161,7 @@ export function EditorDescricaoItem({
 
   const salvar = (e: FormEvent) => {
     e.preventDefault();
-    executar(() => salvarDescricaoItem({ itemId, texto }), "Descrição salva", onFechar);
+    executar(() => acoes.salvarDescricao({ itemId, texto }), "Descrição salva", onFechar);
   };
 
   return (
@@ -166,10 +197,13 @@ export function EditorDescricaoItem({
 
 export function BotaoRemoverNota({
   itemId,
+  acoes = ACOES_ITEM_SRYO,
   notaId,
   rotulo,
 }: {
-  itemId: number;
+  itemId: number | string;
+  /** Ações do servidor; padrão = loja de S Ryō (tabela itens). A Loja de Ryō passa as dela. */
+  acoes?: AcoesItemStaff;
   notaId: number;
   rotulo: string;
 }) {
@@ -182,7 +216,7 @@ export function BotaoRemoverNota({
       disabled={pendente}
       onClick={() => {
         if (!window.confirm(`Remover a nota “${rotulo}” deste item?`)) return;
-        executar(() => removerNotaItem({ itemId, id: notaId }), `Nota “${rotulo}” removida`);
+        executar(() => acoes.removerNota({ itemId, id: notaId }), `Nota “${rotulo}” removida`);
       }}
     >
       <SwIcon name="i-x" />
@@ -211,11 +245,14 @@ export function BotaoEditarNota({
 
 export function SheetNotaItem({
   itemId,
+  acoes = ACOES_ITEM_SRYO,
   nota,
   aberto,
   onFechar,
 }: {
-  itemId: number;
+  itemId: number | string;
+  /** Ações do servidor; padrão = loja de S Ryō (tabela itens). A Loja de Ryō passa as dela. */
+  acoes?: AcoesItemStaff;
   nota: NotaItem | null;
   aberto: boolean;
   onFechar: () => void;
@@ -235,14 +272,14 @@ export function SheetNotaItem({
     setErro(null);
     if (nota) {
       executar(
-        () => editarNotaItem({ itemId, id: nota.id, rotulo: rotulo.trim(), valor: valor.trim(), cor }),
+        () => acoes.editarNota({ itemId, id: nota.id, rotulo: rotulo.trim(), valor: valor.trim(), cor }),
         "Nota atualizada",
         onFechar,
       );
       return;
     }
     executar(
-      () => adicionarNotaItem({ itemId, rotulo: rotulo.trim(), valor: valor.trim(), cor }),
+      () => acoes.adicionarNota({ itemId, rotulo: rotulo.trim(), valor: valor.trim(), cor }),
       "Nota adicionada",
       () => {
         setRotulo("");
@@ -340,6 +377,7 @@ export interface TecnicaInicialEditor {
 
 export function SheetTecnica({
   itemId,
+  acoes = ACOES_ITEM_SRYO,
   tecnica,
   abaInicial,
   abasExistentes = [],
@@ -347,7 +385,9 @@ export function SheetTecnica({
   aberto,
   onFechar,
 }: {
-  itemId: number;
+  itemId: number | string;
+  /** Ações do servidor; padrão = loja de S Ryō (tabela itens). A Loja de Ryō passa as dela. */
+  acoes?: AcoesItemStaff;
   /** null = nova técnica. */
   tecnica: TecnicaInicialEditor | null;
   abaInicial: AbaTecnica;
@@ -438,7 +478,8 @@ export function SheetTecnica({
       const fd = new FormData();
       fd.set("itemId", String(itemId));
       fd.set("file", await comprimirImagem(file, 1280));
-      const r = await uploadMidiaItem(fd);
+      if (!acoes.uploadMidia) return;
+      const r = await acoes.uploadMidia(fd);
       if (!r.ok) {
         setErro(r.mensagem);
         return;
@@ -500,7 +541,7 @@ export function SheetTecnica({
 
     executar(
       () =>
-        salvarTecnicaItem({
+        acoes.salvarTecnica({
           itemId,
           ...(tecnica?.id ? { tecnicaId: tecnica.id } : {}),
           aba: abaFinal,
@@ -600,15 +641,17 @@ export function SheetTecnica({
                 hidden
                 onChange={(e) => void enviarArquivoMidia(e)}
               />
-              <button
-                type="button"
-                className="btn sec sm"
-                disabled={enviandoMidia || pendente}
-                onClick={() => fileRef.current?.click()}
-              >
-                <SwIcon name="i-img" />
-                <NarutoText>{enviandoMidia ? "Enviando..." : "Enviar arquivo"}</NarutoText>
-              </button>
+              {acoes.uploadMidia ? (
+                <button
+                  type="button"
+                  className="btn sec sm"
+                  disabled={enviandoMidia || pendente}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <SwIcon name="i-img" />
+                  <NarutoText>{enviandoMidia ? "Enviando..." : "Enviar arquivo"}</NarutoText>
+                </button>
+              ) : null}
               {urlAtivaPreview ? (
                 <button type="button" className="btn sec sm" onClick={limparMidia} disabled={pendente}>
                   <SwIcon name="i-x" />
@@ -618,7 +661,7 @@ export function SheetTecnica({
             </div>
             <input
               type="url"
-              placeholder="Ou cole o link HTTPS de um GIF / imagem / vídeo"
+              placeholder={acoes.uploadMidia ? "Ou cole o link HTTPS de um GIF / imagem / vídeo" : "Cole o link HTTPS de um GIF / imagem / vídeo"}
               value={midiaPath ? "" : midiaUrl}
               disabled={Boolean(midiaPath) || enviandoMidia}
               onChange={(e) => {
@@ -777,6 +820,7 @@ export function SheetTecnica({
 /** Técnicas cadastradas/gerenciadas pela staff no banco (item_tecnicas), com abas dinâmicas e reordenação. */
 export function TecnicasDoBanco({
   itemId,
+  acoes = ACOES_ITEM_SRYO,
   tecnicas,
   staff,
   aba,
@@ -784,7 +828,9 @@ export function TecnicasDoBanco({
   onEditar,
   podeRestaurar = false,
 }: {
-  itemId: number;
+  itemId: number | string;
+  /** Ações do servidor; padrão = loja de S Ryō (tabela itens). A Loja de Ryō passa as dela. */
+  acoes?: AcoesItemStaff;
   tecnicas: TecnicaItem[];
   staff: boolean;
   aba: AbaTecnica;
@@ -841,7 +887,7 @@ export function TecnicasDoBanco({
     const [movido] = novaOrdem.splice(index, 1);
     novaOrdem.splice(destino, 0, movido);
     executar(
-      () => reordenarTecnicasItem({ itemId, ids: novaOrdem.map((t) => t.id) }),
+      () => acoes.reordenarTecnicas({ itemId, ids: novaOrdem.map((t) => t.id) }),
       "Ordem atualizada",
     );
   };
@@ -1049,7 +1095,7 @@ export function TecnicasDoBanco({
               const alvo = excluindo;
               if (!alvo) return;
               executar(
-                () => removerTecnicaItem({ itemId, id: alvo.id }),
+                () => acoes.removerTecnica({ itemId, id: alvo.id }),
                 "Técnica excluída",
                 () => setExcluindo(null),
               );
