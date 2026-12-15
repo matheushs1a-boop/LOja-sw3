@@ -145,36 +145,6 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
 
   return (
     <div className="loja-ryo">
-      <div className="ryo-faixa" role="note">
-        <div className="ryo-faixa-txt">
-          <span className="ryo-faixa-k" aria-hidden="true">
-            両
-          </span>
-          <div>
-            <b className="ryo-faixa-tit">
-              <NarutoText>Loja de Ryo</NarutoText>
-            </b>
-            <p>
-              Itens pagos em <strong>Ryo</strong>, a moeda do bot Iro (não é o S Ryō). Troque no Discord com{" "}
-              <code>!converter</code>: 1 S Ryō = 100 Ryo, sem volta. O item cai direto no seu inventário do bot.
-            </p>
-          </div>
-        </div>
-        {conta ? (
-          <div className="ryo-saldo" aria-label={`Seu saldo: ${formatarRyo(conta.ryo)} Ryo`}>
-            <small>
-              <NarutoText>Seu saldo</NarutoText>
-            </small>
-            <strong>
-              <Ryo /> {formatarRyo(conta.ryo)}
-            </strong>
-            <small>
-              {formatarRyo(conta.sryo)} S Ryō · nível {conta.nivel}
-            </small>
-          </div>
-        ) : null}
-      </div>
-
       <div className="ev-head-row" style={{ alignItems: "center", marginBottom: 8 }}>
         <div className="sec-h" style={{ flex: 1, marginBottom: 0 }}>
           <h2>
@@ -261,9 +231,17 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
             </div>
           </div>
 
-          <p className="result" aria-live="polite">
-            Mostrando {filtrados.length} de {itens.length} {itens.length === 1 ? "item" : "itens"}
-          </p>
+          <div className="ryo-result">
+            <p className="result" aria-live="polite">
+              Mostrando {filtrados.length} de {itens.length} {itens.length === 1 ? "item" : "itens"} · pagos em Ryo
+              (troque S Ryō no Discord com <code>!converter</code>, 1 S Ryō = 100 Ryo)
+            </p>
+            {conta ? (
+              <span className="ryo-saldo-pill" aria-label={`Seu saldo: ${formatarRyo(conta.ryo)} Ryo`}>
+                Seu saldo <Ryo /> <b>{formatarRyo(conta.ryo)}</b>
+              </span>
+            ) : null}
+          </div>
 
           {filtrados.length === 0 ? (
             <div className="empty">

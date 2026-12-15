@@ -53,111 +53,6 @@
   vertical-align: -4px;
 }
 
-/* ---- Faixa de abertura com o saldo ---- */
-.ryo-faixa {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px 20px;
-  padding: 16px 18px;
-  margin: 4px 0 22px;
-  background:
-    radial-gradient(circle at 1.5px 1.5px, color-mix(in srgb, var(--acc) 30%, transparent) 1.2px, transparent 1.7px) 0 0 / 9px 9px,
-    var(--paper);
-  border: 3px solid var(--ol);
-  border-radius: 14px;
-  box-shadow: 4px 4px 0 var(--sombra);
-  overflow: hidden;
-}
-
-.ryo-faixa::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 8px;
-  background: var(--acc);
-  border-bottom: 3px solid var(--ol);
-}
-
-.ryo-faixa-txt {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex: 1 1 300px;
-  padding-top: 6px;
-}
-
-.ryo-faixa-k {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  clip-path: var(--tb-forma);
-  background: var(--ryo-cor);
-  color: #fff8e6;
-  font-size: 1.9rem;
-  font-weight: 800;
-  filter: drop-shadow(3px 3px 0 var(--sombra));
-}
-
-.ryo-faixa-tit {
-  display: block;
-  font-family: var(--display);
-  font-weight: 400;
-  font-size: 1.7rem;
-  line-height: 1.05;
-  color: var(--laranja, var(--acc));
-  -webkit-text-stroke: 1.2px var(--tinta);
-  paint-order: stroke fill;
-  text-shadow: 2px 2px 0 var(--tinta);
-}
-
-html[data-mode="escuro"] .ryo-faixa-tit {
-  -webkit-text-stroke-color: #0b0401;
-  text-shadow: 2px 2px 0 #0b0401;
-}
-
-.ryo-faixa p {
-  margin: 6px 0 0;
-  color: var(--text-2);
-  line-height: 1.45;
-  max-width: 62ch;
-}
-
-.ryo-saldo {
-  display: grid;
-  justify-items: end;
-  gap: 2px;
-  text-align: right;
-  padding: 8px 14px;
-  background: var(--paper);
-  border: 2.5px solid var(--ol);
-  border-radius: 12px;
-  box-shadow: 3px 3px 0 var(--ol);
-  padding-top: 10px;
-}
-
-.ryo-saldo strong {
-  font-size: 1.5rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-variant-numeric: tabular-nums;
-}
-
-.ryo-saldo strong .ryo-ic {
-  width: 24px;
-  height: 24px;
-  font-size: 0.85rem;
-}
-
-.ryo-saldo small {
-  color: var(--text-3);
-}
-
 /* ---- Chips de categoria com a cor da categoria ---- */
 .ryo-chip {
   gap: 8px;
@@ -226,8 +121,7 @@ html[data-mode="escuro"] .ryo-sec-h h3 {
 }
 
 @media (max-width: 620px) {
-  .ryo-sec-h h3,
-  .ryo-faixa-tit {
+  .ryo-sec-h h3 {
     font-size: 1.4rem;
     white-space: normal;
   }
@@ -294,21 +188,6 @@ html[data-mode="escuro"] .ryo-sec-h h3 {
 .ofuda.out .tb-in svg.ryo-arte {
   filter: grayscale(1);
   opacity: 0.6;
-}
-
-@media (max-width: 560px) {
-  .ryo-saldo {
-    flex: 1 1 100%;
-    grid-template-columns: auto 1fr;
-    justify-items: start;
-    align-items: center;
-    text-align: left;
-  }
-  .ryo-saldo strong {
-    grid-row: span 2;
-    justify-self: end;
-    order: 2;
-  }
 }
 
 /* ---- Modal de compra ---- */
@@ -406,4 +285,35 @@ html[data-mode="escuro"] .ryo-sec-h h3 {
 .compra-quantidade-controles:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Saldo de Ryo na linha "Mostrando X de Y" (a faixa de descrição do topo saiu). */
+.ryo-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.ryo-result .result {
+  margin: 0;
+}
+
+.ryo-saldo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 2px solid var(--ol);
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: 2px 2px 0 var(--ol);
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.ryo-saldo-pill b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }

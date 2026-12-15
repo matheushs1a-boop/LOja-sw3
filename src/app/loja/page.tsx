@@ -185,6 +185,9 @@ export default function LojaPage() {
         <h1 id="h-loja" className="sr">
           Loja de Ryo
         </h1>
+        {/* Mesmo topo da loja de S-Ryo: banner (agenda e cupons) e missões ativas. */}
+        <BannerFestival evento={eventoAtivo} />
+        <MissoesAtivasLoja />
         <LojaRyoView abas={abas} />
       </section>
     );
