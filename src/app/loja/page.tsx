@@ -11,9 +11,14 @@ import { ItemCard } from "@/components/ItemCard";
 import { MissoesAtivasLoja } from "@/components/MissoesAtivasLoja";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
+import "@/components/loja-ryo.css";
 
 const EditorItem = dynamic(
   () => import("@/app/admin/itens/EditorItem").then((m) => m.EditorItem),
+  { ssr: false },
+);
+const LojaRyoView = dynamic(
+  () => import("@/components/LojaRyoView").then((m) => m.LojaRyoView),
   { ssr: false },
 );
 const LojaNegraView = dynamic(
@@ -51,6 +56,8 @@ export default function LojaPage() {
   const categoria = FILTROS_CATEGORIA.find((filtro) => filtro === cat) ?? "Todos";
   const rar = params.get("rar");
   const raridade = Object.hasOwn(RARIDADE_ORDEM, rar ?? "") ? (rar as Raridade) : "";
+  // Duas lojas separadas: S-Ryo (catálogo do site) e Ryo (Loja de Ryo do bot). Os itens nunca se misturam.
+  const lojaAtiva: "sryo" | "ryo" = params.get("loja") === "ryo" ? "ryo" : "sryo";
   const paginaParam = Number(params.get("p"));
   const pagina = Number.isSafeInteger(paginaParam) && paginaParam > 0 ? paginaParam : 1;
   const limite = Math.min(itens.length, ITENS_INICIAIS + (pagina - 1) * ITENS_PASSO);
@@ -147,11 +154,49 @@ export default function LojaPage() {
     return <LojaNegraView />;
   }
 
+  const abas = (
+    <div className="tabs loja-abas" role="tablist" aria-label="Lojas">
+      <button
+        type="button"
+        role="tab"
+        aria-selected={lojaAtiva === "sryo"}
+        data-som="ui_clique"
+        onClick={() => atualizarFiltros({ loja: "" })}
+      >
+        <NarutoText>Loja de S-Ryo</NarutoText>
+        <span className="loja-aba-moeda">S Ryō · S Token</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={lojaAtiva === "ryo"}
+        data-som="ui_clique"
+        onClick={() => atualizarFiltros({ loja: "ryo" })}
+      >
+        <NarutoText>Loja de Ryo</NarutoText>
+        <span className="loja-aba-moeda">Ryo do bot</span>
+      </button>
+    </div>
+  );
+
+  if (lojaAtiva === "ryo") {
+    return (
+      <section aria-labelledby="h-loja">
+        <h1 id="h-loja" className="sr">
+          Loja de Ryo
+        </h1>
+        {abas}
+        <LojaRyoView />
+      </section>
+    );
+  }
+
   return (
     <section aria-labelledby="h-loja">
       <h1 id="h-loja" className="sr">
         Loja SW3
       </h1>
+      {abas}
 
       <BannerFestival evento={eventoAtivo} />
       {catalogoIndisponivel ? (

@@ -1,0 +1,141 @@
+/* Loja de Ryo (aba própria da /loja). Cor de moeda diferente da S Ryō para as duas lojas não se confundirem. */
+.loja-ryo {
+  --ryo-cor: #2f8f6b;
+}
+
+.loja-abas {
+  margin-top: 6px;
+}
+
+.loja-abas .loja-aba-moeda {
+  font-size: 0.8rem;
+  color: var(--txt-3);
+}
+
+.ryo-ic {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--ol);
+  background: #2f8f6b;
+  color: #fff8e6;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: -4px;
+}
+
+.ryo-faixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  background: var(--paper);
+  border: 3px solid var(--ol);
+  border-left: 10px solid var(--ryo-cor);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--sombra);
+}
+
+.ryo-faixa > div:first-child {
+  flex: 1 1 280px;
+}
+
+.ryo-faixa p {
+  margin: 4px 0 0;
+  color: var(--txt-2);
+  line-height: 1.45;
+}
+
+.ryo-saldo {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-align: right;
+}
+
+.ryo-saldo strong {
+  font-size: 1.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ryo-saldo small {
+  color: var(--txt-3);
+}
+
+.ryo-filtros {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ryo-busca {
+  min-height: 44px;
+  width: 100%;
+  padding: 0 14px;
+  border: 3px solid var(--ol);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.ryo-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ryo-cats button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 2px solid var(--ol);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--txt-2);
+}
+
+.ryo-cats button[aria-pressed="true"] {
+  background: var(--ryo-cor);
+  color: #fff8e6;
+}
+
+.ryo-sec {
+  margin-bottom: 22px;
+}
+
+.ryo-card {
+  cursor: pointer;
+  font: inherit;
+}
+
+.ryo-card .ofuda-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ryo-usos {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--txt-3);
+}
+
+.ryo-req {
+  display: block;
+  margin-top: 4px;
+  color: var(--txt-2);
+  font-size: 0.8rem;
+}
+
+.ryo-desc {
+  white-space: pre-line;
+}
