@@ -410,6 +410,7 @@ function CompraRyo({
   concluida: (saldoRyo: number) => void;
 }) {
   const [quantidade, setQuantidade] = useState(1);
+  const [descAberta, setDescAberta] = useState(false);
   const [comprando, setComprando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [feito, setFeito] = useState<{ quantidade: number; total: number; codigo: string } | null>(null);
@@ -420,7 +421,8 @@ function CompraRyo({
   const maximo = Math.max(1, Math.min(99, item.infinito ? 99 : item.quantidade));
   const total = item.valor * quantidade;
   const saldo = conta?.ryo ?? 0;
-  const falta = Math.max(0, total - saldo);
+  // Sem conta (visitante) não há saldo para comparar: o botão já pede o login.
+  const falta = conta ? Math.max(0, total - saldo) : 0;
   const quantidadeInvalida = !Number.isInteger(quantidade) || quantidade < 1 || quantidade > maximo;
   const bloqueado = !item.a_venda || esgotado || quantidadeInvalida || falta > 0 || !conta;
 
@@ -496,7 +498,16 @@ function CompraRyo({
             </div>
           </div>
 
-          {item.descricao ? <p className="sh-desc ryo-desc">{item.descricao}</p> : null}
+          {item.descricao ? (
+            <div className="ryo-desc-box">
+              <p className={`sh-desc ryo-desc${descAberta ? "" : " fechada"}`}>{item.descricao}</p>
+              {item.descricao.length > 220 ? (
+                <button type="button" className="ryo-desc-mais" onClick={() => setDescAberta((v) => !v)}>
+                  {descAberta ? "Mostrar menos" : "Ler tudo"}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="compra-quantidade">
             <label htmlFor="compraRyoQtd">Quantidade</label>

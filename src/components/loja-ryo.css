@@ -310,3 +310,100 @@ html[data-mode="escuro"] .ryo-sec-h h3 {
     order: 2;
   }
 }
+
+/* ---- Modal de compra ---- */
+.ryo-desc.fechada {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.ryo-desc-box {
+  margin-bottom: 10px;
+}
+
+.ryo-desc-mais {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--txt-2);
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Quantidade com − / + igual ao modal da loja de S Ryō (as regras originais ficam em
+   item-wiki.css, que só carrega na página do item). */
+.compra-quantidade {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block: 12px;
+  font-weight: 700;
+}
+
+.compra-quantidade-controles {
+  display: inline-grid;
+  grid-template-columns: 44px minmax(48px, 64px) 44px;
+  align-items: stretch;
+  min-height: 44px;
+  border: 1px solid var(--outline);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.compra-quantidade-controles input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 5px 4px;
+  border: 0;
+  border-inline: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--txt);
+  text-align: center;
+  font: 700 1rem/1 var(--ui);
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.compra-quantidade-controles input::-webkit-inner-spin-button,
+.compra-quantidade-controles input::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.compra-quantidade-ajuste {
+  min-width: 44px;
+  border: 0;
+  background: var(--acc);
+  color: var(--on-acc);
+  font: 700 1.25rem/1 system-ui, sans-serif;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.compra-quantidade-ajuste:hover:not(:disabled) {
+  background: var(--acc-l);
+}
+
+.compra-quantidade-ajuste:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.compra-quantidade-ajuste:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.compra-quantidade-controles:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
