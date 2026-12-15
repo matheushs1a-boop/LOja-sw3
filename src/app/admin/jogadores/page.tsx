@@ -8,6 +8,8 @@ import { CampoBusca, CampoSelect, Contador, Filtros, Resultado, Vazio, contemBus
 import { formatarRyo } from "@/lib/format";
 import type { JogadorPerfil } from "@/types";
 import { PainelJogador } from "./PainelJogador";
+import { AjusteRyoBotLote } from "./AjusteRyoBotLote";
+import { MoedaRyo, MoedaRyoBot } from "@/components/MoedaRyo";
 
 const pendentes = (j: JogadorPerfil) => j.notas.filter((n) => n.status === "pendente").length;
 
@@ -58,11 +60,31 @@ export default function AdminJogadoresPage() {
     { chave: "vila", titulo: "Vila", largura: "14rem", ocultarNoCelular: true, renderizar: (j) => j.vila },
     {
       chave: "saldo",
-      titulo: "Saldo",
+      titulo: "S Ryō",
       alinhamento: "right",
       largura: "9rem",
       ordenar: (a, b) => a.ryo - b.ryo,
-      renderizar: (j) => `${formatarRyo(j.ryo)}`,
+      renderizar: (j) => (
+        <>
+          <MoedaRyo /> {formatarRyo(j.ryo)}
+        </>
+      ),
+    },
+    {
+      chave: "ryo-bot",
+      titulo: "Ryō",
+      alinhamento: "right",
+      largura: "9rem",
+      ocultarNoCelular: true,
+      ordenar: (a, b) => (a.ryoBot ?? 0) - (b.ryoBot ?? 0),
+      renderizar: (j) =>
+        typeof j.ryoBot === "number" ? (
+          <>
+            <MoedaRyoBot /> {formatarRyo(j.ryoBot)}
+          </>
+        ) : (
+          "—"
+        ),
     },
     {
       chave: "pend",
@@ -103,6 +125,7 @@ export default function AdminJogadoresPage() {
           Só com pendências
         </label>
       </Filtros>
+      <AjusteRyoBotLote />
       <Resultado mostrando={filtrados.length} total={jogadores.length} nome="jogadores" />
 
       <TabelaStaff

@@ -171,7 +171,7 @@ interface AppContextValue {
   criarPostMural: (
     input: NovoPostInput,
   ) => Promise<{ ok: boolean; erro?: string; id?: string }>;
-  aplicarResumoJogador: (id: string, dados: Partial<Pick<JogadorPerfil, "ryo" | "stoken" | "xp" | "nivel">>) => void;
+  aplicarResumoJogador: (id: string, dados: Partial<Pick<JogadorPerfil, "ryo" | "stoken" | "ryoBot" | "xp" | "nivel">>) => void;
   ajustarRyoComDesfazer: (
     jogadorId: string,
     quantidade: number,
@@ -1049,7 +1049,7 @@ export function AppProvider({
     [mostrarToast],
   );
 
-  const aplicarResumoJogador = useCallback((id: string, dados: Partial<Pick<JogadorPerfil, "ryo" | "stoken" | "xp" | "nivel">>) => {
+  const aplicarResumoJogador = useCallback((id: string, dados: Partial<Pick<JogadorPerfil, "ryo" | "stoken" | "ryoBot" | "xp" | "nivel">>) => {
     // Descarta snapshots iniciados antes da confirmação da escrita.
     versaoServidorRef.current += 1;
     setJogadores((lista) => lista.map((jogador) => jogador.id === id ? { ...jogador, ...dados } : jogador));

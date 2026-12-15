@@ -1267,3 +1267,42 @@ html[data-mode="escuro"] .pj-modal {
     transition: none !important;
   }
 }
+
+/* ---- Dar ou tirar Ryō (moeda do bot) em lote ---- */
+.ryo-lote {
+  margin: 0 0 14px; padding: 6px 14px 12px; border: 2.5px solid var(--ol); border-radius: 14px;
+  background: var(--paper); box-shadow: 3px 3px 0 var(--sombra);
+}
+.ryo-lote-sum {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer;
+  font-weight: 800; list-style: none;
+}
+.ryo-lote-sum::-webkit-details-marker { display: none; }
+.ryo-lote-sum small { font-weight: 600; color: var(--text-2); }
+.ryo-lote-form { display: grid; gap: 12px; margin-top: 10px; }
+.ryo-lote-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ryo-lote-lista {
+  list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto;
+  border: 2px solid var(--line); border-radius: 12px; background: var(--surface);
+}
+.ryo-lote-lista li + li { border-top: 1px solid var(--line); }
+.ryo-lote-lista label {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; cursor: pointer;
+}
+.ryo-lote-lista input { width: 20px; height: 20px; flex: none; }
+.ryo-lote-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ryo-lote-nome small { color: var(--text-2); }
+.ryo-lote-saldo { flex: none; font-variant-numeric: tabular-nums; font-weight: 700; }
+.ryo-lote-confirma {
+  border: 2.5px solid var(--ol); border-radius: 12px; padding: 12px; background: var(--paper);
+  box-shadow: 3px 3px 0 var(--sombra);
+}
+.ryo-lote-confirma p { margin: 0 0 10px; }
+.ryo-lote-confirma .acts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.ryo-lote-hist { margin-top: 14px; overflow-x: auto; }
+.ryo-lote-tabela { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.ryo-lote-tabela th, .ryo-lote-tabela td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.ryo-lote-tabela td.ok { color: var(--ok, #1E7A44); font-weight: 800; }
+.ryo-lote-tabela td.neg { color: var(--danger, #B3261E); font-weight: 800; }
+html[data-mode="escuro"] .ryo-lote-tabela td.ok { color: #8FE0B0; }
+html[data-mode="escuro"] .ryo-lote-tabela td.neg { color: #FF9C8F; }
