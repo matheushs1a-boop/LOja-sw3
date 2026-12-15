@@ -27,6 +27,8 @@ export interface ItemRyo {
   quantidade: number;
   /** Estoque de 80 a 99 vale como infinito no bot (não baixa). */
   infinito: boolean;
+  /** Prazo de venda vencido: a staff ainda vê (para reabrir), mas não vende. */
+  expirado?: boolean;
   a_venda: boolean;
   /** Usos por unidade; 0 = infinito. */
   usos: number;
@@ -116,4 +118,22 @@ export async function comprarItemRyo(entrada: unknown): Promise<Resultado<Compra
     });
   }
   return { ok: true, data: compra };
+}
+
+/** Tudo da página do item da Loja de Ryō (ryo_item_detalhe, 0073). Só a página carrega. */
+export interface DetalheItemRyo extends ItemRyo {
+  ativo: boolean;
+  /** Requisitos no formato do bot ("level:10,cargo:123"). */
+  requisitos_codigo: string;
+  /** Muda a cada compra ou edição: a gravação é recusada se não bater. */
+  versao: string;
+  atualizado_em: string | null;
+  descricao_longa: string | null;
+  notas: { id: number; rotulo: string; valor: string; cor: string; ordem: number }[];
+  tecnicas: {
+    id: number; aba: string; aba_rotulo: string | null; nome: string; tipo: string; descricao: string;
+    comando: string | null; condicoes: string | null; requisitos: string[]; detalhes: string | null;
+    midia_url: string | null; midia_tipo: "imagem" | "video" | null; tags: string[];
+    stats: { rotulo: string; valor: string }[]; ordem: number;
+  }[];
 }

@@ -1,106 +1,72 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArteItemRyo, corCategoriaRyo } from "@/components/ArteItemRyo";
-import { BottomSheet } from "@/components/BottomSheet";
+import Link from "next/link";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useApp } from "@/context/AppContext";
+import { invalidarVitrineRyo } from "@/lib/loja-ryo-cache";
+import { registrarAberturaNaLoja } from "@/lib/retorno-loja";
+import { lerVitrineRyoEmCache, guardarVitrineRyo } from "@/lib/loja-ryo-cache";
+import { corCategoriaRyo } from "@/components/ArteItemRyo";
+import { CompraRyo, ThumbRyo } from "@/components/CompraRyo";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
-import { ThumbItem } from "@/components/ThumbItem";
-import { useApp } from "@/context/AppContext";
-import { formatarDataBrasilia, formatarRyo } from "@/lib/format";
-import { criarChaveIdempotencia } from "@/lib/idempotencia";
+import { formatarRyo } from "@/lib/format";
 import { Sons } from "@/lib/sons";
 import {
-  comprarItemRyo,
-  lerLojaRyo,
-  type ContaRyo,
-  type ItemRyo,
-  type RequisitoRyo,
-} from "@/app/loja/ryo-actions";
+  GRUPOS_RYO,
+  dadosGrupo,
+  estoqueTexto,
+  grupoRyo,
+  rotuloCategoria,
+  semAcento,
+  textoRequisito,
+  usosTexto,
+} from "@/lib/loja-ryo";
+import { lerLojaRyo, type ContaRyo, type ItemRyo } from "@/app/loja/ryo-actions";
 import { MoedaRyoBot } from "@/components/MoedaRyo";
 import "./loja-ryo.css";
 
 /** Moeda Ryō do bot (nota verde). Não usa o ícone do S Ryō, para as moedas não se confundirem. */
 const Ryo = MoedaRyoBot;
 
-function textoRequisito(r: RequisitoRyo) {
-  if (r.tipo === "level") return `Level ${r.valor}+`;
-  return r.nome ? `Cargo ${r.nome}` : "Cargo do Discord";
-}
-
-function usosTexto(usos: number) {
-  if (usos === 0) return "Usos infinitos";
-  return usos === 1 ? "Uso único" : `${usos} usos por unidade`;
-}
-
-function estoqueTexto(i: ItemRyo) {
-  if (!i.a_venda) return "Indisponível";
-  if (i.quantidade <= 0) return "Esgotado";
-  if (i.infinito) return "Estoque ∞";
-  return i.quantidade <= 3 ? `Restam ${i.quantidade}` : `${i.quantidade} em estoque`;
-}
-
 type OrdemRyo = "" | "asc" | "desc" | "nome";
-
-function semAcento(t: string) {
-  return t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
-}
-
-/** "Tecnica" e "Tecnicas" são a mesma categoria: junta singular/plural e acento. */
-function chaveCategoria(c: string) {
-  return semAcento(c).replace(/s$/, "");
-}
-
-const NOME_CATEGORIA: Record<string, string> = {
-  "arma ninja": "Armas Ninja",
-  armadura: "Armaduras",
-  consumivel: "Consumíveis",
-  taijutsu: "Taijutsu",
-  tecnica: "Técnicas",
-  upgrade: "Upgrades",
-  substancia: "Substâncias",
-  suporte: "Suporte",
-  item: "Itens",
-  outro: "Outros",
-};
-
-function rotuloCategoria(c: string) {
-  return NOME_CATEGORIA[chaveCategoria(c)] ?? c;
-}
-
-/**
- * Seções da Loja de Ryō no site (decisão do dono em 15/12/2026): o bot tem várias categorias,
- * aqui elas se juntam em três. Só muda a exibição; o bot continua com as categorias dele.
- *   Substância = Consumível/Substância · Suporte = Técnica(s)/Suporte · Item = o resto.
- */
-type GrupoRyo = "item" | "substancia" | "suporte";
-const GRUPOS_RYO: { chave: GrupoRyo; nome: string; cor: string }[] = [
-  { chave: "item", nome: "Item", cor: "#D9402B" },
-  { chave: "substancia", nome: "Substância", cor: "#2F8F6B" },
-  { chave: "suporte", nome: "Suporte", cor: "#6B3FA0" },
-];
-
-function grupoRyo(c: string): GrupoRyo {
-  const k = chaveCategoria(c);
-  if (k === "consumivel" || k === "substancia") return "substancia";
-  if (k === "tecnica" || k === "suporte") return "suporte";
-  return "item";
-}
-
-function dadosGrupo(g: string) {
-  return GRUPOS_RYO.find((x) => x.chave === g) ?? GRUPOS_RYO[0];
-}
+const CHAVE_ROLAGEM_RYO = "sw3-loja-ryo-rolagem";
+const EditorItemRyo = dynamic(() => import("@/components/staff/EditorItemRyo").then((m) => m.EditorItemRyo), { ssr: false });
 
 /** `abas`: o seletor S-Ryo / Ryo, mostrado ao lado de "Todos os itens" (igual à loja de S-Ryo). */
 export function LojaRyoView({ abas }: { abas?: ReactNode }) {
-  const { autenticado } = useApp();
-  const [itens, setItens] = useState<ItemRyo[] | null>(null);
-  const [conta, setConta] = useState<ContaRyo | null>(null);
+  // Voltando da página do item em menos de 1 min: usa a vitrine já lida (sem outra consulta).
+  // Compra e edição da staff apagam esse cache. (Componente só do navegador: ssr false na /loja.)
+  const [cacheInicial] = useState(lerVitrineRyoEmCache);
+  const [itens, setItens] = useState<ItemRyo[] | null>(cacheInicial?.itens ?? null);
+  const [conta, setConta] = useState<ContaRyo | null>(cacheInicial?.conta ?? null);
   const [erro, setErro] = useState<string | null>(null);
-  const [busca, setBusca] = useState("");
-  const [categoria, setCategoria] = useState("");
-  const [ordem, setOrdem] = useState<OrdemRyo>("");
-  const [aberto, setAberto] = useState<ItemRyo | null>(null);
+  const router = useRouter();
+  const { isAdmin, mostrarToast } = useApp();
+  const [criando, setCriando] = useState(false);
+  // Busca, categoria e ordem ficam na URL (rq, rcat, rord): o "Voltar para a loja" da página do
+  // item volta com os mesmos filtros e na mesma rolagem.
+  const params = useSearchParams();
+  const [busca, setBuscaEstado] = useState(() => params.get("rq") ?? "");
+  const [categoria, setCategoriaEstado] = useState(() => {
+    const c = params.get("rcat") ?? "";
+    return GRUPOS_RYO.some((g) => g.chave === c) ? c : "";
+  });
+  const [ordem, setOrdemEstado] = useState<OrdemRyo>(() => {
+    const o = params.get("rord");
+    return o === "asc" || o === "desc" || o === "nome" ? o : "";
+  });
+  const gravarNaUrl = (chave: string, valor: string) => {
+    const url = new URL(window.location.href);
+    if (valor) url.searchParams.set(chave, valor);
+    else url.searchParams.delete(chave);
+    window.history.replaceState(window.history.state, "", url);
+  };
+  const setBusca = (v: string) => { setBuscaEstado(v); gravarNaUrl("rq", v.trim()); };
+  const setCategoria = (v: string) => { setCategoriaEstado(v); gravarNaUrl("rcat", v); };
+  const setOrdem = (v: OrdemRyo) => { setOrdemEstado(v); gravarNaUrl("rord", v); };
 
   const aplicar = (r: Awaited<ReturnType<typeof lerLojaRyo>>) => {
     if (!r.ok) {
@@ -110,10 +76,12 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
     setErro(null);
     setItens(r.data.itens);
     setConta(r.data.conta);
+    guardarVitrineRyo(r.data);
   };
   const carregar = () => lerLojaRyo().then(aplicar);
 
   useEffect(() => {
+    if (cacheInicial) return;
     let vivo = true;
     lerLojaRyo().then((r) => {
       if (vivo) aplicar(r);
@@ -121,7 +89,50 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [cacheInicial]);
+
+  // Rolagem guardada ao abrir um item: restaurada quando a lista aparece.
+  const carregada = itens !== null;
+  useEffect(() => {
+    if (!carregada) return;
+    try {
+      const dados = sessionStorage.getItem(CHAVE_ROLAGEM_RYO);
+      if (!dados) return;
+      const pos: { query: string; y: number } = JSON.parse(dados);
+      if (pos.query !== window.location.search || !Number.isFinite(pos.y)) return;
+      // Ao voltar pelo histórico, o roteador ainda mexe na rolagem logo depois: reaplica por
+      // ~1 s, e para assim que a pessoa rolar por conta própria.
+      let parar = false;
+      const esquecer = () => {
+        try {
+          sessionStorage.removeItem(CHAVE_ROLAGEM_RYO);
+        } catch {
+          // ignora
+        }
+      };
+      const pararAoMexer = () => { parar = true; esquecer(); };
+      const opcoes = { passive: true, once: true } as const;
+      window.addEventListener("wheel", pararAoMexer, opcoes);
+      window.addEventListener("touchstart", pararAoMexer, opcoes);
+      window.addEventListener("keydown", pararAoMexer, opcoes);
+      const aplicar = () => {
+        if (!parar && Math.abs(window.scrollY - pos.y) > 2) window.scrollTo({ top: pos.y, behavior: "instant" });
+      };
+      const frame = requestAnimationFrame(aplicar);
+      const timers = [120, 300, 600, 1000].map((ms) => window.setTimeout(aplicar, ms));
+      // Só esquece a posição depois de aplicada (o modo estrito do React roda o efeito duas vezes).
+      timers.push(window.setTimeout(esquecer, 1100));
+      return () => {
+        cancelAnimationFrame(frame);
+        timers.forEach((t) => window.clearTimeout(t));
+        window.removeEventListener("wheel", pararAoMexer);
+        window.removeEventListener("touchstart", pararAoMexer);
+        window.removeEventListener("keydown", pararAoMexer);
+      };
+    } catch {
+      // sem sessionStorage: os filtros continuam na URL
+    }
+  }, [carregada]);
 
   // Chips: os grupos que têm itens, na ordem Item → Substância → Suporte.
   const categorias = useMemo(() => {
@@ -188,7 +199,16 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
           <b>
             <NarutoText>Nenhum item à venda por enquanto</NarutoText>
           </b>
-          Quando a staff cadastrar itens de Ryō no bot (<code>!additem</code>), eles aparecem aqui.
+          Quando a staff cadastrar itens de Ryō (no bot com <code>!additem</code> ou aqui), eles aparecem aqui.
+          {isAdmin ? (
+            <>
+              <br />
+              <br />
+              <button type="button" className="btn sm" onClick={() => setCriando(true)}>
+                <NarutoText>Novo item</NarutoText>
+              </button>
+            </>
+          ) : null}
         </div>
       ) : (
         <>
@@ -248,11 +268,19 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
               Mostrando {filtrados.length} de {itens.length} {itens.length === 1 ? "item" : "itens"} · pagos em Ryō
               (troque S Ryō no Discord com <code>!converter</code>, 1 S Ryō = 100 Ryō)
             </p>
+            <span style={{ display: "inline-flex", gap: 10, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
+            {isAdmin ? (
+              <button type="button" className="btn sm" onClick={() => setCriando(true)}>
+                <SwIcon name="i-plus" />
+                <NarutoText>Novo item</NarutoText>
+              </button>
+            ) : null}
             {conta ? (
               <span className="ryo-saldo-pill" aria-label={`Seu saldo: ${formatarRyo(conta.ryo)} Ryo`}>
                 Seu saldo <Ryo /> <b>{formatarRyo(conta.ryo)}</b>
               </span>
             ) : null}
+            </span>
           </div>
 
           {filtrados.length === 0 ? (
@@ -290,7 +318,7 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
                 ) : null}
                 <div className="sw-grid">
                   {lista.map((i) => (
-                    <CartaoRyo key={i.id} item={i} onAbrir={() => setAberto(i)} />
+                    <CartaoRyo key={i.id} item={i} />
                   ))}
                 </div>
               </section>
@@ -299,15 +327,20 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
         </>
       )}
 
-      {aberto ? (
-        <CompraRyo
-          item={aberto}
-          conta={conta}
-          autenticado={autenticado}
-          fechar={() => setAberto(null)}
-          concluida={(saldo) => {
-            setConta((c) => (c ? { ...c, ryo: saldo } : c));
-            void carregar();
+      {criando ? (
+        <EditorItemRyo
+          item={null}
+          categorias={[...new Set((itens ?? []).map((i) => i.categoria))].sort((a, b) => a.localeCompare(b, "pt-BR"))}
+          fechar={() => setCriando(false)}
+          concluido={(r) => {
+            setCriando(false);
+            invalidarVitrineRyo();
+            if ("mudou" in r) {
+              mostrarToast(r.mensagem, { erro: true });
+              return;
+            }
+            mostrarToast("Item criado. Agora dá para completar a descrição, as notas e as técnicas.");
+            router.push(`/loja/ryo/${r.id}`);
           }}
         />
       ) : null}
@@ -315,31 +348,23 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
   );
 }
 
-/** Thumb do item: a imagem cadastrada no bot ou, sem ela, a ilustração gerada pelo nome e pela descrição. */
-function ThumbRyo({ item, size }: { item: ItemRyo; size: number }) {
-  return (
-    <ThumbItem
-      src={item.imagem}
-      alt={item.nome}
-      size={size}
-      moldura
-      fallback={<ArteItemRyo nome={item.nome} descricao={item.descricao} categoria={item.categoria} />}
-    />
-  );
-}
-
-function CartaoRyo({ item, onAbrir }: { item: ItemRyo; onAbrir: () => void }) {
+function CartaoRyo({ item }: { item: ItemRyo }) {
   const esgotado = item.a_venda && item.quantidade <= 0;
   const indisponivel = !item.a_venda;
   const baixo = !item.infinito && !esgotado && item.quantidade <= 3;
   return (
-    <button
-      type="button"
+    <Link
+      href={`/loja/ryo/${encodeURIComponent(item.id)}`}
       className={`ofuda ryo-card${esgotado || indisponivel ? " out" : ""}`}
       style={{ "--rc": corCategoriaRyo(rotuloCategoria(item.categoria)) } as CSSProperties}
-      onClick={() => {
+      onClick={(e) => {
         Sons.tocar("ui_modal_abrir", { volume: 0.65 });
-        onAbrir();
+        try {
+          sessionStorage.setItem(CHAVE_ROLAGEM_RYO, JSON.stringify({ query: window.location.search, y: window.scrollY }));
+        } catch {
+          // sem sessionStorage: volta ao topo, com os filtros da URL
+        }
+        registrarAberturaNaLoja(new URL(e.currentTarget.href).pathname);
       }}
       aria-label={`${item.nome}, ${rotuloCategoria(item.categoria)}, ${item.a_venda ? `${formatarRyo(item.valor)} Ryō` : "indisponível"}, ${estoqueTexto(item)}`}
     >
@@ -382,258 +407,7 @@ function CartaoRyo({ item, onAbrir }: { item: ItemRyo; onAbrir: () => void }) {
           <span className={`stk${baixo ? " low" : ""}`}>{estoqueTexto(item)}</span>
         </span>
       </span>
-    </button>
+    </Link>
   );
 }
 
-function CompraRyo({
-  item,
-  conta,
-  autenticado,
-  fechar,
-  concluida,
-}: {
-  item: ItemRyo;
-  conta: ContaRyo | null;
-  autenticado: boolean;
-  fechar: () => void;
-  concluida: (saldoRyo: number) => void;
-}) {
-  const [quantidade, setQuantidade] = useState(1);
-  const [descAberta, setDescAberta] = useState(false);
-  const [comprando, setComprando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-  const [feito, setFeito] = useState<{ quantidade: number; total: number; codigo: string } | null>(null);
-  const chave = useRef<string | undefined>(undefined);
-  const enviando = useRef(false);
-
-  const esgotado = item.quantidade <= 0;
-  const maximo = Math.max(1, Math.min(99, item.infinito ? 99 : item.quantidade));
-  const total = item.valor * quantidade;
-  const saldo = conta?.ryo ?? 0;
-  // Sem conta (visitante) não há saldo para comparar: o botão já pede o login.
-  const falta = conta ? Math.max(0, total - saldo) : 0;
-  const quantidadeInvalida = !Number.isInteger(quantidade) || quantidade < 1 || quantidade > maximo;
-  const bloqueado = !item.a_venda || esgotado || quantidadeInvalida || falta > 0 || !conta;
-
-  const mudarQuantidade = (q: number) => {
-    setQuantidade(q);
-    setErro(null);
-    chave.current = undefined;
-  };
-
-  const confirmar = async () => {
-    if (enviando.current || bloqueado) return;
-    enviando.current = true;
-    setComprando(true);
-    setErro(null);
-    Sons.tocar("ui_clique");
-    try {
-      chave.current ??= criarChaveIdempotencia();
-      const r = await comprarItemRyo({ item_id: item.id, quantidade, chave: chave.current });
-      if (!r.ok) {
-        Sons.tocar(/insuficiente/i.test(r.mensagem ?? "") ? "loja_saldo_insuficiente" : "ui_erro");
-        setErro(r.mensagem ?? "Não foi possível concluir a compra.");
-        return;
-      }
-      Sons.tocar("loja_comprar");
-      setFeito({ quantidade: r.data.quantidade, total: r.data.total, codigo: r.data.codigo });
-      concluida(r.data.saldo_ryo);
-    } catch {
-      Sons.tocar("ui_erro");
-      setErro("Não foi possível confirmar o pedido. Tente de novo: a mesma compra não é cobrada duas vezes.");
-    } finally {
-      enviando.current = false;
-      setComprando(false);
-    }
-  };
-
-  return (
-    <BottomSheet aberto tituloId="compraRyoTitulo" onFechar={fechar}>
-      {feito ? (
-        <div className="done">
-          <div className="stamp" aria-hidden="true">
-            済
-          </div>
-          <h2 id="compraRyoTitulo">
-            <NarutoText>Compra concluída</NarutoText>
-          </h2>
-          <p>
-            <strong>
-              {feito.quantidade} × {item.nome}
-            </strong>{" "}
-            no seu inventário do bot. Total pago: <Ryo /> {formatarRyo(feito.total)} Ryō · código{" "}
-            <code>{feito.codigo}</code>.
-          </p>
-          <div className="acts">
-            <button type="button" className="btn" data-focus="" onClick={fechar}>
-              <NarutoText>Continuar na loja</NarutoText>
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="sh-head">
-            <div className="sh-art tbs" style={{ "--rc": corCategoriaRyo(rotuloCategoria(item.categoria)) } as CSSProperties}>
-              <ThumbRyo item={item} size={98} />
-            </div>
-            <div>
-              <h2 id="compraRyoTitulo">
-                <NarutoText>{item.nome}</NarutoText>
-              </h2>
-              <p className="rar" style={{ "--rc": corCategoriaRyo(rotuloCategoria(item.categoria)) } as CSSProperties}>
-                <i aria-hidden="true" />
-                Loja de Ryō · {dadosGrupo(grupoRyo(item.categoria)).nome} · {rotuloCategoria(item.categoria)} · ID {item.id}
-              </p>
-            </div>
-          </div>
-
-          {item.descricao ? (
-            <div className="ryo-desc-box">
-              <p className={`sh-desc ryo-desc${descAberta ? "" : " fechada"}`}>{item.descricao}</p>
-              {item.descricao.length > 220 ? (
-                <button type="button" className="ryo-desc-mais" onClick={() => setDescAberta((v) => !v)}>
-                  {descAberta ? "Mostrar menos" : "Ler tudo"}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-
-          <div className="compra-quantidade">
-            <label htmlFor="compraRyoQtd">Quantidade</label>
-            <div className="compra-quantidade-controles" role="group" aria-label="Quantidade de itens">
-              <button
-                type="button"
-                className="compra-quantidade-ajuste"
-                aria-label="Diminuir quantidade"
-                disabled={comprando || quantidade <= 1}
-                onClick={() => mudarQuantidade(Math.max(1, quantidade - 1))}
-              >
-                <span aria-hidden="true">↓</span>
-              </button>
-              <input
-                id="compraRyoQtd"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={maximo}
-                step={1}
-                value={quantidade || ""}
-                disabled={comprando || maximo <= 1}
-                onChange={(e) => mudarQuantidade(e.target.value === "" ? 0 : Number(e.target.value))}
-                onBlur={() => {
-                  if (quantidadeInvalida) mudarQuantidade(Math.min(maximo, Math.max(1, Math.trunc(quantidade) || 1)));
-                }}
-              />
-              <button
-                type="button"
-                className="compra-quantidade-ajuste"
-                aria-label="Aumentar quantidade"
-                disabled={comprando || quantidade >= maximo}
-                onClick={() => mudarQuantidade(Math.min(maximo, quantidade + 1))}
-              >
-                <span aria-hidden="true">↑</span>
-              </button>
-            </div>
-          </div>
-
-          <dl className="ledger recibo" aria-live="polite">
-            <div>
-              <dt>Preço por unidade</dt>
-              <dd>
-                <Ryo /> {formatarRyo(item.valor)} Ryō
-              </dd>
-            </div>
-            <div className="recibo-total">
-              <dt>Total</dt>
-              <dd>
-                <Ryo /> {formatarRyo(total)} Ryō
-              </dd>
-            </div>
-            {conta ? (
-              <>
-                <div>
-                  <dt>Seu saldo</dt>
-                  <dd>
-                    <Ryo /> {formatarRyo(saldo)} Ryō
-                  </dd>
-                </div>
-                <div>
-                  <dt>Saldo depois da compra</dt>
-                  <dd className={falta > 0 ? "neg" : "ok"}>
-                    <Ryo /> {falta > 0 ? `Faltam ${formatarRyo(falta)} Ryō` : `${formatarRyo(saldo - total)} Ryō`}
-                  </dd>
-                </div>
-              </>
-            ) : null}
-            <div>
-              <dt>Uso</dt>
-              <dd>{usosTexto(item.usos)}</dd>
-            </div>
-            <div>
-              <dt>Estoque</dt>
-              <dd>{item.infinito ? "∞" : esgotado ? "Esgotado" : item.quantidade}</dd>
-            </div>
-            {item.requisitos.length > 0 ? (
-              <div>
-                <dt>Requisitos</dt>
-                <dd>{item.requisitos.map(textoRequisito).join(" · ")}</dd>
-              </div>
-            ) : null}
-            {item.disponivel_ate ? (
-              <div>
-                <dt>À venda até</dt>
-                <dd>{formatarDataBrasilia(item.disponivel_ate)}</dd>
-              </div>
-            ) : null}
-          </dl>
-
-          {erro ? (
-            <p className="field-err" role="alert" style={{ marginBottom: 12, textAlign: "center" }}>
-              {erro}
-            </p>
-          ) : null}
-
-          <div className="acts">
-            <button type="button" className="btn sec" onClick={fechar} disabled={comprando}>
-              <NarutoText>Voltar</NarutoText>
-            </button>
-            {!autenticado ? (
-              <a href={`/auth/discord?next=${encodeURIComponent("/loja?loja=ryo")}`} className="btn" data-focus="">
-                <NarutoText>Entrar com Discord</NarutoText>
-              </a>
-            ) : (
-              <button type="button" className="btn" data-focus="" disabled={bloqueado || comprando} onClick={confirmar}>
-                {comprando ? (
-                  <NarutoText>Comprando...</NarutoText>
-                ) : !item.a_venda ? (
-                  <NarutoText>Indisponível</NarutoText>
-                ) : esgotado ? (
-                  <NarutoText>Esgotado</NarutoText>
-                ) : !conta ? (
-                  <NarutoText>Conta sem Discord</NarutoText>
-                ) : falta > 0 ? (
-                  <>
-                    <NarutoText>Faltam</NarutoText> <Ryo /> {formatarRyo(falta)}
-                  </>
-                ) : quantidadeInvalida ? (
-                  <NarutoText>Ajuste a quantidade</NarutoText>
-                ) : (
-                  <>
-                    <NarutoText>Comprar por</NarutoText> <Ryo /> {formatarRyo(total)}
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-
-          <p className="hint">
-            {falta > 0
-              ? "Converta S Ryō em Ryō no Discord com !converter (1 S Ryō = 100 Ryō)."
-              : "O item vai para o inventário do bot. Use-o pelos comandos do RP."}
-          </p>
-        </>
-      )}
-    </BottomSheet>
-  );
-}

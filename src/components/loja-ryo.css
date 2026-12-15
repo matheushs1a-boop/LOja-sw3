@@ -302,3 +302,29 @@ html[data-mode="escuro"] .ryo-sec-h h3 {
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- Formulário "Editar item / Novo item" da Loja de Ryō ---- */
+.ryo-form label:has(> input[type="checkbox"]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.ryo-form input[type="checkbox"] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--ryo-cor, #2f8f6b);
+}
+.ryo-form .hint {
+  text-align: left;
+}
+.ryo-form fieldset {
+  padding: 12px;
+  border: 2px dashed color-mix(in srgb, var(--ol) 35%, transparent);
+  border-radius: 12px;
+}
