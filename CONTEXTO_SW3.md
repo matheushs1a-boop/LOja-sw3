@@ -4,7 +4,7 @@
 
 ## 1. O que é
 Site de **loja, ficha ninja, missões e mural** para o **SW3 (Shinobi World 3: Ninja Trinity)**, um RPG de tema ninja jogado em um **servidor de Discord**.
-Os jogadores ganham e gastam **S Ryō**, a moeda fictícia do RPG. **Não existe pagamento com dinheiro real.** Projeto independente de fãs, sem vínculo oficial com marcas registradas.
+Os jogadores ganham e gastam **S Ryō** e **S Token** no site e **Ryō** (moeda do bot, `player_vars.vars->>'ryo'`) — três moedas fictícias separadas (REGRAS E2). **Não existe pagamento com dinheiro real.** Projeto independente de fãs, sem vínculo oficial com marcas registradas.
 
 ## 2. Equipe e papéis
 | Quem | Papel |
@@ -71,4 +71,55 @@ Cargos: `jogador`, `admin`, `dono`.
 | 2026-11-29 | Cookie único `sw3-tema` com `{ modo, cor, kana }` | Sem FOUC em tema e letras de fundo, sem `data-accent` | `src/lib/tema.ts`, `src/app/layout.tsx` |
 | 2026-11-29 | Regras avançadas de desconto de evento (`evento_regras`) | Mantido pendente de confirmação do dono do projeto | decisão pendente (o antigo PROMPT_MELHORIA_GERAL.md saiu do repositório) |
 | 2026-12-14 | Loja de Ryo em aba própria, sem misturar com S-Ryo; só ID 1000+ | Moedas diferentes (1 S-Ryo = 100 Ryo); a importação automática pegava IDs de 3 dígitos | `20261214000068_loja_ryo.sql`, `src/components/LojaRyoView.tsx` |
+| 2026-12-15 | Loja de Ryō em 3 seções: Item, Substância, Suporte | Decisão do dono; só exibição, o bot mantém as categorias | `src/components/LojaRyoView.tsx` |
+| 2026-12-15 | Saldo de Ryō visível a todos (topo ≥ 560 px e perfil); Loja de Ryō segue só staff | Decisão do dono | `0072`, `Header.tsx`, `perfil/page.tsx` |
 | 2026-12-14 | Itens de Ryo sem imagem ganham thumb desenhada (objeto + detalhe + cor da categoria) | Visual igual ao da loja de S-Ryo sem depender de arte manual | `src/components/ArteItemRyo.tsx` |
+
+## 10. Varredura de 15/12/2026 (Claude, branch `claude/varredura-ryo`, base `origin/main` 7bb83db)
+
+### Plano (ordem pedida pelo Matheus)
+1. Segurança, saldo e perda de dados → 2. Consumo do Supabase → 3. Moeda Ryō → 4. Funções quebradas → 5. Visual e desempenho.
+
+### Problemas encontrados, por gravidade
+| # | Gravidade | Problema | Estado |
+|---|---|---|---|
+| 1 | **Crítica** | `perfis_publicos` (view atualizável, dona `postgres` que ignora RLS) aceitava INSERT/UPDATE/DELETE de qualquer player logado: dava para **apagar perfis de outros** (cascata em compras, extrato, fichas, inventário) e renomear/trocar avatar | **Corrigido**: 0070 aplicada; DELETE pela API agora dá 401. Sem sinal de abuso (15 contas = 15 perfis, nenhum avatar estranho) |
+| 2 | Alta | `combate_passivas_publicas` idem: participante revelava/editava passivas ocultas do Boss | Corrigido (0070) |
+| 3 | Alta | 0064 nunca rodou: player lia `missoes_jogador.codigo_conclusao` e concluía missão sem fazer | Corrigido: 0064 aplicada |
+| 4 | Alta | 0065 nunca rodou e o cadastro público do Auth está aberto (`disable_signup=false`): conta nova com o Discord ID de outro player | 0065 aplicada (o cadastro não confia mais no metadata). **Falta o Matheus desligar o cadastro no painel** |
+| 5 | Média | `cc_arsenal_bak_imgbb` (backup do bot) sem RLS e com escrita para visitante | Corrigido (0070) |
+| 6 | Média | Imagens de item/avatar no Supabase Storage, PNG de até 2,5 MB para thumbs de 94 px | Script pronto (`scripts/migrar-imagens-r2.mjs`): 40 imagens, 9,2 MB → 0,72 MB. **Aguarda R2 ativado** |
+| 7 | Baixa | Topo do computador quebrava o menu em 2 linhas para quem tem o botão Modo Staff | Corrigido (`paridade-prototipo.css`) |
+| 8 | Baixa | `/mural`: avatares/anexo do Discord expirados dão 404 no console (a tela já usa reserva) | Não corrigido (origem externa) |
+
+Conferido e **sem problema**: funções de dinheiro (`comprar_item`, `abrir_lootbox`, `executar_giro`, `girar_cla`, `resgatar_cupom`, `garganta_comprar`, `combate_encerrar` via `combate_travar`) travam linha e/ou têm chave; extrato de S Ryō só do próprio player (política restritiva); nenhuma imagem em base64 no banco; polling já ≥ 60 s e pausado com aba oculta.
+
+### O que mudou (commits, um por item)
+- `70d550b` 0070 views só leitura + backup do bot fechado (aplicada com 0064 e 0065). Backup do estado anterior: `~/backups-irobrain/20261215-antes-seguranca/estado.json`.
+- `e8b77ac` ícone da moeda Ryō (`public/arte/ryo.webp`, 64 px, 2,4 KB, transparente, de `IMAGENS/sem_fundo.png` sem redesenho) + `MoedaRyoBot` + mácron no `NarutoText`.
+- `9013c2a` Loja de Ryō em Item / Substância / Suporte (Naruto nos títulos e chips).
+- `0c1477c` 0071 `staff_ajustar_ryo` (lote até 50, tudo ou nada, chave contra clique duplo, teto diário = teto do S Ryō × 100, recusa remover mais que o saldo) + `ryo_ajustes` + `staff_saldos_ryo`. Aplicada.
+- `2187fc9` 0072 `saldos()` com a coluna `ryo` (aplicada) + `usuarioAtual.ryoBot` + saldo de Ryō no topo e no perfil + topo que não quebra.
+- `b5a70fb` painel "Dar ou tirar Ryō" e coluna Ryō em `/admin/jogadores`.
+- `2c7b517` histórico de Ryō no Extrato do perfil (sob demanda).
+- `0a7bd41` script de migração para o R2. `478b08b` `REGRAS.md` + `CLAUDE.md`/`GEMINI.md`/`AGENTS.md`.
+
+### Testes feitos
+- Banco (PGlite com as funções reais da produção + 0071): 16 casos passam — compra normal, saldo insuficiente, clique duplo, falha no meio (nada cobrado/entregue/baixado), visitante e player barrados, lote, remoção acima do saldo, sem Discord, permissões de Mod, teto, lote reaproveitado.
+- Produção: grants conferidos por SQL; `DELETE /rest/v1/perfis_publicos` como visitante → 401; `saldos` reconhecida pelo PostgREST.
+- Telas (dev local + Chromium headless, 390–1920 px, claro e escuro): Loja de Ryō com os 25 itens reais, modal de compra, topo, cartões do perfil, painel da staff, histórico (estado de erro).
+- Site no ar como visitante (14 rotas × celular/computador): sem erro de JS nem rolagem lateral.
+- `npm run test:consumo` (19/19), `tsc`, `eslint` (0 erros), `npm run build` (Worker 2,23 MiB gzip).
+- **Não testado** (precisa de login real): compra e ajuste de Ryō de ponta a ponta logado como staff, histórico com dados, topo logado no celular real.
+
+### Estimativas de consumo das consultas novas (REGRAS §3)
+- `saldos()` +1 coluna: ~10 bytes por player por página logada (sem chamada nova).
+- Histórico de Ryō do player: ≤ 40 linhas (~4 KB) só ao clicar. Histórico da staff: 30 linhas (~6 KB) só ao clicar.
+- Ajuste em lote: 1 chamada por ajuste.
+
+### O que falta / depende do Matheus
+1. Desligar "Allow new users to sign up" no Auth (Supabase → Authentication → Sign In / Providers).
+2. Ativar o R2 → rodar `node scripts/migrar-imagens-r2.mjs --executar` (com `R2_BUCKET` e `R2_PUBLICO`), conferir e só então aplicar `r2-trocar-urls.sql`; depois mudar os uploads do site (item, avatar, boss, mural) para o R2 e mover `ryo.webp`/`s-ryo.webp`/`s-token.webp`.
+3. Publicar a branch na `main` (deploy). As migrations já estão no banco e o site atual é compatível com elas.
+4. Recompensas, cupons e lootbox não pagam Ryō (só S Ryō/S Token). Incluir Ryō como prêmio muda regra do RPG: decisão do Matheus.
+5. Mandar o print de Egress do painel (Organization → Usage) para fechar o antes/depois.
