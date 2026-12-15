@@ -11,6 +11,7 @@ import { ItemCard } from "@/components/ItemCard";
 import { MissoesAtivasLoja } from "@/components/MissoesAtivasLoja";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
+import { MoedaRyoBot } from "@/components/MoedaRyo";
 import "@/components/loja-ryo.css";
 
 const EditorItem = dynamic(
@@ -175,8 +176,8 @@ export default function LojaPage() {
         data-som="ui_clique"
         onClick={() => atualizarFiltros({ loja: "ryo" })}
       >
-        <NarutoText>Loja de Ryo</NarutoText>
-        <span className="loja-aba-moeda">Ryo do bot</span>
+        <NarutoText>Loja de Ryō</NarutoText>
+        <span className="loja-aba-moeda"><MoedaRyoBot /> Ryō do bot</span>
       </button>
     </div>
   );
@@ -185,7 +186,7 @@ export default function LojaPage() {
     return (
       <section aria-labelledby="h-loja">
         <h1 id="h-loja" className="sr">
-          Loja de Ryo
+          Loja de Ryō
         </h1>
         {/* Mesmo topo da loja de S-Ryo: banner (agenda e cupons) e missões ativas. */}
         <BannerFestival evento={eventoAtivo} />

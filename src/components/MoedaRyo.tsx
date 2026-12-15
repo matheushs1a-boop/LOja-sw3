@@ -13,3 +13,22 @@ export function MoedaRyo({ token = false }: { token?: boolean }) {
     />
   );
 }
+
+/**
+ * Ícone da moeda Ryō do bot (nota verde, `player_vars.vars->>'ryo'`). É outra moeda:
+ * nunca use para S Ryō nem para S Token, e nunca troque estes ícones entre si.
+ */
+export function MoedaRyoBot({ className = "" }: { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/arte/ryo.webp"
+      alt=""
+      aria-hidden="true"
+      className={`ryo-bot-ic${className ? ` ${className}` : ""}`}
+      width={22}
+      height={22}
+      decoding="async"
+    />
+  );
+}

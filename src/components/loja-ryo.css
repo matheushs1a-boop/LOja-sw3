@@ -38,21 +38,6 @@
   color: var(--txt-3);
 }
 
-.ryo-ic {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid var(--ol);
-  background: var(--ryo-cor, #2f8f6b);
-  color: #fff8e6;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1;
-  vertical-align: -4px;
-}
-
 /* ---- Chips de categoria com a cor da categoria ---- */
 .ryo-chip {
   gap: 8px;
@@ -166,7 +151,7 @@ html[data-mode="escuro"] .ryo-sec-h h3 {
   color: var(--text-2);
 }
 
-.ryo-card .pr .ryo-ic {
+.ryo-card .pr .ryo-bot-ic {
   margin-right: 2px;
 }
 

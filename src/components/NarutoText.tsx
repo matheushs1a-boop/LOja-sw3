@@ -6,6 +6,7 @@ const MARCAS: Record<string, string> = {
   "\u0303": "˜",
   "\u0300": "`",
   "\u0327": "¸",
+  "\u0304": "¯", // mácron de Ryō
 };
 
 const ACENTO_RE = /[À-ſ]/;

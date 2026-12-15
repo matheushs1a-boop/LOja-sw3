@@ -17,16 +17,11 @@ import {
   type ItemRyo,
   type RequisitoRyo,
 } from "@/app/loja/ryo-actions";
+import { MoedaRyoBot } from "@/components/MoedaRyo";
 import "./loja-ryo.css";
 
-/** Moeda Ryo do bot (emoji RyoJ no Discord). Não usa o ícone do S Ryō, para as moedas não se confundirem. */
-function Ryo() {
-  return (
-    <span className="ryo-ic" aria-hidden="true">
-      両
-    </span>
-  );
-}
+/** Moeda Ryō do bot (nota verde). Não usa o ícone do S Ryō, para as moedas não se confundirem. */
+const Ryo = MoedaRyoBot;
 
 function textoRequisito(r: RequisitoRyo) {
   if (r.tipo === "level") return `Level ${r.valor}+`;
@@ -86,7 +81,7 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
 
   const aplicar = (r: Awaited<ReturnType<typeof lerLojaRyo>>) => {
     if (!r.ok) {
-      setErro(r.mensagem ?? "Não conseguimos ler a Loja de Ryo agora.");
+      setErro(r.mensagem ?? "Não conseguimos ler a Loja de Ryō agora.");
       return;
     }
     setErro(null);
@@ -158,7 +153,7 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
       {erro ? (
         <div className="empty" role="alert">
           <b>
-            <NarutoText>A Loja de Ryo não respondeu</NarutoText>
+            <NarutoText>A Loja de Ryō não respondeu</NarutoText>
           </b>
           {erro}
           <br />
@@ -169,14 +164,14 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
         </div>
       ) : itens === null ? (
         <p className="result" role="status">
-          Carregando a Loja de Ryo…
+          Carregando a Loja de Ryō…
         </p>
       ) : itens.length === 0 ? (
         <div className="empty" role="status">
           <b>
             <NarutoText>Nenhum item à venda por enquanto</NarutoText>
           </b>
-          Quando a staff cadastrar itens de Ryo no bot (<code>!additem</code>), eles aparecem aqui.
+          Quando a staff cadastrar itens de Ryō no bot (<code>!additem</code>), eles aparecem aqui.
         </div>
       ) : (
         <>
@@ -233,8 +228,8 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
 
           <div className="ryo-result">
             <p className="result" aria-live="polite">
-              Mostrando {filtrados.length} de {itens.length} {itens.length === 1 ? "item" : "itens"} · pagos em Ryo
-              (troque S Ryō no Discord com <code>!converter</code>, 1 S Ryō = 100 Ryo)
+              Mostrando {filtrados.length} de {itens.length} {itens.length === 1 ? "item" : "itens"} · pagos em Ryō
+              (troque S Ryō no Discord com <code>!converter</code>, 1 S Ryō = 100 Ryō)
             </p>
             {conta ? (
               <span className="ryo-saldo-pill" aria-label={`Seu saldo: ${formatarRyo(conta.ryo)} Ryo`}>
@@ -329,7 +324,7 @@ function CartaoRyo({ item, onAbrir }: { item: ItemRyo; onAbrir: () => void }) {
         Sons.tocar("ui_modal_abrir", { volume: 0.65 });
         onAbrir();
       }}
-      aria-label={`${item.nome}, ${rotuloCategoria(item.categoria)}, ${item.a_venda ? `${formatarRyo(item.valor)} Ryo` : "indisponível"}, ${estoqueTexto(item)}`}
+      aria-label={`${item.nome}, ${rotuloCategoria(item.categoria)}, ${item.a_venda ? `${formatarRyo(item.valor)} Ryō` : "indisponível"}, ${estoqueTexto(item)}`}
     >
       {esgotado ? (
         <span className="hanko-out" aria-hidden="true">
@@ -450,7 +445,7 @@ function CompraRyo({
             <strong>
               {feito.quantidade} × {item.nome}
             </strong>{" "}
-            no seu inventário do bot. Total pago: <Ryo /> {formatarRyo(feito.total)} Ryo · código{" "}
+            no seu inventário do bot. Total pago: <Ryo /> {formatarRyo(feito.total)} Ryō · código{" "}
             <code>{feito.codigo}</code>.
           </p>
           <div className="acts">
@@ -471,7 +466,7 @@ function CompraRyo({
               </h2>
               <p className="rar" style={{ "--rc": corCategoriaRyo(rotuloCategoria(item.categoria)) } as CSSProperties}>
                 <i aria-hidden="true" />
-                Loja de Ryo · {rotuloCategoria(item.categoria)} · ID {item.id}
+                Loja de Ryō · {rotuloCategoria(item.categoria)} · ID {item.id}
               </p>
             </div>
           </div>
@@ -529,13 +524,13 @@ function CompraRyo({
             <div>
               <dt>Preço por unidade</dt>
               <dd>
-                <Ryo /> {formatarRyo(item.valor)} Ryo
+                <Ryo /> {formatarRyo(item.valor)} Ryō
               </dd>
             </div>
             <div className="recibo-total">
               <dt>Total</dt>
               <dd>
-                <Ryo /> {formatarRyo(total)} Ryo
+                <Ryo /> {formatarRyo(total)} Ryō
               </dd>
             </div>
             {conta ? (
@@ -543,13 +538,13 @@ function CompraRyo({
                 <div>
                   <dt>Seu saldo</dt>
                   <dd>
-                    <Ryo /> {formatarRyo(saldo)} Ryo
+                    <Ryo /> {formatarRyo(saldo)} Ryō
                   </dd>
                 </div>
                 <div>
                   <dt>Saldo depois da compra</dt>
                   <dd className={falta > 0 ? "neg" : "ok"}>
-                    {falta > 0 ? `Faltam ${formatarRyo(falta)} Ryo` : `${formatarRyo(saldo - total)} Ryo`}
+                    <Ryo /> {falta > 0 ? `Faltam ${formatarRyo(falta)} Ryō` : `${formatarRyo(saldo - total)} Ryō`}
                   </dd>
                 </div>
               </>
@@ -602,13 +597,13 @@ function CompraRyo({
                   <NarutoText>Conta sem Discord</NarutoText>
                 ) : falta > 0 ? (
                   <>
-                    <NarutoText>Faltam</NarutoText> {formatarRyo(falta)} Ryo
+                    <NarutoText>Faltam</NarutoText> <Ryo /> {formatarRyo(falta)}
                   </>
                 ) : quantidadeInvalida ? (
                   <NarutoText>Ajuste a quantidade</NarutoText>
                 ) : (
                   <>
-                    <NarutoText>Comprar por</NarutoText> {formatarRyo(total)} Ryo
+                    <NarutoText>Comprar por</NarutoText> <Ryo /> {formatarRyo(total)}
                   </>
                 )}
               </button>
@@ -617,7 +612,7 @@ function CompraRyo({
 
           <p className="hint">
             {falta > 0
-              ? "Converta S Ryō em Ryo no Discord com !converter (1 S Ryō = 100 Ryo)."
+              ? "Converta S Ryō em Ryō no Discord com !converter (1 S Ryō = 100 Ryō)."
               : "O item vai para o inventário do bot. Use-o pelos comandos do RP."}
           </p>
         </>
