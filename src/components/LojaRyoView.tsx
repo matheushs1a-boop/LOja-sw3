@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { ArteItemRyo, corCategoriaRyo } from "@/components/ArteItemRyo";
 import { BottomSheet } from "@/components/BottomSheet";
+import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import { ThumbItem } from "@/components/ThumbItem";
 import { useApp } from "@/context/AppContext";
@@ -43,13 +45,42 @@ function estoqueTexto(i: ItemRyo) {
   return i.quantidade <= 3 ? `Restam ${i.quantidade}` : `${i.quantidade} em estoque`;
 }
 
+type OrdemRyo = "" | "asc" | "desc" | "nome";
+
+function semAcento(t: string) {
+  return t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+}
+
+/** "Tecnica" e "Tecnicas" são a mesma categoria: junta singular/plural e acento. */
+function chaveCategoria(c: string) {
+  return semAcento(c).replace(/s$/, "");
+}
+
+const NOME_CATEGORIA: Record<string, string> = {
+  "arma ninja": "Armas Ninja",
+  armadura: "Armaduras",
+  consumivel: "Consumíveis",
+  taijutsu: "Taijutsu",
+  tecnica: "Técnicas",
+  upgrade: "Upgrades",
+  substancia: "Substâncias",
+  suporte: "Suporte",
+  item: "Itens",
+  outro: "Outros",
+};
+
+function rotuloCategoria(c: string) {
+  return NOME_CATEGORIA[chaveCategoria(c)] ?? c;
+}
+
 export function LojaRyoView() {
   const { autenticado } = useApp();
   const [itens, setItens] = useState<ItemRyo[] | null>(null);
   const [conta, setConta] = useState<ContaRyo | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
-  const [categoria, setCategoria] = useState("Todas");
+  const [categoria, setCategoria] = useState("");
+  const [ordem, setOrdem] = useState<OrdemRyo>("");
   const [aberto, setAberto] = useState<ItemRyo | null>(null);
 
   const aplicar = (r: Awaited<ReturnType<typeof lerLojaRyo>>) => {
@@ -73,39 +104,66 @@ export function LojaRyoView() {
     };
   }, []);
 
-  const categorias = useMemo(
-    () => ["Todas", ...Array.from(new Set((itens ?? []).map((i) => i.categoria))).sort((a, b) => a.localeCompare(b, "pt-BR"))],
-    [itens],
-  );
-
-  const grupos = useMemo(() => {
-    const q = busca.trim().toLowerCase();
-    const mapa = new Map<string, ItemRyo[]>();
+  // Uma entrada por categoria (singular/plural juntos), na ordem alfabética do rótulo.
+  const categorias = useMemo(() => {
+    const mapa = new Map<string, string>();
     for (const i of itens ?? []) {
-      if (categoria !== "Todas" && i.categoria !== categoria) continue;
-      if (q && !`${i.nome} ${i.descricao ?? ""} ${i.id}`.toLowerCase().includes(q)) continue;
-      const lista = mapa.get(i.categoria) ?? [];
-      lista.push(i);
-      mapa.set(i.categoria, lista);
+      const k = chaveCategoria(i.categoria);
+      if (!mapa.has(k)) mapa.set(k, rotuloCategoria(i.categoria));
     }
-    return Array.from(mapa.entries()).sort(([a], [b]) => a.localeCompare(b, "pt-BR"));
-  }, [busca, categoria, itens]);
+    return Array.from(mapa.entries()).sort(([, a], [, b]) => a.localeCompare(b, "pt-BR"));
+  }, [itens]);
+
+  const filtrados = useMemo(() => {
+    const q = semAcento(busca);
+    const lista = (itens ?? []).filter((i) => {
+      if (categoria && chaveCategoria(i.categoria) !== categoria) return false;
+      if (q && !semAcento(`${i.nome} ${i.descricao ?? ""} ${i.id}`).includes(q)) return false;
+      return true;
+    });
+    if (ordem === "asc") lista.sort((a, b) => a.valor - b.valor);
+    else if (ordem === "desc") lista.sort((a, b) => b.valor - a.valor);
+    else if (ordem === "nome") lista.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    return lista;
+  }, [busca, categoria, itens, ordem]);
+
+  // Sem filtro de categoria e na ordem padrão: separa em seções por categoria (como "Arma Ninja").
+  const grupos = useMemo(() => {
+    if (categoria || ordem) return [["", filtrados] as [string, ItemRyo[]]];
+    const mapa = new Map<string, ItemRyo[]>();
+    for (const i of filtrados) {
+      const k = chaveCategoria(i.categoria);
+      const lista = mapa.get(k) ?? [];
+      lista.push(i);
+      mapa.set(k, lista);
+    }
+    return Array.from(mapa.entries()).sort(([a], [b]) =>
+      rotuloCategoria(a).localeCompare(rotuloCategoria(b), "pt-BR"),
+    );
+  }, [categoria, filtrados, ordem]);
 
   return (
     <div className="loja-ryo">
       <div className="ryo-faixa" role="note">
-        <div>
-          <b>
-            <NarutoText>Loja de Ryo</NarutoText>
-          </b>
-          <p>
-            Itens pagos em <strong>Ryo</strong>, a moeda do bot Iro. Não é o mesmo que S Ryō: troque no Discord com{" "}
-            <code>!converter</code> (1 S Ryō = 100 Ryo, sem volta). Os itens vão direto para o seu inventário do bot.
-          </p>
+        <div className="ryo-faixa-txt">
+          <span className="ryo-faixa-k" aria-hidden="true">
+            両
+          </span>
+          <div>
+            <b className="ryo-faixa-tit">
+              <NarutoText>Loja de Ryo</NarutoText>
+            </b>
+            <p>
+              Itens pagos em <strong>Ryo</strong>, a moeda do bot Iro (não é o S Ryō). Troque no Discord com{" "}
+              <code>!converter</code>: 1 S Ryō = 100 Ryo, sem volta. O item cai direto no seu inventário do bot.
+            </p>
+          </div>
         </div>
         {conta ? (
           <div className="ryo-saldo" aria-label={`Seu saldo: ${formatarRyo(conta.ryo)} Ryo`}>
-            <small>Seu saldo</small>
+            <small>
+              <NarutoText>Seu saldo</NarutoText>
+            </small>
             <strong>
               <Ryo /> {formatarRyo(conta.ryo)}
             </strong>
@@ -114,6 +172,13 @@ export function LojaRyoView() {
             </small>
           </div>
         ) : null}
+      </div>
+
+      <div className="sec-h">
+        <h2>
+          <NarutoText>Todos os itens</NarutoText>
+        </h2>
+        <span className="brush" aria-hidden="true" />
       </div>
 
       {erro ? (
@@ -141,46 +206,94 @@ export function LojaRyoView() {
         </div>
       ) : (
         <>
-          <div className="ryo-filtros">
-            <input
-              type="search"
-              className="ryo-busca"
-              placeholder="Buscar por nome ou ID"
-              aria-label="Buscar na Loja de Ryo"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-            />
-            <div className="ryo-cats" role="group" aria-label="Categorias da Loja de Ryo">
-              {categorias.map((c) => (
+          <div className="tools">
+            <div className="search">
+              <label className="field">
+                <span className="sr">Buscar na Loja de Ryo</span>
+                <SwIcon name="i-search" />
+                <input
+                  type="search"
+                  placeholder="Buscar por nome ou ID"
+                  autoComplete="off"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                />
+              </label>
+              <label>
+                <span className="sr">Ordenar</span>
+                <select value={ordem} onChange={(e) => setOrdem(e.target.value as OrdemRyo)}>
+                  <option value="">Por categoria</option>
+                  <option value="asc">Menor preço</option>
+                  <option value="desc">Maior preço</option>
+                  <option value="nome">Nome (A–Z)</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="chips" role="group" aria-label="Categorias da Loja de Ryo">
+              <button
+                type="button"
+                className="chip"
+                data-som="ui_clique"
+                aria-pressed={categoria === ""}
+                onClick={() => setCategoria("")}
+              >
+                <NarutoText>Todos</NarutoText>
+              </button>
+              {categorias.map(([k, rotulo]) => (
                 <button
-                  key={c}
+                  key={k}
                   type="button"
-                  aria-pressed={categoria === c}
+                  className="chip ryo-chip"
                   data-som="ui_clique"
-                  onClick={() => setCategoria(c)}
+                  aria-pressed={categoria === k}
+                  style={{ "--rc": corCategoriaRyo(rotulo) } as CSSProperties}
+                  onClick={() => setCategoria(k)}
                 >
-                  {c}
+                  <i aria-hidden="true" />
+                  <NarutoText>{rotulo}</NarutoText>
                 </button>
               ))}
             </div>
           </div>
 
-          {grupos.length === 0 ? (
+          <p className="result" aria-live="polite">
+            Mostrando {filtrados.length} de {itens.length} {itens.length === 1 ? "item" : "itens"}
+          </p>
+
+          {filtrados.length === 0 ? (
             <div className="empty">
               <b>
                 <NarutoText>Nenhum item encontrado</NarutoText>
               </b>
               Tente outra categoria ou limpe a busca.
+              <br />
+              <br />
+              <button
+                type="button"
+                className="btn sec sm"
+                data-som="ui_clique"
+                onClick={() => {
+                  setBusca("");
+                  setCategoria("");
+                  setOrdem("");
+                }}
+              >
+                <NarutoText>Limpar filtros</NarutoText>
+              </button>
             </div>
           ) : (
-            grupos.map(([cat, lista]) => (
-              <section key={cat} className="ryo-sec" aria-label={cat}>
-                <div className="sec-h">
-                  <h2>
-                    <NarutoText>{cat}</NarutoText>
-                  </h2>
-                  <span className="brush" aria-hidden="true" />
-                </div>
+            grupos.map(([k, lista]) => (
+              <section key={k || "lista"} className="ryo-sec" aria-label={k ? rotuloCategoria(k) : "Itens"}>
+                {k ? (
+                  <div className="sec-h ryo-sec-h" style={{ "--rc": corCategoriaRyo(rotuloCategoria(k)) } as CSSProperties}>
+                    <h3>
+                      <NarutoText>{rotuloCategoria(k)}</NarutoText>
+                    </h3>
+                    <span className="brush" aria-hidden="true" />
+                    <span className="ryo-sec-n">{lista.length}</span>
+                  </div>
+                ) : null}
                 <div className="sw-grid">
                   {lista.map((i) => (
                     <CartaoRyo key={i.id} item={i} onAbrir={() => setAberto(i)} />
@@ -208,18 +321,33 @@ export function LojaRyoView() {
   );
 }
 
+/** Thumb do item: a imagem cadastrada no bot ou, sem ela, a ilustração gerada pelo nome e pela descrição. */
+function ThumbRyo({ item, size }: { item: ItemRyo; size: number }) {
+  return (
+    <ThumbItem
+      src={item.imagem}
+      alt={item.nome}
+      size={size}
+      moldura
+      fallback={<ArteItemRyo nome={item.nome} descricao={item.descricao} categoria={item.categoria} />}
+    />
+  );
+}
+
 function CartaoRyo({ item, onAbrir }: { item: ItemRyo; onAbrir: () => void }) {
   const esgotado = item.a_venda && item.quantidade <= 0;
+  const indisponivel = !item.a_venda;
+  const baixo = !item.infinito && !esgotado && item.quantidade <= 3;
   return (
     <button
       type="button"
-      className={`ofuda ryo-card${esgotado ? " out" : ""}`}
-      style={{ "--rc": "var(--ryo-cor)" } as CSSProperties}
+      className={`ofuda ryo-card${esgotado || indisponivel ? " out" : ""}`}
+      style={{ "--rc": corCategoriaRyo(rotuloCategoria(item.categoria)) } as CSSProperties}
       onClick={() => {
         Sons.tocar("ui_modal_abrir", { volume: 0.65 });
         onAbrir();
       }}
-      aria-label={`${item.nome}, ${item.a_venda ? `${formatarRyo(item.valor)} Ryo` : "indisponível"}, ${estoqueTexto(item)}`}
+      aria-label={`${item.nome}, ${rotuloCategoria(item.categoria)}, ${item.a_venda ? `${formatarRyo(item.valor)} Ryo` : "indisponível"}, ${estoqueTexto(item)}`}
     >
       {esgotado ? (
         <span className="hanko-out" aria-hidden="true">
@@ -227,21 +355,26 @@ function CartaoRyo({ item, onAbrir }: { item: ItemRyo; onAbrir: () => void }) {
         </span>
       ) : null}
       <span className="glyph tbg">
-        <ThumbItem src={item.imagem} alt={item.nome} size={94} moldura />
+        <ThumbRyo item={item} size={94} />
       </span>
       <span className="bd">
         <span className="rar">
           <i aria-hidden="true" />
+          <NarutoText>{rotuloCategoria(item.categoria)}</NarutoText>
           <code className="ofuda-cmd">ID {item.id}</code>
-          <span className="ryo-usos">{usosTexto(item.usos)}</span>
         </span>
         <h3>
           <NarutoText>{item.nome}</NarutoText>
         </h3>
         {item.descricao ? <span className="ofuda-desc">{item.descricao}</span> : null}
-        {item.requisitos.length > 0 ? (
-          <small className="ryo-req">Requer: {item.requisitos.map(textoRequisito).join(" · ")}</small>
-        ) : null}
+        <span className="ryo-tags">
+          <span className="ryo-tag">{usosTexto(item.usos)}</span>
+          {item.requisitos.map((r, n) => (
+            <span key={n} className="ryo-tag req">
+              {textoRequisito(r)}
+            </span>
+          ))}
+        </span>
         <span className="ft">
           <span className="pr">
             {item.a_venda ? (
@@ -249,10 +382,10 @@ function CartaoRyo({ item, onAbrir }: { item: ItemRyo; onAbrir: () => void }) {
                 <Ryo /> {formatarRyo(item.valor)}
               </>
             ) : (
-              "Indisponível"
+              "Sem preço"
             )}
           </span>
-          <span className={`stk${!item.infinito && item.quantidade <= 3 ? " low" : ""}`}>{estoqueTexto(item)}</span>
+          <span className={`stk${baixo ? " low" : ""}`}>{estoqueTexto(item)}</span>
         </span>
       </span>
     </button>
@@ -345,16 +478,16 @@ function CompraRyo({
       ) : (
         <>
           <div className="sh-head">
-            <div className="sh-art tbs" style={{ "--rc": "var(--ryo-cor)" } as CSSProperties}>
-              <ThumbItem src={item.imagem} alt={item.nome} size={98} moldura />
+            <div className="sh-art tbs" style={{ "--rc": corCategoriaRyo(rotuloCategoria(item.categoria)) } as CSSProperties}>
+              <ThumbRyo item={item} size={98} />
             </div>
             <div>
               <h2 id="compraRyoTitulo">
                 <NarutoText>{item.nome}</NarutoText>
               </h2>
-              <p className="rar" style={{ "--rc": "var(--ryo-cor)" } as CSSProperties}>
+              <p className="rar" style={{ "--rc": corCategoriaRyo(rotuloCategoria(item.categoria)) } as CSSProperties}>
                 <i aria-hidden="true" />
-                Loja de Ryo · {item.categoria} · ID {item.id}
+                Loja de Ryo · {rotuloCategoria(item.categoria)} · ID {item.id}
               </p>
             </div>
           </div>

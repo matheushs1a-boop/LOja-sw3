@@ -23,6 +23,7 @@ Os jogadores ganham e gastam **S Ryō**, a moeda fictícia do RPG. **Não existe
 
 ## 4. Funcionalidades
 1. **Loja (`/loja` e `/loja/[slug]`)**: vitrine com filtros por categoria e raridade, selos de estado (Esgotado em carimbo hanko, Novo, Restam X), página do item com trilha de navegação, descrição em Markdown seguro, notas coloridas, abas de técnicas/moveset e recibo de pergaminho com idempotência.
+   - **Loja de Ryo (`/loja?loja=ryo`)**: aba separada da de S-Ryo, com os itens do bot Iro (`leth_shop_stock.moeda = 'ryo'`, só ID 1000+) pagos em Ryo (`player_vars.vars->>'ryo'`). Mesmo visual da S-Ryo (cartões ofuda, chips, seções por categoria com cor própria); item sem imagem ganha ilustração gerada pelo nome e pela descrição (`ArteItemRyo.tsx`). Compra por `comprar_item_ryo` (0068), histórico em `compras_ryo`, fora do extrato de S-Ryo.
 2. **Missões com recarga (`/missoes`)**: uma missão em andamento por vez, recarga por tipo (`diaria` 1 dia, `intermediaria` 3 dias, `avancada` 7 dias) iniciada ao entregar ou desistir, contador regressivo baseado no horário do servidor e fila de avaliação da staff.
 3. **Ficha Ninja e Perfil (`/perfil` e `/ninja/[id-curto]`)**: cartão shinobi com atributos (0–5 em passos de 0,5), contagem de missões por rank (S–D), equipe com links entre colegas, saldo de Ryō, inventário com status de entrega no RP e extrato. Clã e especialidade são opcionais.
 4. **Eventos e Cupons (`/eventos`)**: promoções por período e cupons aplicáveis **na próxima compra** (`usos_por_jogador`).
@@ -69,3 +70,5 @@ Cargos: `jogador`, `admin`, `dono`.
 | 2026-11-29 | Teto diário de ajuste de Ryō por admin em `50.000` | Mitigar abuso de conta admin mantendo autonomia | `0010_correcoes.sql` (`loja_config.teto_ajuste_ryo_diario`) |
 | 2026-11-29 | Cookie único `sw3-tema` com `{ modo, cor, kana }` | Sem FOUC em tema e letras de fundo, sem `data-accent` | `src/lib/tema.ts`, `src/app/layout.tsx` |
 | 2026-11-29 | Regras avançadas de desconto de evento (`evento_regras`) | Mantido pendente de confirmação do dono do projeto | decisão pendente (o antigo PROMPT_MELHORIA_GERAL.md saiu do repositório) |
+| 2026-12-14 | Loja de Ryo em aba própria, sem misturar com S-Ryo; só ID 1000+ | Moedas diferentes (1 S-Ryo = 100 Ryo); a importação automática pegava IDs de 3 dígitos | `20261214000068_loja_ryo.sql`, `src/components/LojaRyoView.tsx` |
+| 2026-12-14 | Itens de Ryo sem imagem ganham thumb desenhada (objeto + detalhe + cor da categoria) | Visual igual ao da loja de S-Ryo sem depender de arte manual | `src/components/ArteItemRyo.tsx` |

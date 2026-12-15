@@ -1,4 +1,6 @@
-/* Loja de Ryo (aba própria da /loja). Cor de moeda diferente da S Ryō para as duas lojas não se confundirem. */
+/* Loja de Ryo (aba própria da /loja), no mesmo visual da loja de S Ryō:
+   cartões ofuda com thumb octogonal em cima, chips e títulos na fonte Ninja Naruto.
+   Só a moeda (両, verde) é diferente, para as duas moedas não se confundirem. */
 .loja-ryo {
   --ryo-cor: #2f8f6b;
 }
@@ -19,7 +21,7 @@
   height: 20px;
   border-radius: 50%;
   border: 2px solid var(--ol);
-  background: #2f8f6b;
+  background: var(--ryo-cor, #2f8f6b);
   color: #fff8e6;
   font-size: 0.72rem;
   font-weight: 700;
@@ -27,29 +29,78 @@
   vertical-align: -4px;
 }
 
+/* ---- Faixa de abertura com o saldo ---- */
 .ryo-faixa {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 14px 16px;
-  margin-bottom: 16px;
-  background: var(--paper);
+  gap: 14px 20px;
+  padding: 16px 18px;
+  margin: 4px 0 22px;
+  background:
+    radial-gradient(circle at 1.5px 1.5px, color-mix(in srgb, var(--acc) 30%, transparent) 1.2px, transparent 1.7px) 0 0 / 9px 9px,
+    var(--paper);
   border: 3px solid var(--ol);
-  border-left: 10px solid var(--ryo-cor);
   border-radius: 14px;
   box-shadow: 4px 4px 0 var(--sombra);
+  overflow: hidden;
 }
 
-.ryo-faixa > div:first-child {
-  flex: 1 1 280px;
+.ryo-faixa::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 8px;
+  background: var(--acc);
+  border-bottom: 3px solid var(--ol);
+}
+
+.ryo-faixa-txt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1 1 300px;
+  padding-top: 6px;
+}
+
+.ryo-faixa-k {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  clip-path: var(--tb-forma);
+  background: var(--ryo-cor);
+  color: #fff8e6;
+  font-size: 1.9rem;
+  font-weight: 800;
+  filter: drop-shadow(3px 3px 0 var(--sombra));
+}
+
+.ryo-faixa-tit {
+  display: block;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.7rem;
+  line-height: 1.05;
+  color: var(--laranja, var(--acc));
+  -webkit-text-stroke: 1.2px var(--tinta);
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 var(--tinta);
+}
+
+html[data-mode="escuro"] .ryo-faixa-tit {
+  -webkit-text-stroke-color: #0b0401;
+  text-shadow: 2px 2px 0 #0b0401;
 }
 
 .ryo-faixa p {
-  margin: 4px 0 0;
-  color: var(--txt-2);
+  margin: 6px 0 0;
+  color: var(--text-2);
   line-height: 1.45;
+  max-width: 62ch;
 }
 
 .ryo-saldo {
@@ -57,63 +108,115 @@
   justify-items: end;
   gap: 2px;
   text-align: right;
+  padding: 8px 14px;
+  background: var(--paper);
+  border: 2.5px solid var(--ol);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--ol);
+  padding-top: 10px;
 }
 
 .ryo-saldo strong {
-  font-size: 1.4rem;
+  font-size: 1.5rem;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ryo-saldo strong .ryo-ic {
+  width: 24px;
+  height: 24px;
+  font-size: 0.85rem;
 }
 
 .ryo-saldo small {
-  color: var(--txt-3);
+  color: var(--text-3);
 }
 
-.ryo-filtros {
-  display: grid;
-  gap: 10px;
-  margin-bottom: 14px;
+/* ---- Chips de categoria com a cor da categoria ---- */
+.ryo-chip {
+  gap: 8px;
 }
 
-.ryo-busca {
-  min-height: 44px;
-  width: 100%;
-  padding: 0 14px;
-  border: 3px solid var(--ol);
-  border-radius: 12px;
-  background: var(--paper);
-  color: var(--text);
-  font-size: 1rem;
+.ryo-chip i {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  transform: rotate(45deg);
+  background: var(--rc);
+  border: 1.5px solid var(--ol);
 }
 
-.ryo-cats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.ryo-cats button {
-  min-height: 40px;
-  padding: 0 12px;
-  border: 2px solid var(--ol);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--txt-2);
-}
-
-.ryo-cats button[aria-pressed="true"] {
-  background: var(--ryo-cor);
+.ryo-chip[aria-pressed="true"] {
+  background: var(--rc);
   color: #fff8e6;
 }
 
-.ryo-sec {
-  margin-bottom: 22px;
+.ryo-chip[aria-pressed="true"] i {
+  background: #fff8e6;
 }
 
+/* ---- Seções por categoria ---- */
+.ryo-sec {
+  margin-bottom: 26px;
+}
+
+.ryo-sec-h {
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.ryo-sec-h h3 {
+  font-size: 1.7rem;
+  line-height: 1.05;
+  white-space: nowrap;
+  color: var(--rc);
+  -webkit-text-stroke: 1.2px var(--tinta);
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 var(--tinta);
+}
+
+html[data-mode="escuro"] .ryo-sec-h h3 {
+  -webkit-text-stroke-color: #0b0401;
+  text-shadow: 2px 2px 0 #0b0401;
+}
+
+.ryo-sec-h .brush {
+  margin-bottom: 0;
+}
+
+.ryo-sec-n {
+  flex: none;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 2.5px solid var(--ol);
+  background: var(--rc);
+  color: #fff8e6;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 620px) {
+  .ryo-sec-h h3,
+  .ryo-faixa-tit {
+    font-size: 1.4rem;
+    white-space: normal;
+  }
+}
+
+/* ---- Cartão ---- */
 .ryo-card {
   cursor: pointer;
   font: inherit;
+}
+
+.ryo-card .rar {
+  width: 100%;
 }
 
 .ryo-card .ofuda-desc {
@@ -123,19 +226,63 @@
   overflow: hidden;
 }
 
-.ryo-usos {
-  margin-left: auto;
-  font-size: 0.78rem;
-  color: var(--txt-3);
+.ryo-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0 10px;
 }
 
-.ryo-req {
-  display: block;
-  margin-top: 4px;
-  color: var(--txt-2);
-  font-size: 0.8rem;
+.ryo-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ol);
+  background: color-mix(in srgb, var(--rc) 16%, var(--paper));
+  color: var(--text);
+}
+
+.ryo-tag.req {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+.ryo-card .pr .ryo-ic {
+  margin-right: 2px;
 }
 
 .ryo-desc {
   white-space: pre-line;
+}
+
+/* Ilustração gerada (itens sem imagem): ocupa a moldura inteira,
+   sem o traço fino que a moldura aplica aos ícones simples. */
+.tb-in svg.ryo-arte {
+  width: 100% !important;
+  height: 100% !important;
+  fill: initial;
+  stroke: none;
+  stroke-width: initial;
+  display: block;
+}
+
+.ofuda.out .tb-in svg.ryo-arte {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+@media (max-width: 560px) {
+  .ryo-saldo {
+    flex: 1 1 100%;
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    align-items: center;
+    text-align: left;
+  }
+  .ryo-saldo strong {
+    grid-row: span 2;
+    justify-self: end;
+    order: 2;
+  }
 }

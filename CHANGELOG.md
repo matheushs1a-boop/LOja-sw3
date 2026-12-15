@@ -1,5 +1,15 @@
 # Changelog
 
+## [loja-ryo] — 14/12/2026
+
+### Adicionado
+- Aba **Loja de Ryo** em `/loja?loja=ryo`, separada da loja de S-Ryo: itens do bot Iro com ID 1000+,
+  pagos em Ryo, com usos, requisitos, prazo e estoque (80–99 = ∞). Migration `0068` (`loja_ryo`,
+  `meu_ryo`, `comprar_item_ryo`, `compras_ryo`) e trava para item de Ryo nunca entrar na tabela `itens`.
+- Visual da aba Ryo igual ao da S-Ryo: faixa com saldo, "Todos os itens", busca + ordem, chips com a cor
+  da categoria, seções por categoria com contador e cartões ofuda.
+- `ArteItemRyo.tsx`: ilustração gerada para itens de Ryo sem imagem (objeto, detalhe e cor pela categoria).
+
 ## [otimizacao-total] — 07/12/2026 (publicado na `main` em e6fd0c5; medição DEPOIS em 08/12)
 
 ### Corrigido
