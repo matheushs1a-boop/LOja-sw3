@@ -123,3 +123,62 @@ Conferido e **sem problema**: funções de dinheiro (`comprar_item`, `abrir_loot
 3. Publicar a branch na `main` (deploy). As migrations já estão no banco e o site atual é compatível com elas.
 4. Recompensas, cupons e lootbox não pagam Ryō (só S Ryō/S Token). Incluir Ryō como prêmio muda regra do RPG: decisão do Matheus.
 5. Mandar o print de Egress do painel (Organization → Usage) para fechar o antes/depois.
+
+## 11. Página completa e edição dos itens da Loja de Ryō (16/12/2026, Claude, branch `claude/ryo-pagina-item`)
+
+### O que mudou e por quê
+A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edição da staff); a de Ryō só tinha o modal de compra. Os itens de Ryō ficam em `leth_shop_stock` (do bot), e as ferramentas da staff dependiam de `itens.id`. **Nada foi copiado para `itens`** (0068 e o gatilho `itens_sem_item_ryo` intactos).
+
+- **Banco (0073, aplicada):**
+  - Tabelas `ryo_item_detalhes`, `ryo_item_notas` e `ryo_item_tecnicas`, ligadas ao `item_id` do bot com `on update cascade` (acompanham o `leth_trocar_item_id`). RLS ligada, leitura só `is_moderador()`, sem escrita direta.
+  - Funções `ryo_item_detalhe`, `staff_ryo_item_salvar`/`_situacao`/`_descricao`/`_nota_salvar`/`_nota_remover`/`_tecnica_salvar`/`_tecnica_remover`/`_tecnicas_ordem` e `staff_ryo_proximo_id`. Cada uma confere staff e grava em `audit_log`.
+  - **Versão do item** (md5 dos campos editáveis + estoque): se uma compra ou uma edição pelo Discord mudou o item, a gravação é recusada e a página recarrega.
+  - `loja_ryo()` passa a mostrar à staff os itens com prazo vencido (sem venda), para reabrir; a compra continua recusando.
+- **Regras do bot respeitadas** (lidas em `IRO MAN/Iro-main/loja_admin.py` e `leth_shop.py`):
+  - nome com até 60 caracteres, sem `|`, crase ou `@`, não só números, e único sem acento/maiúscula entre os não excluídos das duas lojas;
+  - descrição curta até 500; categoria até 50; preço inteiro de até 9 dígitos (0 = não vende);
+  - usos 0 (infinito) a 1.000.000; requisitos `level:N,cargo:ID`; imagem http(s);
+  - estoque 80–99 = infinito (o formulário tem "Estoque infinito", grava 99 e recusa 80–99 digitado);
+  - ID nunca reaproveitado; `editado = true` e `atualizado_por` = Discord ID da staff, como o `!edititem`.
+- **Cache do bot:** ele relê `leth_shop_stock` do Supabase ao abrir a loja, trocar de página, comprar e usar (`_stock_rows`). A edição do site vale no Discord na interação seguinte.
+- **Site:**
+  - `/loja/ryo/[id]`, no visual da página de S Ryō (só staff, conferido no servidor e no banco).
+  - O cartão da vitrine vira link; "Comprar" na página abre o modal de sempre. O modal mostra "Ver mais" quando não foi aberto pela página.
+  - "Voltar para a loja" volta com busca/categoria/ordem (na URL: `rq`, `rcat`, `rord`) e a mesma rolagem.
+  - Staff: Editar item, Novo item (sugere o próximo ID ≥ 1000), Retirar da venda / Reativar, Excluir (confirmação; compras e inventários ficam).
+  - Descrição longa, notas e técnicas usam os **mesmos componentes** da loja de S Ryō (`FerramentasItemStaff` com a prop `acoes`).
+- **Consumo:**
+  - a vitrine continua sem descrição longa, notas e técnicas: só a página do item carrega (1 RPC + saldo);
+  - a vitrine fica 60 s em memória na aba, então voltar de um item não refaz a consulta; compra e edição apagam esse cache;
+  - imagens e mídia de técnica **só por link** (R2 ainda inativo; nenhum upload novo no Supabase, REGRAS L3).
+
+### Arquivos
+- `supabase/migrations/20261216000073_loja_ryo_pagina_item.sql` + `supabase/desfazer/…_desfazer.sql` (backup em `~/backups-irobrain/20261216-antes-0073/`).
+- `src/app/loja/ryo/[id]/page.tsx`, `LojaRyoItemCliente.tsx`, `src/app/loja/ryo-item-actions.ts`, `src/components/staff/EditorItemRyo.tsx`.
+- `src/components/CompraRyo.tsx` (modal + thumb, saídos da vitrine), `src/components/DescricaoMarkdown.tsx`, `src/lib/loja-ryo.ts`, `src/lib/loja-ryo-cache.ts`.
+- Alterados: `LojaRyoView.tsx`, `FerramentasItemStaff.tsx`, `LojaItemCliente.tsx` (só passou a importar o `DescricaoMarkdown`), `ryo-actions.ts`, `loja-ryo.css`.
+
+### Testes feitos
+- PGlite, com as funções reais da produção + 0073 (15 casos):
+  - player e visitante barrados; criar; ID e nome repetidos recusados; validações do bot; editar;
+  - "item mudou" recusado; preço 0 desativa; retirar/reativar; prazo vencido;
+  - descrição, notas e técnicas; troca de ID leva os detalhes junto; excluir preserva compras;
+  - compra normal continua igual.
+  Também desfazer → reaplicar.
+- **Produção, em transação desfeita no fim** (nada gravado; conferido 0 linhas depois):
+  - player recusado, vitrine vazia para ele;
+  - criar, editar, versão velha recusada, nome repetido recusado, retirar/reativar;
+  - descrição, nota e 2 técnicas reordenadas;
+  - linha no formato do bot (`moeda=ryo`, `editado`, autor = Discord ID); excluir some da vitrine; 9 registros em `audit_log`.
+- API como visitante: as RPCs nem aparecem (404) e a tabela de notas recusa leitura.
+- Telas (dados reais do item 1017/1002 + notas/técnicas de exemplo, Modo Staff forçado num teste local): 390 px e 1280 px, claro e escuro, staff e player, formulário de edição, aviso 80–99.
+- Vitrine: filtros da URL, botão Novo item, abrir item → voltar (rolagem 1400 → 1400, filtros mantidos, nenhuma consulta nova).
+- Página de S Ryō comparada pixel a pixel com a do ar: igual (só o selo do modo dev difere).
+- `tsc`, `eslint` (0 erros), `npm run test:consumo` 19/19, build ok (Worker 2,26 MiB gzip).
+
+### O que falta / depende do Matheus
+1. Publicar (merge na `main`). A 0073 já está no banco e é compatível com o site atual.
+2. Testar logado como staff: criar um item de teste, editar cada campo, retirar/reativar, excluir; conferir no Discord (`!loja` → Loja de Ryo).
+3. "Retirar da venda" no site = `ativo = false`. Se alguém editar esse item pelo `!edititem` do bot, o bot volta a ativá-lo (o bot liga `ativo` sempre que o preço é maior que 0).
+4. Upload de imagem da Loja de Ryō: só depois do R2.
+5. Regra sugerida para aprovação: *"Recurso que existe na loja de S Ryō (página, descrição, edição) deve existir também na Loja de Ryō, salvo decisão do Matheus."*
