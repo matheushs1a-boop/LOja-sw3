@@ -185,8 +185,7 @@ export default function LojaPage() {
         <h1 id="h-loja" className="sr">
           Loja de Ryo
         </h1>
-        {abas}
-        <LojaRyoView />
+        <LojaRyoView abas={abas} />
       </section>
     );
   }
@@ -196,7 +195,6 @@ export default function LojaPage() {
       <h1 id="h-loja" className="sr">
         Loja SW3
       </h1>
-      {abas}
 
       <BannerFestival evento={eventoAtivo} />
       {catalogoIndisponivel ? (
@@ -225,6 +223,7 @@ export default function LojaPage() {
           </h2>
           <span className="brush" aria-hidden="true" />
         </div>
+        {abas}
         {isAdmin ? (
           <div className="acts">
             <button type="button" className="btn sm" onClick={() => setCriandoItem(true)}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArteItemRyo, corCategoriaRyo } from "@/components/ArteItemRyo";
 import { BottomSheet } from "@/components/BottomSheet";
 import { SwIcon } from "@/components/Icons";
@@ -73,7 +73,8 @@ function rotuloCategoria(c: string) {
   return NOME_CATEGORIA[chaveCategoria(c)] ?? c;
 }
 
-export function LojaRyoView() {
+/** `abas`: o seletor S-Ryo / Ryo, mostrado ao lado de "Todos os itens" (igual à loja de S-Ryo). */
+export function LojaRyoView({ abas }: { abas?: ReactNode }) {
   const { autenticado } = useApp();
   const [itens, setItens] = useState<ItemRyo[] | null>(null);
   const [conta, setConta] = useState<ContaRyo | null>(null);
@@ -174,11 +175,14 @@ export function LojaRyoView() {
         ) : null}
       </div>
 
-      <div className="sec-h">
-        <h2>
-          <NarutoText>Todos os itens</NarutoText>
-        </h2>
-        <span className="brush" aria-hidden="true" />
+      <div className="ev-head-row" style={{ alignItems: "center", marginBottom: 8 }}>
+        <div className="sec-h" style={{ flex: 1, marginBottom: 0 }}>
+          <h2>
+            <NarutoText>Todos os itens</NarutoText>
+          </h2>
+          <span className="brush" aria-hidden="true" />
+        </div>
+        {abas}
       </div>
 
       {erro ? (

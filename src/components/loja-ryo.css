@@ -5,8 +5,32 @@
   --ryo-cor: #2f8f6b;
 }
 
-.loja-abas {
-  margin-top: 6px;
+/* Seletor S-Ryo / Ryo: fica na linha do "Todos os itens", à direita do título. */
+.tabs.loja-abas {
+  flex: none;
+  gap: 8px;
+  margin: 0;
+  border-bottom: 0;
+  overflow: visible;
+}
+
+.tabs.loja-abas button {
+  margin-bottom: 0;
+}
+
+/* Celular: as duas abas dividem a largura, abaixo do título; o subtítulo da moeda some. */
+@media (max-width: 620px) {
+  .tabs.loja-abas {
+    flex: 1 1 100%;
+  }
+  .tabs.loja-abas button {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 0 8px;
+  }
+  .tabs.loja-abas .loja-aba-moeda {
+    display: none;
+  }
 }
 
 .loja-abas .loja-aba-moeda {
