@@ -350,6 +350,11 @@ export interface JogadorPerfil {
   ryo: number;
   /** S Token no bot Iro (player_status.s_token). */
   stoken: number;
+  /**
+   * Ryō do bot (player_vars.vars ->> 'ryo'): OUTRA moeda, não é o `ryo` acima (que é S Ryō).
+   * Ausente = não lido. Mostrar sempre com MoedaRyoBot.
+   */
+  ryoBot?: number;
   /** XP total no bot Iro (player_status.xp). Ausente = não lido. */
   xp?: number;
   /** Nível derivado do xp (0–100), pela regra do bot. */

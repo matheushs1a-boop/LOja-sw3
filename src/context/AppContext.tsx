@@ -1107,7 +1107,7 @@ export function AppProvider({
             return;
           }
           if (!resposta.ok) throw new Error();
-          const novo: { usuarioId: string; ryo: number; stoken: number; xp?: number; nivel?: number;
+          const novo: { usuarioId: string; ryo: number; stoken: number; ryoBot?: number; xp?: number; nivel?: number;
             inventario: ItemInventario[]; extrato?: TransacaoRyo[] } = await resposta.json();
           if (controller.signal.aborted) return;
           setInitialData((atual) => {
@@ -1116,6 +1116,7 @@ export function AppProvider({
               ...atual, inventario: novo.inventario,
               ...(novo.extrato ? { extrato: novo.extrato, extratoCarregado: true } : {}),
               usuarioAtual: { ...atual.usuarioAtual, ryo: novo.ryo, stoken: novo.stoken,
+                ryoBot: novo.ryoBot ?? atual.usuarioAtual.ryoBot,
                 xp: novo.xp ?? atual.usuarioAtual.xp, nivel: novo.nivel ?? atual.usuarioAtual.nivel },
             };
           });

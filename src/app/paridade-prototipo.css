@@ -2790,6 +2790,13 @@ html .sh-art.tbs, html[data-mode] .sh-art.tbs {
    ========================================================================== */
 .purse-token { color: #3B1F66; }
 .purse-token .ryo-u { color: #5B3A8C; }
+/* Ryō do bot: terceira moeda, verde da nota. No celular estreito fica só no perfil (falta espaço no topo). */
+.purse-ryo-bot { color: #1E5A3A; }
+.purse-ryo-bot .ryo-u { color: #2F7A52; }
+html[data-mode="escuro"] .purse-ryo-bot { color: #8FE0B0; }
+html[data-mode="escuro"] .purse-ryo-bot .ryo-u { color: #8FE0B0; }
+.stat-card .ryo-bot-ic { width: 30px; height: 30px; vertical-align: -0.24em; }
+@media (max-width: 559px) { .purse-ryo-bot { display: none; } }
 .pg-saldos { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
 .pg-saldos > span {
   display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
@@ -3634,4 +3641,24 @@ html[data-mode="escuro"] .auth-menu-sair:focus-visible {
   font-weight: 800;
   line-height: 15px;
   letter-spacing: 0.04em;
+}
+
+/* Topo no computador: o menu nunca quebra em duas linhas (com Modo Staff + 3 moedas faltava espaço).
+   Quando aperta, somem os rótulos (ficam ícone + número; o nome continua no aria-label/title). */
+@media (min-width: 900px) {
+  .dnav { flex-wrap: nowrap; }
+  .top-r .purse-ryo-bot .ryo-u,
+  .top-r .proto .proto-lbl { display: none; }
+}
+@media (min-width: 900px) and (max-width: 1599px) {
+  .top-r .purse .ryo-u { display: none; }
+}
+@media (min-width: 900px) and (max-width: 1099px) {
+  .top-r .auth-user-name { display: none; }
+}
+@media (min-width: 900px) and (max-width: 1023px) {
+  .dnav { margin-left: 4px; }
+  .dnav a { padding: 0 6px; font-size: 0.88rem; }
+  .top-r { gap: 4px; }
+  .top-r .purse { padding: 0 7px; }
 }

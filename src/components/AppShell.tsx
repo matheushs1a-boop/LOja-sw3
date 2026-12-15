@@ -157,6 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Header
           saldo={saldo}
           saldoStoken={saldoStoken}
+          saldoRyoBot={usuarioAtual?.ryoBot}
           isAdmin={isAdmin}
           isAdminPainel={isAdminPainel}
           podeUsarStaff={podeUsarStaff}

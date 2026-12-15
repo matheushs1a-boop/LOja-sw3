@@ -21,7 +21,7 @@ import "@/components/giro-animacao.css";
 const ModalGiro = dynamic(() => import("@/components/ModalGiro").then((m) => m.ModalGiro), {
   ssr: false,
 });
-import { MoedaRyo } from "@/components/MoedaRyo";
+import { MoedaRyo, MoedaRyoBot } from "@/components/MoedaRyo";
 import { GIROS, tipoGiroDoItem, type TipoGiro } from "@/lib/giros";
 import { ITEM_TUBO_CELULAS, iconeEhImagem } from "@/lib/spin-clas";
 import { carregarSpinClasAction, girarClaAction } from "@/app/spin/actions";
@@ -412,6 +412,14 @@ export default function PerfilPage() {
                   </b>
                   <small>S Token disponíveis</small>
                 </div>
+                {typeof usuarioAtual?.ryoBot === "number" ? (
+                  <div className="stat-card ryo-bot full">
+                    <b>
+                      <MoedaRyoBot /> {formatarRyo(usuarioAtual.ryoBot)}
+                    </b>
+                    <small>Ryō disponíveis (moeda do bot)</small>
+                  </div>
+                ) : null}
                 {typeof perfil.xp === "number" ? (
                   <div className="stat-card full">
                     <BarraNivel xp={perfil.xp} />

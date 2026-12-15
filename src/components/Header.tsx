@@ -1,5 +1,6 @@
 "use client";
 
+import { MoedaRyoBot } from "@/components/MoedaRyo";
 import { memo, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -22,6 +23,8 @@ interface ContaDiscordLembrada {
 export interface HeaderProps {
   saldo: number;
   saldoStoken?: number;
+  /** Ryō do bot (outra moeda). Ausente = não mostra. */
+  saldoRyoBot?: number;
   /** Modo Staff ligado. */
   isAdmin: boolean;
   /** Modo Staff de DONO/ADM: mostra o link do painel /admin. */
@@ -65,6 +68,7 @@ const NAV_ITEMS: NavLinkItem[] = [
 export const Header = memo(function Header({
   saldo,
   saldoStoken = 0,
+  saldoRyoBot,
   isAdmin,
   isAdminPainel = false,
   podeUsarStaff = false,
@@ -474,6 +478,19 @@ export const Header = memo(function Header({
                   <span>{formatarRyo(saldoStoken)}</span>
                   <span className="ryo-u">S Token</span>
                 </Link>
+
+                {typeof saldoRyoBot === "number" ? (
+                  <Link
+                    href="/perfil"
+                    className="purse purse-ryo-bot"
+                    aria-label={`Seu saldo: ${formatarRyo(saldoRyoBot)} Ryō`}
+                    onClick={dentroDaGarganta ? (e) => tentarIrBloqueado(e, "Meu ninja") : undefined}
+                  >
+                    <MoedaRyoBot />
+                    <span>{formatarRyo(saldoRyoBot)}</span>
+                    <span className="ryo-u">Ryō</span>
+                  </Link>
+                ) : null}
 
                 {botaoAjustes}
 

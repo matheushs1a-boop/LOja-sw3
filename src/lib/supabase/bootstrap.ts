@@ -383,6 +383,7 @@ export async function carregarFinanceiro(supabase: SupabaseServidor, userId: str
   const nivel = xp.data?.[0] ? progressoNivel(Number(xp.data[0].xp ?? 0)) : undefined;
   return {
     usuarioId: userId, ryo: Number(saldo.sryo), stoken: Number(saldo.s_token),
+    ...(saldo.ryo != null ? { ryoBot: Number(saldo.ryo) } : {}),
     ...(nivel ? { xp: nivel.xp, nivel: nivel.nivel } : {}),
     inventario: mapearInventario(inventario.data ?? []),
     ...(extrato ? { extrato: mapearExtrato(extrato.data ?? []) } : {}),
@@ -583,9 +584,11 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
       }) | null;
       const perfilErro = perfilRes?.error;
       if (perfilErro || saldosErro) leituraFalhou = true;
-      const saldos = new Map<string, { sryo: number; stoken: number }>();
-      for (const s of (saldosData ?? []) as { jogador_id: string; sryo: number | string; s_token: number | string }[]) {
-        saldos.set(String(s.jogador_id), { sryo: Number(s.sryo), stoken: Number(s.s_token) });
+      const saldos = new Map<string, { sryo: number; stoken: number; ryoBot?: number }>();
+      for (const s of (saldosData ?? []) as { jogador_id: string; sryo: number | string; s_token: number | string; ryo?: number | string | null }[]) {
+        saldos.set(String(s.jogador_id), {
+          sryo: Number(s.sryo), stoken: Number(s.s_token), ...(s.ryo != null ? { ryoBot: Number(s.ryo) } : {}),
+        });
       }
       const xps = new Map<string, number>();
       if (!xpRes.error) {
@@ -614,6 +617,7 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
           cargo,
           ryo: saldos.get(String(meuPerfil.id))?.sryo ?? 0,
           stoken: saldos.get(String(meuPerfil.id))?.stoken ?? 0,
+          ...(saldos.get(String(meuPerfil.id))?.ryoBot != null ? { ryoBot: saldos.get(String(meuPerfil.id))!.ryoBot } : {}),
           ...comXp(String(meuPerfil.id)),
           notas: [],
         };
@@ -741,6 +745,7 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
               cargo,
               ryo: parseNumeroBot(psRes.data?.sryo),
               stoken: parseNumeroBot(psRes.data?.s_token),
+              ...(pvRes.error ? {} : { ryoBot: parseNumeroBot((pvRes.data?.vars as Record<string, unknown> | null)?.ryo) }),
               ...(psRes.error
                 ? {}
                 : (() => {
@@ -921,13 +926,16 @@ export async function carregarDadosStaffAdmin(): Promise<{
   const [perfisRes, saldosRes, xpRes, notasRes, vendasRes] = valor;
   if (perfisRes.error) return { ok: false, jogadores: [], vendasHoje: 0 };
 
-  const saldos = new Map<string, { sryo: number; stoken: number }>();
+  const saldos = new Map<string, { sryo: number; stoken: number; ryoBot?: number }>();
   for (const s of (saldosRes.data ?? []) as {
     jogador_id: string;
     sryo: number | string;
     s_token: number | string;
+    ryo?: number | string | null;
   }[]) {
-    saldos.set(String(s.jogador_id), { sryo: Number(s.sryo), stoken: Number(s.s_token) });
+    saldos.set(String(s.jogador_id), {
+      sryo: Number(s.sryo), stoken: Number(s.s_token), ...(s.ryo != null ? { ryoBot: Number(s.ryo) } : {}),
+    });
   }
   const xps = new Map<string, number>();
   if (!xpRes.error) {
@@ -972,6 +980,7 @@ export async function carregarDadosStaffAdmin(): Promise<{
       cargo: (pf.cargo ?? "jogador") as CargoUsuario,
       ryo: saldos.get(id)?.sryo ?? 0,
       stoken: saldos.get(id)?.stoken ?? 0,
+      ...(saldos.get(id)?.ryoBot != null ? { ryoBot: saldos.get(id)!.ryoBot } : {}),
       ...(pXp ? { xp: pXp.xp, nivel: pXp.nivel } : {}),
       notas: notasPorJogador.get(id) ?? [],
     };
