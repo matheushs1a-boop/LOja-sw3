@@ -68,6 +68,29 @@ function rotuloCategoria(c: string) {
   return NOME_CATEGORIA[chaveCategoria(c)] ?? c;
 }
 
+/**
+ * Seções da Loja de Ryō no site (decisão do dono em 15/12/2026): o bot tem várias categorias,
+ * aqui elas se juntam em três. Só muda a exibição; o bot continua com as categorias dele.
+ *   Substância = Consumível/Substância · Suporte = Técnica(s)/Suporte · Item = o resto.
+ */
+type GrupoRyo = "item" | "substancia" | "suporte";
+const GRUPOS_RYO: { chave: GrupoRyo; nome: string; cor: string }[] = [
+  { chave: "item", nome: "Item", cor: "#D9402B" },
+  { chave: "substancia", nome: "Substância", cor: "#2F8F6B" },
+  { chave: "suporte", nome: "Suporte", cor: "#6B3FA0" },
+];
+
+function grupoRyo(c: string): GrupoRyo {
+  const k = chaveCategoria(c);
+  if (k === "consumivel" || k === "substancia") return "substancia";
+  if (k === "tecnica" || k === "suporte") return "suporte";
+  return "item";
+}
+
+function dadosGrupo(g: string) {
+  return GRUPOS_RYO.find((x) => x.chave === g) ?? GRUPOS_RYO[0];
+}
+
 /** `abas`: o seletor S-Ryo / Ryo, mostrado ao lado de "Todos os itens" (igual à loja de S-Ryo). */
 export function LojaRyoView({ abas }: { abas?: ReactNode }) {
   const { autenticado } = useApp();
@@ -100,20 +123,16 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
     };
   }, []);
 
-  // Uma entrada por categoria (singular/plural juntos), na ordem alfabética do rótulo.
+  // Chips: os grupos que têm itens, na ordem Item → Substância → Suporte.
   const categorias = useMemo(() => {
-    const mapa = new Map<string, string>();
-    for (const i of itens ?? []) {
-      const k = chaveCategoria(i.categoria);
-      if (!mapa.has(k)) mapa.set(k, rotuloCategoria(i.categoria));
-    }
-    return Array.from(mapa.entries()).sort(([, a], [, b]) => a.localeCompare(b, "pt-BR"));
+    const presentes = new Set((itens ?? []).map((i) => grupoRyo(i.categoria)));
+    return GRUPOS_RYO.filter((g) => presentes.has(g.chave)).map((g) => [g.chave, g.nome] as [string, string]);
   }, [itens]);
 
   const filtrados = useMemo(() => {
     const q = semAcento(busca);
     const lista = (itens ?? []).filter((i) => {
-      if (categoria && chaveCategoria(i.categoria) !== categoria) return false;
+      if (categoria && grupoRyo(i.categoria) !== categoria) return false;
       if (q && !semAcento(`${i.nome} ${i.descricao ?? ""} ${i.id}`).includes(q)) return false;
       return true;
     });
@@ -128,14 +147,12 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
     if (categoria || ordem) return [["", filtrados] as [string, ItemRyo[]]];
     const mapa = new Map<string, ItemRyo[]>();
     for (const i of filtrados) {
-      const k = chaveCategoria(i.categoria);
+      const k = grupoRyo(i.categoria);
       const lista = mapa.get(k) ?? [];
       lista.push(i);
       mapa.set(k, lista);
     }
-    return Array.from(mapa.entries()).sort(([a], [b]) =>
-      rotuloCategoria(a).localeCompare(rotuloCategoria(b), "pt-BR"),
-    );
+    return GRUPOS_RYO.filter((g) => mapa.has(g.chave)).map((g) => [g.chave, mapa.get(g.chave)!] as [string, ItemRyo[]]);
   }, [categoria, filtrados, ordem]);
 
   return (
@@ -216,7 +233,7 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
                   className="chip ryo-chip"
                   data-som="ui_clique"
                   aria-pressed={categoria === k}
-                  style={{ "--rc": corCategoriaRyo(rotulo) } as CSSProperties}
+                  style={{ "--rc": dadosGrupo(k).cor } as CSSProperties}
                   onClick={() => setCategoria(k)}
                 >
                   <i aria-hidden="true" />
@@ -261,11 +278,11 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
             </div>
           ) : (
             grupos.map(([k, lista]) => (
-              <section key={k || "lista"} className="ryo-sec" aria-label={k ? rotuloCategoria(k) : "Itens"}>
+              <section key={k || "lista"} className="ryo-sec" aria-label={k ? dadosGrupo(k).nome : "Itens"}>
                 {k ? (
-                  <div className="sec-h ryo-sec-h" style={{ "--rc": corCategoriaRyo(rotuloCategoria(k)) } as CSSProperties}>
+                  <div className="sec-h ryo-sec-h" style={{ "--rc": dadosGrupo(k).cor } as CSSProperties}>
                     <h3>
-                      <NarutoText>{rotuloCategoria(k)}</NarutoText>
+                      <NarutoText>{dadosGrupo(k).nome}</NarutoText>
                     </h3>
                     <span className="brush" aria-hidden="true" />
                     <span className="ryo-sec-n">{lista.length}</span>
@@ -466,7 +483,7 @@ function CompraRyo({
               </h2>
               <p className="rar" style={{ "--rc": corCategoriaRyo(rotuloCategoria(item.categoria)) } as CSSProperties}>
                 <i aria-hidden="true" />
-                Loja de Ryō · {rotuloCategoria(item.categoria)} · ID {item.id}
+                Loja de Ryō · {dadosGrupo(grupoRyo(item.categoria)).nome} · {rotuloCategoria(item.categoria)} · ID {item.id}
               </p>
             </div>
           </div>
