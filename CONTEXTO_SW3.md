@@ -182,3 +182,12 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
 3. "Retirar da venda" no site = `ativo = false`. Se alguém editar esse item pelo `!edititem` do bot, o bot volta a ativá-lo (o bot liga `ativo` sempre que o preço é maior que 0).
 4. Upload de imagem da Loja de Ryō: só depois do R2.
 5. Regra sugerida para aprovação: *"Recurso que existe na loja de S Ryō (página, descrição, edição) deve existir também na Loja de Ryō, salvo decisão do Matheus."*
+
+## 12. Seções editáveis e textos mais curtos na Loja de Ryō (16/12/2026, Claude, branch `claude/ryo-categorias`)
+
+- **O que mudou:** a staff cria, renomeia, troca a cor, reordena e remove as seções da vitrine (ex.: "Armas Ninja"), pelo botão **Seções** ao lado dos chips (só no Modo Staff), e escolhe quais categorias do bot entram em cada uma. Uma categoria fica numa seção só. Categoria sem seção vai para a seção padrão, ou para "Outros" se não houver padrão. **Só muda o site:** o bot e a categoria de cada item ficam iguais.
+- **Banco (0074, aplicada):** tabela `ryo_secoes` (RLS, leitura só staff), `ryo_secoes_lista`, `staff_ryo_secao_salvar` / `_remover` / `staff_ryo_secoes_ordem`, `ryo_categoria_chave` (tira acento, maiúsculas e o "s" final de cada palavra, igual ao site). Semente = as 3 seções de antes. Desfazer: `supabase/desfazer/20261216000074_ryo_secoes_desfazer.sql`.
+- **Textos:** a pedido do Matheus, saíram as explicações longas da Loja de Ryō (linha do `!converter` na vitrine, avisos do formulário, rodapé do Comprar, toasts e textos de seção vazia). O aviso do `!converter` só aparece no modal quando falta saldo.
+- **Arquivos:** `src/components/staff/SecoesRyoStaff.tsx` (novo), `src/lib/loja-ryo.ts`, `LojaRyoView.tsx`, `ryo-actions.ts`, `ryo-item-actions.ts`, página do item, `CompraRyo.tsx`, `EditorItemRyo.tsx`, `loja-ryo.css`.
+- **Testes:** PGlite com 6 casos + desfazer/reaplicar; banco real em transação desfeita (player barrado, criar "Armas Ninja" tira a categoria de Item, remover, 2 registros de auditoria, nada gravado); telas a 390 px e 1280 px, claro e escuro (vitrine, lista, formulário e confirmação de remover); tsc, test:consumo 19/19, build ok (2,26 MiB gzip).
+- **Falta:** publicar e testar logado como staff (criar seção, mover categoria, reordenar, remover).
