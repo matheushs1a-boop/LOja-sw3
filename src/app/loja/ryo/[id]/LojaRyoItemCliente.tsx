@@ -7,14 +7,13 @@ import { useMemo, useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
-import { corCategoriaRyo } from "@/components/ArteItemRyo";
 import { ThumbRyo } from "@/components/CompraRyo";
 import { COR_NOTA, DescricaoMarkdown } from "@/components/DescricaoMarkdown";
 import { SwIcon } from "@/components/Icons";
 import { MoedaRyoBot } from "@/components/MoedaRyo";
 import { NarutoText } from "@/components/NarutoText";
 import { formatarDataBrasilia, formatarRyo } from "@/lib/format";
-import { dadosGrupo, estoqueTexto, grupoRyo, rotuloCategoria, textoRequisito, usosTexto } from "@/lib/loja-ryo";
+import { estoqueTexto, rotuloCategoria, secaoDoItem, textoRequisito, usosTexto, type SecaoRyo } from "@/lib/loja-ryo";
 import { invalidarVitrineRyo } from "@/lib/loja-ryo-cache";
 import { podeVoltarPeloHistoricoDaLoja } from "@/lib/retorno-loja";
 import type { AbaTecnica, CorNotaItem, NotaItem, TecnicaItem, TipoTecnica } from "@/types";
@@ -55,7 +54,15 @@ const ACOES_ITEM_RYO: AcoesItemStaff = {
 
 const Ryo = MoedaRyoBot;
 
-export function LojaRyoItemCliente({ detalhe, conta: contaInicial }: { detalhe: DetalheItemRyo; conta: ContaRyo | null }) {
+export function LojaRyoItemCliente({
+  detalhe,
+  conta: contaInicial,
+  secoes,
+}: {
+  detalhe: DetalheItemRyo;
+  conta: ContaRyo | null;
+  secoes: SecaoRyo[] | null;
+}) {
   const router = useRouter();
   const { autenticado, isAdmin, mostrarToast } = useApp();
   const item = detalhe;
@@ -69,8 +76,8 @@ export function LojaRyoItemCliente({ detalhe, conta: contaInicial }: { detalhe: 
   const [confirmarExcluir, setConfirmarExcluir] = useState(false);
   const [mudando, iniciar] = useTransition();
 
-  const cor = corCategoriaRyo(rotuloCategoria(item.categoria));
-  const grupo = dadosGrupo(grupoRyo(item.categoria));
+  const grupo = secaoDoItem(item.categoria, secoes);
+  const cor = grupo.cor;
   const esgotado = item.a_venda && item.quantidade <= 0;
 
   const notas: NotaItem[] = useMemo(
@@ -109,7 +116,7 @@ export function LojaRyoItemCliente({ detalhe, conta: contaInicial }: { detalhe: 
         }
         invalidarVitrineRyo();
         if (acao === "excluir") {
-          mostrarToast(`“${item.nome}” excluído da Loja de Ryō. Compras e inventários continuam.`);
+          mostrarToast(`“${item.nome}” excluído.`);
           router.push(voltarPara);
           return;
         }
@@ -181,7 +188,7 @@ export function LojaRyoItemCliente({ detalhe, conta: contaInicial }: { detalhe: 
             </div>
           </div>
 
-          <p className="sh-desc">{item.descricao || "Sem descrição curta."}</p>
+          <p className="sh-desc">{item.descricao}</p>
 
           <dl className="ledger">
             <div>
@@ -238,11 +245,6 @@ export function LojaRyoItemCliente({ detalhe, conta: contaInicial }: { detalhe: 
               <NarutoText>{!item.a_venda ? "Fora de venda" : esgotado ? "Esgotado" : "Comprar"}</NarutoText>
             </button>
           )}
-          <p className="hint">
-            {!item.a_venda
-              ? "A disponibilidade vem da loja do Iro."
-              : "Paga em Ryō. O item vai para o inventário do bot; use-o pelos comandos do RP."}
-          </p>
         </aside>
 
         {mostrarDesc || mostrarNotas ? (
@@ -269,7 +271,7 @@ export function LojaRyoItemCliente({ detalhe, conta: contaInicial }: { detalhe: 
                 ) : item.descricao_longa ? (
                   <DescricaoMarkdown texto={item.descricao_longa} />
                 ) : (
-                  <p className="vazio">Sem descrição longa. Só a staff vê esta seção vazia.</p>
+                  <p className="vazio">Sem descrição.</p>
                 )}
               </section>
             ) : null}
@@ -304,7 +306,7 @@ export function LojaRyoItemCliente({ detalhe, conta: contaInicial }: { detalhe: 
                     ))}
                   </ul>
                 ) : (
-                  <p className="vazio">Nenhuma nota ainda. Só a staff vê esta seção vazia.</p>
+                  <p className="vazio">Nenhuma nota.</p>
                 )}
               </section>
             ) : null}
@@ -350,7 +352,7 @@ export function LojaRyoItemCliente({ detalhe, conta: contaInicial }: { detalhe: 
                 setEditandoItem(false);
                 invalidarVitrineRyo();
                 if ("mudou" in r) mostrarToast(r.mensagem, { erro: true });
-                else mostrarToast("Item salvo. O bot mostra a mudança na próxima abertura da loja.");
+                else mostrarToast("Item salvo.");
                 router.refresh();
               }}
             />
@@ -382,8 +384,7 @@ export function LojaRyoItemCliente({ detalhe, conta: contaInicial }: { detalhe: 
               <NarutoText>{`Excluir “${item.nome}”?`}</NarutoText>
             </h2>
             <p className="sh-desc">
-              O item sai da Loja de Ryō no site e no Discord. Quem já comprou continua com ele no inventário, e o
-              histórico de compras fica guardado. O ID {item.id} não volta a ser usado.
+              Sai da loja no site e no Discord. Quem já comprou continua com o item.
             </p>
             <div className="acts" style={{ marginTop: 16 }}>
               <button type="button" className="btn sec" disabled={mudando} onClick={() => setConfirmarExcluir(false)}>

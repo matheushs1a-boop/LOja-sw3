@@ -328,3 +328,117 @@ html[data-mode="escuro"] .ryo-sec-h h3 {
   border: 2px dashed color-mix(in srgb, var(--ol) 35%, transparent);
   border-radius: 12px;
 }
+
+/* ---- Seções editáveis (staff) ---- */
+.chips .ryo-chip-editar {
+  border-style: dashed;
+  gap: 6px;
+}
+.chips .ryo-chip-editar svg {
+  width: 15px;
+  height: 15px;
+}
+.ryo-secoes-lista {
+  list-style: none;
+  margin: 0 0 var(--esp-3, 12px);
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ryo-secoes-lista li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 2px solid var(--ol);
+  border-left: 8px solid var(--rc);
+  border-radius: 12px;
+  background: var(--surface, transparent);
+}
+.ryo-secoes-lista li > i {
+  display: none;
+}
+.ryo-secao-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.ryo-secao-txt small {
+  flex-basis: 100%;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.ryo-secao-acoes {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.ryo-secao-acoes .ib {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ol);
+  border-radius: 10px;
+  background: var(--paper, transparent);
+  color: var(--text);
+  cursor: pointer;
+}
+.ryo-secao-acoes .ib:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ryo-secao-acoes .ib svg {
+  width: 18px;
+  height: 18px;
+}
+.ryo-cores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ryo-cor {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--ol);
+  background: var(--c);
+  cursor: pointer;
+}
+.ryo-cor[aria-pressed="true"] {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+.ryo-form .ryo-cor-livre input[type="color"] {
+  width: 44px;
+  height: 34px;
+  padding: 0;
+  border: 2px dashed var(--ol);
+  border-radius: 10px;
+  background: none;
+}
+.ryo-cat-extra {
+  display: flex;
+  gap: 8px;
+}
+.ryo-cat-extra input {
+  flex: 1;
+  min-width: 0;
+}
+.ryo-sec-dona {
+  font-weight: 400;
+  color: var(--text-3, var(--text-2));
+}
+@media (max-width: 420px) {
+  .ryo-secoes-lista li {
+    flex-wrap: wrap;
+  }
+  .ryo-secao-acoes {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

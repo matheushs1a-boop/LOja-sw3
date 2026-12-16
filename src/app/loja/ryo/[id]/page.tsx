@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NarutoText } from "@/components/NarutoText";
 import { getModeradorContext } from "@/lib/supabase/staff";
+import { lerSecoesRyo } from "@/lib/loja-ryo";
 import type { ContaRyo, DetalheItemRyo } from "@/app/loja/ryo-actions";
 import { LojaRyoItemCliente } from "./LojaRyoItemCliente";
 
@@ -37,9 +38,10 @@ export default async function ItemRyoPage({ params }: { params: Promise<{ id: st
   if (!/^[0-9]{4,6}$/.test(id)) {
     return <Aviso titulo="Item não encontrado" texto="Este item não existe na Loja de Ryō." />;
   }
-  const [det, conta] = await Promise.all([
+  const [det, conta, secoes] = await Promise.all([
     supabase.rpc("ryo_item_detalhe", { p_item_id: id }),
     supabase.rpc("meu_ryo"),
+    supabase.rpc("ryo_secoes_lista"),
   ]);
   if (det.error) {
     console.error("ryo_item_detalhe:", det.error.message);
@@ -61,6 +63,7 @@ export default async function ItemRyoPage({ params }: { params: Promise<{ id: st
   return (
     <LojaRyoItemCliente
       detalhe={detalhe}
+      secoes={lerSecoesRyo(secoes.error ? null : secoes.data)}
       conta={c ? { ryo: Number(c.ryo), sryo: Number(c.sryo), nivel: Number(c.nivel) } : null}
     />
   );

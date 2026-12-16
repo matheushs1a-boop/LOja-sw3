@@ -218,3 +218,46 @@ export async function reordenarTecnicasItemRyo(entrada: unknown): Promise<Result
   recarregar(parsed.data.itemId);
   return { ok: true, data: null };
 }
+
+// ---------------------------------------------------------------- Seções da vitrine (0074)
+// Só mudam o site: o bot continua usando a categoria de cada item.
+const secaoSchema = z.object({
+  id: idLinha.nullable(),
+  nome: z.string().trim().min(1).max(30),
+  cor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  categorias: z.array(z.string().trim().min(1).max(50)).max(50),
+  padrao: z.boolean(),
+}).strict();
+
+export async function salvarSecaoRyo(entrada: unknown): Promise<Resultado<{ id: number }>> {
+  const parsed = secaoSchema.safeParse(entrada);
+  if (!parsed.success) return invalido;
+  const { supabase } = await getModeradorContext();
+  if (!supabase) return negado;
+  const s = parsed.data;
+  const { data, error } = await supabase.rpc("staff_ryo_secao_salvar", {
+    p_id: s.id, p_nome: s.nome, p_cor: s.cor, p_categorias: s.categorias, p_padrao: s.padrao,
+  });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível salvar a seção.") };
+  return { ok: true, data: { id: Number(data) } };
+}
+
+export async function removerSecaoRyo(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = z.object({ id: idLinha }).strict().safeParse(entrada);
+  if (!parsed.success) return invalido;
+  const { supabase } = await getModeradorContext();
+  if (!supabase) return negado;
+  const { error } = await supabase.rpc("staff_ryo_secao_remover", { p_id: parsed.data.id });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível remover a seção.") };
+  return { ok: true, data: null };
+}
+
+export async function ordenarSecoesRyo(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = z.object({ ids: z.array(idLinha).min(1).max(20) }).strict().safeParse(entrada);
+  if (!parsed.success) return invalido;
+  const { supabase } = await getModeradorContext();
+  if (!supabase) return negado;
+  const { error } = await supabase.rpc("staff_ryo_secoes_ordem", { p_ids: parsed.data.ids });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível mudar a ordem.") };
+  return { ok: true, data: null };
+}

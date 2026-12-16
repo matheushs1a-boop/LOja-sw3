@@ -99,7 +99,7 @@ export function EditorItemRyo({
     if (!infinito) {
       if (!/^[0-9]{1,7}$/.test(estoque)) return setErro("Estoque: número inteiro.");
       if (ehFaixaInfinita(qtd)) {
-        return setErro("No bot, estoque de 80 a 99 vale como infinito. Marque “Estoque infinito” ou use até 79 (ou 100 ou mais).");
+        return setErro("De 80 a 99 o bot trata como infinito. Marque “Estoque infinito” ou use outro número.");
       }
     }
     const usosNum = usosInfinitos ? 0 : Number(usos);
@@ -156,9 +156,6 @@ export function EditorItemRyo({
       <h2 id="h-editor-ryo" style={{ fontSize: "1.35rem", marginBottom: 6 }}>
         <NarutoText>{item ? "Editar item" : "Novo item da Loja de Ryō"}</NarutoText>
       </h2>
-      <p className="hint" style={{ marginTop: 0, textAlign: "left" }}>
-        Grava direto na loja do bot: o Discord mostra a mudança na próxima vez que a loja for aberta.
-      </p>
       <form className="tform ryo-form" onSubmit={(e) => void salvar(e)} noValidate>
         <div className="row2">
           <label>
@@ -174,13 +171,13 @@ export function EditorItemRyo({
         </div>
 
         <label>
-          Descrição curta ({descricao.trim().length}/500 — aparece no cartão e no bot)
+          Descrição curta ({descricao.trim().length}/500)
           <textarea rows={3} maxLength={500} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
         </label>
 
         <div className="row2">
           <label>
-            Categoria (a do bot)
+            Categoria
             <input maxLength={50} list="ryo-categorias" value={categoria} onChange={(e) => setCategoria(e.target.value)}
               placeholder="Ex.: Arma Ninja, Consumível, Tecnicas" />
             <datalist id="ryo-categorias">
@@ -188,23 +185,20 @@ export function EditorItemRyo({
             </datalist>
           </label>
           <label>
-            Preço em Ryō (0 = não vende)
+            Preço em Ryō
             <input inputMode="numeric" maxLength={9} value={valor} onChange={(e) => setValor(e.target.value.replace(/\D/g, ""))} />
           </label>
         </div>
-        <p className="hint" style={{ margin: "-4px 0 4px" }}>
-          No site, Consumível/Substância vira a seção Substância, Técnica/Suporte vira Suporte e o resto fica em Item.
-        </p>
 
         <fieldset>
           <legend>Estoque e usos</legend>
           <label>
             <input type="checkbox" checked={infinito} onChange={(e) => setInfinito(e.target.checked)} />
-            Estoque infinito (no bot, estoque de 80 a 99 nunca baixa; o site grava 99)
+            Estoque infinito
           </label>
           {infinito ? null : (
             <label>
-              Estoque (não use de 80 a 99)
+              Estoque
               <input inputMode="numeric" maxLength={7} value={estoque} onChange={(e) => setEstoque(e.target.value.replace(/\D/g, ""))} />
             </label>
           )}
@@ -224,11 +218,11 @@ export function EditorItemRyo({
           <legend>Requisitos (todos obrigatórios)</legend>
           <div className="row2">
             <label>
-              Level mínimo (vazio = nenhum)
+              Level mínimo
               <input inputMode="numeric" maxLength={3} value={level} onChange={(e) => setLevel(e.target.value.replace(/\D/g, ""))} />
             </label>
             <label>
-              IDs de cargo do Discord (separe por vírgula)
+              IDs de cargo (separados por vírgula)
               <input autoComplete="off" value={cargos} onChange={(e) => setCargos(e.target.value)}
                 placeholder="Ex.: 1134285247962423356" />
             </label>
@@ -253,22 +247,19 @@ export function EditorItemRyo({
           <legend>Imagem (link)</legend>
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
             <label style={{ flex: "1 1 240px" }}>
-              Link da imagem (vazio = arte gerada pelo nome)
+              Link da imagem
               <input type="url" maxLength={500} value={imagem} onChange={(e) => setImagem(e.target.value)} placeholder="https://..." />
             </label>
             {/^https?:\/\/\S+\.\S+$/.test(imagem.trim()) ? (
               <ThumbItem src={imagem.trim()} alt="Prévia da imagem" size={72} moldura />
             ) : null}
           </div>
-          <p className="hint" style={{ margin: 0 }}>
-            O envio de arquivo volta quando as imagens passarem para o R2. Por enquanto, cole um link.
-          </p>
         </fieldset>
 
         <label>
           <input type="checkbox" checked={ativo && valorNum > 0} disabled={!(valorNum > 0)}
             onChange={(e) => setAtivo(e.target.checked)} />
-          À venda {valorNum > 0 ? "" : "(defina um preço maior que 0)"}
+          À venda
         </label>
 
         {erro ? <p className="field-err" role="alert">{erro}</p> : null}

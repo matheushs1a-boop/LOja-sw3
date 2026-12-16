@@ -10,7 +10,7 @@ import { MoedaRyoBot } from "@/components/MoedaRyo";
 import { formatarDataBrasilia, formatarRyo } from "@/lib/format";
 import { criarChaveIdempotencia } from "@/lib/idempotencia";
 import { Sons } from "@/lib/sons";
-import { dadosGrupo, grupoRyo, rotuloCategoria, textoRequisito, usosTexto } from "@/lib/loja-ryo";
+import { rotuloCategoria, textoRequisito, usosTexto } from "@/lib/loja-ryo";
 import { comprarItemRyo, type ContaRyo, type ItemRyo } from "@/app/loja/ryo-actions";
 import "./loja-ryo.css";
 
@@ -129,7 +129,7 @@ export function CompraRyo({
               </h2>
               <p className="rar" style={{ "--rc": corCategoriaRyo(rotuloCategoria(item.categoria)) } as CSSProperties}>
                 <i aria-hidden="true" />
-                Loja de Ryō · {dadosGrupo(grupoRyo(item.categoria)).nome} · {rotuloCategoria(item.categoria)} · ID {item.id}
+                Loja de Ryō · {rotuloCategoria(item.categoria)} · ID {item.id}
               </p>
             </div>
           </div>
@@ -273,11 +273,7 @@ export function CompraRyo({
             )}
           </div>
 
-          <p className="hint">
-            {falta > 0
-              ? "Converta S Ryō em Ryō no Discord com !converter (1 S Ryō = 100 Ryō)."
-              : "O item vai para o inventário do bot. Use-o pelos comandos do RP."}
-          </p>
+          {falta > 0 ? <p className="hint">Use !converter no Discord para trocar S Ryō por Ryō.</p> : null}
         </>
       )}
     </BottomSheet>

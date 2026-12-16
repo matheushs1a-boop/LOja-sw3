@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { lerSecoesRyo, type SecaoRyo } from "@/lib/loja-ryo";
 import { getModeradorContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import { notificarDiscordStaff } from "@/lib/discord-webhook";
@@ -46,6 +47,8 @@ export interface ContaRyo {
 
 export interface LojaRyoDados {
   itens: ItemRyo[];
+  /** Seções da vitrine (ryo_secoes, editadas pela staff). */
+  secoes: SecaoRyo[] | null;
   /** null = visitante (ou perfil sem Discord). */
   conta: ContaRyo | null;
 }
@@ -53,7 +56,11 @@ export interface LojaRyoDados {
 export async function lerLojaRyo(): Promise<Resultado<LojaRyoDados>> {
   const { supabase } = await getModeradorContext();
   if (!supabase) return restrita;
-  const [vitrine, conta] = await Promise.all([supabase.rpc("loja_ryo"), supabase.rpc("meu_ryo")]);
+  const [vitrine, conta, secoes] = await Promise.all([
+    supabase.rpc("loja_ryo"),
+    supabase.rpc("meu_ryo"),
+    supabase.rpc("ryo_secoes_lista"),
+  ]);
   if (vitrine.error) {
     console.error("loja_ryo:", vitrine.error.message);
     return { ok: false, mensagem: "Não conseguimos ler a Loja de Ryo agora." };
@@ -69,6 +76,7 @@ export async function lerLojaRyo(): Promise<Resultado<LojaRyoDados>> {
     ok: true,
     data: {
       itens,
+      secoes: lerSecoesRyo(secoes.error ? null : secoes.data),
       conta: c ? { ryo: Number(c.ryo), sryo: Number(c.sryo), nivel: Number(c.nivel) } : null,
     },
   };

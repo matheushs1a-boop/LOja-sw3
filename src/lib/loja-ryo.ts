@@ -23,9 +23,9 @@ export function semAcento(t: string) {
   return t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 }
 
-/** "Tecnica" e "Tecnicas" são a mesma categoria: junta singular/plural e acento. */
+/** "Tecnica"/"Técnicas" e "Arma Ninja"/"Armas Ninjas" viram a mesma chave (igual a ryo_categoria_chave no banco). */
 export function chaveCategoria(c: string) {
-  return semAcento(c).replace(/s$/, "");
+  return semAcento(c).replace(/s\b/g, "").replace(/\s+/g, " ").trim();
 }
 
 const NOME_CATEGORIA: Record<string, string> = {
@@ -45,26 +45,41 @@ export function rotuloCategoria(c: string) {
   return NOME_CATEGORIA[chaveCategoria(c)] ?? c;
 }
 
-/**
- * Seções da Loja de Ryō no site (decisão do dono em 15/12/2026): o bot tem várias categorias,
- * aqui elas se juntam em três. Só muda a exibição; o bot continua com as categorias dele.
- *   Substância = Consumível/Substância · Suporte = Técnica(s)/Suporte · Item = o resto.
- */
-export type GrupoRyo = "item" | "substancia" | "suporte";
-export const GRUPOS_RYO: { chave: GrupoRyo; nome: string; cor: string }[] = [
-  { chave: "item", nome: "Item", cor: "#D9402B" },
-  { chave: "substancia", nome: "Substância", cor: "#2F8F6B" },
-  { chave: "suporte", nome: "Suporte", cor: "#6B3FA0" },
+/** Seção da vitrine (tabela ryo_secoes, editada pela staff). Só muda o site; o bot usa a categoria. */
+export interface SecaoRyo {
+  id: number;
+  nome: string;
+  cor: string;
+  categorias: string[];
+  padrao: boolean;
+  ordem: number;
+}
+
+/** Usada quando a categoria não está em nenhuma seção e não há seção padrão. */
+export const SECAO_OUTROS: SecaoRyo = { id: 0, nome: "Outros", cor: "#7A6A55", categorias: [], padrao: false, ordem: 9999 };
+
+/** As três de antes, só quando a lista do banco não chega (erro). Lista vazia = tudo em "Outros". */
+export const SECOES_RYO_INICIAIS: SecaoRyo[] = [
+  { id: -1, nome: "Item", cor: "#D9402B", categorias: ["arma ninja", "armadura", "upgrade", "taijutsu", "item", "outro"], padrao: true, ordem: 0 },
+  { id: -2, nome: "Substância", cor: "#2F8F6B", categorias: ["consumivel", "substancia"], padrao: false, ordem: 1 },
+  { id: -3, nome: "Suporte", cor: "#6B3FA0", categorias: ["tecnica", "suporte"], padrao: false, ordem: 2 },
 ];
 
-export function grupoRyo(c: string): GrupoRyo {
-  const k = chaveCategoria(c);
-  if (k === "consumivel" || k === "substancia") return "substancia";
-  if (k === "tecnica" || k === "suporte") return "suporte";
-  return "item";
+/** Normaliza o retorno de ryo_secoes_lista (bigint chega como número ou texto). */
+export function lerSecoesRyo(bruto: unknown): SecaoRyo[] | null {
+  if (!Array.isArray(bruto)) return null;
+  return bruto.map((s) => ({
+    id: Number(s.id),
+    nome: String(s.nome),
+    cor: String(s.cor),
+    categorias: Array.isArray(s.categorias) ? s.categorias.map(String) : [],
+    padrao: Boolean(s.padrao),
+    ordem: Number(s.ordem),
+  }));
 }
 
-export function dadosGrupo(g: string) {
-  return GRUPOS_RYO.find((x) => x.chave === g) ?? GRUPOS_RYO[0];
+export function secaoDoItem(categoria: string, secoes: SecaoRyo[] | null): SecaoRyo {
+  const lista = secoes ?? SECOES_RYO_INICIAIS;
+  const k = chaveCategoria(categoria);
+  return lista.find((s) => s.categorias.includes(k)) ?? lista.find((s) => s.padrao) ?? SECAO_OUTROS;
 }
-

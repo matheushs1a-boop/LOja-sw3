@@ -8,18 +8,18 @@ import { useApp } from "@/context/AppContext";
 import { invalidarVitrineRyo } from "@/lib/loja-ryo-cache";
 import { registrarAberturaNaLoja } from "@/lib/retorno-loja";
 import { lerVitrineRyoEmCache, guardarVitrineRyo } from "@/lib/loja-ryo-cache";
-import { corCategoriaRyo } from "@/components/ArteItemRyo";
 import { CompraRyo, ThumbRyo } from "@/components/CompraRyo";
 import { SwIcon } from "@/components/Icons";
 import { NarutoText } from "@/components/NarutoText";
 import { formatarRyo } from "@/lib/format";
 import { Sons } from "@/lib/sons";
 import {
-  GRUPOS_RYO,
-  dadosGrupo,
   estoqueTexto,
-  grupoRyo,
   rotuloCategoria,
+  secaoDoItem,
+  SECAO_OUTROS,
+  SECOES_RYO_INICIAIS,
+  type SecaoRyo,
   semAcento,
   textoRequisito,
   usosTexto,
@@ -34,6 +34,7 @@ const Ryo = MoedaRyoBot;
 type OrdemRyo = "" | "asc" | "desc" | "nome";
 const CHAVE_ROLAGEM_RYO = "sw3-loja-ryo-rolagem";
 const EditorItemRyo = dynamic(() => import("@/components/staff/EditorItemRyo").then((m) => m.EditorItemRyo), { ssr: false });
+const SecoesRyoStaff = dynamic(() => import("@/components/staff/SecoesRyoStaff").then((m) => m.SecoesRyoStaff), { ssr: false });
 
 /** `abas`: o seletor S-Ryo / Ryo, mostrado ao lado de "Todos os itens" (igual à loja de S-Ryo). */
 export function LojaRyoView({ abas }: { abas?: ReactNode }) {
@@ -42,6 +43,9 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
   const [cacheInicial] = useState(lerVitrineRyoEmCache);
   const [itens, setItens] = useState<ItemRyo[] | null>(cacheInicial?.itens ?? null);
   const [conta, setConta] = useState<ContaRyo | null>(cacheInicial?.conta ?? null);
+  const [secoesBanco, setSecoes] = useState<SecaoRyo[] | null>(cacheInicial?.secoes ?? null);
+  const secoes = secoesBanco ?? SECOES_RYO_INICIAIS;
+  const [editandoSecoes, setEditandoSecoes] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const router = useRouter();
   const { isAdmin, mostrarToast } = useApp();
@@ -50,10 +54,8 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
   // item volta com os mesmos filtros e na mesma rolagem.
   const params = useSearchParams();
   const [busca, setBuscaEstado] = useState(() => params.get("rq") ?? "");
-  const [categoria, setCategoriaEstado] = useState(() => {
-    const c = params.get("rcat") ?? "";
-    return GRUPOS_RYO.some((g) => g.chave === c) ? c : "";
-  });
+  // rcat = id da seção (seção que não existe mais simplesmente não filtra nada útil; o chip "Todos" limpa)
+  const [categoria, setCategoriaEstado] = useState(() => (/^-?[0-9]{1,9}$/.test(params.get("rcat") ?? "") ? params.get("rcat")! : ""));
   const [ordem, setOrdemEstado] = useState<OrdemRyo>(() => {
     const o = params.get("rord");
     return o === "asc" || o === "desc" || o === "nome" ? o : "";
@@ -76,6 +78,7 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
     setErro(null);
     setItens(r.data.itens);
     setConta(r.data.conta);
+    setSecoes(r.data.secoes);
     guardarVitrineRyo(r.data);
   };
   const carregar = () => lerLojaRyo().then(aplicar);
@@ -134,16 +137,23 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
     }
   }, [carregada]);
 
-  // Chips: os grupos que têm itens, na ordem Item → Substância → Suporte.
-  const categorias = useMemo(() => {
-    const presentes = new Set((itens ?? []).map((i) => grupoRyo(i.categoria)));
-    return GRUPOS_RYO.filter((g) => presentes.has(g.chave)).map((g) => [g.chave, g.nome] as [string, string]);
-  }, [itens]);
+  // Seção de cada item (pela categoria do bot; sem seção = seção padrão ou "Outros").
+  const secaoDe = useMemo(() => {
+    const mapa = new Map<string, SecaoRyo>();
+    for (const i of itens ?? []) mapa.set(i.id, secaoDoItem(i.categoria, secoes));
+    return mapa;
+  }, [itens, secoes]);
+
+  // Chips e seções: só as que têm itens, na ordem escolhida pela staff.
+  const secoesComItens = useMemo(() => {
+    const ids = new Set([...secaoDe.values()].map((s) => s.id));
+    return [...secoes, SECAO_OUTROS].filter((s) => ids.has(s.id));
+  }, [secaoDe, secoes]);
 
   const filtrados = useMemo(() => {
     const q = semAcento(busca);
     const lista = (itens ?? []).filter((i) => {
-      if (categoria && grupoRyo(i.categoria) !== categoria) return false;
+      if (categoria && String(secaoDe.get(i.id)?.id) !== categoria) return false;
       if (q && !semAcento(`${i.nome} ${i.descricao ?? ""} ${i.id}`).includes(q)) return false;
       return true;
     });
@@ -151,20 +161,19 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
     else if (ordem === "desc") lista.sort((a, b) => b.valor - a.valor);
     else if (ordem === "nome") lista.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     return lista;
-  }, [busca, categoria, itens, ordem]);
+  }, [busca, categoria, itens, ordem, secaoDe]);
 
-  // Sem filtro de categoria e na ordem padrão: separa em seções por categoria (como "Arma Ninja").
-  const grupos = useMemo(() => {
-    if (categoria || ordem) return [["", filtrados] as [string, ItemRyo[]]];
-    const mapa = new Map<string, ItemRyo[]>();
-    for (const i of filtrados) {
-      const k = grupoRyo(i.categoria);
-      const lista = mapa.get(k) ?? [];
-      lista.push(i);
-      mapa.set(k, lista);
-    }
-    return GRUPOS_RYO.filter((g) => mapa.has(g.chave)).map((g) => [g.chave, mapa.get(g.chave)!] as [string, ItemRyo[]]);
-  }, [categoria, filtrados, ordem]);
+  const grupos = useMemo((): [SecaoRyo | null, ItemRyo[]][] => {
+    if (categoria || ordem) return [[null, filtrados]];
+    return secoesComItens
+      .map((s) => [s, filtrados.filter((i) => secaoDe.get(i.id)?.id === s.id)] as [SecaoRyo, ItemRyo[]])
+      .filter(([, l]) => l.length > 0);
+  }, [categoria, filtrados, ordem, secaoDe, secoesComItens]);
+
+  const categoriasDoBot = useMemo(
+    () => [...new Set((itens ?? []).map((i) => i.categoria))].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [itens],
+  );
 
   return (
     <div className="loja-ryo">
@@ -199,7 +208,7 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
           <b>
             <NarutoText>Nenhum item à venda por enquanto</NarutoText>
           </b>
-          Quando a staff cadastrar itens de Ryō (no bot com <code>!additem</code> ou aqui), eles aparecem aqui.
+          Nenhum item cadastrado.
           {isAdmin ? (
             <>
               <br />
@@ -246,27 +255,32 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
               >
                 <NarutoText>Todos</NarutoText>
               </button>
-              {categorias.map(([k, rotulo]) => (
+              {secoesComItens.map((sec) => (
                 <button
-                  key={k}
+                  key={sec.id}
                   type="button"
                   className="chip ryo-chip"
                   data-som="ui_clique"
-                  aria-pressed={categoria === k}
-                  style={{ "--rc": dadosGrupo(k).cor } as CSSProperties}
-                  onClick={() => setCategoria(k)}
+                  aria-pressed={categoria === String(sec.id)}
+                  style={{ "--rc": sec.cor } as CSSProperties}
+                  onClick={() => setCategoria(String(sec.id))}
                 >
                   <i aria-hidden="true" />
-                  <NarutoText>{rotulo}</NarutoText>
+                  <NarutoText>{sec.nome}</NarutoText>
                 </button>
               ))}
+              {isAdmin ? (
+                <button type="button" className="chip ryo-chip-editar" onClick={() => setEditandoSecoes(true)}>
+                  <SwIcon name="i-edit" />
+                  <NarutoText>Seções</NarutoText>
+                </button>
+              ) : null}
             </div>
           </div>
 
           <div className="ryo-result">
             <p className="result" aria-live="polite">
-              Mostrando {filtrados.length} de {itens.length} {itens.length === 1 ? "item" : "itens"} · pagos em Ryō
-              (troque S Ryō no Discord com <code>!converter</code>, 1 S Ryō = 100 Ryō)
+              {filtrados.length} de {itens.length} {itens.length === 1 ? "item" : "itens"}
             </p>
             <span style={{ display: "inline-flex", gap: 10, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
             {isAdmin ? (
@@ -288,7 +302,6 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
               <b>
                 <NarutoText>Nenhum item encontrado</NarutoText>
               </b>
-              Tente outra categoria ou limpe a busca.
               <br />
               <br />
               <button
@@ -305,12 +318,12 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
               </button>
             </div>
           ) : (
-            grupos.map(([k, lista]) => (
-              <section key={k || "lista"} className="ryo-sec" aria-label={k ? dadosGrupo(k).nome : "Itens"}>
-                {k ? (
-                  <div className="sec-h ryo-sec-h" style={{ "--rc": dadosGrupo(k).cor } as CSSProperties}>
+            grupos.map(([sec, lista]) => (
+              <section key={sec?.id ?? "lista"} className="ryo-sec" aria-label={sec ? sec.nome : "Itens"}>
+                {sec ? (
+                  <div className="sec-h ryo-sec-h" style={{ "--rc": sec.cor } as CSSProperties}>
                     <h3>
-                      <NarutoText>{dadosGrupo(k).nome}</NarutoText>
+                      <NarutoText>{sec.nome}</NarutoText>
                     </h3>
                     <span className="brush" aria-hidden="true" />
                     <span className="ryo-sec-n">{lista.length}</span>
@@ -318,7 +331,7 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
                 ) : null}
                 <div className="sw-grid">
                   {lista.map((i) => (
-                    <CartaoRyo key={i.id} item={i} />
+                    <CartaoRyo key={i.id} item={i} cor={secaoDe.get(i.id)?.cor ?? SECAO_OUTROS.cor} />
                   ))}
                 </div>
               </section>
@@ -327,10 +340,22 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
         </>
       )}
 
+      {editandoSecoes ? (
+        <SecoesRyoStaff
+          secoes={secoesBanco ?? []}
+          categoriasDoBot={categoriasDoBot}
+          fechar={() => setEditandoSecoes(false)}
+          mudou={() => {
+            invalidarVitrineRyo();
+            void carregar();
+          }}
+        />
+      ) : null}
+
       {criando ? (
         <EditorItemRyo
           item={null}
-          categorias={[...new Set((itens ?? []).map((i) => i.categoria))].sort((a, b) => a.localeCompare(b, "pt-BR"))}
+          categorias={categoriasDoBot}
           fechar={() => setCriando(false)}
           concluido={(r) => {
             setCriando(false);
@@ -339,7 +364,7 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
               mostrarToast(r.mensagem, { erro: true });
               return;
             }
-            mostrarToast("Item criado. Agora dá para completar a descrição, as notas e as técnicas.");
+            mostrarToast("Item criado.");
             router.push(`/loja/ryo/${r.id}`);
           }}
         />
@@ -348,7 +373,7 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
   );
 }
 
-function CartaoRyo({ item }: { item: ItemRyo }) {
+function CartaoRyo({ item, cor }: { item: ItemRyo; cor: string }) {
   const esgotado = item.a_venda && item.quantidade <= 0;
   const indisponivel = !item.a_venda;
   const baixo = !item.infinito && !esgotado && item.quantidade <= 3;
@@ -356,7 +381,7 @@ function CartaoRyo({ item }: { item: ItemRyo }) {
     <Link
       href={`/loja/ryo/${encodeURIComponent(item.id)}`}
       className={`ofuda ryo-card${esgotado || indisponivel ? " out" : ""}`}
-      style={{ "--rc": corCategoriaRyo(rotuloCategoria(item.categoria)) } as CSSProperties}
+      style={{ "--rc": cor } as CSSProperties}
       onClick={(e) => {
         Sons.tocar("ui_modal_abrir", { volume: 0.65 });
         try {
