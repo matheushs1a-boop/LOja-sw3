@@ -6,7 +6,7 @@ import { useApp } from "@/context/AppContext";
 import { ajustarXp } from "@/app/admin/actions";
 import { BarraNivel } from "@/components/BarraNivel";
 import { formatarRyo } from "@/lib/format";
-import { NIVEL_MAXIMO, nivelPorXp, XP_MAXIMO, xpParaNivel } from "@/lib/nivel";
+import { nivelMaximo, nivelPorXp, xpMaximo, xpParaNivel } from "@/lib/nivel";
 
 type ModoXp = "adicionar" | "remover" | "definir_xp" | "definir_nivel";
 
@@ -14,7 +14,7 @@ const MODOS: { id: ModoXp; rotulo: string; campo: string }[] = [
   { id: "adicionar", rotulo: "Adicionar XP", campo: "Quanto XP dar" },
   { id: "remover", rotulo: "Remover XP", campo: "Quanto XP tirar" },
   { id: "definir_xp", rotulo: "Definir XP", campo: "XP total" },
-  { id: "definir_nivel", rotulo: "Definir nível", campo: "Nível (0 a 100)" },
+  { id: "definir_nivel", rotulo: "Definir nível", campo: "Nível" },
 ];
 
 interface Props {
@@ -22,11 +22,13 @@ interface Props {
   nomeJogador: string;
   /** XP atual lido do bot; undefined = não carregado (migration/leitura ausente). */
   xp: number | undefined;
+  /** Unlimited: passa do nível 100. */
+  semTeto?: boolean;
   onToast: (mensagem: string, erro?: boolean) => void;
 }
 
 /** Cartão do painel da staff: XP e nível do bot Iro (RPC staff_ajustar_xp). */
-export function AjusteXpStaff({ jogadorId, nomeJogador, xp, onToast }: Props) {
+export function AjusteXpStaff({ jogadorId, nomeJogador, xp, semTeto, onToast }: Props) {
   const { aplicarResumoJogador } = useApp();
   const [modo, setModo] = useState<ModoXp>("adicionar");
   const [valor, setValor] = useState("");
@@ -37,23 +39,22 @@ export function AjusteXpStaff({ jogadorId, nomeJogador, xp, onToast }: Props) {
   const [xpLocal, setXpLocal] = useState<{ base: number | undefined; xp: number } | null>(null);
   const xpAtual = xpLocal && xpLocal.base === xp ? xpLocal.xp : xp;
 
+  const nivelMax = nivelMaximo(semTeto);
+  const xpMax = xpMaximo(semTeto);
   const n = Number(valor);
   const valido = valor.trim() !== "" && Number.isInteger(n) && n >= 0;
   const previsto =
     xpAtual === undefined || !valido
       ? null
-      : Math.min(
-          Math.max(
-            modo === "adicionar"
-              ? xpAtual + n
-              : modo === "remover"
-                ? xpAtual - n
-                : modo === "definir_xp"
-                  ? n
-                  : xpParaNivel(n),
-            0,
-          ),
-          XP_MAXIMO,
+      : Math.max(
+          modo === "adicionar"
+            ? xpAtual + n
+            : modo === "remover"
+              ? xpAtual - n
+              : modo === "definir_xp"
+                ? n
+                : xpParaNivel(Math.min(n, nivelMax)),
+          0,
         );
 
   const enviar = async (e: FormEvent) => {
@@ -61,8 +62,8 @@ export function AjusteXpStaff({ jogadorId, nomeJogador, xp, onToast }: Props) {
     setErro(null);
     if (!valido) return setErro("Digite um número inteiro.");
     if ((modo === "adicionar" || modo === "remover") && n === 0) return setErro("Use um valor maior que zero.");
-    if (modo === "definir_nivel" && n > NIVEL_MAXIMO) return setErro(`O nível vai de 0 a ${NIVEL_MAXIMO}.`);
-    if (modo === "definir_xp" && n > XP_MAXIMO) return setErro(`O XP vai até ${formatarRyo(XP_MAXIMO)} (nível ${NIVEL_MAXIMO}).`);
+    if (modo === "definir_nivel" && n > nivelMax) return setErro(`O nível vai de 0 a ${nivelMax}.`);
+    if (modo === "definir_xp" && n > xpMax) return setErro(`O XP vai até ${formatarRyo(xpMax)} (nível ${nivelMax}).`);
     if (motivo.trim().length < 3) return setErro("Diga o motivo (aparece na auditoria).");
 
     setEnviando(true);
@@ -97,7 +98,7 @@ export function AjusteXpStaff({ jogadorId, nomeJogador, xp, onToast }: Props) {
       {xpAtual === undefined ? (
         <p className="pj-hint">XP indisponível: aplique a migration 0033 ou confira a ligação com o bot.</p>
       ) : (
-        <BarraNivel xp={xpAtual} />
+        <BarraNivel xp={xpAtual} semTeto={semTeto} />
       )}
 
       <div className="pj-fields-3" style={{ marginTop: 14 }}>
@@ -118,7 +119,7 @@ export function AjusteXpStaff({ jogadorId, nomeJogador, xp, onToast }: Props) {
             type="number"
             inputMode="numeric"
             min={0}
-            max={modo === "definir_nivel" ? NIVEL_MAXIMO : XP_MAXIMO}
+            max={modo === "definir_nivel" ? nivelMax : xpMax}
             step={1}
             value={valor}
             onChange={(e) => setValor(e.target.value)}
@@ -146,7 +147,7 @@ export function AjusteXpStaff({ jogadorId, nomeJogador, xp, onToast }: Props) {
       <div className="pj-form-foot">
         <span className="pj-hint">
           {previsto !== null && xpAtual !== undefined
-            ? `Fica: ${formatarRyo(previsto)} XP · nível ${nivelPorXp(xpAtual)} → ${nivelPorXp(previsto)}`
+            ? `Fica: ${formatarRyo(previsto)} XP · nível ${nivelPorXp(xpAtual, semTeto)} → ${nivelPorXp(previsto, semTeto)}`
             : "HP e Chakra não mudam aqui: o jogador usa !rs no Discord."}
         </span>
         <button type="submit" className="pj-btn pj-btn-primary" disabled={enviando || xpAtual === undefined}>

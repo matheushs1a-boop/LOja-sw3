@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServerSupabase, createServiceSupabase, getSupabaseSession } from "@/lib/supabase/server";
 import { parseNumeroBot, supabaseBridgeDisponivel } from "@/lib/discord/supabase-bridge";
-import { progressoNivel } from "@/lib/nivel";
+import { progressoNivel, semTetoDoBot } from "@/lib/nivel";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 import { getModeradorContext, getStaffContext } from "@/lib/supabase/staff";
@@ -128,19 +128,19 @@ async function carregarSugestoesCatalogo(): Promise<SugestoesCatalogoEditor> {
   };
 }
 
-async function lerXpJogador(userId: string): Promise<number | null> {
+async function lerXpJogador(userId: string): Promise<{ xp: number; semTeto: boolean } | null> {
   if (!supabaseBridgeDisponivel()) return null;
   try {
     const service = createServiceSupabase();
     const { data: pf } = await service.from("profiles").select("discord_id").eq("id", userId).maybeSingle();
     if (!pf?.discord_id) return null;
-    const { data: ps, error } = await service
-      .from("player_status")
-      .select("xp")
-      .eq("user_id", String(pf.discord_id))
-      .maybeSingle();
+    const discordId = String(pf.discord_id);
+    const [{ data: ps, error }, { data: pv }] = await Promise.all([
+      service.from("player_status").select("xp").eq("user_id", discordId).maybeSingle(),
+      service.from("player_vars").select("quebroulimite3:vars->>quebroulimite3").eq("user_id", discordId).maybeSingle(),
+    ]);
     if (error) return null;
-    return progressoNivel(parseNumeroBot(ps?.xp)).xp;
+    return { xp: parseNumeroBot(ps?.xp), semTeto: semTetoDoBot(pv) };
   } catch {
     return null;
   }
@@ -221,7 +221,8 @@ export async function carregarEditorFichaAction(jogadorId: unknown) {
       cartao,
       overrides,
       sugestoes,
-      xp,
+      xp: xp?.xp ?? null,
+      semTetoNivel: xp?.semTeto ?? false,
       migrationPendente,
       podeEditarCargosDiscord: Boolean(staffSupa),
     },
@@ -328,9 +329,10 @@ export async function carregarFichaPublicaAction(
   // Nível é público no Discord; lê só o xp do bot (nada de saldo) com a chave de serviço.
   const xpLido = await lerXpJogador(jogador.id);
   if (xpLido !== null) {
-    const p = progressoNivel(xpLido);
+    const p = progressoNivel(xpLido.xp, xpLido.semTeto);
     jogador.xp = p.xp;
     jogador.nivel = p.nivel;
+    jogador.semTetoNivel = xpLido.semTeto;
   }
 
   const [eqRes, modCtx, cartaoRes] = await Promise.all([
@@ -485,7 +487,8 @@ export async function salvarFichaCompletaAction(
 const ajusteXpFichaSchema = z.object({
   jogadorId: z.string().uuid(),
   modo: z.enum(["adicionar", "remover", "definir_xp", "definir_nivel"]),
-  valor: z.number().int().min(0).max(2_000_000),
+  // O teto real (por modo e por Unlimited) é conferido no banco.
+  valor: z.number().int().min(0).max(4_000_000_000),
   motivo: z.string().trim().min(3).max(200),
 }).strict();
 

@@ -4,14 +4,16 @@ import "./barra-nivel.css";
 
 interface BarraNivelProps {
   xp: number;
+  /** Unlimited: passa do nível 100. */
+  semTeto?: boolean;
   /** "compacta" = uma linha (ficha); "completa" = com o quanto falta. */
   variante?: "compacta" | "completa";
   className?: string;
 }
 
 /** Nível e XP do bot Iro: o nível sai do xp pela regra do bot (src/lib/nivel.ts). */
-export function BarraNivel({ xp, variante = "completa", className }: BarraNivelProps) {
-  const p = progressoNivel(xp);
+export function BarraNivel({ xp, semTeto, variante = "completa", className }: BarraNivelProps) {
+  const p = progressoNivel(xp, semTeto);
   const rotulo = p.maximo
     ? `Nível ${p.nivel}, nível máximo. ${formatarRyo(p.xp)} XP.`
     : `Nível ${p.nivel}. ${formatarRyo(p.noNivel)} de ${formatarRyo(p.doNivel)} XP neste nível.`;

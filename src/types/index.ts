@@ -357,6 +357,8 @@ export interface JogadorPerfil {
   ryoBot?: number;
   /** XP total no bot Iro (player_status.xp). Ausente = não lido. */
   xp?: number;
+  /** Unlimited (3º limite quebrado no bot): nível sem teto. */
+  semTetoNivel?: boolean;
   /** Nível derivado do xp (0–100), pela regra do bot. */
   nivel?: number;
   notas: NotaJogador[];

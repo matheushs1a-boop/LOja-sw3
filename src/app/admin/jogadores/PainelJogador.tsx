@@ -969,6 +969,7 @@ export function PainelJogador({
                   jogadorId={jogador.id}
                   nomeJogador={jogador.nome}
                   xp={jogador.xp}
+                  semTeto={jogador.semTetoNivel}
                   onToast={(m, erro) => mostrarToast(m, erro ? { erro: true } : undefined)}
                 />
 

@@ -548,7 +548,7 @@ export function CarteirinhaNinja({
                 <div className="nf-row">
                   <span className="nf-lbl">Nível</span>
                   <div className="nf-box">
-                    <BarraNivel xp={jogador.xp} variante="compacta" />
+                    <BarraNivel xp={jogador.xp} semTeto={jogador.semTetoNivel} variante="compacta" />
                   </div>
                 </div>
               ) : null}

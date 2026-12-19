@@ -93,7 +93,8 @@ export async function ajustarRyo(entrada: unknown): Promise<Resultado<{ saldo: n
 const ajusteXp = z.object({
   jogadorId: z.string().uuid(),
   modo: z.enum(["adicionar", "remover", "definir_xp", "definir_nivel"]),
-  valor: z.number().int().min(0).max(2_000_000),
+  // O teto real (por modo e por Unlimited) é conferido no banco.
+  valor: z.number().int().min(0).max(4_000_000_000),
   motivo: z.string().trim().min(3).max(200),
 }).strict();
 

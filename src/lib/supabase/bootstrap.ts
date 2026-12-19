@@ -17,7 +17,7 @@ import {
   supabaseBridgeDisponivel,
 } from "@/lib/discord/supabase-bridge";
 import { normalizarCorHex, normalizarNivel } from "@/lib/tema/paleta";
-import { progressoNivel } from "@/lib/nivel";
+import { progressoNivel, semTetoDoBot } from "@/lib/nivel";
 import { GARGANTA_CONFIG_PADRAO, ehTabelaOuFuncaoAusente, mapearItemGarganta, normalizarAbaGarganta } from "@/lib/garganta";
 import type {
   CargoUsuario,
@@ -380,11 +380,11 @@ export async function carregarFinanceiro(supabase: SupabaseServidor, userId: str
   if (saldos.error || inventario.error || extrato?.error) return null;
   const saldo = saldos.data?.[0];
   if (!saldo) return null;
-  const nivel = xp.data?.[0] ? progressoNivel(Number(xp.data[0].xp ?? 0)) : undefined;
+  const nivel = xp.data?.[0] ? progressoNivel(Number(xp.data[0].xp ?? 0), Boolean(xp.data[0].sem_teto)) : undefined;
   return {
     usuarioId: userId, ryo: Number(saldo.sryo), stoken: Number(saldo.s_token),
     ...(saldo.ryo != null ? { ryoBot: Number(saldo.ryo) } : {}),
-    ...(nivel ? { xp: nivel.xp, nivel: nivel.nivel } : {}),
+    ...(nivel ? { xp: nivel.xp, nivel: nivel.nivel, semTetoNivel: Boolean(xp.data?.[0]?.sem_teto) } : {}),
     inventario: mapearInventario(inventario.data ?? []),
     ...(extrato ? { extrato: mapearExtrato(extrato.data ?? []) } : {}),
   };
@@ -590,16 +590,17 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
           sryo: Number(s.sryo), stoken: Number(s.s_token), ...(s.ryo != null ? { ryoBot: Number(s.ryo) } : {}),
         });
       }
-      const xps = new Map<string, number>();
+      const xps = new Map<string, { xp: number; semTeto: boolean }>();
       if (!xpRes.error) {
-        for (const x of (xpRes.data ?? []) as { jogador_id: string; xp: number | string | null }[]) {
-          xps.set(String(x.jogador_id), Number(x.xp ?? 0));
+        for (const x of (xpRes.data ?? []) as { jogador_id: string; xp: number | string | null; sem_teto?: boolean }[]) {
+          xps.set(String(x.jogador_id), { xp: Number(x.xp ?? 0), semTeto: Boolean(x.sem_teto) });
         }
       }
-      const comXp = (id: string): Pick<JogadorPerfil, "xp" | "nivel"> => {
+      const comXp = (id: string): Pick<JogadorPerfil, "xp" | "nivel" | "semTetoNivel"> => {
         if (xpRes.error) return {};
-        const p = progressoNivel(xps.get(id) ?? 0);
-        return { xp: p.xp, nivel: p.nivel };
+        const semTetoNivel = xps.get(id)?.semTeto ?? false;
+        const p = progressoNivel(xps.get(id)?.xp ?? 0, semTetoNivel);
+        return { xp: p.xp, nivel: p.nivel, semTetoNivel };
       };
 
       if (meuPerfil) {
@@ -749,8 +750,9 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
               ...(psRes.error
                 ? {}
                 : (() => {
-                    const p = progressoNivel(parseNumeroBot(psRes.data?.xp));
-                    return { xp: p.xp, nivel: p.nivel };
+                    const semTetoNivel = semTetoDoBot(pvRes.data?.vars);
+                    const p = progressoNivel(parseNumeroBot(psRes.data?.xp), semTetoNivel);
+                    return { xp: p.xp, nivel: p.nivel, semTetoNivel };
                   })()),
               notas: [],
             };
@@ -937,10 +939,10 @@ export async function carregarDadosStaffAdmin(): Promise<{
       sryo: Number(s.sryo), stoken: Number(s.s_token), ...(s.ryo != null ? { ryoBot: Number(s.ryo) } : {}),
     });
   }
-  const xps = new Map<string, number>();
+  const xps = new Map<string, { xp: number; semTeto: boolean }>();
   if (!xpRes.error) {
-    for (const x of (xpRes.data ?? []) as { jogador_id: string; xp: number | string | null }[]) {
-      xps.set(String(x.jogador_id), Number(x.xp ?? 0));
+    for (const x of (xpRes.data ?? []) as { jogador_id: string; xp: number | string | null; sem_teto?: boolean }[]) {
+      xps.set(String(x.jogador_id), { xp: Number(x.xp ?? 0), semTeto: Boolean(x.sem_teto) });
     }
   }
 
@@ -968,7 +970,7 @@ export async function carregarDadosStaffAdmin(): Promise<{
 
   const jogadores: JogadorPerfil[] = (perfisRes.data ?? []).map((pf) => {
     const id = String(pf.id);
-    const pXp = xpRes.error ? null : progressoNivel(xps.get(id) ?? 0);
+    const pXp = xpRes.error ? null : progressoNivel(xps.get(id)?.xp ?? 0, xps.get(id)?.semTeto);
     return {
       id,
       nome: String(pf.nome_ninja),
@@ -981,7 +983,7 @@ export async function carregarDadosStaffAdmin(): Promise<{
       ryo: saldos.get(id)?.sryo ?? 0,
       stoken: saldos.get(id)?.stoken ?? 0,
       ...(saldos.get(id)?.ryoBot != null ? { ryoBot: saldos.get(id)!.ryoBot } : {}),
-      ...(pXp ? { xp: pXp.xp, nivel: pXp.nivel } : {}),
+      ...(pXp ? { xp: pXp.xp, nivel: pXp.nivel, semTetoNivel: xps.get(id)?.semTeto ?? false } : {}),
       notas: notasPorJogador.get(id) ?? [],
     };
   });

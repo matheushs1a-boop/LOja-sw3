@@ -423,7 +423,7 @@ export default function PerfilPage() {
                 ) : null}
                 {typeof perfil.xp === "number" ? (
                   <div className="stat-card full">
-                    <BarraNivel xp={perfil.xp} />
+                    <BarraNivel xp={perfil.xp} semTeto={perfil.semTetoNivel} />
                   </div>
                 ) : null}
                 <div className="stat-card">

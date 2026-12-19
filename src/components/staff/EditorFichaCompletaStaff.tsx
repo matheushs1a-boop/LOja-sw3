@@ -25,7 +25,7 @@ import {
 } from "@/lib/ficha-overrides";
 import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 import { formatarRyo } from "@/lib/format";
-import { NIVEL_MAXIMO, nivelPorXp, XP_MAXIMO, xpParaNivel } from "@/lib/nivel";
+import { nivelMaximo, nivelPorXp, xpMaximo, xpParaNivel } from "@/lib/nivel";
 import type { JogadorPerfil } from "@/types";
 
 const EditorCapacidadesLoja = dynamic(
@@ -276,6 +276,9 @@ export function EditorFichaCompletaStaff({
   );
 
   // ---------- XP & Nível (bot Iro) ----------
+  const semTeto = dados.semTetoNivel;
+  const nivelMax = nivelMaximo(semTeto);
+  const xpMax = xpMaximo(semTeto);
   const [xpAtual, setXpAtual] = useState<number | null>(dados.xp ?? jogador.xp ?? null);
   const [xpModo, setXpModo] = useState<"definir_nivel" | "definir_xp" | "adicionar" | "remover">("definir_nivel");
   const [xpValor, setXpValor] = useState("");
@@ -462,12 +465,12 @@ export function EditorFichaCompletaStaff({
       onToast("Use um valor maior que zero.", { erro: true });
       return;
     }
-    if (xpModo === "definir_nivel" && n > NIVEL_MAXIMO) {
-      onToast(`O nível vai de 0 a ${NIVEL_MAXIMO}.`, { erro: true });
+    if (xpModo === "definir_nivel" && n > nivelMax) {
+      onToast(`O nível vai de 0 a ${nivelMax}.`, { erro: true });
       return;
     }
-    if (xpModo === "definir_xp" && n > XP_MAXIMO) {
-      onToast(`O XP máximo é ${formatarRyo(XP_MAXIMO)}.`, { erro: true });
+    if (xpModo === "definir_xp" && n > xpMax) {
+      onToast(`O XP máximo é ${formatarRyo(xpMax)}.`, { erro: true });
       return;
     }
     if (xpMotivo.trim().length < 3) {
@@ -1125,7 +1128,7 @@ export function EditorFichaCompletaStaff({
                 <span className="note-s">Salva direto no bot ao clicar em Aplicar XP</span>
               </div>
               {xpAtual !== null ? (
-                <BarraNivel xp={xpAtual} />
+                <BarraNivel xp={xpAtual} semTeto={semTeto} />
               ) : (
                 <p className="note-s">XP indisponível para este jogador no momento.</p>
               )}
@@ -1133,7 +1136,7 @@ export function EditorFichaCompletaStaff({
                 <label className="fse-field">
                   Ação
                   <select value={xpModo} onChange={(e) => setXpModo(e.target.value as typeof xpModo)}>
-                    <option value="definir_nivel">Definir nível (0–100)</option>
+                    <option value="definir_nivel">Definir nível</option>
                     <option value="definir_xp">Definir XP total</option>
                     <option value="adicionar">Adicionar XP</option>
                     <option value="remover">Remover XP</option>
@@ -1144,7 +1147,7 @@ export function EditorFichaCompletaStaff({
                   <input
                     type="number"
                     min={0}
-                    max={xpModo === "definir_nivel" ? NIVEL_MAXIMO : XP_MAXIMO}
+                    max={xpModo === "definir_nivel" ? nivelMax : xpMax}
                     value={xpValor}
                     placeholder={xpModo === "definir_nivel" ? "Ex.: 50" : "Ex.: 10000"}
                     onChange={(e) => setXpValor(e.target.value)}
@@ -1178,12 +1181,12 @@ export function EditorFichaCompletaStaff({
                   <span className="note-s">
                     Prévia:{" "}
                     {xpModo === "definir_nivel"
-                      ? `Nv. ${Math.min(NIVEL_MAXIMO, Number(xpValor))} (${formatarRyo(xpParaNivel(Math.min(NIVEL_MAXIMO, Number(xpValor))))} XP)`
+                      ? `Nv. ${Math.min(nivelMax, Number(xpValor))} (${formatarRyo(xpParaNivel(Math.min(nivelMax, Number(xpValor))))} XP)`
                       : xpModo === "definir_xp"
-                        ? `Nv. ${nivelPorXp(Math.min(XP_MAXIMO, Number(xpValor)))}`
+                        ? `Nv. ${nivelPorXp(Number(xpValor), semTeto)}`
                         : xpModo === "adicionar"
-                          ? `Nv. ${nivelPorXp(Math.min(XP_MAXIMO, xpAtual + Number(xpValor)))}`
-                          : `Nv. ${nivelPorXp(Math.max(0, xpAtual - Number(xpValor)))}`}
+                          ? `Nv. ${nivelPorXp(xpAtual + Number(xpValor), semTeto)}`
+                          : `Nv. ${nivelPorXp(xpAtual - Number(xpValor), semTeto)}`}
                   </span>
                 ) : null}
               </div>

@@ -191,3 +191,11 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
 - **Arquivos:** `src/components/staff/SecoesRyoStaff.tsx` (novo), `src/lib/loja-ryo.ts`, `LojaRyoView.tsx`, `ryo-actions.ts`, `ryo-item-actions.ts`, página do item, `CompraRyo.tsx`, `EditorItemRyo.tsx`, `loja-ryo.css`.
 - **Testes:** PGlite com 6 casos + desfazer/reaplicar; banco real em transação desfeita (player barrado, criar "Armas Ninja" tira a categoria de Item, remover, 2 registros de auditoria, nada gravado); telas a 390 px e 1280 px, claro e escuro (vitrine, lista, formulário e confirmação de remover); tsc, test:consumo 19/19, build ok (2,26 MiB gzip).
 - **Falta:** publicar e testar logado como staff (criar seção, mover categoria, reordenar, remover).
+
+## 13. Curva nova de XP/nível (19/12/2026, Claude, branch `claude/xp-curva-nova`)
+
+- **Problema:** em 18/12 o bot trocou a curva e migrou o XP. O site seguia com a antiga: `iro_definir_xp` cortava o XP em 1.899.250 e gravava `nivel = 100`. Valia para todo prêmio de XP (cupom, lootbox, missão, ajuste da staff). O cupom XISPE (10.000 XP) teve 8 resgates, todos cortados.
+- **Banco (0075, aplicada em 19/12):** curva nova em `iro_xp_para_nivel`/`iro_nivel_por_xp`; `iro_definir_xp` grava só `xp`, sem teto (quem grava `nivel` é o bot); `xp_niveis` devolve `sem_teto` (Unlimited = `quebroulimite3`); `staff_ajustar_xp` aceita até 5.050.000 / nível 100, ou nível 1000 com Unlimited. Não altera XP de ninguém. Desfazer: `supabase/desfazer/20261219000075_xp_curva_nova_desfazer.sql`.
+- **Site:** `src/lib/nivel.ts` com a mesma curva; barra de nível, RG, perfil e painéis da staff passam do 100 para quem tem Unlimited; as actions da staff aceitavam no máximo 2.000.000 ao definir XP.
+- **Testes:** PGlite com as funções reais da produção (reproduz o corte, confirma a correção, compara banco e site nos níveis 0–1000, desfaz e reaplica); ensaio no banco real com rollback: nível calculado igual ao do bot nos 24 jogadores com XP.
+- **Falta:** conferir logado e decidir a devolução dos 10.000 XP dos 8 resgates.
