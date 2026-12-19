@@ -454,6 +454,10 @@ export function gerarFrameFreneticoEstatico(
 }
 
 
+/** Colunas de garganta_itens que o site usa (REGRAS C2). Coluna nova no mapearItemGarganta entra aqui também. */
+export const GARGANTA_ITEM_COLS =
+  "id, nome, descricao, moeda, preco, estoque, raridade, efeito_texto, imagem_url, ativo, ordem, preco_sryo, preco_stoken, categoria, limite_por_player, expira_em, recompensa, arquivado";
+
 /** Linha de garganta_itens (antes ou depois da migration 0048) para o tipo do site. */
 export function mapearItemGarganta(row: Record<string, unknown>): GargantaItem {
   const num = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(v));

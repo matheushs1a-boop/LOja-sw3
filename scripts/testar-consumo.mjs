@@ -6,10 +6,11 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { mock, test } from "node:test";
 import ts from "typescript";
 
-const RAIZ = new URL("..", import.meta.url).pathname;
+const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(RAIZ, "src");
 
 function arquivos(dir) {
@@ -132,8 +133,7 @@ test("setInterval que lê dados usa atualizarPeriodicamente", () => {
 });
 
 test("sem select(\"*\") novo", () => {
-  const permitidos = new Set(["src/lib/supabase/bootstrap.ts"]); // garganta_itens: produção sem as colunas da 0048
-  const achados = FONTES.filter((f) => /\.select\(\s*["']\*["']\s*\)/.test(f.texto) && !permitidos.has(f.caminho))
+  const achados = FONTES.filter((f) => /\.select\(\s*["']\*["']\s*\)/.test(f.texto))
     .map((f) => f.caminho);
   assert.deepEqual(achados, [], "selecione só as colunas usadas");
 });

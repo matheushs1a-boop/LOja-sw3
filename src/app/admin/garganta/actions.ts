@@ -11,6 +11,7 @@ import { formatarRyo } from "@/lib/format";
 import {
   GARGANTA_CONFIG_PADRAO,
   ehTabelaOuFuncaoAusente,
+  GARGANTA_ITEM_COLS,
   mapearItemGarganta,
   normalizarAbaGarganta,
 } from "@/lib/garganta";
@@ -105,8 +106,6 @@ const mapItem = mapearItemGarganta;
 
 const GARGANTA_CONFIG_COLS =
   "ativa, aba_alvo, pos_x, pos_y, discrecao, intensidade, titulo, subtitulo, expira_em, spawn_id, updated_at";
-// "*": inclui as colunas da 0048 quando aplicada, sem quebrar antes dela.
-const GARGANTA_ITEM_COLS = "*";
 
 export async function carregarGargantaConfigAction(): Promise<Resultado<GargantaEstadoInicial["config"]>> {
   const supabase = await createServerSupabase();

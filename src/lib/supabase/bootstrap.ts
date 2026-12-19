@@ -18,7 +18,7 @@ import {
 } from "@/lib/discord/supabase-bridge";
 import { normalizarCorHex, normalizarNivel } from "@/lib/tema/paleta";
 import { progressoNivel, semTetoDoBot } from "@/lib/nivel";
-import { GARGANTA_CONFIG_PADRAO, ehTabelaOuFuncaoAusente, mapearItemGarganta, normalizarAbaGarganta } from "@/lib/garganta";
+import { GARGANTA_CONFIG_PADRAO, GARGANTA_ITEM_COLS, ehTabelaOuFuncaoAusente, mapearItemGarganta, normalizarAbaGarganta } from "@/lib/garganta";
 import type {
   CargoUsuario,
   GargantaDiscrecao,
@@ -403,10 +403,9 @@ async function lerGargantaDoBanco(cliente: SupabaseCliente): Promise<GargantaBru
       .select("ativa, aba_alvo, pos_x, pos_y, discrecao, intensidade, titulo, subtitulo, expira_em, spawn_id, updated_at")
       .eq("id", true)
       .maybeSingle(),
-    // "*": a produção ainda não tem as colunas da 0048 (preços por moeda etc.).
     cliente
       .from("garganta_itens")
-      .select("*")
+      .select(GARGANTA_ITEM_COLS)
       .order("ordem", { ascending: true })
       .order("id", { ascending: true })
       .limit(120),
