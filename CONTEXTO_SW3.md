@@ -199,3 +199,12 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
 - **Site:** `src/lib/nivel.ts` com a mesma curva; barra de nível, RG, perfil e painéis da staff passam do 100 para quem tem Unlimited; as actions da staff aceitavam no máximo 2.000.000 ao definir XP.
 - **Testes:** PGlite com as funções reais da produção (reproduz o corte, confirma a correção, compara banco e site nos níveis 0–1000, desfaz e reaplica); ensaio no banco real com rollback: nível calculado igual ao do bot nos 24 jogadores com XP.
 - **Falta:** conferir logado e decidir a devolução dos 10.000 XP dos 8 resgates.
+
+## 14. Organização da pasta e consumo da Garganta (19/12/2026, Claude, branch `trabalho/atual`)
+
+- **Pasta principal:** "TRABALHO LOJA" saiu da `otimizacao-total` (07/12) e agora acompanha a `origin/main`. O trabalho solto (Codex e outras sessões) está na branch local `backup/pasta-antiga-2026-12-19`, sem revisão e fora do GitHub, com cópia em `~/backups-loja/20261219-antes-organizacao/`.
+- **Consumo (C2):** a leitura de `garganta_itens` trocou o `select("*")` pelas 18 colunas usadas (`GARGANTA_ITEM_COLS`, em `src/lib/garganta.ts`). O ganho é pequeno (2 itens hoje); o teste agora não aceita `select("*")` em nenhum arquivo.
+- **Teste:** `npm run test:consumo` falhava em pasta com acento ou espaço no caminho; corrigido.
+- **Medição:** banco com 22 MB; Storage com 9,2 MB, sendo 21 PNGs acima de 150 KB (item 30 = 2,5 MB). Foto do `pg_stat_statements` em `~/backups-loja/20261219-consumo/`, para comparar depois de 24 h (C6).
+- **Testes:** `test:consumo`, `eslint` e build com Node 22. Não testado: Garganta no navegador, logado.
+- **Falta:** R2 (Matheus), print de Egress, instalar o Node 22 no computador (o do sistema é o 18).
