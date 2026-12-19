@@ -190,6 +190,8 @@ const ACOES_ROTULO: Record<string, string> = {
   inventario_ajuste: "Ajustou inventário",
   recompensa_concedida: "Concedeu recompensa",
   giro_realizado: "Realizou giro",
+  fanmade_escolhida: "Escolheu Kekkei Fanmade",
+  cla_escolhido: "Escolheu clã",
   spin_cla: "Girou Spin de Clãs",
   spin_cla_editado: "Editou clã no Spin",
   spin_cla_extra: "Alterou spins extras de clã",
@@ -247,6 +249,10 @@ const ACOES_ROTULO: Record<string, string> = {
   equipe_convite_enviado: "Enviou convite de equipe",
   equipe_convite_cancelado: "Cancelou convite de equipe",
   equipe_convite_recusado: "Recusou convite de equipe",
+  squad_convite_enviado: "Enviou convite de equipe (Discord)",
+  squad_convite_aceito: "Aceitou convite de equipe (Discord)",
+  squad_convite_recusado: "Recusou convite de equipe (Discord)",
+  squad_convite_expirado: "Convite de equipe expirou (Discord)",
 
   // Cargos do Discord
   role_mapping_create: "Criou mapeamento de cargo",
