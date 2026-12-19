@@ -1149,7 +1149,7 @@ export function AppProvider({
   const recarregarDadosStaff = useCallback(async () => {
     const r = await carregarDadosStaffAction().catch(() => null);
     if (r?.ok) setJogadores(r.data.jogadores);
-    else mostrarToast("Salvo, mas a lista não atualizou. Recarregue a página.", { erro: true });
+    else mostrarToast("A lista não atualizou. Recarregue a página.", { erro: true });
   }, [mostrarToast]);
 
   const hidratarDadosStaff = useCallback((dados: { jogadores: JogadorPerfil[] }) => {
@@ -1271,7 +1271,7 @@ export function AppProvider({
               status: statusAnterior,
             })
               .then((r) => {
-                if (!r.ok) mostrarToast(r.mensagem, { erro: true });
+                if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
                 return recarregarDadosStaff();
               })
               .catch(() => mostrarToast("Não foi possível desfazer. Confira a internet e tente de novo.", { erro: true }));

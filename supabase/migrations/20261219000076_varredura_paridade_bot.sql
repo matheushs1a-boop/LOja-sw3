@@ -917,12 +917,11 @@ begin
 
   update public.itens set preco = v_pr, estoque = v_est, ativo = v_at where id = p_item;
   -- Quem cobra é leth_shop_stock: sem isto a edição rápida mudava só o catálogo.
-  if v_old.leth_item_id is not null then
+  -- p_ativo fica só no catálogo: o interruptor da lista mostra ou esconde no site, sem parar o bot.
+  if v_old.leth_item_id is not null and (p_preco is not null or p_estoque is not null or p_limpar_estoque) then
     update public.leth_shop_stock
        set valor = coalesce(p_preco, valor),
            quantidade = case when p_limpar_estoque then 99 else coalesce(p_estoque, quantidade) end,
-           ativo = coalesce(p_ativo, ativo),
-           excluido = excluido and not coalesce(p_ativo, false),
            editado = true,
            atualizado_em = now(),
            atualizado_por = coalesce((select discord_id from public.profiles where id = v_uid), v_uid::text)

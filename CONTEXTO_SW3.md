@@ -207,8 +207,8 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
   - estoque de 80 a 99 é infinito, como no bot: compra, entrega, ajuste e estorno não mexem nele;
   - edição da staff marca `leth_shop_stock.editado`, senão o catálogo do bot desfaz nome, preço e venda;
   - `staff_salvar_item_completo(p_manter)`: preço e estoque que a staff não mexeu não são regravados;
-  - edição rápida (`staff_atualizar_item_rapido`) mudava só `itens`; agora muda também `leth_shop_stock`, que é quem cobra;
-  - item retirado ou excluído no bot aparece como fora de venda e só volta se a staff religar (`foraDeVenda`, `ligadoNaVenda`);
+  - edição rápida (`staff_atualizar_item_rapido`) muda preço e estoque também em `leth_shop_stock`, que é quem cobra; o interruptor da lista continua só no site;
+  - item retirado ou excluído no bot aparece como fora de venda e só volta se a staff religar no editor (`foraDeVenda`, `ligadoNaVenda`);
   - `leth_shop_log` aceita os tipos do bot (`consumo`, `devolucao`, `conversao`, `catalogo`) e linha sem item;
   - Loja de Ryō confere o nível pelo `xp`, não pela coluna `nivel`;
   - "marcar todas as notas como entregues" funciona (gravava colunas inexistentes);

@@ -23,6 +23,9 @@ import type { Categoria, ItemLoja } from "@/types";
 
 type FiltroEstoque = "todos" | "baixo" | "esgotado" | "oculto";
 
+/** O interruptor da lista: aparece ou não no site. A venda no Iro muda pelo editor. */
+const visivelNoSite = (i: ItemLoja) => (i.ativoCatalogo ?? i.ativo) !== false;
+
 export default function AdminItensPage() {
   const { itens, mostrarToast } = useApp();
   const params = useSearchParams();
@@ -56,7 +59,7 @@ export default function AdminItensPage() {
       router.refresh();
       return true;
     };
-    const anterior = ligadoNaVenda(item);
+    const anterior = visivelNoSite(item);
     if (alternando.has(item.id)) return;
     setAlternando((s) => new Set(s).add(item.id));
     let ok = false;
@@ -117,6 +120,7 @@ export default function AdminItensPage() {
               ) : i.estoque !== null && i.estoque <= 3 ? (
                 <Selo tom="alerta">Baixo</Selo>
               ) : null}
+              {i.foraDeVenda ? <Selo tom="neutro">Fora de venda</Selo> : null}
             </b>
             <small>{RARIDADE_LABEL[i.raridade]}</small>
           </span>
@@ -160,7 +164,7 @@ export default function AdminItensPage() {
         <label className="sw3-alternar" onClick={(e) => e.stopPropagation()}>
           <input
             type="checkbox"
-            checked={ligadoNaVenda(i)}
+            checked={visivelNoSite(i)}
             disabled={alternando.has(i.id)}
             aria-label={`Mostrar ${i.nome} na loja`}
             onChange={(e) => void alternarVisibilidade(i, e.target.checked)}
