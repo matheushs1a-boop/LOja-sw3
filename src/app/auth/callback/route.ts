@@ -1,16 +1,10 @@
 import { NextResponse } from "next/server";
+import { sanitizarDestinoInterno } from "@/lib/discord/config";
 import { appUrl } from "@/lib/supabase/origin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { FILTRO_AVATAR_DISCORD } from "@/lib/avatar-perfil";
 
 export const dynamic = "force-dynamic";
-
-function sanitizarDestinoInterno(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) {
-    return "/loja";
-  }
-  return raw;
-}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);

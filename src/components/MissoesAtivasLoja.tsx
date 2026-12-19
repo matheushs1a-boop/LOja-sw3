@@ -67,10 +67,13 @@ function quandoMis(iso: string): string {
 }
 
 /** Seção "Missões ativas" da loja, igual ao protótipo, com dados reais do Supabase. */
+const MSG_REDE = "Não foi possível falar com o servidor. Confira a internet e tente de novo.";
+
 export function MissoesAtivasLoja() {
   const { autenticado, usuarioAtual, isAdminPainel: isAdmin, mostrarToast, setTemMissaoAtiva } = useApp();
   const usuarioId = usuarioAtual?.id ?? null;
   const [missoes, setMissoes] = useState<MissaoPainel[] | null>(null);
+  const [falhou, setFalhou] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [agoraMs, setAgoraMs] = useState(() => Date.now());
   const difServidor = useRef(0);
@@ -86,11 +89,12 @@ export function MissoesAtivasLoja() {
         difServidor.current = r.data.servidorAgoraMs - Date.now();
         setAgoraMs(r.data.servidorAgoraMs);
         setMissoes(r.data.missoes);
+        setFalhou(false);
       } else {
-        setMissoes([]);
+        setFalhou(true);
       }
     } catch {
-      setMissoes([]);
+      setFalhou(true);
     }
     // usuarioId/autenticado: garante que cada player sempre carregue o próprio timer individual.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -157,6 +161,8 @@ export function MissoesAtivasLoja() {
       await carregar();
       const premio = textoRecompensasMissao(m);
       mostrarToast(`Missão aceita: ${m.titulo}. Recompensa: ${premio}`);
+    } catch {
+      mostrarToast(MSG_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -186,6 +192,9 @@ export function MissoesAtivasLoja() {
           : "";
       mostrarToast(`Missão concluída. Recompensa recebida: ${recompensa}.${subiu}${pend}`);
       return true;
+    } catch {
+      mostrarToast(MSG_REDE, { erro: true });
+      return false;
     } finally {
       setOcupado(false);
     }
@@ -202,6 +211,8 @@ export function MissoesAtivasLoja() {
       setDesistirAberto(false);
       await carregar();
       mostrarToast("Você desistiu da missão. A recarga começou e a vaga já está livre.");
+    } catch {
+      mostrarToast(MSG_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -303,7 +314,7 @@ export function MissoesAtivasLoja() {
   };
 
   return (
-    <section className="missoes-mural-sec" aria-labelledby="h-missoes-mural" aria-busy={missoes === null}>
+    <section className="missoes-mural-sec" aria-labelledby="h-missoes-mural" aria-busy={missoes === null && !falhou}>
       <div className="missoes-head-row">
         <div className="sec-h">
           <h2 id="h-missoes-mural">
@@ -319,7 +330,16 @@ export function MissoesAtivasLoja() {
         ) : null}
       </div>
 
-      {missoes === null ? (
+      {missoes === null && falhou ? (
+        <div className="empty" role="alert">
+          <b>
+            <NarutoText>Não deu para carregar as missões</NarutoText>
+          </b>
+          <button type="button" className="btn sm" onClick={() => void carregar()}>
+            Tentar de novo
+          </button>
+        </div>
+      ) : missoes === null ? (
         <div className="missoes-grid">
           {[1, 2, 3].map((n) => (
             <div key={n} className="sk-manga" style={{ height: 300 }} />

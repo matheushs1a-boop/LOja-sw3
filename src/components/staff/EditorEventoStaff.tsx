@@ -264,6 +264,8 @@ export function EditorEventoStaff({
       if (!r.ok) return falhar(r.mensagem, "capa");
       setThumbImg(r.data.url);
       setNomeArquivo(file.name);
+    } catch {
+      falhar("Não foi possível enviar a imagem. Confira a internet e tente de novo.", "capa");
     } finally {
       setEnviandoImg(false);
       if (fileRef.current) fileRef.current.value = "";

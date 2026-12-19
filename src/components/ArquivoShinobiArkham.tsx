@@ -524,6 +524,9 @@ export function ArquivoShinobiArkham() {
       }
       setPublicados((prev) => new Map(prev).set(id, ficha));
       return true;
+    } catch {
+      mostrarToast("Não foi possível falar com o servidor. Confira a internet e tente de novo.", { erro: true });
+      return false;
     } finally {
       setOcupado(false);
     }

@@ -31,6 +31,7 @@ import {
   type AbismoPrefs,
 } from "@/lib/garganta-abismo-config";
 import { gargantaAudio } from "@/lib/garganta-audio";
+import { useChaveOperacao } from "@/lib/use-chave-operacao";
 import { Sons } from "@/lib/sons";
 import {
   dispararTentaculosCompraFullscreen,
@@ -548,6 +549,7 @@ export function LojaNegraView() {
       : selecionado.moeda
     : "sryo";
 
+  const chaveCompra = useChaveOperacao();
   const confirmarCompra = useCallback(async () => {
     if (!selecionado || comprando || comprandoRef.current) return;
     comprandoRef.current = true;
@@ -578,12 +580,13 @@ export function LojaNegraView() {
         return;
       }
 
-      const res = await comprarItemGarganta(selecionado, quantidade, moedaSelecionada);
+      const res = await comprarItemGarganta(selecionado, quantidade, moedaSelecionada, chaveCompra.para(selecionado.id, quantidade, moedaSelecionada));
       if (!res.ok) {
         Sons.tocar(/saldo/i.test(res.mensagem ?? "") ? "loja_saldo_insuficiente" : "ui_erro");
         mostrarToast(res.mensagem ?? "A fenda recusou seu pagamento.", { erro: true });
         return;
       }
+      chaveCompra.concluir();
       gargantaAudio.tocarPacto();
       avisarEntidadeGarganta({
         expressao: "sorriso",
@@ -612,6 +615,7 @@ export function LojaNegraView() {
     }
   }, [
     cancelarHold,
+    chaveCompra,
     comprarItemGarganta,
     comprando,
     moedaSelecionada,

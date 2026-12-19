@@ -9,6 +9,7 @@ import { NarutoText } from "@/components/NarutoText";
 import { useApp } from "@/context/AppContext";
 import {
   calcularPrecoExibicao,
+  estoqueIlimitado,
   formatarResumoItem,
   formatarRyo,
   RARIDADE_LABEL,
@@ -94,7 +95,7 @@ export function ModalCompra({
   const precoFinal = calcularPrecoExibicao(item, descontoCupom);
   const total = precoFinal * quantidade;
   const maximo = Math.min(LIMITES.QUANTIDADE_COMPRA.max,
-    item.estoque ?? Infinity, item.limitePorJogador ?? Infinity);
+    estoqueIlimitado(item.estoque) ? Infinity : (item.estoque ?? Infinity), item.limitePorJogador ?? Infinity);
   const quantidadeInvalida = !Number.isInteger(quantidade) || quantidade < 1 || quantidade > maximo;
   const indisponivel = item.ativo === false || precoFinal <= 0;
   const saldoStoken = usuarioAtual?.stoken ?? 0;
@@ -109,7 +110,7 @@ export function ModalCompra({
   const pagoSryo = total - pagoStoken;
   const saldoDepois = saldo - pagoSryo;
   const stokenDepois = saldoStoken - pagoStoken;
-  const ilimitado = item.estoque === null;
+  const ilimitado = estoqueIlimitado(item.estoque);
   const esgotado = item.estoque === 0;
   const faltaSryo = Math.max(0, pagoSryo - saldoSryoUtil);
   const faltaStoken = Math.max(0, pagoStoken - saldoStokenUtil);

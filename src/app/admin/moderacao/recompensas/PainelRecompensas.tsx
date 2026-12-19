@@ -127,8 +127,9 @@ function Entregar({ grupos }: { grupos: GrupoParticipantes[] }) {
   const [confirmando, setConfirmando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [resumo, setResumo] = useState<ResumoEntrega | null>(null);
-  // Mesmo lote enquanto a confirmação está aberta: clique duplo ou reenvio não entrega duas vezes.
-  const lote = useRef<string>("");
+  // Mesmo lote enquanto prêmio e motivo não mudam, até a entrega terminar sem erro:
+  // reenviar (inclusive depois de "Voltar e editar") não entrega duas vezes à mesma pessoa.
+  const lote = useRef<{ id: string; conteudo: string } | null>(null);
 
   const nomeDe = useMemo(() => {
     const m = new Map(jogadores.map((j) => [j.id, j.nome || j.usuario]));
@@ -159,16 +160,17 @@ function Entregar({ grupos }: { grupos: GrupoParticipantes[] }) {
 
   const revisar = () => {
     if (!pronto) return;
-    lote.current = crypto.randomUUID();
+    const conteudo = JSON.stringify([lista, motivo.trim()]);
+    if (lote.current?.conteudo !== conteudo) lote.current = { id: crypto.randomUUID(), conteudo };
     setResumo(null);
     setConfirmando(true);
   };
 
   const enviar = async () => {
-    if (enviando) return;
+    if (enviando || !lote.current) return;
     setEnviando(true);
     try {
-      const res = await entregarRecompensasAction({ jogadores: [...selecionados], lista, motivo: motivo.trim(), lote: lote.current });
+      const res = await entregarRecompensasAction({ jogadores: [...selecionados], lista, motivo: motivo.trim(), lote: lote.current.id });
       if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
       setResumo(res.data);
       const { entregues, repetidos, erros } = res.data;
@@ -178,7 +180,11 @@ function Entregar({ grupos }: { grupos: GrupoParticipantes[] }) {
         `Entregue a ${entregues} jogador(es)${repetidos ? `, ${repetidos} já tinham recebido este lote` : ""}${erros.length ? `, ${erros.length} com erro` : ""}.`,
         { erro: erros.length > 0 && entregues === 0 },
       );
-      if (!erros.length) {
+      if (erros.length) {
+        // Quem já recebeu sai da seleção: mudar o prêmio agora não paga essa pessoa de novo.
+        setSelecionados(new Set(erros.map((e) => e.jogadorId)));
+      } else {
+        lote.current = null;
         setSelecionados(new Set());
         setLista([]);
         setMotivo("");
@@ -196,6 +202,7 @@ function Entregar({ grupos }: { grupos: GrupoParticipantes[] }) {
 
   return (
     <div className="stf-pilha">
+      <fieldset className="stf-pilha" disabled={confirmando} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
       <section className="panel rcp-bloco" aria-labelledby="rcpQuem">
         <h3 id="rcpQuem" className="stf-h2">
           1. Quem recebe
@@ -270,6 +277,7 @@ function Entregar({ grupos }: { grupos: GrupoParticipantes[] }) {
           </p>
         ) : null}
       </section>
+      </fieldset>
 
       {confirmando ? (
         <section className="panel rcp-confirmar" role="alertdialog" aria-labelledby="rcpConfT" aria-describedby="rcpConfD">
@@ -596,7 +604,7 @@ function EditorLootbox({ inicial, aoFechar }: { inicial: LootboxComPremios; aoFe
                 </option>
               ))}
             </select>
-            <input aria-label="Peso" inputMode="decimal" value={p.peso || ""} onChange={(e) => mudarPremio(i, { peso: Math.min(1_000_000, Math.max(0, Number(e.target.value.replace(",", ".")) || 0)) })} />
+            <input aria-label="Peso" inputMode="decimal" value={p.peso || ""} onChange={(e) => mudarPremio(i, { peso: Math.min(100_000, Math.max(0, Number(e.target.value.replace(",", ".")) || 0)) })} />
             <span className="rcp-pr-pct">{total > 0 && p.peso > 0 ? `${((p.peso / total) * 100).toFixed(1)}%` : "—"}</span>
             <button type="button" className="stf-btn fantasma sm" aria-label={`Remover prêmio ${i + 1}`} disabled={lb.premios.length <= 1} onClick={() => setLb((x) => ({ ...x, premios: x.premios.filter((_, j) => j !== i) }))}>
               ✕

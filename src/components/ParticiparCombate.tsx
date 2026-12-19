@@ -15,8 +15,9 @@ export function useCombatesAbertos() {
 
   const carregar = useCallback(async () => {
     if (!autenticado) return;
-    const r = await combatesAbertosAction();
-    if (r.ok) setLista(r.data);
+    // Falha de rede: mantém a lista que já estava na tela.
+    const r = await combatesAbertosAction().catch(() => null);
+    if (r?.ok) setLista(r.data);
   }, [autenticado]);
 
   useEffect(() => {
@@ -31,6 +32,8 @@ export function useCombatesAbertos() {
         if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
         await carregar();
         mostrarToast("Você entrou no combate. A staff conduz a luta a partir daqui.");
+      } catch {
+        mostrarToast("Não foi possível falar com o servidor. Confira a internet e tente de novo.", { erro: true });
       } finally {
         setOcupado(null);
       }

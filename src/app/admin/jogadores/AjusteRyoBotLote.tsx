@@ -103,8 +103,9 @@ export function AjusteRyoBotLote() {
   const abrirHistorico = async () => {
     if (lendoHistorico) return;
     setLendoHistorico(true);
-    const r = await listarAjustesRyoBot();
-    setLendoHistorico(false);
+    const r = await listarAjustesRyoBot()
+      .catch(() => ({ ok: false as const, mensagem: "Falha de conexão. Confira a internet e tente de novo." }))
+      .finally(() => setLendoHistorico(false));
     if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
     setHistorico(r.data);
   };

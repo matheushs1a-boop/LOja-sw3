@@ -7,6 +7,7 @@ import { GIROS, tipoGiroDoItem } from "@/lib/giros";
 import { NarutoText } from "@/components/NarutoText";
 import {
   calcularPrecoExibicao,
+  estoqueIlimitado,
   formatarResumoItem,
   formatarRyo,
   RARIDADE_LABEL,
@@ -29,7 +30,7 @@ export interface ItemCardProps {
 export const ItemCard = memo(function ItemCard({ item, descontoCupom = 0, priority = false, queryVoltar, aoAbrir }: ItemCardProps) {
   const giro = tipoGiroDoItem(item.lethItemId);
   const precoFinal = calcularPrecoExibicao(item, descontoCupom);
-  const ilimitado = item.estoque === null;
+  const ilimitado = estoqueIlimitado(item.estoque);
   const indisponivel = item.ativo === false || precoFinal <= 0;
   const esgotado = !indisponivel && !ilimitado && item.estoque === 0;
   const estoqueBaixo = !ilimitado && !esgotado && (item.estoque ?? 0) <= 3;

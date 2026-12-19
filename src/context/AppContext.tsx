@@ -41,8 +41,10 @@ import {
   salvarItemGargantaAction,
 } from "@/app/admin/garganta/actions";
 import { lerEstoqueEntreAbas } from "@/lib/estoque-abas";
+import { criarChaveIdempotencia } from "@/lib/idempotencia";
 import { atualizarVitrine, idsEstoque, INTERVALO_SYNC_MS, mesclarDados, PAUSA_MINIMA_SYNC_MS, type LinhaVitrine } from "@/lib/sincronizacao";
-import { formatarRyo, STATUS_NOTA_META } from "@/lib/format";
+import {
+  estoqueIlimitado, formatarRyo, STATUS_NOTA_META } from "@/lib/format";
 import {
   aplicarTemaNoDocumento,
   lerTemaSalvo,
@@ -54,6 +56,7 @@ import { comprarItem as comprarItemAction, validarCupom as validarCupomAction, t
 import {
   ajustarRyo as ajustarRyoAction,
   criarNotaJogador as criarNotaAction,
+  carregarDadosStaffAction,
   mudarStatusNota as mudarStatusNotaAction,
 } from "@/app/admin/actions";
 import { salvarTema as salvarTemaAction } from "@/app/ajustes/actions";
@@ -148,6 +151,7 @@ interface AppContextValue {
   eventos: EventoAgenda[];
   notasPendentesCount: number;
   hidratarDadosStaff: (dados: { jogadores: JogadorPerfil[] }) => void;
+  recarregarDadosStaff: () => Promise<void>;
   temMissaoAtiva: boolean;
   setTemMissaoAtiva: (ativa: boolean) => void;
   relatosPendentesCount: number;
@@ -177,6 +181,7 @@ interface AppContextValue {
     quantidade: number,
     sinal: 1 | -1,
     motivo: string,
+    chave?: string,
   ) => Promise<{ ok: boolean; erro?: string }>;
   adicionarNotaJogador: (
     jogadorId: string,
@@ -215,6 +220,7 @@ interface AppContextValue {
     item: GargantaItem,
     quantidade?: number,
     moeda?: GargantaMoeda,
+    chave?: string,
   ) => Promise<{ ok: boolean; mensagem?: string }>;
 
   // Controle de fundo inerte para BottomSheet / ModalCompra
@@ -1089,7 +1095,7 @@ export function AppProvider({
         usuarioAtual: atual.usuarioAtual
           ? { ...atual.usuarioAtual, ryo: res.data.saldo, stoken: res.data.saldo_stoken } : null,
         itens: atual.itens.map((it) =>
-          !res.data.idempotente && it.id === item.id && it.estoque !== null
+          !res.data.idempotente && it.id === item.id && it.estoque !== null && !estoqueIlimitado(it.estoque)
             ? { ...it, estoque: Math.max(0, it.estoque - quantidade) } : it),
       }) : atual);
       reconciliarCompra.current?.abort();
@@ -1139,6 +1145,12 @@ export function AppProvider({
     [cupomAtivo, router, usuarioServer?.id],
   );
 
+  /** Relê jogadores, notas e cargos da staff depois de uma escrita (router.refresh não traz essa lista). */
+  const recarregarDadosStaff = useCallback(async () => {
+    const r = await carregarDadosStaffAction().catch(() => null);
+    if (r?.ok) setJogadores(r.data.jogadores);
+  }, []);
+
   const hidratarDadosStaff = useCallback((dados: { jogadores: JogadorPerfil[] }) => {
     setJogadores(dados.jogadores);
   }, []);
@@ -1160,6 +1172,7 @@ export function AppProvider({
       quantidade: number,
       sinal: 1 | -1,
       motivo: string,
+      chave?: string,
     ): Promise<{ ok: boolean; erro?: string }> => {
       const alvo = jogadores.find((j) => j.id === jogadorId);
       if (!alvo) return { ok: false, erro: "Jogador não encontrado." };
@@ -1171,19 +1184,22 @@ export function AppProvider({
         jogadorId,
         valor: delta,
         motivo: motivoLimpo,
+        ...(chave ? { chave } : {}),
       });
       if (!res.ok) return { ok: false, erro: res.mensagem };
 
       aplicarResumoJogador(jogadorId, { ryo: res.data.saldo });
+      const chaveDesfazer = criarChaveIdempotencia();
 
       mostrarToast(
-        `${sinal > 0 ? "Você deu" : "Você tirou"} 両 ${formatarRyo(quantidade)} ${sinal > 0 ? "para" : "de"} ${alvo.usuario}`,
+        `${sinal > 0 ? "Você deu" : "Você tirou"} ${formatarRyo(quantidade)} S Ryō ${sinal > 0 ? "para" : "de"} ${alvo.usuario}`,
         {
           duracaoMs: 7000,
           acao: {
             label: "Desfazer",
             onClick: () => {
               void ajustarRyoAction({
+                chave: chaveDesfazer,
                 jogadorId,
                 valor: -delta,
                 motivo: `Desfeito: ${motivoLimpo}`.slice(0, 200),
@@ -1194,7 +1210,7 @@ export function AppProvider({
                 } else {
                   mostrarToast(undoRes.mensagem, { erro: true });
                 }
-              });
+              }).catch(() => mostrarToast("Não foi possível confirmar. Confira o saldo antes de tentar de novo.", { erro: true }));
             },
           },
         },
@@ -1219,10 +1235,10 @@ export function AppProvider({
       });
       if (!res.ok) return { ok: false, erro: res.mensagem };
       mostrarToast("Nota criada como pendente");
-      router.refresh();
+      await recarregarDadosStaff();
       return { ok: true };
     },
-    [jogadores, mostrarToast, router],
+    [jogadores, mostrarToast, recarregarDadosStaff],
   );
 
   const alterarStatusNota = useCallback(
@@ -1244,7 +1260,7 @@ export function AppProvider({
         return;
       }
       if (novoStatus === "feito") Sons.tocar("missao_selo"); // entrega validada pela staff
-      router.refresh();
+      await recarregarDadosStaff();
       mostrarToast(`Nota marcada como ${labelNovo}`, {
         acao: {
           label: "Desfazer",
@@ -1252,13 +1268,18 @@ export function AppProvider({
             void mudarStatusNotaAction({
               notaId: nota.notaDbId!,
               status: statusAnterior,
-            }).then(() => router.refresh());
+            })
+              .then((r) => {
+                if (!r.ok) mostrarToast(r.mensagem, { erro: true });
+                return recarregarDadosStaff();
+              })
+              .catch(() => mostrarToast("Não foi possível desfazer. Confira a internet e tente de novo.", { erro: true }));
           },
         },
       });
       return;
     },
-    [jogadores, mostrarToast, router],
+    [jogadores, mostrarToast, recarregarDadosStaff],
   );
 
   /* ===================== Ações da Garganta (Mercado Negro) ===================== */
@@ -1482,9 +1503,10 @@ export function AppProvider({
       item: GargantaItem,
       quantidade = 1,
       moeda?: GargantaMoeda,
+      chave?: string,
     ): Promise<{ ok: boolean; mensagem?: string }> => {
       if (gargantaTabelaAusente) return { ok: false, mensagem: ERRO_GARGANTA_AUSENTE };
-      const res = await comprarItemGargantaAction({ itemId: item.id, quantidade, ...(moeda ? { moeda } : {}) });
+      const res = await comprarItemGargantaAction({ itemId: item.id, quantidade, ...(moeda ? { moeda } : {}), ...(chave ? { chave } : {}) });
       if (res.ok) {
         setUsuarioServer((prev) =>
           prev
@@ -1560,6 +1582,7 @@ export function AppProvider({
       aplicarCupom,
       executarCompra,
       hidratarDadosStaff,
+      recarregarDadosStaff,
       criarPostMural,
       aplicarResumoJogador,
       ajustarRyoComDesfazer,
@@ -1620,6 +1643,7 @@ export function AppProvider({
       aplicarCupom,
       executarCompra,
       hidratarDadosStaff,
+      recarregarDadosStaff,
       criarPostMural,
       aplicarResumoJogador,
       ajustarRyoComDesfazer,

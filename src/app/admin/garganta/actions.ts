@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createServerSupabase, getSupabaseSession } from "@/lib/supabase/server";
 import { getModeradorContext, getStaffContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
+import { rpcUnica } from "@/lib/supabase/operacao-unica";
 import { notificarDiscordStaff } from "@/lib/discord-webhook";
 import { formatarRyo } from "@/lib/format";
 import {
@@ -31,7 +32,7 @@ const invalido = { ok: false, mensagem: "Confira os dados enviados." } as const;
 const configSchema = z
   .object({
     ativa: z.boolean(),
-    abaAlvo: z.enum(["/loja", "/missoes", "/eventos", "/mural", "/perfil", "/ajustes"]),
+    abaAlvo: z.enum(["/loja", "/eventos", "/mural", "/perfil", "/ajustes"]),
     posX: z.number().int().min(4).max(94),
     posY: z.number().int().min(14).max(88),
     discrecao: z.enum(["sutil", "media", "visivel"]),
@@ -79,6 +80,7 @@ const itemSchema = z
 
 const compraSchema = z
   .object({
+    chave: z.string().uuid().optional(),
     itemId: z.number().int().positive().safe(),
     quantidade: z.number().int().min(1).max(10).default(1),
     moeda: z.enum(["sryo", "stoken"]).optional(),
@@ -375,18 +377,12 @@ export async function comprarItemGargantaAction(
   const { supabase, user } = await getSupabaseSession();
   if (!user) return { ok: false, mensagem: "Entre com o Discord para comprar na Garganta." };
 
-  let { data, error } = await supabase.rpc("garganta_comprar", {
+  // A 0048 (preço em duas moedas) não está na produção: o item cobra na moeda dele.
+  // Ao aplicá-la, acrescente p_moeda aqui e em operacao_unica (0076).
+  const { data, error } = await rpcUnica(supabase, parsed.data.chave, "garganta_comprar", {
     p_item_id: parsed.data.itemId,
     p_quantidade: parsed.data.quantidade,
-    ...(parsed.data.moeda ? { p_moeda: parsed.data.moeda } : {}),
   });
-  if (parsed.data.moeda && ehTabelaOuFuncaoAusente(error)) {
-    // Antes da 0048 o item só tem uma moeda: a chamada antiga cobra nela.
-    ({ data, error } = await supabase.rpc("garganta_comprar", {
-      p_item_id: parsed.data.itemId,
-      p_quantidade: parsed.data.quantidade,
-    }));
-  }
 
   if (ehTabelaOuFuncaoAusente(error)) {
     return {

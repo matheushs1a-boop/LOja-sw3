@@ -225,7 +225,7 @@ export async function apagarMural(entrada: unknown): Promise<Resultado<null>> {
 export async function apagarVariosMural(
   entrada: unknown,
 ): Promise<Resultado<{ apagados: number; falhas: number }>> {
-  const parsed = z.object({ ids: z.array(idPost).min(1).max(100) }).strict().safeParse(entrada);
+  const parsed = z.object({ ids: z.array(idPost).min(1).max(40) }).strict().safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Seleção inválida." };
   const { supabase } = await getModeradorContext();
   if (!supabase) return { ok: false, mensagem: "Área restrita à staff." };

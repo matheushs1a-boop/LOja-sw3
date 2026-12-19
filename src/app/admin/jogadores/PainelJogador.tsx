@@ -4,7 +4,6 @@ import { IndicadorCarregamento } from "@/components/IndicadorCarregamento";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import {
@@ -19,6 +18,7 @@ import {
   salvarAnotacaoJogador,
   salvarFichaCombateJogador,
 } from "@/app/admin/actions";
+import { useChaveOperacao } from "@/lib/use-chave-operacao";
 import { formatarDataBrasilia, formatarRyo, STATUS_NOTA_META } from "@/lib/format";
 import type {
   CargoUsuario,
@@ -185,16 +185,17 @@ export function PainelJogador({
   onFechar: () => void;
   abaInicial?: AbaId;
 }) {
-  const router = useRouter();
   const {
     itens,
     usuarioAtual,
     aplicarResumoJogador,
     ajustarRyoComDesfazer,
     adicionarNotaJogador,
+    recarregarDadosStaff,
     alterarStatusNota,
     mostrarToast,
   } = useApp();
+  const chaveOp = useChaveOperacao();
   const ehDono = usuarioAtual?.cargo === "dono";
 
   const [abaAtiva, setAbaAtiva] = useState<AbaId>(abaInicial);
@@ -393,7 +394,8 @@ export function PainelJogador({
   };
 
   const confirmar = async () => {
-    if (!pendente) return;
+    if (!pendente || enviando) return;
+    const chave = chaveOp.para(jogador?.id, pendente);
     setEnviando(true);
     try {
       if (pendente.tipo === "moeda") {
@@ -403,6 +405,7 @@ export function PainelJogador({
             valor: pendente.sinal * pendente.quantidade,
             motivo: pendente.motivo,
             moeda: "s_token",
+            chave,
           });
           if (!r.ok) return setErro(r.mensagem);
           mostrarToast(
@@ -411,7 +414,7 @@ export function PainelJogador({
           aplicarResumoJogador(jogador.id, { stoken: r.data.saldo });
           void recarregar();
         } else {
-          const r = await ajustarRyoComDesfazer(jogador.id, pendente.quantidade, pendente.sinal, pendente.motivo);
+          const r = await ajustarRyoComDesfazer(jogador.id, pendente.quantidade, pendente.sinal, pendente.motivo, chave);
           if (!r.ok) return setErro(r.erro ?? "Não foi possível ajustar o saldo.");
           void recarregar();
         }
@@ -422,6 +425,7 @@ export function PainelJogador({
           itemId: pendente.itemId,
           quantidade: pendente.sinal * pendente.quantidade,
           motivo: pendente.motivo,
+          chave,
         });
         if (!r.ok) return setErro(r.mensagem);
         mostrarToast(
@@ -431,6 +435,7 @@ export function PainelJogador({
         );
         void recarregar();
       }
+      chaveOp.concluir();
       setModo(null);
       setPendente(null);
     } catch {
@@ -449,7 +454,7 @@ export function PainelJogador({
         const r = await alterarNotaStaff({ id: editandoNotaId, texto: texto.trim() });
         if (!r.ok) return setErro(r.mensagem);
         mostrarToast("Nota atualizada.");
-        router.refresh();
+        await recarregarDadosStaff();
         setModo(null);
         setEditandoNotaId(null);
         return;
@@ -471,7 +476,7 @@ export function PainelJogador({
       const r = await alterarNotaStaff({ id: notaDbId, texto: null });
       if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
       mostrarToast("Nota apagada.");
-      router.refresh();
+      await recarregarDadosStaff();
     } catch {
       mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
@@ -487,7 +492,7 @@ export function PainelJogador({
       const r = await definirCargoStaff({ jogadorId: jogador.id, cargo: cargoNovo });
       if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
       mostrarToast(`Cargo de ${jogador.nome} atualizado para ${cargoNovo}.`);
-      router.refresh();
+      await recarregarDadosStaff();
     } catch {
       mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {

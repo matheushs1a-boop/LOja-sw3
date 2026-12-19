@@ -359,7 +359,7 @@ export interface JogadorPerfil {
   xp?: number;
   /** Unlimited (3º limite quebrado no bot): nível sem teto. */
   semTetoNivel?: boolean;
-  /** Nível derivado do xp (0–100), pela regra do bot. */
+  /** Nível derivado do xp (0–100; passa disso com Unlimited), pela regra do bot. */
   nivel?: number;
   notas: NotaJogador[];
   /** Ficha oficial (ninja_fichas). */

@@ -7,6 +7,7 @@ import { parseNumeroBot, supabaseBridgeDisponivel } from "@/lib/discord/supabase
 import { progressoNivel, semTetoDoBot } from "@/lib/nivel";
 import { isSupabaseConfigured } from "@/lib/supabase/bootstrap";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
+import { rpcUnica } from "@/lib/supabase/operacao-unica";
 import { getModeradorContext, getStaffContext } from "@/lib/supabase/staff";
 import { carregarCartaoPlayer, lerVitaisBot, type CartaoPlayer } from "@/lib/discord/roles/cartao";
 import { carregarCatalogoCargos } from "@/lib/discord/roles/catalog";
@@ -128,6 +129,9 @@ async function carregarSugestoesCatalogo(): Promise<SugestoesCatalogoEditor> {
   };
 }
 
+/** `_` e `%` são curingas no ilike: "joao_x" também achava "joaoax". */
+const escaparLike = (v: string) => v.replace(/[\\%_]/g, "\\$&");
+
 async function lerXpJogador(userId: string): Promise<{ xp: number; semTeto: boolean } | null> {
   if (!supabaseBridgeDisponivel()) return null;
   try {
@@ -135,11 +139,11 @@ async function lerXpJogador(userId: string): Promise<{ xp: number; semTeto: bool
     const { data: pf } = await service.from("profiles").select("discord_id").eq("id", userId).maybeSingle();
     if (!pf?.discord_id) return null;
     const discordId = String(pf.discord_id);
-    const [{ data: ps, error }, { data: pv }] = await Promise.all([
+    const [{ data: ps, error }, { data: pv, error: erroVars }] = await Promise.all([
       service.from("player_status").select("xp").eq("user_id", discordId).maybeSingle(),
       service.from("player_vars").select("quebroulimite3:vars->>quebroulimite3").eq("user_id", discordId).maybeSingle(),
     ]);
-    if (error) return null;
+    if (error || erroVars) return null;
     return { xp: parseNumeroBot(ps?.xp), semTeto: semTetoDoBot(pv) };
   } catch {
     return null;
@@ -245,7 +249,7 @@ export async function carregarMembrosEquipeAction(
     const { data, error } = await supabase
       .from("fichas_publicas")
       .select("jogador_id, nome_ninja, avatar_url")
-      .ilike("equipe", eq)
+      .ilike("equipe", escaparLike(eq))
       .order("nome_ninja", { ascending: true });
     if (error || !data) return { ok: true, data: [] };
     return {
@@ -285,7 +289,7 @@ export async function carregarFichaPublicaAction(
 
   const { data: row, error } = ehUuid
     ? await query.eq("jogador_id", chave).maybeSingle()
-    : await query.ilike("discord_username", chave.replace(/^@/, "")).maybeSingle();
+    : await query.ilike("discord_username", escaparLike(chave.replace(/^@/, ""))).maybeSingle();
 
   if (error || !row) {
     return { ok: false, mensagem: "Ficha pública não encontrada ou requer login." };
@@ -327,7 +331,12 @@ export async function carregarFichaPublicaAction(
   };
 
   // Nível é público no Discord; lê só o xp do bot (nada de saldo) com a chave de serviço.
-  const xpLido = await lerXpJogador(jogador.id);
+  const [xpLido, eqRes, modCtx, cartaoRes] = await Promise.all([
+    lerXpJogador(jogador.id),
+    jogador.equipe ? carregarMembrosEquipeAction(jogador.equipe) : Promise.resolve({ ok: true as const, data: [] as MembroEquipeResumo[] }),
+    getModeradorContext(),
+    carregarCartaoPlayer(jogador.id).catch(() => null),
+  ]);
   if (xpLido !== null) {
     const p = progressoNivel(xpLido.xp, xpLido.semTeto);
     jogador.xp = p.xp;
@@ -335,18 +344,12 @@ export async function carregarFichaPublicaAction(
     jogador.semTetoNivel = xpLido.semTeto;
   }
 
-  const [eqRes, modCtx, cartaoRes] = await Promise.all([
-    jogador.equipe ? carregarMembrosEquipeAction(jogador.equipe) : Promise.resolve({ ok: true as const, data: [] as MembroEquipeResumo[] }),
-    getModeradorContext(),
-    carregarCartaoPlayer(jogador.id).catch(() => null),
-  ]);
-
   const membrosEquipe = eqRes.ok ? eqRes.data : [];
 
   if (cartaoRes) {
     const cartaoPublico: CartaoPlayer = {
       ...cartaoRes.cartao,
-      avisosStaff: modCtx.supabase ? cartaoRes.cartao.avisosStaff : [],
+      avisosStaff: modCtx.supabase ? cartaoRes.avisosStaff : [],
     };
     return {
       ok: true,
@@ -485,6 +488,7 @@ export async function salvarFichaCompletaAction(
 }
 
 const ajusteXpFichaSchema = z.object({
+  chave: z.string().uuid().optional(),
   jogadorId: z.string().uuid(),
   modo: z.enum(["adicionar", "remover", "definir_xp", "definir_nivel"]),
   // O teto real (por modo e por Unlimited) é conferido no banco.
@@ -504,7 +508,7 @@ export async function ajustarXpFichaAction(entrada: unknown): Promise<Resultado<
   const parsed = ajusteXpFichaSchema.safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Confira os dados de XP/nível." };
 
-  const { data, error } = await supabase.rpc("staff_ajustar_xp", {
+  const { data, error } = await rpcUnica(supabase, parsed.data.chave, "staff_ajustar_xp", {
     p_jogador: parsed.data.jogadorId,
     p_modo: parsed.data.modo,
     p_valor: parsed.data.valor,

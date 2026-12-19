@@ -17,11 +17,14 @@ import {
   Vazio,
   contemBusca,
 } from "@/components/staff/ui";
-import { CATEGORIAS, formatarRyo, RARIDADE_LABEL } from "@/lib/format";
+import { estoqueIlimitado, CATEGORIAS, formatarRyo, RARIDADE_LABEL } from "@/lib/format";
 import { atualizarItemRapidoAction } from "@/app/admin/actions";
 import type { Categoria, ItemLoja } from "@/types";
 
 type FiltroEstoque = "todos" | "baixo" | "esgotado" | "oculto";
+
+/** O que a staff liga e desliga. `ativo` também depende do evento e da venda. */
+const ligadoNoCatalogo = (i: ItemLoja) => (i.ativoCatalogo ?? i.ativo) !== false;
 
 export default function AdminItensPage() {
   const { itens, mostrarToast } = useApp();
@@ -56,7 +59,7 @@ export default function AdminItensPage() {
       router.refresh();
       return true;
     };
-    const anterior = item.ativo !== false;
+    const anterior = ligadoNoCatalogo(item);
     if (alternando.has(item.id)) return;
     setAlternando((s) => new Set(s).add(item.id));
     let ok = false;
@@ -90,7 +93,7 @@ export default function AdminItensPage() {
         if (filtroEstoque === "esgotado") return i.estoque === 0;
         if (filtroEstoque === "baixo")
           return i.estoque !== null && i.estoque > 0 && i.estoque <= 3;
-        if (filtroEstoque === "oculto") return i.ativo === false;
+        if (filtroEstoque === "oculto") return !ligadoNoCatalogo(i);
         return true;
       }),
     [buscaDiferida, filtroCat, filtroEstoque, itens],
@@ -102,7 +105,7 @@ export default function AdminItensPage() {
       titulo: "Item",
       ordenar: (a, b) => a.nome.localeCompare(b.nome, "pt-BR"),
       renderizar: (i) => (
-        <span className="stf-item-cel" style={{ opacity: i.ativo === false ? 0.55 : 1 }}>
+        <span className="stf-item-cel" style={{ opacity: !ligadoNoCatalogo(i) ? 0.55 : 1 }}>
           <span
             className="irow-ic"
             style={{ "--rc": `var(--${i.raridade})` } as CSSProperties}
@@ -148,7 +151,7 @@ export default function AdminItensPage() {
       largura: "7.5rem",
       ordenar: (a, b) => (a.estoque ?? 999_999) - (b.estoque ?? 999_999),
       renderizar: (i) => (
-        <span className="num">{i.estoque === null ? "∞" : i.estoque}</span>
+        <span className="num">{estoqueIlimitado(i.estoque) ? "∞" : i.estoque}</span>
       ),
     },
     {
@@ -160,7 +163,7 @@ export default function AdminItensPage() {
         <label className="sw3-alternar" onClick={(e) => e.stopPropagation()}>
           <input
             type="checkbox"
-            checked={i.ativo !== false}
+            checked={ligadoNoCatalogo(i)}
             disabled={alternando.has(i.id)}
             aria-label={`Mostrar ${i.nome} na loja`}
             onChange={(e) => void alternarVisibilidade(i, e.target.checked)}

@@ -717,6 +717,7 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
             meuPerfilResInicial.error?.code === "42703"
               ? await service.from("profiles").select(PERFIL_SELECT_LEGADO).eq("id", conta.userId).maybeSingle()
               : meuPerfilResInicial;
+          if (psRes.error || pvRes.error || txRes.error) leituraFalhou = true;
 
           const meuPerfil = meuPerfilRes.data as (Record<string, unknown> & {
             id: string;
@@ -926,7 +927,8 @@ export async function carregarDadosStaffAdmin(): Promise<{
   if (esgotado || !valor) return { ok: false, jogadores: [], vendasHoje: 0 };
 
   const [perfisRes, saldosRes, xpRes, notasRes, vendasRes] = valor;
-  if (perfisRes.error) return { ok: false, jogadores: [], vendasHoje: 0 };
+  // Sem isto, uma falha parcial mostrava todo mundo com saldo 0 ou sem notas.
+  if (perfisRes.error || saldosRes.error || notasRes.error || vendasRes.error) return { ok: false, jogadores: [], vendasHoje: 0 };
 
   const saldos = new Map<string, { sryo: number; stoken: number; ryoBot?: number }>();
   for (const s of (saldosRes.data ?? []) as {

@@ -31,7 +31,7 @@ const premioSchema = z
     qtdMin: z.number().int().min(1).max(1_000_000),
     qtdMax: z.number().int().min(1).max(1_000_000),
     raridade: RARIDADE,
-    peso: z.number().positive().max(1_000_000),
+    peso: z.number().positive().max(100_000),
   })
   .strict()
   .refine((p) => p.qtdMax >= p.qtdMin, { message: "Quantidade máxima menor que a mínima." })

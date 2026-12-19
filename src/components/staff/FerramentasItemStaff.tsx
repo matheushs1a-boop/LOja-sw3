@@ -488,6 +488,8 @@ export function SheetTecnica({
       setMidiaUrl("");
       setMidiaPreview(r.data.url);
       setMidiaTipo(r.data.tipo);
+    } catch {
+      setErro("Não foi possível enviar o arquivo. Confira a internet e tente de novo.");
     } finally {
       setEnviandoMidia(false);
       if (fileRef.current) fileRef.current.value = "";

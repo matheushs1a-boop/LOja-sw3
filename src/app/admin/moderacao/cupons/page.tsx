@@ -8,6 +8,7 @@ import { TabelaStaff, type ColunaStaff } from "@/components/staff/Tabela";
 import { CampoBusca, CampoSelect, Filtros, Resultado, Selo, Vazio, contemBusca } from "@/components/staff/ui";
 import { EditorRecompensasExtras, extrasIncompletas } from "@/components/staff/EditorRecompensasExtras";
 import { textoExtra } from "@/lib/recompensas";
+import { campoBrasiliaParaIso, isoParaCampoBrasilia } from "@/lib/campo-data";
 import { formatarDataBrasilia } from "@/lib/format";
 import type { CupomAdmin, RecompensaExtra } from "@/types";
 import {
@@ -17,21 +18,6 @@ import {
   salvarCupomStaff,
 } from "./actions";
 import "./cupom-form.css";
-
-function isoParaLocal(iso: string | null): string {
-  if (!iso) return "";
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return "";
-  const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
-function localParaIso(valor: string): string | null {
-  if (!valor.trim()) return null;
-  const ms = Date.parse(valor);
-  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
-}
 
 interface EdicaoCupom {
   id?: number;
@@ -136,8 +122,8 @@ export default function AdminCuponsPage() {
       id: c.id,
       codigo: c.codigo,
       descontoPct: String(c.descontoPct),
-      inicioLocal: isoParaLocal(c.inicioIso),
-      fimLocal: isoParaLocal(c.fimIso),
+      inicioLocal: isoParaCampoBrasilia(c.inicioIso),
+      fimLocal: isoParaCampoBrasilia(c.fimIso),
       usosMax: c.usosMax === null ? "" : String(c.usosMax),
       usosPorJogador: String(c.usosPorJogador),
       ativo: c.ativo,
@@ -181,8 +167,8 @@ export default function AdminCuponsPage() {
         `Este cupom já foi usado ${editando.usosAtuais} ${editando.usosAtuais === 1 ? "vez" : "vezes"}. O limite total não pode ser menor que isso.`,
       );
     }
-    const inicioIso = localParaIso(editando.inicioLocal);
-    const fimIso = localParaIso(editando.fimLocal);
+    const inicioIso = campoBrasiliaParaIso(editando.inicioLocal);
+    const fimIso = campoBrasiliaParaIso(editando.fimLocal);
     if (inicioIso && fimIso && Date.parse(fimIso) <= Date.parse(inicioIso)) {
       return setErro("A data final precisa ser depois da data inicial.");
     }
