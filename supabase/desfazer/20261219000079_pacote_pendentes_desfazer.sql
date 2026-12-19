@@ -1,4 +1,4 @@
--- Desfaz 0046, 0048, 0050, 0059, 0066 e 0077; a 0076 tem o próprio arquivo (rode depois deste).
+-- Desfaz 0046, 0048, 0050, 0059, 0066 e 0079; a 0078 tem o próprio arquivo (rode depois deste).
 -- Colunas novas e garganta_compras ficam: podem ter dados. Sem a 0048, item com dois preços cobra o principal.
 begin;
 drop function if exists public.garganta_comprar(bigint, integer, text);

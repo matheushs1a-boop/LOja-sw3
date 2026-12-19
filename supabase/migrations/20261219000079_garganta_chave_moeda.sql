@@ -1,8 +1,8 @@
--- 0077 · Compra da Garganta: a chave única (0076) passa a levar a moeda escolhida (0048).
--- Depende de: 0048 e 0076. Desfazer: supabase/desfazer/20261219000077_pacote_pendentes_desfazer.sql
+-- 0079 · Compra da Garganta: a chave única (0078) passa a levar a moeda escolhida (0048).
+-- Depende de: 0048 e 0078. Desfazer: supabase/desfazer/20261219000079_pacote_pendentes_desfazer.sql
 begin;
 
--- A 0076 recria a versão de 2 parâmetros; com a 0048 ela ficaria ambígua com a de 3.
+-- A 0078 recria a versão de 2 parâmetros; com a 0048 ela ficaria ambígua com a de 3.
 drop function if exists public.garganta_comprar(bigint, integer);
 
 create or replace function public.operacao_unica(p_chave uuid, p_operacao text, p_args jsonb)

@@ -213,7 +213,7 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
 ## 15. Escolha direta de Kekkei Fanmade no inventário (19/12/2026, Antigravity, branch `feat/fanmade-escolha`)
 
 - **O que mudou e por quê:** a pedido do Matheus, o item `004` (*Fanmade à Escolha*) deixou de ser um sorteio aleatório (`ModalGiro` / `executar_giro`) e passou a abrir uma **janela de escolha** com todas as 10 Kekkei Fanmade atuais (*Dharma, Getsuga, Ikuchi, Kakura, Kure, Mikazushi, Nogyo, Raiju, Tabiki e Yamazaki*). Ao escolher, consome 1 unidade de `leth_shop_004`, impede escolher uma fanmade que o jogador já possui, salva permanentemente no inventário do perfil e continua abrindo a nota para a staff registrar na ficha.
-- **Banco (0076, pendente de aplicar — B5):**
+- **Banco (0076, aplicada; funções e permissões conferidas no banco em 19/12):**
   - `supabase/migrations/20261219000076_fanmade_escolha.sql` + desfazer em `supabase/desfazer/20261219000076_fanmade_escolha_desfazer.sql`.
   - RPC `escolher_fanmade(p_codigo text, p_chave uuid)`: `security definer`, trava `for update` em `profiles` e `player_vars`, chave de idempotência `p_chave` (sem gasto duplo), bloqueia fanmade repetida, grava em `giros_jogador` (`tipo = 'fanmade'`), abre nota em `player_notes` e registra em `audit_log`.
   - RPC `fanmades_jogador(p_jogador uuid default null)`: devolve as fanmades salvas do próprio jogador (ou de qualquer jogador para staff), deduplicadas e com `limit 50`.
@@ -232,7 +232,7 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
 ## 16. Escolha direta de Clã no inventário — item 002 (19/12/2026, Antigravity, branch `feat/cla-escolha`)
 
 - **O que mudou e por quê:** a pedido do Matheus, o item `002` (*Escolher Clã*) também deixou de ser sorteio aleatório e passou a usar a janela de escolha direta com os **54 clãs** (todos os 53 clãs do Spin de Clãs + Hoshigaki, cada um com seu brasão em `public/giros/cla-*.webp`). O **Spin de Clãs** (item `005` / Tubo de Células / `spin_clas` / `girar_cla`) permanece intacto (regra E4).
-- **Banco (0077, pendente de aplicar — B5):**
+- **Banco (0077, aplicada; 54 clãs conferidos no banco em 19/12):**
   - `supabase/migrations/20261219000077_cla_escolha.sql` + desfazer em `supabase/desfazer/20261219000077_cla_escolha_desfazer.sql`.
   - Insere os 22 clãs adicionais em `giro_opcoes` (`tipo = 'cla'`, `on conflict do nothing`), somando 54 clãs sem alterar nenhum registro existente.
   - RPC `escolher_cla(p_codigo text, p_chave uuid)`: transacional (`for update` em `profiles` e `player_vars`), idempotente por `p_chave`, bloqueia clã repetido (`cla_ja_obtido`), consome 1 unidade de `leth_shop_002`, salva em `giros_jogador` (`tipo = 'cla'`), abre nota para a staff em `player_notes` e grava em `audit_log`.
@@ -252,7 +252,7 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
 
 ## 17. Varredura geral (19/12/2026, Claude, branch `claude/varredura-1912`)
 
-- **Banco (0076):**
+- **Banco (0078):**
   - estoque de 80 a 99 é infinito, como no bot: compra, entrega, ajuste e estorno não mexem nele;
   - edição da staff marca `leth_shop_stock.editado`, senão o catálogo do bot desfaz nome, preço e venda;
   - `staff_salvar_item_completo(p_manter)`: preço e estoque que a staff não mexeu não são regravados;
@@ -262,11 +262,11 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
   - Loja de Ryō confere o nível pelo `xp`, não pela coluna `nivel`;
   - "marcar todas as notas como entregues" funciona (gravava colunas inexistentes);
   - extrato da Garganta registra a moeda certa.
-- **Chave única (S4):** `operacao_unica(chave, operacao, args)` envolve `ajustar_ryo`, `staff_ajustar_xp`, `inventario_ajustar` e `garganta_comprar`. Na tela, `useChaveOperacao()`; no servidor, `rpcUnica()`. A Garganta manda também a moeda escolhida (vale com a 0048 + 0077).
+- **Chave única (S4):** `operacao_unica(chave, operacao, args)` envolve `ajustar_ryo`, `staff_ajustar_xp`, `inventario_ajustar` e `garganta_comprar`. Na tela, `useChaveOperacao()`; no servidor, `rpcUnica()`. A Garganta manda também a moeda escolhida (vale com a 0048 + 0079).
 - **Site:** redirecionamento aberto no login fechado; erros de rede tratados nos botões da staff e das missões; datas no fuso de Brasília; falha de leitura não aparece mais como saldo, nota ou venda vazia.
-- **Desfazer:** `supabase/desfazer/20261219000076_varredura_paridade_bot_desfazer.sql`, publicando antes a versão anterior do site.
-- **Aplicada em 19/12:** 0076 (pelo dono, conferida). Item 002 religado no site, como no bot.
-- **Pacote pendente (o dono roda):** 0046, 0048, 0050, 0059, 0066 e 0077 em uma transação só. A 0077 remove a `garganta_comprar` de 2 parâmetros e leva a moeda em `operacao_unica`. Desfazer: `20261219000077_pacote_pendentes_desfazer.sql`. Conferir no banco antes de contar com elas.
+- **Desfazer:** `supabase/desfazer/20261219000078_varredura_paridade_bot_desfazer.sql`, publicando antes a versão anterior do site.
+- **Aplicada em 19/12:** 0078 (pelo dono, conferida). Item 002 religado no site, como no bot.
+- **Pacote aplicado pelo dono (0079 conferida no banco em 19/12):** 0046, 0048, 0050, 0059, 0066 e 0079 em uma transação só. A 0079 remove a `garganta_comprar` de 2 parâmetros e leva a moeda em `operacao_unica`. Desfazer: `20261219000079_pacote_pendentes_desfazer.sql`. Conferir no banco antes de contar com elas.
 - **Esperando o dono:** preços divergentes de 8 itens (072, 073, 074, 087, 088, 089, 090, 093) e o nome do cargo `1582187496593428531` (item 1022): fora de `discord_roles`, a sincronização o ignora e ninguém compra pelo site.
 
 ## 18. Melhoria da Auditoria da Staff (19/12/2026, Antigravity)
@@ -276,3 +276,12 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
 - **Arquivos:** `src/lib/auditoria.ts`, `src/app/api/admin/auditoria/route.ts`, `src/app/admin/auditoria/page.tsx`, `src/components/staff/AuditoriaDetalhe.tsx` (novo), `src/components/staff-combate.css`, `src/app/admin/AdminLayoutContent.tsx`, `src/types/index.ts`, `scripts/testar-auditoria.mjs` (novo).
 - **Testes:** `tsc --noEmit` (0 erros), `eslint` nos arquivos alterados (0 erros), `scripts/testar-auditoria.mjs` (7/7), `test:consumo` + `testar-egress` com Node 22 (19/19), `next build` com Node 22 (ok).
 - **Não testado:** abertura real no navegador logado como staff (390 px e desktop, claro e escuro), expansão de registros reais do banco e download real do CSV.
+
+## 19. XP do site apagado pelo bot e integração das branches (19/12/2026, Claude, branch `claude/integracao-1912`)
+
+- **Causa:** o bot guarda o XP de cada jogador na memória (30 min, renovados a cada uso) e regravava o total por cima do banco. O XP dado pelo site (cupom, lootbox, missão, ajuste da staff) não aparecia no `!level` e sumia na mensagem seguinte no RP. Reproduzido com o código do bot; o site e a 0075 gravam certo.
+- **Correção (repositório do bot, branch `claude/xp-externo`):** antes de gravar, o bot lê o `xp` do banco e soma a diferença; `!level`, `!rs` e os comandos de XP leem na hora. Custo: 1 leitura pequena por gravação em lote (no máximo 1 por minuto). Só vale depois de publicar e reiniciar o bot.
+- **Site:** esta branch junta `claude/varredura-1912` e `feat/auditoria-clara` à `main`. Rótulos de auditoria para fanmade, clã e convites do bot.
+- **Numeração:** havia duas 0076 e duas 0077. As da varredura viraram **0078** e **0079** (já aplicadas; só mudou o nome do arquivo).
+- **Testes:** bot: 89/89 em `test_levels.py` (7 novos). Site, com Node 22: `tsc`, `eslint` (0 erros), `test:consumo` 19/19, auditoria 7/7, build.
+- **Não testado:** telas logadas (auditoria, escolhas, painel da staff) e o bot no ar.

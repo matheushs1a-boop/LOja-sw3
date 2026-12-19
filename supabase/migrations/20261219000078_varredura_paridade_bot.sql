@@ -1,14 +1,26 @@
--- Desfaz a 0076. Publique antes a versão anterior do site (a atual usa operacao_unica e p_manter).
--- O CHECK e o item_id nulo de leth_shop_log ficam: o bot já pode ter gravado linhas novas.
+-- 0078 · Varredura de 19/12/2026: paridade com o bot, estoque, preço e chave única.
+-- Funções recriadas a partir da definição real da produção; não altera dados existentes.
+-- Desfazer: supabase/desfazer/20261219000078_varredura_paridade_bot_desfazer.sql
+
 begin;
-drop function public.operacao_unica(uuid, text, jsonb);
-drop table public.operacoes_unicas;
-drop function public.staff_salvar_item_completo(bigint, text, text, text, text, public.raridade, integer, integer, smallint, integer, bigint, text, text, boolean, text[]);
+
+-- ---------- 1. Histórico do bot ----------
+-- O bot grava também consumo, devolução, conversão e catálogo; o banco recusava e o registro
+-- sumia. Conversão não tem item.
+alter table public.leth_shop_log drop constraint leth_shop_log_tipo_check;
+alter table public.leth_shop_log add constraint leth_shop_log_tipo_check
+  check (tipo in ('compra', 'entrega', 'remocao', 'estoque', 'consumo', 'devolucao', 'conversao', 'catalogo'));
+alter table public.leth_shop_log alter column item_id drop not null;
+
+-- ---------- 2. Nível pelo xp (o bot faz assim) ----------
 create or replace function public.iro_nivel_por_xp(p_xp numeric, p_sem_teto boolean)
 returns integer language sql immutable set search_path = '' as $$
-  select coalesce(max(l), 0)::integer
-    from generate_series(0, case when p_sem_teto then 1000 else 100 end) as l
-   where public.iro_xp_para_nivel(l) <= coalesce(p_xp, 0)
+  -- Até o 100 a curva é 500·n·(n+1): resolve direto. A série só serve a quem tem Unlimited.
+  select case
+    when coalesce(p_xp, 0) < 5050000 then floor((sqrt(1 + greatest(coalesce(p_xp, 0), 0) / 125.0) - 1) / 2)::integer
+    when not coalesce(p_sem_teto, false) then 100
+    else (select max(l)::integer from generate_series(100, 1000) as l where public.iro_xp_para_nivel(l) <= p_xp)
+  end
 $$;
 
 CREATE OR REPLACE FUNCTION public.comprar_item_ryo(p_item_id text, p_quantidade integer DEFAULT 1, p_chave uuid DEFAULT NULL::uuid)
@@ -85,7 +97,7 @@ begin
     v_tipo := btrim(split_part(v_req, ':', 1));
     v_valor := btrim(split_part(v_req, ':', 2));
     if v_tipo = 'level' then
-      if coalesce(public.iro_valor(v_ps.nivel), 0) < coalesce(nullif(v_valor, '')::numeric, 0) then
+      if public.iro_nivel_por_xp(public.iro_valor(v_ps.xp), public.iro_sem_teto(v_did)) < coalesce(nullif(v_valor, '')::numeric, 0) then
         v_faltam := v_faltam || format('Level %s', v_valor);
       end if;
     elsif not exists (select 1 from public.user_roles ur where ur.user_id = v_uid and ur.discord_role_id = v_valor) then
@@ -174,9 +186,10 @@ begin
   return jsonb_build_object(
     'ryo', coalesce(v_ryo, 0),
     'sryo', coalesce(public.iro_valor(v_ps.sryo), 0),
-    'nivel', coalesce(public.iro_valor(v_ps.nivel), 0));
+    'nivel', public.iro_nivel_por_xp(public.iro_valor(v_ps.xp), public.iro_sem_teto(v_did)));
 end $function$;
 
+-- ---------- 3. Estoque 80–99 = infinito ----------
 CREATE OR REPLACE FUNCTION public.comprar_item(p_item_id bigint, p_quantidade integer DEFAULT 1, p_cupom text DEFAULT NULL::text, p_chave uuid DEFAULT NULL::uuid, p_pago_stoken bigint DEFAULT NULL::bigint)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -205,6 +218,8 @@ declare
   v_pago_sryo  bigint;
   v_pago_stk   bigint;
   v_codigo     text := public.iro_codigo();
+  v_infinito   boolean;
+  v_depois     integer;
 begin
   if v_uid is null then
     raise exception 'nao_autenticado' using detail = 'Entre com o Discord para comprar.';
@@ -255,13 +270,17 @@ begin
   perform 1 from public.player_vars where user_id = v_did for update;
 
   select * into v_stock from public.leth_shop_stock where item_id = v_item.leth_item_id for update;
-  if not found or not v_stock.ativo or v_stock.valor <= 0 then
+  if not found or not v_stock.ativo or v_stock.excluido or v_stock.valor <= 0
+     or (v_stock.disponivel_ate is not null and v_stock.disponivel_ate <= now()) then
     raise exception 'item_indisponivel' using detail = 'Este item não está à venda no momento.';
   end if;
   if v_stock.quantidade <= 0 then
     raise exception 'sem_estoque' using detail = 'Este item esgotou.';
   end if;
-  if p_quantidade > v_stock.quantidade then
+  -- Regra do bot: estoque de 80 a 99 é infinito e não baixa.
+  v_infinito := v_stock.quantidade between 80 and 99;
+  v_depois := case when v_infinito then v_stock.quantidade else v_stock.quantidade - p_quantidade end;
+  if p_quantidade > v_stock.quantidade and not v_infinito then
     raise exception 'sem_estoque' using detail = format('Só restam %s unidade(s).', v_stock.quantidade);
   end if;
 
@@ -320,7 +339,7 @@ begin
 
   -- 1) estoque do bot
   update public.leth_shop_stock
-     set quantidade = quantidade - p_quantidade, vendidos = vendidos + p_quantidade
+     set quantidade = v_depois, vendidos = vendidos + p_quantidade
    where item_id = v_stock.item_id;
 
   -- 2) item no inventário do bot  3) cobrança  4) contadores
@@ -340,7 +359,7 @@ begin
   insert into public.leth_shop_log (codigo, tipo, user_id, item_id, item_nome, quantidade, valor_total,
                                     pago_sryo, pago_stoken, estoque_antes, estoque_depois, obs)
   values (v_codigo, 'compra', v_did, v_stock.item_id, v_stock.nome, p_quantidade, v_total,
-          v_pago_sryo, v_pago_stk, v_stock.quantidade, v_stock.quantidade - p_quantidade, 'Compra pelo site');
+          v_pago_sryo, v_pago_stk, v_stock.quantidade, v_depois, 'Compra pelo site');
 
   -- Registros do site (extrato, cupom, nota de entrega para a staff, auditoria)
   insert into public.compras (jogador_id, item_id, quantidade, preco_unit, desconto_item_pct, cupom_id, desconto_cupom_pct,
@@ -392,13 +411,19 @@ declare
   v_stock public.leth_shop_stock%rowtype;
   v_did   text;
   v_chave text;
+  v_infinito boolean;
+  v_depois integer;
 begin
   if p_qtd is null or p_qtd <= 0 then return false; end if;
   select * into v_item from public.itens where id = p_item;
   if not found or v_item.leth_item_id is null then return false; end if;
 
   select * into v_stock from public.leth_shop_stock where item_id = v_item.leth_item_id for update;
-  if not found or v_stock.quantidade < p_qtd then return false; end if;
+  if not found then return false; end if;
+  -- Regra do bot: estoque de 80 a 99 é infinito e não baixa.
+  v_infinito := v_stock.quantidade between 80 and 99;
+  if v_stock.quantidade < p_qtd and not v_infinito then return false; end if;
+  v_depois := case when v_infinito then v_stock.quantidade else v_stock.quantidade - p_qtd end;
 
   v_did := public.iro_discord_id(p_jogador);
   v_chave := 'leth_shop_' || v_item.leth_item_id;
@@ -406,7 +431,7 @@ begin
   perform 1 from public.player_status where user_id = v_did for update;
 
   update public.leth_shop_stock
-     set quantidade = quantidade - p_qtd, entregues = entregues + p_qtd
+     set quantidade = v_depois, entregues = entregues + p_qtd
    where item_id = v_stock.item_id;
   perform public.iro_somar_var(v_did, 'leth_shop_entregas', 1);
   perform public.iro_somar_var(v_did, v_chave, p_qtd);
@@ -414,7 +439,7 @@ begin
   insert into public.leth_shop_log (codigo, tipo, user_id, staff_id, item_id, item_nome, quantidade,
                                     estoque_antes, estoque_depois, obs)
   values (public.iro_codigo(), 'entrega', v_did, null, v_stock.item_id, v_stock.nome, p_qtd,
-          v_stock.quantidade, v_stock.quantidade - p_qtd, left('Site: ' || coalesce(p_motivo, ''), 200));
+          v_stock.quantidade, v_depois, left('Site: ' || coalesce(p_motivo, ''), 200));
   return true;
 end $function$;
 
@@ -434,6 +459,8 @@ declare
   v_chave  text;
   v_antes  integer;
   v_depois integer;
+  v_infinito boolean;
+  v_estoque integer;
 begin
   if not public.is_moderador() then
     raise exception 'sem_permissao' using detail = 'Só a staff pode ajustar o inventário.';
@@ -471,12 +498,15 @@ begin
     raise exception 'item_indisponivel' using detail = 'Item não encontrado no estoque do bot.';
   end if;
 
+  -- Regra do bot: estoque de 80 a 99 é infinito e não baixa.
+  v_infinito := v_stock.quantidade between 80 and 99;
+  v_estoque := case when p_delta > 0 and not v_infinito then v_stock.quantidade - p_delta else v_stock.quantidade end;
   if p_delta > 0 then
-    if v_stock.quantidade < p_delta then
+    if v_stock.quantidade < p_delta and not v_infinito then
       raise exception 'sem_estoque' using detail = format('O estoque do bot tem só %s unidade(s) deste item.', v_stock.quantidade);
     end if;
     update public.leth_shop_stock
-       set quantidade = quantidade - p_delta, entregues = entregues + p_delta
+       set quantidade = v_estoque, entregues = entregues + p_delta
      where item_id = v_stock.item_id;
     perform public.iro_somar_var(v_did, 'leth_shop_entregas', 1);
   end if;
@@ -486,7 +516,7 @@ begin
                                     estoque_antes, estoque_depois, obs)
   values (public.iro_codigo(), case when p_delta > 0 then 'entrega' else 'remocao' end, v_did, v_staff,
           v_stock.item_id, v_stock.nome, abs(p_delta), v_stock.quantidade,
-          case when p_delta > 0 then v_stock.quantidade - p_delta else v_stock.quantidade end,
+          v_estoque,
           left('Site: ' || v_motivo, 200));
 
   insert into public.audit_log (ator_id, acao, alvo_tabela, alvo_id, dados_antes, dados_depois)
@@ -516,6 +546,7 @@ declare
   v_tirar    integer;
   v_sryo     numeric;
   v_stk      numeric;
+  v_estoque  integer;
 begin
   if not public.is_staff() then
     raise exception 'sem_permissao' using detail = 'Só a staff pode estornar compras.';
@@ -551,8 +582,13 @@ begin
     perform public.iro_somar_var(v_did, v_chave, -v_tirar);
   end if;
   if v_stock.item_id is not null then
+    -- 80 a 99 é infinito no bot: não soma (99 + 1 viraria finito) nem entra na faixa por causa do estorno.
+    v_estoque := case
+      when v_stock.quantidade between 80 and 99 then v_stock.quantidade
+      when v_stock.quantidade < 80 then least(v_stock.quantidade + v_c.quantidade, 79)
+      else v_stock.quantidade + v_c.quantidade end;
     update public.leth_shop_stock
-       set quantidade = quantidade + v_c.quantidade, vendidos = greatest(0, vendidos - v_c.quantidade)
+       set quantidade = v_estoque, vendidos = greatest(0, vendidos - v_c.quantidade)
      where item_id = v_stock.item_id;
   end if;
 
@@ -566,7 +602,7 @@ begin
   insert into public.leth_shop_log (codigo, tipo, user_id, staff_id, item_id, item_nome, quantidade,
                                     estoque_antes, estoque_depois, obs)
   values (public.iro_codigo(), 'remocao', v_did, v_staff, coalesce(v_stock.item_id, v_item.leth_item_id),
-          coalesce(v_stock.nome, v_item.nome), greatest(v_tirar, 1), v_stock.quantidade, v_stock.quantidade + v_c.quantidade,
+          coalesce(v_stock.nome, v_item.nome), greatest(v_tirar, 1), v_stock.quantidade, v_estoque,
           left(format('Estorno pelo site da compra %s (devolvidos %s S Ryō e %s S Token): %s',
                       coalesce(v_c.leth_codigo, '#' || v_c.id), v_c.pago_sryo, v_c.pago_stoken, v_motivo), 300));
 
@@ -590,6 +626,154 @@ begin
                              'saldo_stoken', v_stk, 'motivo', left(v_motivo, 200), 'estornada', true));
   return trunc(v_sryo)::bigint;
 end $function$;
+
+-- ---------- 4. Edição de item pela staff ----------
+drop function public.staff_salvar_item_completo(bigint, text, text, text, text, public.raridade, integer, integer, smallint, integer, bigint, text, text, boolean);
+CREATE OR REPLACE FUNCTION public.staff_salvar_item_completo(p_id bigint, p_codigo text, p_nome text, p_descricao text, p_categoria text, p_raridade raridade, p_preco integer, p_estoque integer, p_desconto_pct smallint DEFAULT 0, p_limite_por_jogador integer DEFAULT NULL::integer, p_evento_id bigint DEFAULT NULL::bigint, p_icone text DEFAULT NULL::text, p_imagem_url text DEFAULT NULL::text, p_ativo boolean DEFAULT true, p_manter text[] DEFAULT '{}'::text[])
+ RETURNS bigint
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_id          bigint;
+  v_codigo      text;
+  v_categoria   public.categorias%rowtype;
+  v_staff       text;
+  v_icone       text;
+  v_imagem_url  text;
+  v_stock       public.leth_shop_stock%rowtype;
+  v_preco       integer := p_preco;
+  v_estoque     integer := coalesce(p_estoque, 0);
+  v_manter_ativo boolean := 'ativo' = any (coalesce(p_manter, '{}'));
+  v_ativo       boolean := coalesce(p_ativo, true);
+begin
+  if not public.is_moderador() then
+    raise exception 'sem_permissao' using detail = 'Só a staff pode salvar itens.';
+  end if;
+  if p_nome is null or char_length(btrim(p_nome)) not between 2 and 60 then
+    raise exception 'dados_invalidos' using detail = 'O nome precisa ter de 2 a 60 caracteres.';
+  end if;
+  if (p_preco is null or p_preco not between 1 and 10000000)
+     and not (p_id is not null and 'preco' = any (coalesce(p_manter, '{}'))) then
+    raise exception 'dados_invalidos' using detail = 'O preço deve ficar entre 1 e 10.000.000.';
+  end if;
+  if p_estoque is not null and p_estoque not between 0 and 999999 then
+    raise exception 'dados_invalidos' using detail = 'O estoque deve ficar entre 0 e 999.999.';
+  end if;
+  if p_desconto_pct is null or p_desconto_pct not between 0 and 90 then
+    raise exception 'dados_invalidos' using detail = 'O desconto deve ficar entre 0 e 90%.';
+  end if;
+  if p_limite_por_jogador is not null and p_limite_por_jogador <= 0 then
+    raise exception 'dados_invalidos' using detail = 'O limite por jogador precisa ser maior que zero.';
+  end if;
+
+  select * into v_categoria from public.categorias where nome = p_categoria;
+  if not found then
+    raise exception 'categoria_invalida' using detail = 'Categoria inválida.';
+  end if;
+
+  v_icone := coalesce(nullif(btrim(coalesce(p_icone, '')), ''), v_categoria.icone, 'kunai');
+  v_imagem_url := nullif(btrim(coalesce(p_imagem_url, '')), '');
+  if v_imagem_url is not null and v_imagem_url !~ '^(https://|/).+' then
+    raise exception 'dados_invalidos' using detail = 'A imagem precisa começar com https:// ou /.';
+  end if;
+
+  if p_evento_id is not null and not exists (select 1 from public.eventos where id = p_evento_id) then
+    raise exception 'dados_invalidos' using detail = 'Evento selecionado não encontrado.';
+  end if;
+
+  begin
+    v_staff := public.iro_discord_id(auth.uid());
+  exception when others then
+    v_staff := auth.uid()::text;
+  end;
+
+  if p_id is null then
+    v_codigo := nullif(btrim(coalesce(p_codigo, '')), '');
+    if v_codigo is null or v_codigo !~ '^[0-9]{3}$' or v_codigo = '000' then
+      raise exception 'codigo_invalido' using detail = 'Use um código Iro de 001 a 999.';
+    end if;
+
+    insert into public.leth_shop_stock (item_id, nome, quantidade, valor, ativo, atualizado_por, editado)
+    values (v_codigo, btrim(p_nome), coalesce(p_estoque, 0), p_preco, coalesce(p_ativo, true), v_staff, true)
+    on conflict (item_id) do nothing;
+    if not found then
+      raise exception 'codigo_existente' using detail = 'Esse código já pertence a um item do Iro.';
+    end if;
+
+    insert into public.itens (
+      nome, slug, categoria_id, raridade, descricao, preco, estoque,
+      desconto_pct, limite_por_jogador, evento_id, icone, imagem_url, ativo, leth_item_id
+    ) values (
+      btrim(p_nome), public.iro_slug(v_codigo, p_nome), v_categoria.id, p_raridade,
+      nullif(btrim(coalesce(p_descricao, '')), ''), p_preco, coalesce(p_estoque, 0),
+      p_desconto_pct, p_limite_por_jogador, p_evento_id, v_icone, v_imagem_url,
+      coalesce(p_ativo, true), v_codigo
+    )
+    on conflict (leth_item_id) do update set
+      nome = excluded.nome,
+      categoria_id = excluded.categoria_id,
+      raridade = excluded.raridade,
+      descricao = excluded.descricao,
+      preco = excluded.preco,
+      estoque = excluded.estoque,
+      desconto_pct = excluded.desconto_pct,
+      limite_por_jogador = excluded.limite_por_jogador,
+      evento_id = excluded.evento_id,
+      icone = excluded.icone,
+      imagem_url = excluded.imagem_url,
+      ativo = excluded.ativo
+    returning id into v_id;
+  else
+    select leth_item_id into v_codigo from public.itens where id = p_id for update;
+    if not found then
+      raise exception 'item_nao_encontrado' using detail = 'Item não encontrado.';
+    end if;
+
+    if v_codigo is not null then
+      -- p_manter: campos que a staff não mexeu. Sem isso, salvar só a descrição
+      -- devolvia o estoque que estava na tela e apagava vendas feitas no meio.
+      select * into v_stock from public.leth_shop_stock where item_id = v_codigo for update;
+      if found then
+        if 'estoque' = any (coalesce(p_manter, '{}')) then v_estoque := v_stock.quantidade; end if;
+        if 'preco' = any (coalesce(p_manter, '{}')) then v_preco := null; end if;
+      end if;
+      -- editado: sem a marca, o catálogo do bot (leth_stock.py) desfaz nome, preço e venda.
+      update public.leth_shop_stock
+         set nome = btrim(p_nome),
+             valor = coalesce(v_preco, valor),
+             quantidade = v_estoque,
+             editado = true,
+             excluido = excluido and (v_manter_ativo or not v_ativo),
+             ativo = case when v_manter_ativo then ativo else v_ativo end,
+             atualizado_em = now(),
+             atualizado_por = v_staff
+       where item_id = v_codigo;
+    end if;
+
+    update public.itens
+       set nome = btrim(p_nome),
+           categoria_id = v_categoria.id,
+           descricao = nullif(btrim(coalesce(p_descricao, '')), ''),
+           raridade = p_raridade,
+           preco = coalesce(v_preco, case when v_stock.valor >= 1 then round(v_stock.valor)::integer end, preco),
+           estoque = case when v_codigo is not null then v_estoque else p_estoque end,
+           desconto_pct = p_desconto_pct,
+           limite_por_jogador = p_limite_por_jogador,
+           evento_id = p_evento_id,
+           icone = v_icone,
+           imagem_url = v_imagem_url,
+           ativo = case when v_manter_ativo then ativo else v_ativo end
+     where id = p_id
+     returning id into v_id;
+  end if;
+
+  return v_id;
+end;
+$function$;
+revoke all on function public.staff_salvar_item_completo(bigint, text, text, text, text, public.raridade, integer, integer, smallint, integer, bigint, text, text, boolean, text[]) from public, anon;
+grant execute on function public.staff_salvar_item_completo(bigint, text, text, text, text, public.raridade, integer, integer, smallint, integer, bigint, text, text, boolean, text[]) to authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.staff_salvar_item_iro(p_id bigint, p_codigo text, p_nome text, p_descricao text, p_categoria text, p_raridade raridade, p_preco integer, p_estoque integer)
  RETURNS bigint
@@ -616,8 +800,8 @@ begin
     if p_codigo is null or p_codigo !~ '^[0-9]{3}$' or p_codigo = '000' then
       raise exception 'codigo_invalido' using detail = 'Use um código Iro de 001 a 999.';
     end if;
-    insert into public.leth_shop_stock (item_id, nome, quantidade, valor, atualizado_por)
-    values (p_codigo, btrim(p_nome), p_estoque, p_preco, v_staff)
+    insert into public.leth_shop_stock (item_id, nome, quantidade, valor, atualizado_por, editado)
+    values (p_codigo, btrim(p_nome), p_estoque, p_preco, v_staff, true)
     on conflict (item_id) do nothing;
     if not found then
       raise exception 'codigo_existente' using detail = 'Esse código já pertence a um item do Iro.';
@@ -633,7 +817,7 @@ begin
   else
     select leth_item_id into v_codigo from public.itens where id = p_id for update;
     if v_codigo is null then raise exception 'item_iro_nao_encontrado'; end if;
-    update public.leth_shop_stock set valor = p_preco, quantidade = p_estoque,
+    update public.leth_shop_stock set valor = p_preco, quantidade = p_estoque, editado = true,
       atualizado_em = now(), atualizado_por = v_staff where item_id = v_codigo;
     if not found then raise exception 'item_iro_nao_encontrado'; end if;
     update public.itens set nome = btrim(p_nome), categoria_id = v_categoria.id,
@@ -657,7 +841,7 @@ begin
   select leth_item_id into v_codigo from public.itens where id = p_id for update;
   if not found then raise exception 'item_nao_encontrado'; end if;
   if v_codigo is not null then
-    update public.leth_shop_stock set ativo = p_ativo, atualizado_em = now(),
+    update public.leth_shop_stock set ativo = p_ativo, excluido = excluido and not p_ativo, editado = true, atualizado_em = now(),
       atualizado_por = public.iro_discord_id(auth.uid()) where item_id = v_codigo;
   end if;
   update public.itens set ativo = p_ativo where id = p_id;
@@ -692,7 +876,7 @@ begin
   if exists (select 1 from public.compras where item_id = p_id) then
     if v_codigo is not null then
       update public.leth_shop_stock
-         set ativo = false, atualizado_em = now(), atualizado_por = v_staff
+         set ativo = false, editado = true, atualizado_em = now(), atualizado_por = v_staff
        where item_id = v_codigo;
     end if;
     update public.itens set ativo = false where id = p_id;
@@ -702,7 +886,7 @@ begin
   delete from public.itens where id = p_id;
   if v_codigo is not null then
     update public.leth_shop_stock
-       set ativo = false, atualizado_em = now(), atualizado_por = v_staff
+       set ativo = false, editado = true, atualizado_em = now(), atualizado_por = v_staff
      where item_id = v_codigo;
   end if;
   return true;
@@ -732,6 +916,17 @@ begin
   if v_est is not null and (v_est < 0 or v_est > 999999) then raise exception 'valor_invalido' using detail = 'Estoque inválido.'; end if;
 
   update public.itens set preco = v_pr, estoque = v_est, ativo = v_at where id = p_item;
+  -- Quem cobra é leth_shop_stock: sem isto a edição rápida mudava só o catálogo.
+  -- p_ativo fica só no catálogo: o interruptor da lista mostra ou esconde no site, sem parar o bot.
+  if v_old.leth_item_id is not null and (p_preco is not null or p_estoque is not null or p_limpar_estoque) then
+    update public.leth_shop_stock
+       set valor = coalesce(p_preco, valor),
+           quantidade = case when p_limpar_estoque then 99 else coalesce(p_estoque, quantidade) end,
+           editado = true,
+           atualizado_em = now(),
+           atualizado_por = coalesce((select discord_id from public.profiles where id = v_uid), v_uid::text)
+     where item_id = v_old.leth_item_id;
+  end if;
   insert into public.audit_log (ator_id, acao, alvo_tabela, alvo_id, dados_antes, dados_depois)
   values (
     v_uid, 'item_editado', 'itens', p_item::text,
@@ -740,6 +935,7 @@ begin
   );
 end $function$;
 
+-- ---------- 5. "Marcar todas como entregues" gravava colunas que não existem ----------
 CREATE OR REPLACE FUNCTION public.staff_entregar_todas_notas()
  RETURNS integer
  LANGUAGE plpgsql
@@ -752,7 +948,7 @@ declare
 begin
   if not public.is_staff() then raise exception 'sem_permissao' using detail = 'Área restrita à staff.'; end if;
   update public.player_notes
-     set status = 'feito', updated_by = v_uid, updated_at = now()
+     set status = 'feito', status_por = v_uid, status_em = now()
    where status = 'pendente';
   get diagnostics v_qtd = row_count;
   if v_qtd > 0 then
@@ -762,6 +958,7 @@ begin
   return v_qtd;
 end $function$;
 
+-- ---------- 6. Garganta: moeda certa no extrato ----------
 CREATE OR REPLACE FUNCTION public.garganta_comprar(p_item_id bigint, p_quantidade integer DEFAULT 1)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -827,7 +1024,7 @@ begin
    where user_id = v_did;
 
   if v_total > 0 then
-    insert into public.ryo_transacoes (jogador_id, valor, saldo_apos, tipo, motivo)
+    insert into public.ryo_transacoes (jogador_id, valor, saldo_apos, tipo, motivo, moeda)
     values (
       v_jogador,
       -v_total,
@@ -836,7 +1033,8 @@ begin
       left(
         format('[GARGANTA] %sx %s (%s)', p_quantidade, v_item.nome, case when v_item.moeda = 'stoken' then 'S Token' else 'S Ryō' end),
         200
-      )
+      ),
+      v_moeda_bot
     );
   end if;
 
@@ -878,133 +1076,69 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.staff_salvar_item_completo(p_id bigint, p_codigo text, p_nome text, p_descricao text, p_categoria text, p_raridade raridade, p_preco integer, p_estoque integer, p_desconto_pct smallint DEFAULT 0, p_limite_por_jogador integer DEFAULT NULL::integer, p_evento_id bigint DEFAULT NULL::bigint, p_icone text DEFAULT NULL::text, p_imagem_url text DEFAULT NULL::text, p_ativo boolean DEFAULT true)
- RETURNS bigint
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+-- ---------- 7. Chave única ----------
+-- Chave única para operações que pagam, cobram ou dão item (regra S4): reenviar
+-- depois de uma queda de rede devolve o resultado já gravado, sem repetir.
+create table public.operacoes_unicas (
+  ator_id   uuid not null,
+  chave     uuid not null,
+  operacao  text not null,
+  args      jsonb not null,
+  resultado jsonb,
+  criado_em timestamptz not null default now(),
+  primary key (ator_id, chave)
+);
+alter table public.operacoes_unicas enable row level security;
+revoke all on table public.operacoes_unicas from public, anon, authenticated;
+
+-- As permissões continuam sendo conferidas dentro de cada função chamada (auth.uid()).
+create function public.operacao_unica(p_chave uuid, p_operacao text, p_args jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
-  v_id          bigint;
-  v_codigo      text;
-  v_categoria   public.categorias%rowtype;
-  v_staff       text;
-  v_icone       text;
-  v_imagem_url  text;
+  v_uid uuid := auth.uid();
+  v_op  public.operacoes_unicas%rowtype;
+  v_res jsonb;
 begin
-  if not public.is_moderador() then
-    raise exception 'sem_permissao' using detail = 'Só a staff pode salvar itens.';
+  if v_uid is null then
+    raise exception 'nao_autenticado' using detail = 'Entre com o Discord para continuar.';
   end if;
-  if p_nome is null or char_length(btrim(p_nome)) not between 2 and 60 then
-    raise exception 'dados_invalidos' using detail = 'O nome precisa ter de 2 a 60 caracteres.';
-  end if;
-  if p_preco is null or p_preco not between 1 and 10000000 then
-    raise exception 'dados_invalidos' using detail = 'O preço deve ficar entre 1 e 10.000.000.';
-  end if;
-  if p_estoque is not null and p_estoque not between 0 and 999999 then
-    raise exception 'dados_invalidos' using detail = 'O estoque deve ficar entre 0 e 999.999.';
-  end if;
-  if p_desconto_pct is null or p_desconto_pct not between 0 and 90 then
-    raise exception 'dados_invalidos' using detail = 'O desconto deve ficar entre 0 e 90%.';
-  end if;
-  if p_limite_por_jogador is not null and p_limite_por_jogador <= 0 then
-    raise exception 'dados_invalidos' using detail = 'O limite por jogador precisa ser maior que zero.';
+  if p_chave is null or p_args is null then
+    raise exception 'chave_invalida' using detail = 'Operação inválida. Recarregue a página.';
   end if;
 
-  select * into v_categoria from public.categorias where nome = p_categoria;
+  insert into public.operacoes_unicas (ator_id, chave, operacao, args)
+  values (v_uid, p_chave, p_operacao, p_args) on conflict do nothing;
   if not found then
-    raise exception 'categoria_invalida' using detail = 'Categoria inválida.';
+    select * into v_op from public.operacoes_unicas where ator_id = v_uid and chave = p_chave;
+    if v_op.operacao <> p_operacao or v_op.args <> p_args then
+      raise exception 'chave_reutilizada' using detail = 'Os dados mudaram. Recarregue a página e tente de novo.';
+    end if;
+    return case when jsonb_typeof(v_op.resultado) = 'object'
+      then v_op.resultado || '{"idempotente": true}'::jsonb else v_op.resultado end;
   end if;
 
-  v_icone := coalesce(nullif(btrim(coalesce(p_icone, '')), ''), v_categoria.icone, 'kunai');
-  v_imagem_url := nullif(btrim(coalesce(p_imagem_url, '')), '');
-  if v_imagem_url is not null and v_imagem_url !~ '^(https://|/).+' then
-    raise exception 'dados_invalidos' using detail = 'A imagem precisa começar com https:// ou /.';
-  end if;
-
-  if p_evento_id is not null and not exists (select 1 from public.eventos where id = p_evento_id) then
-    raise exception 'dados_invalidos' using detail = 'Evento selecionado não encontrado.';
-  end if;
-
-  begin
-    v_staff := public.iro_discord_id(auth.uid());
-  exception when others then
-    v_staff := auth.uid()::text;
+  v_res := case p_operacao
+    when 'ajustar_ryo' then to_jsonb(public.ajustar_ryo(
+      p_jogador => (p_args ->> 'p_jogador')::uuid, p_valor => (p_args ->> 'p_valor')::bigint,
+      p_motivo => p_args ->> 'p_motivo', p_moeda => coalesce(p_args ->> 'p_moeda', 'sryo')))
+    when 'staff_ajustar_xp' then public.staff_ajustar_xp(
+      p_jogador => (p_args ->> 'p_jogador')::uuid, p_modo => p_args ->> 'p_modo',
+      p_valor => (p_args ->> 'p_valor')::bigint, p_motivo => p_args ->> 'p_motivo')
+    when 'inventario_ajustar' then to_jsonb(public.inventario_ajustar(
+      p_jogador => (p_args ->> 'p_jogador')::uuid, p_item => (p_args ->> 'p_item')::bigint,
+      p_delta => (p_args ->> 'p_delta')::integer, p_motivo => p_args ->> 'p_motivo'))
+    when 'garganta_comprar' then public.garganta_comprar(
+      p_item_id => (p_args ->> 'p_item_id')::bigint, p_quantidade => (p_args ->> 'p_quantidade')::integer)
   end;
-
-  if p_id is null then
-    v_codigo := nullif(btrim(coalesce(p_codigo, '')), '');
-    if v_codigo is null or v_codigo !~ '^[0-9]{3}$' or v_codigo = '000' then
-      raise exception 'codigo_invalido' using detail = 'Use um código Iro de 001 a 999.';
-    end if;
-
-    insert into public.leth_shop_stock (item_id, nome, quantidade, valor, ativo, atualizado_por)
-    values (v_codigo, btrim(p_nome), coalesce(p_estoque, 0), p_preco, coalesce(p_ativo, true), v_staff)
-    on conflict (item_id) do nothing;
-    if not found then
-      raise exception 'codigo_existente' using detail = 'Esse código já pertence a um item do Iro.';
-    end if;
-
-    insert into public.itens (
-      nome, slug, categoria_id, raridade, descricao, preco, estoque,
-      desconto_pct, limite_por_jogador, evento_id, icone, imagem_url, ativo, leth_item_id
-    ) values (
-      btrim(p_nome), public.iro_slug(v_codigo, p_nome), v_categoria.id, p_raridade,
-      nullif(btrim(coalesce(p_descricao, '')), ''), p_preco, coalesce(p_estoque, 0),
-      p_desconto_pct, p_limite_por_jogador, p_evento_id, v_icone, v_imagem_url,
-      coalesce(p_ativo, true), v_codigo
-    )
-    on conflict (leth_item_id) do update set
-      nome = excluded.nome,
-      categoria_id = excluded.categoria_id,
-      raridade = excluded.raridade,
-      descricao = excluded.descricao,
-      preco = excluded.preco,
-      estoque = excluded.estoque,
-      desconto_pct = excluded.desconto_pct,
-      limite_por_jogador = excluded.limite_por_jogador,
-      evento_id = excluded.evento_id,
-      icone = excluded.icone,
-      imagem_url = excluded.imagem_url,
-      ativo = excluded.ativo
-    returning id into v_id;
-  else
-    select leth_item_id into v_codigo from public.itens where id = p_id for update;
-    if not found then
-      raise exception 'item_nao_encontrado' using detail = 'Item não encontrado.';
-    end if;
-
-    if v_codigo is not null then
-      update public.leth_shop_stock
-         set nome = btrim(p_nome),
-             valor = p_preco,
-             quantidade = coalesce(p_estoque, 0),
-             ativo = coalesce(p_ativo, true),
-             atualizado_em = now(),
-             atualizado_por = v_staff
-       where item_id = v_codigo;
-    end if;
-
-    update public.itens
-       set nome = btrim(p_nome),
-           categoria_id = v_categoria.id,
-           descricao = nullif(btrim(coalesce(p_descricao, '')), ''),
-           raridade = p_raridade,
-           preco = p_preco,
-           estoque = case when v_codigo is not null then coalesce(p_estoque, 0) else p_estoque end,
-           desconto_pct = p_desconto_pct,
-           limite_por_jogador = p_limite_por_jogador,
-           evento_id = p_evento_id,
-           icone = v_icone,
-           imagem_url = v_imagem_url,
-           ativo = coalesce(p_ativo, true)
-     where id = p_id
-     returning id into v_id;
+  if v_res is null then
+    raise exception 'operacao_invalida' using detail = 'Operação inválida.';
   end if;
 
-  return v_id;
-end;
-$function$;
-revoke all on function public.staff_salvar_item_completo(bigint, text, text, text, text, public.raridade, integer, integer, smallint, integer, bigint, text, text, boolean) from public, anon;
-grant execute on function public.staff_salvar_item_completo(bigint, text, text, text, text, public.raridade, integer, integer, smallint, integer, bigint, text, text, boolean) to authenticated, service_role;
+  update public.operacoes_unicas set resultado = v_res where ator_id = v_uid and chave = p_chave;
+  delete from public.operacoes_unicas where ator_id = v_uid and criado_em < now() - interval '30 days';
+  return v_res;
+end $$;
+revoke all on function public.operacao_unica(uuid, text, jsonb) from public, anon;
+grant execute on function public.operacao_unica(uuid, text, jsonb) to authenticated, service_role;
+
 commit;
