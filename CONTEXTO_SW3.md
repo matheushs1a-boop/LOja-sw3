@@ -285,3 +285,19 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
 - **Numeração:** havia duas 0076 e duas 0077. As da varredura viraram **0078** e **0079** (já aplicadas; só mudou o nome do arquivo).
 - **Testes:** bot: 89/89 em `test_levels.py` (7 novos). Site, com Node 22: `tsc`, `eslint` (0 erros), `test:consumo` 19/19, auditoria 7/7, build.
 - **Não testado:** telas logadas (auditoria, escolhas, painel da staff) e o bot no ar.
+
+## 20. Auditoria completa com retroceder (19/12/2026, Claude, branch `claude/auditoria-cartoes`)
+
+- **Banco (0080 a 0082), ainda NÃO aplicadas:**
+  - `0080` completa autor, estado anterior e motivo em 23 funções que gravam em `audit_log`. Vale só daqui para frente.
+  - `0081` cria `auditoria_previa` (mostra agora → volta), `auditoria_retroceder` e `auditoria_estornar`. As duas últimas só rodam por `operacao_unica`. Tabelas novas: `audit_reversoes` (original → registro novo) e `compras_estornos` (unidades e valores por moeda).
+  - `0082` cria `auditoria_lista` (local, motivo, situação da compra, retrocedidos). `auditoria_pagina` continua existindo.
+- **Regras:** só `admin`/`dono`; motivo obrigatório; recusa se o dado mudou depois; saldo, inventário e estoque voltam pela diferença e nunca ficam negativos; teto diário vale; o registro original não é alterado.
+- **Pode voltar:** itens, eventos, cupons, missões, fichas e nome do ninja, itens da Loja de Ryō e da Garganta, ajuste de saldo e de inventário; compras, por estorno. A lista fechada é `auditoria_reversivel(acao, tabela)`.
+- **Só consulta:** giro, spin, lootbox, combate, cargo, XP, ajuste feito pelo bot e ficha mexida por missão, combate ou sorteio.
+- **Estorno:** só unidades que o player ainda tem (unidade parcialmente usada não conta), valor proporcional por moeda. `compra_estornar` antiga segue a mesma regra. O limite de compra por jogador continua contando compra estornada em parte, e a nota de entrega pendente não é cancelada.
+- **Decisões:** estoque em edição de item vem desmarcado (pode ter mudado por venda); cupom já usado volta desligado; `conta_anonimizada` não guarda o nome antigo.
+- **Site:** `AuditoriaCartao.tsx`, `AuditoriaReverter.tsx` e `src/app/admin/auditoria/actions.ts` novos; `montarCartaoAuditoria` e `linhaCsvAuditoria` em `src/lib/auditoria.ts`. Sem a 0082 a tela usa a lista antiga, sem local nem botões.
+- **Ordem de publicação:** banco (0080, 0081, 0082) e depois o site. Desfazer na ordem inversa, com os arquivos em `supabase/desfazer/`.
+- **Testes:** PGlite com as funções da produção, 16 grupos (permissão, conflito, clique duplo, três moedas, teto, falha no meio, desfazer e reaplicar); navegação real no Firefox contra esse banco, com admin e dono, em 390 px e computador, claro e escuro; auditoria, `test:consumo`, `tsc`, `eslint` e build.
+- **Não testado:** contra o banco de produção e na Cloudflare; com avatar real do Discord; disputa entre duas conexões ao mesmo tempo (o PGlite tem uma só).
