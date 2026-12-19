@@ -544,6 +544,7 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
     // O mural não entra aqui: /mural carrega os posts na própria página (carregarMuralDaPagina)
     // e a sincronização "mural" atualiza só eles.
     let leituraFalhou = catalogo.leituraFalhou;
+    const ryoImagemUrl = catalogo.ryoImagemUrl ?? null;
 
     let usuarioAtual: JogadorPerfil | null = null;
     let inventario: ItemInventario[] = [];
@@ -862,6 +863,7 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
       usuarioAtual,
       itens,
       catalogoIndisponivel,
+      ryoImagemUrl,
       leituraFalhou,
       inventario,
       extrato,

@@ -28,12 +28,13 @@ import { lerLojaRyo, type ContaRyo, type ItemRyo } from "@/app/loja/ryo-actions"
 import { MoedaRyoBot } from "@/components/MoedaRyo";
 import "./loja-ryo.css";
 
-/** Moeda Ryō do bot (nota verde). Não usa o ícone do S Ryō, para as moedas não se confundirem. */
+/** Moeda Ryō do bot. Não usa o ícone do S Ryō, para as moedas não se confundirem. */
 const Ryo = MoedaRyoBot;
 
 type OrdemRyo = "" | "asc" | "desc" | "nome";
 const CHAVE_ROLAGEM_RYO = "sw3-loja-ryo-rolagem";
 const EditorItemRyo = dynamic(() => import("@/components/staff/EditorItemRyo").then((m) => m.EditorItemRyo), { ssr: false });
+const EditorMoedaRyo = dynamic(() => import("@/components/staff/EditorMoedaRyo").then((m) => m.EditorMoedaRyo), { ssr: false });
 const SecoesRyoStaff = dynamic(() => import("@/components/staff/SecoesRyoStaff").then((m) => m.SecoesRyoStaff), { ssr: false });
 
 /** `abas`: o seletor S-Ryo / Ryo, mostrado ao lado de "Todos os itens" (igual à loja de S-Ryo). */
@@ -46,6 +47,7 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
   const [secoesBanco, setSecoes] = useState<SecaoRyo[] | null>(cacheInicial?.secoes ?? null);
   const secoes = secoesBanco ?? SECOES_RYO_INICIAIS;
   const [editandoSecoes, setEditandoSecoes] = useState(false);
+  const [editandoMoeda, setEditandoMoeda] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const router = useRouter();
   const { isAdmin, mostrarToast } = useApp();
@@ -270,10 +272,16 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
                 </button>
               ))}
               {isAdmin ? (
-                <button type="button" className="chip ryo-chip-editar" onClick={() => setEditandoSecoes(true)}>
-                  <SwIcon name="i-edit" />
-                  <NarutoText>Seções</NarutoText>
-                </button>
+                <>
+                  <button type="button" className="chip ryo-chip-editar" onClick={() => setEditandoSecoes(true)}>
+                    <SwIcon name="i-edit" />
+                    <NarutoText>Seções</NarutoText>
+                  </button>
+                  <button type="button" className="chip ryo-chip-editar" onClick={() => setEditandoMoeda(true)}>
+                    <Ryo />
+                    <NarutoText>Moeda</NarutoText>
+                  </button>
+                </>
               ) : null}
             </div>
           </div>
@@ -340,6 +348,7 @@ export function LojaRyoView({ abas }: { abas?: ReactNode }) {
         </>
       )}
 
+      {editandoMoeda ? <EditorMoedaRyo fechar={() => setEditandoMoeda(false)} /> : null}
       {editandoSecoes ? (
         <SecoesRyoStaff
           secoes={secoesBanco ?? []}

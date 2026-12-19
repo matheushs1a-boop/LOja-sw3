@@ -83,3 +83,7 @@ export function secaoDoItem(categoria: string, secoes: SecaoRyo[] | null): Secao
   const k = chaveCategoria(categoria);
   return lista.find((s) => s.categorias.includes(k)) ?? lista.find((s) => s.padrao) ?? SECAO_OUTROS;
 }
+
+/** Imagem da moeda Ryō. O `?v` troca a cópia antiga guardada no navegador. */
+export const ICONE_RYO_PADRAO = "/arte/ryo.webp?v=2";
+export const ICONE_RYO_NOTA = "/arte/ryo-nota.webp";

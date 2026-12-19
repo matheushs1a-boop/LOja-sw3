@@ -114,6 +114,8 @@ export type TransicaoGargantaEstado = "idle" | "abrindo" | "fechando";
 
 interface AppContextValue {
   catalogoIndisponivel: boolean;
+  /** Imagem da moeda Ryō escolhida pela staff; null = padrão. */
+  ryoImagemUrl: string | null;
   /** Supabase não configurado ou fora do ar: as telas mostram o aviso em vez de dados. */
   bancoIndisponivel: boolean;
   autenticado: boolean;
@@ -364,12 +366,12 @@ export function AppProvider({
           if (!dadosAtuais || !mesmaSessaoLoja(dadosAtuais, novo.usuarioId)) return;
           setPostsMural((atual) => atual && JSON.stringify(atual) === JSON.stringify(novo.posts) ? atual : novo.posts);
         } else if (escopo === "catalogo") {
-          const novo: Pick<InitialAppData, "itens" | "eventos" | "catalogoIndisponivel"> & { usuarioId: string | null } = await r.json();
+          const novo: Pick<InitialAppData, "itens" | "eventos" | "catalogoIndisponivel" | "ryoImagemUrl"> & { usuarioId: string | null } = await r.json();
           if (!ativo || versao !== versaoServidorRef.current) return;
           setInitialData((atual) => {
             if (!atual || !mesmaSessaoLoja(atual, novo.usuarioId)) return atual;
-            const { itens, eventos, catalogoIndisponivel } = novo;
-            return mesclarDados(atual, { ...atual, itens, eventos, catalogoIndisponivel });
+            const { itens, eventos, catalogoIndisponivel, ryoImagemUrl } = novo;
+            return mesclarDados(atual, { ...atual, itens, eventos, catalogoIndisponivel, ryoImagemUrl: ryoImagemUrl ?? null });
           });
           window.dispatchEvent(new Event("sw3:catalogo-atualizado"));
         } else {
@@ -1545,10 +1547,12 @@ export function AppProvider({
   );
 
   const catalogoIndisponivel = Boolean(initialData?.catalogoIndisponivel ?? true);
+  const ryoImagemUrl = initialData?.ryoImagemUrl ?? null;
   const bancoIndisponivel = !initialData || Boolean(initialData.leituraFalhou);
   const value = useMemo<AppContextValue>(
     () => ({
       catalogoIndisponivel,
+      ryoImagemUrl,
       bancoIndisponivel,
       autenticado,
       isAdmin,
@@ -1614,6 +1618,7 @@ export function AppProvider({
     }),
     [
       catalogoIndisponivel,
+      ryoImagemUrl,
       bancoIndisponivel,
       autenticado,
       isAdmin,

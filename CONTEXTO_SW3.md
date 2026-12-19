@@ -288,7 +288,7 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
 
 ## 20. Auditoria completa com retroceder (19/12/2026, Claude, branch `claude/auditoria-cartoes`)
 
-- **Banco (0080 a 0082), ainda NÃO aplicadas:**
+- **Banco (0080 a 0082), aplicadas pelo dono e conferidas em 19/12:**
   - `0080` completa autor, estado anterior e motivo em 23 funções que gravam em `audit_log`. Vale só daqui para frente.
   - `0081` cria `auditoria_previa` (mostra agora → volta), `auditoria_retroceder` e `auditoria_estornar`. As duas últimas só rodam por `operacao_unica`. Tabelas novas: `audit_reversoes` (original → registro novo) e `compras_estornos` (unidades e valores por moeda).
   - `0082` cria `auditoria_lista` (local, motivo, situação da compra, retrocedidos). `auditoria_pagina` continua existindo.
@@ -301,3 +301,11 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
 - **Ordem de publicação:** banco (0080, 0081, 0082) e depois o site. Desfazer na ordem inversa, com os arquivos em `supabase/desfazer/`.
 - **Testes:** PGlite com as funções da produção, 16 grupos (permissão, conflito, clique duplo, três moedas, teto, falha no meio, desfazer e reaplicar); navegação real no Firefox contra esse banco, com admin e dono, em 390 px e computador, claro e escuro; auditoria, `test:consumo`, `tsc`, `eslint` e build.
 - **Não testado:** contra o banco de produção e na Cloudflare; com avatar real do Discord; disputa entre duas conexões ao mesmo tempo (o PGlite tem uma só).
+
+## 21. Imagem da moeda Ryō (19/12/2026, Claude, branch `claude/moeda-ryo`)
+
+- `/arte/ryo.webp` agora é a moeda dourada com furo quadrado (pedido do dono); a nota verde ficou em `/arte/ryo-nota.webp`. S Ryō e S Token não mudaram (E2).
+- Loja de Ryō, Modo Staff: botão **Moeda** (`EditorMoedaRyo.tsx`) troca a imagem no site inteiro: Moeda, Nota ou imagem enviada (`item-midia`).
+- **Migration `0083` (aplicada pelo dono e conferida em 19/12):** coluna `loja_config.ryo_imagem_url` e `staff_ryo_imagem_salvar` (admin, dono e Mod, como o resto da Loja de Ryō). Sem ela o site mostra a moeda nova, mas o botão não salva. Não depende das 0080 a 0082.
+- A imagem vem junto do catálogo (mesmo cache): uma leitura pequena a mais por renovação.
+- **Testado:** 0083 em PGlite (permissão, endereço inválido, auditoria, desfazer), troca real no Firefox com duas contas, 390 px e computador, claro e escuro. **Não testado:** envio de arquivo ao Storage real.

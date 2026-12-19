@@ -473,6 +473,8 @@ export interface EstadoToast {
 
 export interface InitialAppData {
   catalogoIndisponivel?: boolean;
+  /** Imagem da moeda Ryō escolhida pela staff; null = padrão. */
+  ryoImagemUrl?: string | null;
   /** Alguma leitura do banco falhou: a sincronização descarta esta resposta. */
   leituraFalhou?: boolean;
   autenticado: boolean;
