@@ -377,11 +377,10 @@ export async function comprarItemGargantaAction(
   const { supabase, user } = await getSupabaseSession();
   if (!user) return { ok: false, mensagem: "Entre com o Discord para comprar na Garganta." };
 
-  // A 0048 (preço em duas moedas) não está na produção: o item cobra na moeda dele.
-  // Ao aplicá-la, acrescente p_moeda aqui e em operacao_unica (0076).
   const { data, error } = await rpcUnica(supabase, parsed.data.chave, "garganta_comprar", {
     p_item_id: parsed.data.itemId,
     p_quantidade: parsed.data.quantidade,
+    ...(parsed.data.moeda ? { p_moeda: parsed.data.moeda } : {}),
   });
 
   if (ehTabelaOuFuncaoAusente(error)) {

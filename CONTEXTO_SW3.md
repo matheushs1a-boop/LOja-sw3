@@ -213,7 +213,9 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
   - Loja de Ryō confere o nível pelo `xp`, não pela coluna `nivel`;
   - "marcar todas as notas como entregues" funciona (gravava colunas inexistentes);
   - extrato da Garganta registra a moeda certa.
-- **Chave única (S4):** `operacao_unica(chave, operacao, args)` envolve `ajustar_ryo`, `staff_ajustar_xp`, `inventario_ajustar` e `garganta_comprar`. Na tela, `useChaveOperacao()`; no servidor, `rpcUnica()`. Se a 0048 for aplicada, acrescentar `p_moeda` na Garganta.
+- **Chave única (S4):** `operacao_unica(chave, operacao, args)` envolve `ajustar_ryo`, `staff_ajustar_xp`, `inventario_ajustar` e `garganta_comprar`. Na tela, `useChaveOperacao()`; no servidor, `rpcUnica()`. A Garganta manda também a moeda escolhida (vale com a 0048 + 0077).
 - **Site:** redirecionamento aberto no login fechado; erros de rede tratados nos botões da staff e das missões; datas no fuso de Brasília; falha de leitura não aparece mais como saldo, nota ou venda vazia.
 - **Desfazer:** `supabase/desfazer/20261219000076_varredura_paridade_bot_desfazer.sql`, publicando antes a versão anterior do site.
-- **Esperando o dono:** preços divergentes de 8 itens (072, 073, 074, 087, 088, 089, 090, 093), item 002, cargo do item 1022, migrations 0046, 0048, 0050, 0059 e 0066 fora da produção.
+- **Aplicada em 19/12:** 0076 (pelo dono, conferida). Item 002 religado no site, como no bot.
+- **Pacote pendente (o dono roda):** 0046, 0048, 0050, 0059, 0066 e 0077 em uma transação só. A 0077 remove a `garganta_comprar` de 2 parâmetros e leva a moeda em `operacao_unica`. Desfazer: `20261219000077_pacote_pendentes_desfazer.sql`. Conferir no banco antes de contar com elas.
+- **Esperando o dono:** preços divergentes de 8 itens (072, 073, 074, 087, 088, 089, 090, 093) e o nome do cargo `1582187496593428531` (item 1022): fora de `discord_roles`, a sincronização o ignora e ninguém compra pelo site.
