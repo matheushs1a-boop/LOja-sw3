@@ -23,7 +23,7 @@ const DURACAO_ANIMACAO = 4200;
 const KICKER_TIPO: Record<TipoGiro, string> = {
   kekkei: "血継限界 · Linhagem",
   cla: "一族 · Clã Ninja",
-  fanmade: "秘伝 · Clã Exclusivo",
+  fanmade: "秘伝 · Kekkei Fanmade",
 };
 
 /**

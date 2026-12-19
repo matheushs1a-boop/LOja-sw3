@@ -90,6 +90,7 @@ export function ModalCompra({
   if (!item) return null;
 
   const tipoGiro = tipoGiroDoItem(item.lethItemId);
+  const ehFanmade = tipoGiro === "fanmade";
   const tuboCelulas = item.lethItemId === ITEM_TUBO_CELULAS;
   const precoFinal = calcularPrecoExibicao(item, descontoCupom);
   const total = precoFinal * quantidade;
@@ -213,7 +214,12 @@ export function ModalCompra({
           <p>
             <strong>{confirmado.quantidade} × {item.nome}</strong> no inventário.
             {" "}Total pago: {valores(confirmado.pagoSryo, confirmado.pagoStoken)}.
-            {" "}{tipoGiro ? "Gostaria de girar agora ou guardar no inventário?" : "A staff recebeu a nota de entrega no RP."}
+            {" "}
+            {ehFanmade
+              ? "Gostaria de escolher sua Kekkei Fanmade agora ou guardar no inventário?"
+              : tipoGiro
+                ? "Gostaria de girar agora ou guardar no inventário?"
+                : "A staff recebeu a nota de entrega no RP."}
           </p>
           <div className="acts">
             <button
@@ -224,8 +230,25 @@ export function ModalCompra({
             >
               <NarutoText>{tipoGiro || tuboCelulas ? "Guardar no inventário" : "Continuar na loja"}</NarutoText>
             </button>
-            <a href={tuboCelulas ? "/perfil?girar=clas" : tipoGiro ? `/perfil?girar=${tipoGiro}` : "/perfil"} className="btn">
-              <NarutoText>{tipoGiro || tuboCelulas ? "Girar agora" : "Ver inventário"}</NarutoText>
+            <a
+              href={
+                tuboCelulas
+                  ? "/perfil?girar=clas"
+                  : ehFanmade
+                    ? "/perfil?escolher=fanmade"
+                    : tipoGiro
+                      ? `/perfil?girar=${tipoGiro}`
+                      : "/perfil"
+              }
+              className="btn"
+            >
+              <NarutoText>
+                {ehFanmade
+                  ? "Escolher agora"
+                  : tipoGiro || tuboCelulas
+                    ? "Girar agora"
+                    : "Ver inventário"}
+              </NarutoText>
             </a>
           </div>
         </div>
@@ -488,7 +511,11 @@ export function ModalCompra({
               ? "Este item voltará quando a staff repor o estoque."
               : saldoInsuficiente
                 ? "Escolha outra moeda ou use \"Juntar\" para pagar com S Ryō e S Token."
-                : tipoGiro ? "Use os giros no inventário." : "A staff entrega o item no RP depois da compra."}
+                : ehFanmade
+                  ? "Use uma unidade no inventário para escolher sua Kekkei Fanmade."
+                  : tipoGiro
+                    ? "Use os giros no inventário."
+                    : "A staff entrega o item no RP depois da compra."}
           </p>
 
           {!comprando && !compraPendente ? <p className="hint" style={{ marginTop: 8 }}>

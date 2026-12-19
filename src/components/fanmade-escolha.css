@@ -1,0 +1,302 @@
+/* ==========================================================================
+   ESCOLHA DE KEKKEI FANMADE — janela pergaminho + cartões salvos no inventário
+   Identidade Ninja Trinity (claro e escuro, celular 390px e desktop).
+   ========================================================================== */
+
+.fm-scroll {
+  width: min(680px, 100%);
+}
+
+.fm-paper {
+  background: repeating-linear-gradient(
+      0deg,
+      transparent 0 28px,
+      color-mix(in srgb, var(--text) 4%, transparent) 28px 29px
+    ),
+    var(--paper);
+  border-left: 3px solid var(--ol);
+  border-right: 3px solid var(--ol);
+  color: var(--text);
+  gap: 14px;
+}
+
+@media (max-width: 480px) {
+  .fm-paper {
+    padding: 18px 14px 16px;
+  }
+}
+
+.fm-kicker {
+  color: var(--acc-t);
+}
+
+.fm-paper h2 {
+  color: var(--acc);
+  -webkit-text-stroke: 1.2px var(--ol);
+  paint-order: stroke fill;
+}
+
+.fm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.fm-meta-cont {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--ol);
+  background: var(--paper-2);
+  color: var(--text-2);
+  font-size: 0.78rem;
+}
+
+.fm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  text-align: center;
+}
+
+@media (min-width: 560px) {
+  .fm-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.fm-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 112px;
+  padding: 12px 8px 10px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ol);
+  background: var(--paper-2);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--sombra);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  font-family: inherit;
+}
+
+.fm-card:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--sombra);
+  border-color: var(--acc);
+}
+
+.fm-card:focus-visible {
+  outline: 3px solid var(--acc-b);
+  outline-offset: 2px;
+}
+
+.fm-card.sel {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 16%, var(--paper));
+  box-shadow: 0 0 0 2px var(--acc), 3px 3px 0 var(--sombra);
+  transform: translate(-1px, -1px);
+}
+
+.fm-card.salva {
+  opacity: 0.72;
+  cursor: not-allowed;
+  background: color-mix(in srgb, var(--text) 7%, var(--paper-2));
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.fm-card:disabled:not(.salva) {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.fm-card-img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+}
+
+.fm-card.salva .fm-card-img {
+  filter: grayscale(0.35);
+}
+
+.fm-card-nome {
+  font-family: var(--display);
+  font-size: 1rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.fm-selo {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1.5px solid var(--ol);
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+}
+
+.fm-selo.obtida {
+  background: #1f7a4c;
+  color: #fff;
+}
+
+.fm-selo.ativa {
+  background: #b83c08;
+  color: #fff;
+}
+
+.fm-confirm {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ol);
+  border-left: 7px solid var(--acc);
+  background: var(--paper-2);
+  text-align: left;
+}
+
+.fm-confirm img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex: none;
+}
+
+.fm-confirm-txt {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fm-confirm-txt b {
+  font-size: 0.96rem;
+  line-height: 1.2;
+}
+
+.fm-confirm-txt small {
+  color: var(--text-2);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.fm-sucesso {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ol);
+  border-left: 8px solid #1f7a4c;
+  background: color-mix(in srgb, #1f7a4c 14%, var(--paper));
+  text-align: left;
+  animation: kg-pop 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+.fm-sucesso img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.35));
+}
+
+.fm-sucesso-txt {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.fm-sucesso-txt b {
+  font-size: 1.3rem;
+  line-height: 1.1;
+}
+
+.fm-sucesso-txt small {
+  color: var(--text-2);
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+
+/* Seção de Kekkei Fanmade salvas no inventário do /perfil */
+.inv-fanmades {
+  margin-bottom: 14px;
+}
+
+.inv-fanmades-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.inv-fanmades-topo h3 {
+  font-size: 1rem;
+  line-height: 1.15;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inv-fanmades-cont {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 2px solid var(--ol);
+  background: var(--paper-2);
+  color: var(--text-2);
+}
+
+.inv-item-fanmade {
+  --rc: var(--epico);
+}
+
+.inv-item-fanmade .inv-item-imagem {
+  object-fit: contain;
+  padding: 2px;
+  background: var(--paper-2);
+  border: 1.5px solid var(--ol);
+}
+
+.inv-fanmade-tag {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 2px solid var(--ol);
+  background: color-mix(in srgb, var(--epico) 18%, var(--paper-2));
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-card,
+  .fm-sucesso {
+    transition: none;
+    animation: none;
+  }
+}

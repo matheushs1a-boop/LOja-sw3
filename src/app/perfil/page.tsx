@@ -17,13 +17,29 @@ import { CuponsCodigos } from "@/components/lootbox/CuponsCodigos";
 import "@/app/cartao-player.css";
 import "@/components/spin/spin-clas.css";
 import "@/components/giro-animacao.css";
+import "@/components/fanmade-escolha.css";
 
 const ModalGiro = dynamic(() => import("@/components/ModalGiro").then((m) => m.ModalGiro), {
   ssr: false,
 });
+const ModalEscolhaFanmade = dynamic(
+  () => import("@/components/ModalEscolhaFanmade").then((m) => m.ModalEscolhaFanmade),
+  { ssr: false },
+);
 import { MoedaRyo, MoedaRyoBot } from "@/components/MoedaRyo";
 import { HistoricoRyoBot } from "@/components/HistoricoRyoBot";
-import { GIROS, tipoGiroDoItem, type TipoGiro } from "@/lib/giros";
+import {
+  ehItemFanmade,
+  ehTipoGiroRoleta,
+  FANMADES_OPCOES,
+  GIROS,
+  ITEM_FANMADE_ESCOLHA,
+  tipoGiroDoItem,
+  type FanmadeSalva,
+  type TipoGiro,
+  type TipoGiroRoleta,
+} from "@/lib/giros";
+import { minhasFanmadesAction } from "@/app/perfil/giros-actions";
 import { ITEM_TUBO_CELULAS, iconeEhImagem } from "@/lib/spin-clas";
 import { carregarSpinClasAction, girarClaAction } from "@/app/spin/actions";
 import type { FonteGiro } from "@/components/ModalGiro";
@@ -65,7 +81,11 @@ export default function PerfilPage() {
   const [cartao, setCartao] = useState<CartaoPlayer | null>(null);
   const [sincronizandoDiscord, setSincronizandoDiscord] = useState(false);
   const router = useRouter();
-  const [giro, setGiro] = useState<TipoGiro | null>(null);
+  const [giro, setGiro] = useState<TipoGiroRoleta | null>(null);
+  const [fanmadeAberto, setFanmadeAberto] = useState(
+    () => searchParams.get("escolher") === "fanmade" || searchParams.get("girar") === "fanmade",
+  );
+  const [fanmadesSalvas, setFanmadesSalvas] = useState<FanmadeSalva[]>([]);
   // Spin de Clãs: mesma roleta dos outros giros, com clãs e sorteio do banco (0045).
   const [spinCla, setSpinCla] = useState<{ fonte: FonteGiro; quantidade: number } | null>(null);
   const [abrindoSpinCla, setAbrindoSpinCla] = useState(false);
@@ -77,6 +97,11 @@ export default function PerfilPage() {
     carregarSpinClasAction()
       .then((r) => {
         if (vivo && r.ok) setExtrasSpinCla(r.estado.extras);
+      })
+      .catch(() => {});
+    minhasFanmadesAction()
+      .then((r) => {
+        if (vivo && r.ok) setFanmadesSalvas(r.fanmades);
       })
       .catch(() => {});
     return () => {
@@ -127,7 +152,14 @@ export default function PerfilPage() {
   });
 
   useEffect(() => {
+    const escolher = searchParams.get("escolher");
     const tipo = searchParams.get("girar");
+    if (escolher === "fanmade" || tipo === "fanmade") {
+      const raf = requestAnimationFrame(() => setFanmadeAberto(true));
+      router.replace("/perfil", { scroll: false });
+      router.refresh();
+      return () => cancelAnimationFrame(raf);
+    }
     if (tipo === "clas") {
       router.replace("/perfil", { scroll: false });
       // Vindo da compra do Tubo: abre a roleta depois que o inventário recarregar.
@@ -135,11 +167,12 @@ export default function PerfilPage() {
       void abrirSpinClaRef.current();
       return;
     }
-    if (tipo && Object.hasOwn(GIROS, tipo)) {
-      setGiro(tipo as TipoGiro);
+    if (tipo && Object.hasOwn(GIROS, tipo) && ehTipoGiroRoleta(tipo as TipoGiro)) {
+      const raf = requestAnimationFrame(() => setGiro(tipo as TipoGiroRoleta));
       router.replace("/perfil", { scroll: false });
       // Vindo direto da compra: relê o inventário para o giro já contar o item comprado.
       router.refresh();
+      return () => cancelAnimationFrame(raf);
     }
   }, [router, searchParams]);
 
@@ -269,7 +302,9 @@ export default function PerfilPage() {
     (acc, h) => acc + (h.moeda === "token" ? 0 : Math.abs(h.valor)),
     0,
   );
-  const totalItens = inventario.reduce((acc, item) => acc + item.quantidade, 0);
+  const totalItens =
+    inventario.reduce((acc, item) => acc + item.quantidade, 0) +
+    fanmadesSalvas.length;
 
   return (
     <section id="p-perfil">
@@ -538,11 +573,42 @@ export default function PerfilPage() {
                       </span>
                     </div>
                   ) : null}
+                  {fanmadesSalvas.length > 0 ? (
+                    <section className="inv-fanmades" aria-label="Kekkei Fanmade salvas no inventário">
+                      <div className="inv-fanmades-topo">
+                        <h3>
+                          <NarutoText>Kekkei Fanmade</NarutoText>
+                          <span className="inv-fanmades-cont">
+                            {fanmadesSalvas.length}/{FANMADES_OPCOES.length}
+                          </span>
+                        </h3>
+                      </div>
+                      <div className="inv">
+                        {fanmadesSalvas.map((fm) => (
+                          <div className="inv-item inv-item-fanmade" key={`fm-${fm.codigo}`}>
+                            <ThumbItem
+                              src={fm.imagem || null}
+                              size={44}
+                              className="inv-item-imagem"
+                              fallback={<SwIcon name="spiral" />}
+                            />
+                            <span>
+                              {fm.nome}
+                              <small>Kekkei Fanmade · Salva no inventário</small>
+                            </span>
+                            <span className="inv-fanmade-tag">Salva</span>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  ) : null}
                   {inventario.length > 0 ? (
                     <>
                       <div className="inv">
                         {inventario.slice(0, limiteInv).map((item) => {
                           const tipo = tipoGiroDoItem(item.lethItemId);
+                          const ehFanmade = ehItemFanmade(item.lethItemId);
+                          const tipoRoleta = ehTipoGiroRoleta(tipo) ? tipo : undefined;
                           const tuboCelulas = item.lethItemId === ITEM_TUBO_CELULAS;
                           return (
                             <div
@@ -582,11 +648,19 @@ export default function PerfilPage() {
                                   <NarutoText>Girar</NarutoText>
                                 </button>
                               ) : null}
-                              {tipo ? (
+                              {ehFanmade ? (
                                 <button
                                   type="button"
                                   className="btn sm"
-                                  onClick={() => setGiro(tipo)}
+                                  onClick={() => setFanmadeAberto(true)}
+                                >
+                                  <NarutoText>Escolher</NarutoText>
+                                </button>
+                              ) : tipoRoleta ? (
+                                <button
+                                  type="button"
+                                  className="btn sm"
+                                  onClick={() => setGiro(tipoRoleta)}
                                 >
                                   <NarutoText>Girar</NarutoText>
                                 </button>
@@ -607,7 +681,7 @@ export default function PerfilPage() {
                         </div>
                       ) : null}
                     </>
-                  ) : (
+                  ) : fanmadesSalvas.length === 0 ? (
                     <div className="empty">
                       <b>
                         <NarutoText>Inventário vazio</NarutoText>
@@ -620,7 +694,7 @@ export default function PerfilPage() {
                         <NarutoText>Ir para a loja</NarutoText>
                       </Link>
                     </div>
-                  )}
+                  ) : null}
                 </>
               ) : aba === "cupons" ? null : extrato.length > 0 ? (
                 <>
@@ -674,6 +748,23 @@ export default function PerfilPage() {
         </div>
       </div>
 
+      {fanmadeAberto ? (
+        <ModalEscolhaFanmade
+          quantidade={
+            inventario.find((item) => item.lethItemId === ITEM_FANMADE_ESCOLHA)
+              ?.quantidade ?? 0
+          }
+          salvas={fanmadesSalvas}
+          onFechar={() => setFanmadeAberto(false)}
+          onEscolhida={(nova) => {
+            setFanmadesSalvas((anterior) =>
+              anterior.some((item) => item.codigo === nova.codigo)
+                ? anterior
+                : [nova, ...anterior],
+            );
+          }}
+        />
+      ) : null}
       {spinCla ? (
         <ModalGiro
           key="spin-clas"

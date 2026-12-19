@@ -208,3 +208,22 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
 - **Medição:** banco com 22 MB; Storage com 9,2 MB, sendo 21 PNGs acima de 150 KB (item 30 = 2,5 MB). Foto do `pg_stat_statements` em `~/backups-loja/20261219-consumo/`, para comparar depois de 24 h (C6).
 - **Testes:** `test:consumo`, `eslint` e build com Node 22. Não testado: Garganta no navegador, logado.
 - **Falta:** R2 (Matheus), print de Egress, instalar o Node 22 no computador (o do sistema é o 18).
+
+## 15. Escolha direta de Kekkei Fanmade no inventário (19/12/2026, Antigravity, branch `feat/fanmade-escolha`)
+
+- **O que mudou e por quê:** a pedido do Matheus, o item `004` (*Fanmade à Escolha*) deixou de ser um sorteio aleatório (`ModalGiro` / `executar_giro`) e passou a abrir uma **janela de escolha** com todas as 10 Kekkei Fanmade atuais (*Dharma, Getsuga, Ikuchi, Kakura, Kure, Mikazushi, Nogyo, Raiju, Tabiki e Yamazaki*). Ao escolher, consome 1 unidade de `leth_shop_004`, impede escolher uma fanmade que o jogador já possui, salva permanentemente no inventário do perfil e continua abrindo a nota para a staff registrar na ficha.
+- **Banco (0076, pendente de aplicar — B5):**
+  - `supabase/migrations/20261219000076_fanmade_escolha.sql` + desfazer em `supabase/desfazer/20261219000076_fanmade_escolha_desfazer.sql`.
+  - RPC `escolher_fanmade(p_codigo text, p_chave uuid)`: `security definer`, trava `for update` em `profiles` e `player_vars`, chave de idempotência `p_chave` (sem gasto duplo), bloqueia fanmade repetida, grava em `giros_jogador` (`tipo = 'fanmade'`), abre nota em `player_notes` e registra em `audit_log`.
+  - RPC `fanmades_jogador(p_jogador uuid default null)`: devolve as fanmades salvas do próprio jogador (ou de qualquer jogador para staff), deduplicadas e com `limit 50`.
+  - `executar_giro` passa a recusar `p_tipo = 'fanmade'` no banco (evita burlar a janela pela API).
+- **Site:**
+  - `ModalEscolhaFanmade.tsx` + `fanmade-escolha.css`: janela em estilo pergaminho Ninja Trinity (claro e escuro, grade 2×5 no celular e 5×2 no computador), exibe todas as 10 Kekkei Fanmade com selo "No inventário" nas já obtidas, barra de confirmação antes de gastar e aviso de sucesso sem `location.reload()`.
+  - `src/app/perfil/page.tsx`: botão **Escolher** no item `004`, seção **Kekkei Fanmade** com as escolhidas salvas no inventário (contadas no resumo de itens) e suporte a `/perfil?escolher=fanmade` (e `/perfil?girar=fanmade`).
+  - `src/app/perfil/giros-actions.ts`: `minhasFanmadesAction`, `escolherFanmadeAction` (com fallback limpo enquanto a 0076 não for aplicada) e bloqueio de `fanmade` em `girarAction`.
+  - `src/lib/giros.ts`, `src/data/giros.json`, `src/data/golpes/complementos-iro.json`, `ModalCompra.tsx`, `LojaItemCliente.tsx`, `ModalGiro.tsx`: textos e redirecionamento pós-compra atualizados de "girar/sortear" para "escolher".
+- **Testes feitos:** `npm run typecheck` (0 erros), `eslint` nos arquivos alterados (0 erros, 0 avisos novos), `scripts/testar-egress.mjs` (5/5), verificações estáticas de `scripts/testar-consumo.mjs` (sem `location.reload()`, sem `select("*")`, etc.), conferência automatizada das 10 imagens WebP em `public/giros/` e consistência com `0014` e `0076`.
+- **Não testado / falta:**
+  1. Revisão do Claude (O2) e teste da migration `0076` (e desfazer) em PGlite antes de aplicar no banco de produção (B1, B2, B5).
+  2. Rodar `npm run test:consumo` completo e `npm run build` com Node 22 (máquina ainda está com Node 18.19.1).
+  3. Teste visual ao vivo no navegador (390 px e desktop, claro e escuro) e fluxo completo logado com um item `004` real após aplicar a migration `0076`.

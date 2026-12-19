@@ -444,9 +444,11 @@ export function LojaItemCliente({
               ? "A disponibilidade vem da loja do Iro."
               : esgotado
               ? "Este item voltará quando a staff repor o estoque."
-              : tipoGiro
-                ? "Use uma unidade deste item no inventário para girar."
-                : "A staff entrega o item no RP depois da compra."}
+              : tipoGiro === "fanmade"
+                ? "Use uma unidade deste item no inventário para escolher sua Kekkei Fanmade."
+                : tipoGiro
+                  ? "Use uma unidade deste item no inventário para girar."
+                  : "A staff entrega o item no RP depois da compra."}
           </p>
         </aside>
 
