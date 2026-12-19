@@ -5,7 +5,7 @@ import "@/components/staff-combate.css";
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { useApp } from "@/context/AppContext";
-import { CATEGORIAS, OPCOES_ICONE, RARIDADE_LABEL } from "@/lib/format";
+import { ligadoNaVenda, CATEGORIAS, OPCOES_ICONE, RARIDADE_LABEL } from "@/lib/format";
 import { uploadMidiaItem } from "@/app/loja/staff-actions";
 import type { IconeItemId, ItemLoja } from "@/types";
 import { excluirItemIro, mudarVendaIro, salvarItemIro } from "./actions";
@@ -29,12 +29,15 @@ export function EditorItem({ item, fechar, concluido }: {
 }) {
   const { itens, eventos } = useApp();
   const [ocupado, setOcupado] = useState(false);
+  // Os campos nascem com estes valores; `item` pode mudar ao vivo (venda) com o editor aberto.
+  const [inicial] = useState(item);
   const [enviandoImg, setEnviandoImg] = useState(false);
   const [erro, setErro] = useState("");
   const [imagemUrl, setImagemUrl] = useState(item?.imagemUrl ?? "");
   const [icone, setIcone] = useState<IconeItemId>(item?.icone ?? "kunai");
-  const [ativo, setAtivo] = useState(item?.ativo !== false);
+  const [ativo, setAtivo] = useState(!item || ligadoNaVenda(item));
   const fileRef = useRef<HTMLInputElement>(null);
+  const naVenda = !item || ligadoNaVenda(item);
 
   const codigoSugerido = useMemo(
     () => (item ? (item.lethItemId ?? "") : sugerirProximoCodigoIro(itens)),
@@ -76,6 +79,13 @@ export function EditorItem({ item, fechar, concluido }: {
     const eventoRaw = String(form.get("eventoId") ?? "").trim();
     const estoqueRaw = String(form.get("estoque") ?? "").trim();
     const imgLimpa = imagemUrl.trim();
+    const precoRaw = String(form.get("preco") ?? "").trim();
+    const estoque = estoqueRaw === "" && !codigoRaw ? null : Number(estoqueRaw || 0);
+    // O que a staff não mexeu não é regravado: pode ter havido venda com o editor aberto.
+    const manter: ("preco" | "estoque" | "ativo")[] = [];
+    if (inicial && (precoRaw === "" || Number(precoRaw) === inicial.preco)) manter.push("preco");
+    if (inicial && estoque === inicial.estoque) manter.push("estoque");
+    if (inicial && ativo === ligadoNaVenda(inicial)) manter.push("ativo");
 
     if (imgLimpa && !/^(https:\/\/|\/).+/.test(imgLimpa)) {
       return setErro("A URL da imagem precisa começar com https:// ou /.");
@@ -90,8 +100,9 @@ export function EditorItem({ item, fechar, concluido }: {
         descricao: String(form.get("descricao") ?? ""),
         categoria: String(form.get("categoria") ?? ""),
         raridade: String(form.get("raridade") ?? "comum"),
-        preco: Number(form.get("preco")),
-        estoque: estoqueRaw === "" && !codigoRaw ? null : Number(estoqueRaw || 0),
+        preco: precoRaw === "" ? null : Number(precoRaw),
+        estoque,
+        manter,
         descontoPct: Number(form.get("descontoPct") || 0),
         limitePorJogador: limiteRaw ? Number(limiteRaw) : null,
         eventoId: eventoRaw ? Number(eventoRaw) : null,
@@ -185,9 +196,9 @@ export function EditorItem({ item, fechar, concluido }: {
 
         <div className="stf-form-linha">
           <label>Preço (S Ryō)
-            <input name="preco" type="number" required min={1} max={10_000_000} defaultValue={item?.preco || 100} />
+            <input name="preco" type="number" required={!item || item.preco > 0} min={1} max={10_000_000} placeholder={item && item.preco <= 0 ? "Indisponível" : undefined} defaultValue={item ? item.preco || "" : 100} />
           </label>
-          <label>Estoque
+          <label>Estoque (80–99 = infinito)
             <input name="estoque" type="number" required={Boolean(item === null || item?.lethItemId)} min={0} max={999_999} defaultValue={item?.estoque ?? 10} />
           </label>
           <label>Desconto (%)
@@ -272,8 +283,8 @@ export function EditorItem({ item, fechar, concluido }: {
               <button type="button" className="stf-btn perigo sm" disabled={ocupado || enviandoImg} onClick={() => void excluir()}>
                 Excluir item
               </button>
-              <button type="button" className="stf-btn sec sm" disabled={ocupado || enviandoImg} onClick={() => void mudarVenda(item.ativo === false)}>
-                {item.ativo === false ? "Reativar" : "Retirar da venda"}
+              <button type="button" className="stf-btn sec sm" disabled={ocupado || enviandoImg} onClick={() => void mudarVenda(!naVenda)}>
+                {!naVenda ? "Reativar" : "Retirar da venda"}
               </button>
             </>
           )}

@@ -25,6 +25,7 @@ import {
 } from "@/lib/ficha-overrides";
 import type { CartaoPlayer } from "@/lib/discord/roles/cartao";
 import { formatarRyo } from "@/lib/format";
+import { useChaveOperacao } from "@/lib/use-chave-operacao";
 import { nivelMaximo, nivelPorXp, xpMaximo, xpParaNivel } from "@/lib/nivel";
 import type { JogadorPerfil } from "@/types";
 
@@ -277,6 +278,7 @@ export function EditorFichaCompletaStaff({
 
   // ---------- XP & Nível (bot Iro) ----------
   const semTeto = dados.semTetoNivel;
+  const chaveXp = useChaveOperacao();
   const nivelMax = nivelMaximo(semTeto);
   const xpMax = xpMaximo(semTeto);
   const [xpAtual, setXpAtual] = useState<number | null>(dados.xp ?? jogador.xp ?? null);
@@ -465,6 +467,10 @@ export function EditorFichaCompletaStaff({
       onToast("Use um valor maior que zero.", { erro: true });
       return;
     }
+    if ((xpModo === "adicionar" || xpModo === "remover") && n > 2_000_000) {
+      onToast("O limite é 2.000.000 de XP por vez.", { erro: true });
+      return;
+    }
     if (xpModo === "definir_nivel" && n > nivelMax) {
       onToast(`O nível vai de 0 a ${nivelMax}.`, { erro: true });
       return;
@@ -484,11 +490,13 @@ export function EditorFichaCompletaStaff({
         modo: xpModo,
         valor: n,
         motivo: xpMotivo.trim(),
+        chave: chaveXp.para(jogador.id, xpModo, n, xpMotivo.trim()),
       });
       if (!r.ok) {
         onToast(r.mensagem, { erro: true });
         return;
       }
+      chaveXp.concluir();
       setXpAtual(r.data.xp);
       setXpValor("");
       onToast(`XP atualizado: Nv. ${r.data.nivel} (${formatarRyo(r.data.xp)} XP).`);
@@ -1147,7 +1155,7 @@ export function EditorFichaCompletaStaff({
                   <input
                     type="number"
                     min={0}
-                    max={xpModo === "definir_nivel" ? nivelMax : xpMax}
+                    max={xpModo === "definir_nivel" ? nivelMax : xpModo === "definir_xp" ? xpMax : 2_000_000}
                     value={xpValor}
                     placeholder={xpModo === "definir_nivel" ? "Ex.: 50" : "Ex.: 10000"}
                     onChange={(e) => setXpValor(e.target.value)}

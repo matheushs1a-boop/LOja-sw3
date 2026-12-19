@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import { useApp } from "@/context/AppContext";
 import { ajustarXp } from "@/app/admin/actions";
 import { BarraNivel } from "@/components/BarraNivel";
+import { useChaveOperacao } from "@/lib/use-chave-operacao";
 import { formatarRyo } from "@/lib/format";
 import { nivelMaximo, nivelPorXp, xpMaximo, xpParaNivel } from "@/lib/nivel";
 
@@ -35,6 +36,7 @@ export function AjusteXpStaff({ jogadorId, nomeJogador, xp, semTeto, onToast }: 
   const [motivo, setMotivo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const chaveOp = useChaveOperacao();
   // Valor confirmado pelo servidor depois do último ajuste (antes do refresh chegar).
   const [xpLocal, setXpLocal] = useState<{ base: number | undefined; xp: number } | null>(null);
   const xpAtual = xpLocal && xpLocal.base === xp ? xpLocal.xp : xp;
@@ -62,14 +64,16 @@ export function AjusteXpStaff({ jogadorId, nomeJogador, xp, semTeto, onToast }: 
     setErro(null);
     if (!valido) return setErro("Digite um número inteiro.");
     if ((modo === "adicionar" || modo === "remover") && n === 0) return setErro("Use um valor maior que zero.");
+    if ((modo === "adicionar" || modo === "remover") && n > 2_000_000) return setErro("O limite é 2.000.000 de XP por vez.");
     if (modo === "definir_nivel" && n > nivelMax) return setErro(`O nível vai de 0 a ${nivelMax}.`);
     if (modo === "definir_xp" && n > xpMax) return setErro(`O XP vai até ${formatarRyo(xpMax)} (nível ${nivelMax}).`);
     if (motivo.trim().length < 3) return setErro("Diga o motivo (aparece na auditoria).");
 
     setEnviando(true);
     try {
-      const r = await ajustarXp({ jogadorId, modo, valor: n, motivo: motivo.trim() });
+      const r = await ajustarXp({ jogadorId, modo, valor: n, motivo: motivo.trim(), chave: chaveOp.para(jogadorId, modo, n, motivo.trim()) });
       if (!r.ok) return setErro(r.mensagem);
+      chaveOp.concluir();
       setXpLocal({ base: xp, xp: r.data.xp });
       setValor("");
       setMotivo("");
@@ -119,7 +123,7 @@ export function AjusteXpStaff({ jogadorId, nomeJogador, xp, semTeto, onToast }: 
             type="number"
             inputMode="numeric"
             min={0}
-            max={modo === "definir_nivel" ? nivelMax : xpMax}
+            max={modo === "definir_nivel" ? nivelMax : modo === "definir_xp" ? xpMax : 2_000_000}
             step={1}
             value={valor}
             onChange={(e) => setValor(e.target.value)}

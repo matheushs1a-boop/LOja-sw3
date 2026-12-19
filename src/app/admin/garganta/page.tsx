@@ -38,6 +38,8 @@ const DURACOES = [
   { valor: "120", rotulo: "2 horas" },
 ];
 
+const MSG_REDE = "Falha de conexão. Confira a internet e tente de novo.";
+
 export default function AdminGargantaPage() {
   const {
     itens,
@@ -101,6 +103,8 @@ export default function AdminGargantaPage() {
       if (!res.ok) {
         mostrarToast(res.erro ?? "Não foi possível abrir a Garganta.", { erro: true });
       }
+    } catch {
+      mostrarToast(MSG_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -113,6 +117,8 @@ export default function AdminGargantaPage() {
       if (!res.ok) {
         mostrarToast(res.erro ?? "Não foi possível selar a Garganta.", { erro: true });
       }
+    } catch {
+      mostrarToast(MSG_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -140,6 +146,8 @@ export default function AdminGargantaPage() {
       if (!res.ok) {
         mostrarToast(res.erro ?? "Erro ao salvar configurações.", { erro: true });
       }
+    } catch {
+      mostrarToast(MSG_REDE, { erro: true });
     } finally {
       setOcupado(false);
     }
@@ -210,6 +218,8 @@ export default function AdminGargantaPage() {
         return;
       }
       setSheetAberto(false);
+    } catch {
+      setErroForm(MSG_REDE);
     } finally {
       setOcupado(false);
     }
@@ -291,7 +301,7 @@ export default function AdminGargantaPage() {
                   Discrição: {DISCRECAO_META[gargantaConfig.discrecao].rotulo} · Terror:{" "}
                   {INTENSIDADE_META[gargantaConfig.intensidade].rotulo}
                   {gargantaConfig.expiraEm
-                    ? ` · Expira em ${new Date(gargantaConfig.expiraEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
+                    ? ` · Expira em ${new Date(gargantaConfig.expiraEm).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}`
                     : " · Sem prazo"}
                 </p>
               </>

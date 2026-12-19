@@ -15,6 +15,7 @@ import { WikiEstilo } from "@/components/golpes/WikiEstilo";
 import { removerTecnicaEstiloItem } from "@/app/loja/staff-actions";
 import {
   calcularPrecoExibicao,
+  estoqueIlimitado,
   formatarRyo,
   itemVisivelNaLoja,
   RARIDADE_LABEL,
@@ -215,7 +216,7 @@ export function LojaItemCliente({
   const tipoGiro = tipoGiroDoItem(item.lethItemId);
   const precoFinal = calcularPrecoExibicao(item, descontoCupom);
   const saldoStoken = Math.max(0, Math.trunc(usuarioAtual?.stoken ?? 0));
-  const ilimitado = item.estoque === null;
+  const ilimitado = estoqueIlimitado(item.estoque);
   const indisponivel = item.ativo === false || precoFinal <= 0;
   const esgotado = !indisponivel && !ilimitado && item.estoque === 0;
   const usandoEstiloEstatico = Boolean(estilo && !item.tecnicasGerenciadas);

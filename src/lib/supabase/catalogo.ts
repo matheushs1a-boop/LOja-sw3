@@ -145,7 +145,7 @@ function enxugarItem(item: ItemLoja): ItemLoja {
   const saida: Record<string, unknown> = {};
   for (const [chave, valor] of Object.entries(item)) {
     const vazio = valor === undefined || valor === null || (Array.isArray(valor) && valor.length === 0)
-      || (valor === false && (chave === "falhando" || chave === "tecnicasGerenciadas"))
+      || (valor === false && (chave === "falhando" || chave === "foraDeVenda" || chave === "tecnicasGerenciadas"))
       || (valor === 0 && (chave === "descontoPct" || chave === "gifsFalhando"));
     if (!vazio || chave === "estoque") saida[chave] = valor;
   }
@@ -222,6 +222,7 @@ async function montarCatalogo(supabase: SupabaseClient) {
       descontoPct: Number(row.desconto_pct ?? 0),
       descontoEvento: descontoEvento > 0 ? descontoEvento : undefined,
       ativoCatalogo: Boolean(row.ativo),
+      foraDeVenda: !aVenda,
       ativo: Boolean(row.ativo && aVenda && (!row.evento_id || eventoAtivoAgora)),
       tecnicasGerenciadas: Boolean(rowExtra.tecnicas_gerenciadas),
       // Pode ir para troca/venda entre players (flag da staff, migration 0053); sem a coluna, libera.

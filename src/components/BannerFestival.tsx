@@ -154,6 +154,8 @@ export function BannerFestival({ evento, hrefEvento = "/eventos" }: BannerFestiv
       setNovoDesconto("10");
       setNovoUsosPessoa("1");
       setNovoUsosMax("");
+    } catch {
+      setErroNovo("Falha de conexão. Confira a internet e tente de novo.");
     } finally {
       setCriandoCupom(false);
     }

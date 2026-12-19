@@ -44,78 +44,79 @@ export async function carregarMinhasMissoes(): Promise<
             .order("iniciada_em", { ascending: false })
             .order("id", { ascending: false }),
         ]);
-        if (!misRes.error && !regRes.error) {
-          const agoraMs = Date.now();
-          const ultimoPorMissao = new Map<number, {
-            id: number;
-            status: string;
-            iniciada_em: string | null;
-            disponivel_em: string | null;
-          }>();
-          const maxDispPorMissao = new Map<number, string>();
-          for (const reg of regRes.data ?? []) {
-            const mid = Number(reg.missao_id);
-            if (!ultimoPorMissao.has(mid)) {
-              ultimoPorMissao.set(mid, {
-                id: Number(reg.id),
-                status: String(reg.status),
-                iniciada_em: reg.iniciada_em ? String(reg.iniciada_em) : null,
-                disponivel_em: reg.disponivel_em ? String(reg.disponivel_em) : null,
-              });
-            }
-            if (
-              reg.disponivel_em &&
-              (reg.status === "aguardando" || reg.status === "concluida" || reg.status === "abandonada")
-            ) {
-              const atualMax = maxDispPorMissao.get(mid);
-              const cand = String(reg.disponivel_em);
-              if (!atualMax || Date.parse(cand) > Date.parse(atualMax)) {
-                maxDispPorMissao.set(mid, cand);
-              }
+        if (misRes.error || regRes.error) {
+          return { ok: false, mensagem: "Não foi possível carregar as missões agora." };
+        }
+        const agoraMs = Date.now();
+        const ultimoPorMissao = new Map<number, {
+          id: number;
+          status: string;
+          iniciada_em: string | null;
+          disponivel_em: string | null;
+        }>();
+        const maxDispPorMissao = new Map<number, string>();
+        for (const reg of regRes.data ?? []) {
+          const mid = Number(reg.missao_id);
+          if (!ultimoPorMissao.has(mid)) {
+            ultimoPorMissao.set(mid, {
+              id: Number(reg.id),
+              status: String(reg.status),
+              iniciada_em: reg.iniciada_em ? String(reg.iniciada_em) : null,
+              disponivel_em: reg.disponivel_em ? String(reg.disponivel_em) : null,
+            });
+          }
+          if (
+            reg.disponivel_em &&
+            (reg.status === "aguardando" || reg.status === "concluida" || reg.status === "abandonada")
+          ) {
+            const atualMax = maxDispPorMissao.get(mid);
+            const cand = String(reg.disponivel_em);
+            if (!atualMax || Date.parse(cand) > Date.parse(atualMax)) {
+              maxDispPorMissao.set(mid, cand);
             }
           }
-          return {
-            ok: true,
-            data: {
-              servidorAgoraMs: agoraMs,
-              missoes: (misRes.data ?? []).map((m) => {
-                const mid = Number(m.id);
-                const u = ultimoPorMissao.get(mid);
-                const maxDisp = maxDispPorMissao.get(mid) ?? u?.disponivel_em ?? null;
-                const dispFuturo = maxDisp && Date.parse(maxDisp) > agoraMs ? maxDisp : null;
-                const estado: MissaoPainel["estado"] =
-                  u?.status === "em_andamento"
-                    ? "em_andamento"
-                    : u?.status === "aguardando" && dispFuturo
-                      ? "aguardando"
-                      : dispFuturo
-                        ? "recarga"
-                        : "disponivel";
-                return {
-                  id: mid,
-                  titulo: String(m.titulo),
-                  descricao: String(m.descricao),
-                  tipo: m.tipo as MissaoTipo,
-                  rank: m.rank as MissaoRank,
-                  recompensaRyo: Number(m.recompensa_ryo ?? 0),
-                  recompensaTipo: m.recompensa_tipo as "xp" | "sryo" | "stoken",
-                  recompensaValor: Number(m.recompensa_valor ?? m.recompensa_ryo ?? 0),
-                  recompensasExtras: normalizarExtras(m.recompensas_extras),
-                  estado,
-                  disponivelEm: dispFuturo,
-                  iniciadaEm: u?.iniciada_em ?? null,
-                  registroId: u?.id ?? null,
-                };
-              }),
-            },
-          };
         }
+        return {
+          ok: true,
+          data: {
+            servidorAgoraMs: agoraMs,
+            missoes: (misRes.data ?? []).map((m) => {
+              const mid = Number(m.id);
+              const u = ultimoPorMissao.get(mid);
+              const maxDisp = maxDispPorMissao.get(mid) ?? u?.disponivel_em ?? null;
+              const dispFuturo = maxDisp && Date.parse(maxDisp) > agoraMs ? maxDisp : null;
+              const estado: MissaoPainel["estado"] =
+                u?.status === "em_andamento"
+                  ? "em_andamento"
+                  : u?.status === "aguardando" && dispFuturo
+                    ? "aguardando"
+                    : dispFuturo
+                      ? "recarga"
+                      : "disponivel";
+              return {
+                id: mid,
+                titulo: String(m.titulo),
+                descricao: String(m.descricao),
+                tipo: m.tipo as MissaoTipo,
+                rank: m.rank as MissaoRank,
+                recompensaRyo: Number(m.recompensa_ryo ?? 0),
+                recompensaTipo: m.recompensa_tipo as "xp" | "sryo" | "stoken",
+                recompensaValor: Number(m.recompensa_valor ?? m.recompensa_ryo ?? 0),
+                recompensasExtras: normalizarExtras(m.recompensas_extras),
+                estado,
+                disponivelEm: dispFuturo,
+                iniciadaEm: u?.iniciada_em ?? null,
+                registroId: u?.id ?? null,
+              };
+            }),
+          },
+        };
       }
     }
 
     // Visitante: vê o quadro (só leitura). RPC quadro_missoes, migration 0020.
     const { data: quadro, error: erroQuadro } = await supabase.rpc("quadro_missoes");
-    if (erroQuadro) return { ok: true, data: { servidorAgoraMs: Date.now(), missoes: [] } };
+    if (erroQuadro) return { ok: false, mensagem: "Não foi possível carregar as missões agora." };
     return {
       ok: true,
       data: {

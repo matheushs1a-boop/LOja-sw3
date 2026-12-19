@@ -47,6 +47,16 @@ export function formatarResumoItem(item: ItemLoja): string {
   return limpo;
 }
 
+/** O que a staff liga e desliga na venda (`ativo` também depende do evento). */
+export function ligadoNaVenda(item: { ativo?: boolean; ativoCatalogo?: boolean; foraDeVenda?: boolean }): boolean {
+  return (item.ativoCatalogo ?? item.ativo) !== false && !item.foraDeVenda;
+}
+
+/** Sem controle de estoque, ou na faixa 80–99, que o bot trata como infinita (não baixa). */
+export function estoqueIlimitado(estoque: number | null | undefined): boolean {
+  return estoque == null || (estoque >= 80 && estoque <= 99);
+}
+
 export const RARIDADE_LABEL: Record<Raridade, string> = {
   comum: "Comum",
   raro: "Raro",
@@ -167,14 +177,10 @@ export function calcularPrecoExibicao(
 ): number {
   if (item.preco <= 0) return 0;
   // Mesma fórmula de comprar_item() no banco: max(1, round(preço × (1 − desc) × (1 − cupom))).
-  // É só exibição: quem cobra é o servidor.
+  // Multiplica em inteiros: com decimais, 150 − 31% dava 103 aqui e 104 no banco.
   return Math.max(
     1,
-    Math.round(
-      item.preco *
-        (1 - (item.descontoEvento || 0) / 100) *
-        (1 - descontoCupom / 100),
-    ),
+    Math.round((item.preco * (100 - (item.descontoEvento || 0)) * (100 - descontoCupom)) / 10_000),
   );
 }
 

@@ -17,7 +17,9 @@ const item = z.object({
   descricao: z.string().trim().max(600),
   categoria: z.string().refine((valor) => CATEGORIAS.some((categoria) => categoria === valor)),
   raridade: z.enum(["comum", "raro", "epico", "lendario"]),
-  preco: z.number().int().min(1).max(10_000_000),
+  /** null só quando "preco" está em `manter`. */
+  preco: z.number().int().min(1).max(10_000_000).nullable(),
+  manter: z.array(z.enum(["preco", "estoque", "ativo"])).max(3).optional(),
   estoque: z.number().int().min(0).max(999_999).nullable(),
   descontoPct: z.number().int().min(0).max(90).optional(),
   limitePorJogador: z.number().int().min(1).max(9999).nullable().optional(),
@@ -57,31 +59,8 @@ export async function salvarItemIro(entrada: unknown): Promise<Resultado<{ id: n
     p_icone: d.icone ?? null,
     p_imagem_url: d.imagemUrl ?? null,
     p_ativo: d.ativo ?? true,
+    p_manter: d.manter ?? [],
   });
-
-  // Fallback automático se a migration 0027 ainda não foi aplicada no Supabase
-  if (error?.code === "42883" || error?.code === "PGRST202") {
-    if (!d.codigo) {
-      return { ok: false, mensagem: "Aplique a migration 0027 no Supabase para editar itens sem código Iro." };
-    }
-    const legado = await supabase.rpc("staff_salvar_item_iro", {
-      p_id: d.id,
-      p_codigo: d.codigo,
-      p_nome: d.nome,
-      p_descricao: d.descricao,
-      p_categoria: d.categoria,
-      p_raridade: d.raridade,
-      p_preco: d.preco,
-      p_estoque: d.estoque ?? 0,
-    });
-    if (legado.error) {
-      return { ok: false, mensagem: mensagemDoErro(legado.error, "Não foi possível salvar o item.") };
-    }
-    await invalidarCachePublico(["catalogo", "sitemap"]);
-    revalidatePath("/loja", "layout");
-    revalidatePath("/admin/itens");
-    return { ok: true, data: { id: Number(legado.data ?? d.id ?? 0) } };
-  }
 
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível salvar o item.") };
 

@@ -196,6 +196,8 @@ export interface ItemLoja {
   novo?: boolean;
   ativo?: boolean;
   ativoCatalogo?: boolean;
+  /** true quando o estoque do bot não vende (retirado ou excluído lá), mesmo ligado no catálogo. */
+  foraDeVenda?: boolean;
   /** true quando a staff já importou/gerencia as técnicas no banco (substitui o JSON estático). */
   tecnicasGerenciadas?: boolean;
   /** Pode ir para troca/venda entre players (flag da staff, migration 0053). */
@@ -359,7 +361,7 @@ export interface JogadorPerfil {
   xp?: number;
   /** Unlimited (3º limite quebrado no bot): nível sem teto. */
   semTetoNivel?: boolean;
-  /** Nível derivado do xp (0–100), pela regra do bot. */
+  /** Nível derivado do xp (0–100; passa disso com Unlimited), pela regra do bot. */
   nivel?: number;
   notas: NotaJogador[];
   /** Ficha oficial (ninja_fichas). */

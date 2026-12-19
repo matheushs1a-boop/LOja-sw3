@@ -8,6 +8,7 @@ import {
 } from "@/lib/supabase/bootstrap";
 import { getStaffContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
+import { rpcUnica } from "@/lib/supabase/operacao-unica";
 import type { JogadorPerfil } from "@/types";
 
 // Nomes e limites espelham supabase/migrations (0001 schema, 0003 funções).
@@ -25,6 +26,7 @@ const status = z.object({
 }).strict();
 
 const ajuste = z.object({
+  chave: z.string().uuid().optional(),
   jogadorId: z.string().uuid(),
   valor: z.number().int().safe().refine((value) => value !== 0),
   motivo: z.string().trim().min(3).max(200),
@@ -80,7 +82,7 @@ export async function ajustarRyo(entrada: unknown): Promise<Resultado<{ saldo: n
   const parsed = ajuste.safeParse(entrada);
   if (!parsed.success) return invalido;
 
-  const { data, error } = await supabase.rpc("ajustar_ryo", {
+  const { data, error } = await rpcUnica(supabase, parsed.data.chave, "ajustar_ryo", {
     p_jogador: parsed.data.jogadorId,
     p_valor: parsed.data.valor,
     p_motivo: parsed.data.motivo,
@@ -91,6 +93,7 @@ export async function ajustarRyo(entrada: unknown): Promise<Resultado<{ saldo: n
 }
 
 const ajusteXp = z.object({
+  chave: z.string().uuid().optional(),
   jogadorId: z.string().uuid(),
   modo: z.enum(["adicionar", "remover", "definir_xp", "definir_nivel"]),
   // O teto real (por modo e por Unlimited) é conferido no banco.
@@ -114,7 +117,7 @@ export async function ajustarXp(entrada: unknown): Promise<Resultado<ResultadoAj
   const parsed = ajusteXp.safeParse(entrada);
   if (!parsed.success) return invalido;
 
-  const { data, error } = await supabase.rpc("staff_ajustar_xp", {
+  const { data, error } = await rpcUnica(supabase, parsed.data.chave, "staff_ajustar_xp", {
     p_jogador: parsed.data.jogadorId,
     p_modo: parsed.data.modo,
     p_valor: parsed.data.valor,
@@ -164,7 +167,7 @@ export async function carregarDetalheJogador(jogadorId: unknown): Promise<Result
       .order("item_id"),
     supabase
       .from("ryo_transacoes")
-      .select("id, valor, motivo, created_at")
+      .select("id, valor, motivo, created_at, moeda")
       .eq("jogador_id", parsed.data)
       .order("created_at", { ascending: false })
       .limit(30),
@@ -287,6 +290,7 @@ export async function carregarDetalheJogador(jogadorId: unknown): Promise<Result
         data: dataBr(t.created_at),
         descricao: String(t.motivo),
         valor: Number(t.valor),
+        moeda: t.moeda === "s_token" ? ("token" as const) : ("sryo" as const),
       })),
       maximos: (() => {
         const m = ((fichaRes.data ?? []) as { hp_max: number | null; chakra_max: number | null; escudo_max: number | null }[])[0];
@@ -360,7 +364,7 @@ export async function entregarTodasNotasAction(): Promise<Resultado<{ quantidade
 const itemRapidoSchema = z
   .object({
     itemId: z.number().int().positive().safe(),
-    preco: z.number().int().min(0).max(10_000_000).optional(),
+    preco: z.number().int().min(1).max(10_000_000).optional(),
     estoque: z.number().int().min(0).max(999_999).nullable().optional(),
     ativo: z.boolean().optional(),
   })
@@ -387,6 +391,7 @@ export async function atualizarItemRapidoAction(entrada: unknown): Promise<Resul
 
 const item = z
   .object({
+    chave: z.string().uuid().optional(),
     jogadorId: z.string().uuid(),
     itemId: z.number().int().positive().safe(),
     quantidade: z.number().int().min(-999).max(999).refine((v) => v !== 0),
@@ -400,7 +405,7 @@ export async function ajustarItemJogador(entrada: unknown): Promise<Resultado<{ 
   if (!supabase) return negado;
   const parsed = item.safeParse(entrada);
   if (!parsed.success) return invalido;
-  const { data, error } = await supabase.rpc("inventario_ajustar", {
+  const { data, error } = await rpcUnica(supabase, parsed.data.chave, "inventario_ajustar", {
     p_jogador: parsed.data.jogadorId,
     p_item: parsed.data.itemId,
     p_delta: parsed.data.quantidade,
@@ -510,11 +515,14 @@ export async function cancelarMissaoJogador(entrada: unknown): Promise<Resultado
   return { ok: true, data: null };
 }
 
-/** Carrega lista de jogadores, notas e vendas de hoje sob demanda (só dentro de /admin). */
+/** Carrega lista de jogadores, e notas sob demanda (só dentro de /admin). */
 export async function carregarDadosStaffAction(): Promise<
-  Resultado<{ jogadores: JogadorPerfil[]; vendasHoje: number }>
+  Resultado<{ jogadores: JogadorPerfil[] }>
 > {
   const res = await carregarDadosStaffAdmin();
-  if (!res.ok) return negado;
-  return { ok: true, data: { jogadores: res.jogadores, vendasHoje: res.vendasHoje } };
+  if (!res.ok) {
+    const { supabase } = await getStaffContext();
+    return supabase ? { ok: false, mensagem: "Não foi possível carregar os dados agora. Tente de novo." } : negado;
+  }
+  return { ok: true, data: { jogadores: res.jogadores } };
 }

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createServerSupabase, getSupabaseSession } from "@/lib/supabase/server";
 import { getModeradorContext, getStaffContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
+import { rpcUnica } from "@/lib/supabase/operacao-unica";
 import { notificarDiscordStaff } from "@/lib/discord-webhook";
 import { formatarRyo } from "@/lib/format";
 import {
@@ -32,7 +33,7 @@ const invalido = { ok: false, mensagem: "Confira os dados enviados." } as const;
 const configSchema = z
   .object({
     ativa: z.boolean(),
-    abaAlvo: z.enum(["/loja", "/missoes", "/eventos", "/mural", "/perfil", "/ajustes"]),
+    abaAlvo: z.enum(["/loja", "/eventos", "/mural", "/perfil", "/ajustes"]),
     posX: z.number().int().min(4).max(94),
     posY: z.number().int().min(14).max(88),
     discrecao: z.enum(["sutil", "media", "visivel"]),
@@ -80,6 +81,7 @@ const itemSchema = z
 
 const compraSchema = z
   .object({
+    chave: z.string().uuid().optional(),
     itemId: z.number().int().positive().safe(),
     quantidade: z.number().int().min(1).max(10).default(1),
     moeda: z.enum(["sryo", "stoken"]).optional(),
@@ -374,18 +376,11 @@ export async function comprarItemGargantaAction(
   const { supabase, user } = await getSupabaseSession();
   if (!user) return { ok: false, mensagem: "Entre com o Discord para comprar na Garganta." };
 
-  let { data, error } = await supabase.rpc("garganta_comprar", {
+  const { data, error } = await rpcUnica(supabase, parsed.data.chave, "garganta_comprar", {
     p_item_id: parsed.data.itemId,
     p_quantidade: parsed.data.quantidade,
     ...(parsed.data.moeda ? { p_moeda: parsed.data.moeda } : {}),
   });
-  if (parsed.data.moeda && ehTabelaOuFuncaoAusente(error)) {
-    // Antes da 0048 o item só tem uma moeda: a chamada antiga cobra nela.
-    ({ data, error } = await supabase.rpc("garganta_comprar", {
-      p_item_id: parsed.data.itemId,
-      p_quantidade: parsed.data.quantidade,
-    }));
-  }
 
   if (ehTabelaOuFuncaoAusente(error)) {
     return {
@@ -412,6 +407,7 @@ export async function comprarItemGargantaAction(
     saldo_sryo: number;
     saldo_stoken: number;
     estoque_restante: number | null;
+    idempotente?: boolean;
   };
 
   // Quem comprou: vem do perfil (S7). O user_metadata é editável pelo próprio usuário
@@ -434,7 +430,8 @@ export async function comprarItemGargantaAction(
       .filter(Boolean)
       .join(" · ") || `Conta ${user.id.slice(0, 8)}`;
 
-  notificarDiscordStaff({
+  // Repetição da mesma compra: a staff já foi avisada na primeira.
+  if (!r.idempotente) notificarDiscordStaff({
     tipo: "compra",
     titulo: "👁️ Compra na GARGANTA (Mercado Negro)",
     descricao: `**${r.item_nome}** (${r.quantidade}x) adquirido na fenda da Garganta.`,

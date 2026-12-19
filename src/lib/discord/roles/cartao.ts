@@ -272,7 +272,8 @@ export async function carregarCartaoPlayer(userId: string) {
     overrides,
     avisosStaff: adminPolicy.isStaff ? avisosStaff : [],
   };
-  return { cartao, snapshot, traits, resources, adminPolicy };
+  // avisosStaff do cartão segue o dono da ficha; a versão completa é para quem confere o cargo de quem vê.
+  return { cartao, avisosStaff, snapshot, traits, resources, adminPolicy };
 }
 
 function agruparEspeciaisOverride(

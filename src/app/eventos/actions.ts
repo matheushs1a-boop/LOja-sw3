@@ -106,7 +106,7 @@ export async function excluirEvento(entrada: unknown): Promise<Resultado<null>> 
   const parsed = z.number().int().positive().safe().safeParse(entrada);
   if (!parsed.success) return { ok: false, mensagem: "Evento inválido." };
 
-  const { error } = await supabase.from("eventos").delete().eq("id", parsed.data);
+  const { data, error } = await supabase.from("eventos").delete().eq("id", parsed.data).select("id");
   if (error) {
     // Itens ligados ao evento impedem a exclusão (FK): desativar é o caminho seguro.
     return {
@@ -116,5 +116,6 @@ export async function excluirEvento(entrada: unknown): Promise<Resultado<null>> 
         : mensagemDoErro(error, "Não foi possível excluir o evento."),
     };
   }
+  if (!data?.length) return { ok: false, mensagem: "Evento não encontrado (pode já ter sido excluído). Recarregue a página." };
   return concluir(null);
 }

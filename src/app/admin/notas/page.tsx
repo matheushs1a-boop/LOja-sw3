@@ -4,7 +4,6 @@ import { Sons } from "@/lib/sons";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Vazio } from "@/components/staff/ui";
@@ -13,8 +12,7 @@ import { alterarNotaStaff, entregarTodasNotasAction } from "@/app/admin/actions"
 const MSG_FALHA_REDE = "Falha de conexão com o servidor. Confira a internet e tente de novo.";
 
 export default function AdminNotasPage() {
-  const router = useRouter();
-  const { jogadores, alterarStatusNota, adicionarNotaJogador, mostrarToast } = useApp();
+  const { jogadores, alterarStatusNota, adicionarNotaJogador, recarregarDadosStaff, mostrarToast } = useApp();
   const [ocupado, setOcupado] = useState(false);
   const [novaAberta, setNovaAberta] = useState(false);
   const [jogadorId, setJogadorId] = useState(() => jogadores[0]?.id ?? "");
@@ -34,7 +32,7 @@ export default function AdminNotasPage() {
       const r = await alterarNotaStaff({ id, texto: null });
       if (!r.ok) return mostrarToast(r.mensagem, { erro: true });
       mostrarToast("Nota apagada.");
-      router.refresh();
+      await recarregarDadosStaff();
     } catch {
       mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
@@ -59,7 +57,7 @@ export default function AdminNotasPage() {
       }
       if (r.data.quantidade > 0) Sons.tocar("missao_selo");
       mostrarToast(`${r.data.quantidade} entregas marcadas como concluídas.`);
-      router.refresh();
+      await recarregarDadosStaff();
     } catch {
       mostrarToast(MSG_FALHA_REDE, { erro: true });
     } finally {
@@ -77,8 +75,8 @@ export default function AdminNotasPage() {
       if (editandoId !== null) {
         const r = await alterarNotaStaff({ id: editandoId, texto });
         if (!r.ok) return setErro(r.mensagem);
-        router.refresh();
         mostrarToast("Nota atualizada.");
+        await recarregarDadosStaff();
         setNovaAberta(false);
         return;
       }

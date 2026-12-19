@@ -117,7 +117,7 @@ export default function AdminMissoesPage() {
   };
 
   const confirmarRejeicao = async () => {
-    if (!rejeitando) return;
+    if (!rejeitando || enviando !== null) return;
     const limpo = motivo.trim();
     if (limpo.length < LIMITES.MOTIVO_REJEICAO_MISSAO.min) {
       setErroMotivo("Escreva o motivo da rejeição (mínimo 3 caracteres).");
@@ -441,7 +441,7 @@ export default function AdminMissoesPage() {
             <button type="button" className="stf-btn sec" onClick={() => setRejeitando(null)}>
               Cancelar
             </button>
-            <button type="button" className="stf-btn" onClick={() => void confirmarRejeicao()}>
+            <button type="button" className="stf-btn" disabled={enviando !== null} onClick={() => void confirmarRejeicao()}>
               Rejeitar entrega
             </button>
           </div>

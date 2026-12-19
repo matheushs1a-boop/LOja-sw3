@@ -102,6 +102,9 @@ export async function carregarCombate(id: unknown): Promise<Resultado<CombateDet
   if (cRes.error || !cRes.data) {
     return { ok: false, mensagem: cRes.error ? mensagemDoErro(cRes.error, "Combate não encontrado.") : "Combate não encontrado." };
   }
+  // Lista vazia por falha de leitura levaria a encerrar sem pagar ninguém.
+  const falha = pRes.error ?? eRes.error ?? pvRes.error;
+  if (falha) return { ok: false, mensagem: mensagemDoErro(falha, "Não foi possível carregar o combate. Tente de novo.") };
   const c = cRes.data;
   const participantes = pRes.data ?? [];
   const eventos = eRes.data ?? [];

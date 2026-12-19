@@ -82,11 +82,12 @@ export function EditorItemGarganta({
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const primeiro = useRef<HTMLInputElement>(null);
+  const salvandoRef = useRef(false);
 
   useEffect(() => {
     primeiro.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onFechar();
+      if (e.key === "Escape" && !salvandoRef.current) onFechar();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -147,6 +148,8 @@ export function EditorItemGarganta({
     if (!nome.trim()) return setErro("Dê um nome ao item.");
     if (pSryo === null && pStoken === null) return setErro("Informe o preço em S Ryō, em S Token ou nos dois.");
     if (!ilimitado && numOuNull(estoque) === null) return setErro("Informe o estoque ou marque ilimitado.");
+    if (salvandoRef.current) return;
+    salvandoRef.current = true;
     setSalvando(true);
     const res = await salvarItemGarganta({
       id: editando ? inicial!.id : null,
@@ -167,8 +170,12 @@ export function EditorItemGarganta({
       expiraEm: validadeIso,
       recompensa,
       ...(editando && inicial?.arquivado ? { arquivado: false } : {}),
-    });
-    setSalvando(false);
+    })
+      .catch(() => ({ ok: false as const, erro: "Falha de conexão. Confira a internet e tente de novo." }))
+      .finally(() => {
+        salvandoRef.current = false;
+        setSalvando(false);
+      });
     if (!res.ok) return setErro(res.erro ?? "Não foi possível salvar.");
     onFechar();
   };

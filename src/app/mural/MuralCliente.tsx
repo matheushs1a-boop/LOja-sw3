@@ -253,7 +253,19 @@ export function MuralCliente({
     if (n === 0) return;
     if (!window.confirm(`Apagar ${n} ${n === 1 ? "anúncio" : "anúncios"} do mural? Não dá para desfazer.`)) return;
     setOcupado(true);
-    void apagarVariosMural({ ids: idsSelecionados })
+    // Em blocos: cada anúncio é uma chamada ao banco e o servidor tem limite por pedido.
+    const apagarEmBlocos = async () => {
+      const total = { apagados: 0, falhas: 0 };
+      for (let i = 0; i < idsSelecionados.length; i += 40) {
+        const ids = idsSelecionados.slice(i, i + 40);
+        const r = await apagarVariosMural({ ids }).catch(() => ({ ok: false as const, mensagem: ERRO_CONEXAO }));
+        if (!r.ok && total.apagados === 0) return r;
+        total.apagados += r.ok ? r.data.apagados : 0;
+        total.falhas += r.ok ? r.data.falhas : ids.length;
+      }
+      return { ok: true as const, data: total };
+    };
+    void apagarEmBlocos()
       .then((res) => {
         if (!res.ok) return mostrarToast(res.mensagem, { erro: true });
         setSelecao(null);

@@ -58,12 +58,8 @@ export const ROTULO_CARGO: Record<CargoUsuario, string | null> = {
   dono: "Dono",
 };
 
-/** datetime-local (hora do aparelho) -> ISO; vazio -> null. */
-export function campoDataParaIso(valor: string): string | null {
-  if (!valor) return null;
-  const d = new Date(valor);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
-}
+/** datetime-local (horário de Brasília) -> ISO; vazio -> null. */
+export { campoBrasiliaParaIso as campoDataParaIso } from "@/lib/campo-data";
 
 /** URL pública de uma imagem do bucket do mural. */
 export function urlImagemMural(path: string): string {

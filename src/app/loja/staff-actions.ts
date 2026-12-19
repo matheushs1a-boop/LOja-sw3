@@ -165,9 +165,10 @@ export async function removerNotaItem(entrada: unknown): Promise<Resultado<null>
   const parsed = remover.safeParse(entrada);
   if (!parsed.success) return invalido;
 
-  const { error } = await supabase.from("item_notas").delete()
-    .eq("id", parsed.data.id).eq("item_id", parsed.data.itemId);
+  const { data, error } = await supabase.from("item_notas").delete()
+    .eq("id", parsed.data.id).eq("item_id", parsed.data.itemId).select("id");
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível remover a nota.") };
+  if (!data?.length) return { ok: false, mensagem: "Nota não encontrada (pode já ter sido apagada). Recarregue a página." };
   await revalidarItem(supabase, parsed.data.itemId);
   return { ok: true, data: null };
 }
@@ -304,9 +305,10 @@ export async function removerTecnicaItem(entrada: unknown): Promise<Resultado<nu
   const parsed = remover.safeParse(entrada);
   if (!parsed.success) return invalido;
 
-  const { error } = await supabase.from("item_tecnicas").delete()
-    .eq("id", parsed.data.id).eq("item_id", parsed.data.itemId);
+  const { data, error } = await supabase.from("item_tecnicas").delete()
+    .eq("id", parsed.data.id).eq("item_id", parsed.data.itemId).select("id");
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível excluir a técnica.") };
+  if (!data?.length) return { ok: false, mensagem: "Técnica não encontrada (pode já ter sido apagada). Recarregue a página." };
   await revalidarItem(supabase, parsed.data.itemId);
   return { ok: true, data: null };
 }
