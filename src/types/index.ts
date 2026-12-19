@@ -387,6 +387,40 @@ export interface RegistroAuditoria {
   staffId?: string | null;
   jogadorId?: string | null;
   criadoEmIso?: string;
+  // Daqui para baixo: só com a migration 0082 (auditoria_lista).
+  staffAvatar?: string | null;
+  staffCargo?: string | null;
+  acaoCodigo?: string;
+  alvoTabela?: string | null;
+  alvoId?: string | null;
+  local?: string | null;
+  motivo?: string | null;
+  jogador?: string | null;
+  /** Só os campos que mudaram, com textos cortados. O registro completo vem ao abrir. */
+  antes?: unknown;
+  depois?: unknown;
+  compra?: {
+    quantidade: number; estornadas: number; codigo: string | null; imagem: string | null;
+    sryo?: number; stoken?: number; ryo?: number;
+  } | null;
+  /** Caminho do item depois de /loja/, quando ele ainda existe. */
+  itemSlug?: string | null;
+  reversao?: { por: string; em: string } | null;
+  pode?: "retroceder" | "restaurar" | "estornar" | null;
+}
+
+/** Resposta de auditoria_previa (migration 0081). */
+export interface PreviaReversao {
+  tipo: "edicao" | "exclusao" | "saldo" | "inventario" | "estorno" | null;
+  pode: boolean;
+  impedimento: string | null;
+  avisos?: string[];
+  campos?: { campo: string; grupo: string; atual: unknown; volta: unknown; conflito: string | null; opcional?: boolean }[];
+  comprada?: number;
+  estornada?: number;
+  tem?: number;
+  maximo?: number;
+  valores?: { n: number; sryo: number; stoken: number; ryo: number }[];
 }
 
 export interface PerfilAuditoriaRelacionado {
@@ -395,8 +429,6 @@ export interface PerfilAuditoriaRelacionado {
 }
 
 export interface RegistroAuditoriaDetalhePayload {
-  valorAnterior: string;
-  valorNovo: string;
   acaoCodigo?: string | null;
   alvoTabela?: string | null;
   alvoId?: string | null;

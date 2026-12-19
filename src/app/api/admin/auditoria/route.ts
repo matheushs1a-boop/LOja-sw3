@@ -1,15 +1,8 @@
 import { getStaffContext } from "@/lib/supabase/staff";
 import { getSupabaseSession } from "@/lib/supabase/server";
-import {
-  analisarMudancaAuditoria,
-  categoriaVisualAuditoria,
-  descreverAcaoAuditoria,
-  descreverAlvoAuditoria,
-  formatarDataHoraAuditoria,
-  parsearAcaoAuditoria,
-  TIPOS_AUDITORIA,
-} from "@/lib/auditoria";
-import type { PerfilAuditoriaRelacionado, RegistroAuditoria, RegistroAuditoriaDetalhePayload } from "@/types";
+import { CABECALHO_CSV_AUDITORIA, linhaCsvAuditoria, LOCAIS_AUDITORIA, parsearAcaoAuditoria, TIPOS_AUDITORIA } from "@/lib/auditoria";
+import { mensagemDoErro } from "@/lib/supabase/erros";
+import type { PerfilAuditoriaRelacionado, PreviaReversao, RegistroAuditoria, RegistroAuditoriaDetalhePayload } from "@/types";
 
 const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const exportacoes = new Map<string, AbortController>();
@@ -40,12 +33,41 @@ interface LinhaAuditoria {
   staff: string;
   acao: string;
   tipo: string;
+  // auditoria_lista (0082)
+  staff_id?: string | null;
+  staff_avatar?: string | null;
+  staff_cargo?: string | null;
+  alvo_tabela?: string | null;
+  alvo_id?: string | null;
+  local?: string;
+  motivo?: string | null;
+  jogador_id?: string | null;
+  jogador?: string | null;
+  antes?: unknown;
+  depois?: unknown;
+  compra?: RegistroAuditoria["compra"];
+  item_slug?: string | null;
+  reversao?: RegistroAuditoria["reversao"];
+  pode?: RegistroAuditoria["pode"];
+  // auditoria_pagina (0061), enquanto a 0082 não roda
   dados_antes?: unknown;
   dados_depois?: unknown;
 }
 
-function valorAuditado(valor: unknown) {
-  return valor == null ? "—" : JSON.stringify(valor);
+function paraRegistro(l: LinhaAuditoria): RegistroAuditoria {
+  const base = {
+    id: l.id, horario: DATA_BR.format(new Date(l.created_at)), criadoEmIso: l.created_at,
+    staff: l.staff, acao: l.acao, tipo: l.tipo,
+  };
+  if (l.local === undefined) {
+    const p = parsearAcaoAuditoria(l.acao);
+    return { ...base, acaoCodigo: p.acaoCodigo, alvoTabela: p.alvoTabela, alvoId: p.alvoId, antes: l.dados_antes, depois: l.dados_depois };
+  }
+  return {
+    ...base, acaoCodigo: l.acao, staffId: l.staff_id, staffAvatar: l.staff_avatar, staffCargo: l.staff_cargo,
+    alvoTabela: l.alvo_tabela, alvoId: l.alvo_id, local: l.local, motivo: l.motivo, jogadorId: l.jogador_id, jogador: l.jogador,
+    antes: l.antes, depois: l.depois, compra: l.compra, itemSlug: l.item_slug, reversao: l.reversao, pode: l.pode,
+  };
 }
 
 function celulaCsv(valor: string) {
@@ -99,7 +121,11 @@ export async function GET(request: Request) {
   const jogador = params.get("jogador");
   const busca = params.get("q") ?? "";
   const staff = params.get("staff");
-  if ((modo !== null && modo !== "csv") || (detalhe !== null && !ID.test(detalhe))
+  const local = params.get("local");
+  const retrocedidos = params.get("retrocedidos") === "1";
+  const previa = params.get("previa");
+  if ((modo !== null && modo !== "csv") || (detalhe !== null && !ID.test(detalhe)) || (previa !== null && !ID.test(previa))
+    || (local !== null && !Object.hasOwn(LOCAIS_AUDITORIA, local))
     || ((antes !== null || id !== null) && (!antes || !id || !ISO.test(antes) || !Number.isFinite(Date.parse(antes)) || !ID.test(id)))
     || !dataValida(de) || !dataValida(ate) || (de && ate && de > ate)
     || (tipo !== null && !Object.hasOwn(TIPOS_AUDITORIA, tipo))
@@ -108,6 +134,14 @@ export async function GET(request: Request) {
 
   const { supabase, authenticated } = await getStaffContext();
   if (!supabase) return Response.json(null, { status: authenticated ? 403 : 401, headers });
+
+  if (previa !== null) {
+    const { data, error } = await supabase.rpc("auditoria_previa", { p_registro: previa }).abortSignal(request.signal);
+    if (error) {
+      return Response.json({ mensagem: mensagemDoErro(error, "Não foi possível ver o que volta.") }, { status: 503, headers });
+    }
+    return Response.json(data as PreviaReversao, { headers });
+  }
 
   if (detalhe !== null) {
     const { data, error } = await supabase
@@ -138,8 +172,6 @@ export async function GET(request: Request) {
     }
 
     const payload: RegistroAuditoriaDetalhePayload = {
-      valorAnterior: valorAuditado(data.dados_antes),
-      valorNovo: valorAuditado(data.dados_depois),
       acaoCodigo: data.acao,
       alvoTabela: data.alvo_tabela,
       alvoId: data.alvo_id,
@@ -151,11 +183,16 @@ export async function GET(request: Request) {
     return Response.json(payload, { headers });
   }
 
-  const consultar = (cursorData: string | null, cursorId: string | null, exportar: boolean, signal: AbortSignal) =>
-    supabase.rpc("auditoria_pagina", {
+  const consultar = async (cursorData: string | null, cursorId: string | null, exportar: boolean, signal: AbortSignal) => {
+    const comum = {
       p_antes: cursorData, p_id: cursorId, p_busca: busca, p_staff: staff, p_jogador: jogador,
       p_de: de, p_ate: ate, p_tipo: tipo, p_exportar: exportar,
-    }).abortSignal(signal);
+    };
+    const nova = await supabase.rpc("auditoria_lista", { ...comum, p_local: local, p_retrocedidos: retrocedidos }).abortSignal(signal);
+    // Banco ainda sem a 0082: mostra a lista antiga, sem local nem botões.
+    if (nova.error?.code !== "PGRST202" && nova.error?.code !== "42883") return nova;
+    return supabase.rpc("auditoria_pagina", comum).abortSignal(signal);
+  };
 
   if (modo === "csv") {
     const { user } = await getSupabaseSession();
@@ -184,17 +221,7 @@ export async function GET(request: Request) {
           stream.enqueue(
             encoder.encode(
               "\uFEFF" +
-                [
-                  "Data (Brasília)",
-                  "Horário",
-                  "Categoria",
-                  "Quem fez",
-                  "Ação",
-                  "Alvo",
-                  "O que mudou / Resumo",
-                  "Como era antes",
-                  "Como ficou depois",
-                ]
+                CABECALHO_CSV_AUDITORIA
                   .map(celulaCsv)
                   .join(";") +
                 "\r\n",
@@ -206,47 +233,7 @@ export async function GET(request: Request) {
             if (signal.aborted || lote.error) throw new Error("Exportação interrompida.");
             const linhas = (lote.data ?? []) as LinhaAuditoria[];
             const csv = linhas
-              .map((l) => {
-                const dt = formatarDataHoraAuditoria(l.created_at);
-                const partes = parsearAcaoAuditoria(l.acao);
-                const cat = categoriaVisualAuditoria(partes.acaoCodigo, partes.alvoTabela, l.tipo);
-                const tituloAcao = descreverAcaoAuditoria(
-                  partes.acaoCodigo,
-                  partes.alvoTabela,
-                  l.dados_antes,
-                  l.dados_depois,
-                );
-                const alvo = descreverAlvoAuditoria(
-                  partes.alvoTabela,
-                  partes.alvoId,
-                  undefined,
-                  l.dados_antes,
-                  l.dados_depois,
-                );
-                const analise = analisarMudancaAuditoria({
-                  acaoCodigo: partes.acaoCodigo,
-                  alvoTabela: partes.alvoTabela,
-                  alvoId: partes.alvoId,
-                  autor: l.staff,
-                  dadosAntes: l.dados_antes,
-                  dadosDepois: l.dados_depois,
-                });
-                return (
-                  [
-                    dt?.data ?? DATA_BR.format(new Date(l.created_at)),
-                    dt?.hora ?? "",
-                    cat.rotulo,
-                    l.staff,
-                    tituloAcao,
-                    alvo ?? "—",
-                    analise.resumoCurto,
-                    valorAuditado(l.dados_antes),
-                    valorAuditado(l.dados_depois),
-                  ]
-                    .map(celulaCsv)
-                    .join(";") + "\r\n"
-                );
-              })
+              .map((l) => linhaCsvAuditoria(paraRegistro(l)).map(celulaCsv).join(";") + "\r\n")
               .join("");
             stream.enqueue(encoder.encode(csv));
             enviados += linhas.length;
@@ -281,15 +268,8 @@ export async function GET(request: Request) {
   const { data, error } = await consultar(antes, id, false, request.signal);
   if (error) return Response.json(null, { status: 503, headers });
   const linhas = ((data ?? []) as LinhaAuditoria[]).slice(0, 30);
-  const registros: RegistroAuditoria[] = linhas.map((l) => ({
-    id: l.id,
-    horario: DATA_BR.format(new Date(l.created_at)),
-    criadoEmIso: l.created_at,
-    staff: l.staff,
-    acao: l.acao,
-    tipo: l.tipo,
-  }));
+  const registros = linhas.map(paraRegistro);
   const ultima = linhas.at(-1);
   const proximo = (data?.length ?? 0) > 30 && ultima ? { antes: ultima.created_at, id: ultima.id } : null;
-  return Response.json({ registros, proximo }, { headers });
+  return Response.json({ registros, proximo, completa: linhas.length === 0 || linhas[0].local !== undefined }, { headers });
 }

@@ -153,7 +153,9 @@ test("edição de item separa campos alterados dos inalterados e ignora updated_
   assert.equal(analise.alteracoes[2].antes, "Sim");
   assert.equal(analise.alteracoes[2].depois, "Não");
   assert.ok(analise.inalterados.some((c) => c.chave === "nome"));
-  assert.ok(analise.inalterados.some((c) => c.chave === "updated_at"));
+  // Campo técnico não aparece em lugar nenhum.
+  const todos = [...analise.alteracoes, ...analise.inalterados, ...analise.registrados].map((c) => c.chave);
+  assert.ok(!todos.includes("updated_at") && !todos.includes("id"));
 });
 
 test("exclusão mostra como era antes e gerarResumoTextoAuditoria inclui data, autor e diff", () => {
@@ -179,4 +181,76 @@ test("exclusão mostra como era antes e gerarResumoTextoAuditoria inclui data, a
   assert.match(texto, /\[Auditoria SW3 #901\] Arquivou item na Garganta/);
   assert.match(texto, /Quando: 19\/12\/2026 às 10:24:05 \(Brasília\)/);
   assert.match(texto, /Preço: 5 S Token/);
+});
+
+const linha = (extra) => ({
+  id: "1", horario: "", criadoEmIso: "2026-12-19T21:12:40Z", staff: "Matheus", staffCargo: "admin", acao: extra.acaoCodigo,
+  tipo: "item", local: "painel", alvoTabela: null, alvoId: "1", ...extra,
+});
+
+test("cartão da compra: frase, moeda certa, cupom e situação", () => {
+  const compra = (estornadas) => linha({
+    staff: "Kaito", jogador: "Kaito", acaoCodigo: "compra", alvoTabela: "compras", local: "loja",
+    depois: { item: "Kunai Explosiva", quantidade: 2, cupom: "NINJA10" },
+    compra: { quantidade: 2, estornadas, sryo: 300, stoken: 0, codigo: "13B8A0", imagem: null },
+  });
+  const c = aud.montarCartaoAuditoria(compra(0));
+  assert.equal(c.titulo, "Compra · Loja de S Ryō");
+  assert.equal(c.frase, "Kaito comprou 2x Kunai Explosiva");
+  assert.deepEqual(c.linhas, ["Pagou 300 S Ryō · Cupom: NINJA10 · Código: 13B8A0"]);
+  assert.equal(c.situacao.rotulo, "Normal");
+  assert.equal(aud.montarCartaoAuditoria(compra(1)).situacao.rotulo, "Estornada em parte (1 de 2)");
+  assert.equal(aud.montarCartaoAuditoria(compra(2)).situacao.rotulo, "Estornada");
+  assert.equal(aud.textoPago(300, 2), "300 S Ryō + 2 S Token");
+  assert.equal(aud.textoPago(null, null, 50), "50 Ryō");
+});
+
+test("cartão da edição: só o que mudou, em português", () => {
+  const c = aud.montarCartaoAuditoria(linha({
+    acaoCodigo: "update", alvoTabela: "itens", antes: { nome: "Kunai Explosiva", preco: 200, estoque: 10, updated_at: "x" },
+    depois: { nome: "Kunai Explosiva", preco: 150, estoque: 25, updated_at: "y" },
+  }));
+  assert.equal(c.titulo, "Item editado · Painel › Itens");
+  assert.equal(c.frase, "Matheus alterou Kunai Explosiva");
+  assert.deepEqual(c.mudancas.map((m) => `${m.rotulo}: ${m.antes} → ${m.depois}`), ["Preço: 200 S Ryō → 150 S Ryō", "Estoque: 10 → 25"]);
+});
+
+test("registro antigo sem estado anterior avisa em vez de inventar", () => {
+  const c = aud.montarCartaoAuditoria(linha({ acaoCodigo: "update", alvoTabela: "itens", antes: null, depois: { nome: "Katana", preco: 9 } }));
+  assert.equal(c.semAnterior, true);
+  assert.equal(c.mudancas.length, 0);
+  assert.equal(aud.linhaCsvAuditoria(linha({ acaoCodigo: "update", alvoTabela: "itens", depois: { preco: 9 } }))[9], "Valor anterior não registrado");
+});
+
+test("lista, prêmio e objeto nunca viram JSON", () => {
+  for (const v of [[{ tipo: "xp", valor: 10000 }, { nome: "Kunai", qtd: 2 }], { a: { b: [1, { c: true }] } }, [], {}]) {
+    assert.doesNotMatch(aud.formatarValorCampoAuditoria("qualquer", v), /[{}[\]"]/);
+  }
+  assert.equal(aud.formatarValorCampoAuditoria("recompensas_extras", [{ tipo: "xp", valor: 10000 }]), "10.000 XP");
+});
+
+test("CSV tem uma célula por coluna do cabeçalho", () => {
+  const l = aud.linhaCsvAuditoria(linha({ acaoCodigo: "update", alvoTabela: "itens", antes: { preco: 1 }, depois: { preco: 2 }, motivo: "erro" }));
+  assert.equal(l.length, aud.CABECALHO_CSV_AUDITORIA.length);
+  assert.equal(l[1], "18:12:40");
+  assert.equal(l[8], "erro");
+});
+
+test("imagem aparece pelo nome do arquivo", () => {
+  assert.equal(aud.formatarValorCampoAuditoria("imagem_url", "https://x.supabase.co/storage/itens/kunai.png?v=2"), "kunai.png");
+  assert.equal(aud.formatarValorCampoAuditoria("imagem_url", "data:image/png;base64,AAAA"), "Imagem enviada");
+  assert.equal(aud.formatarValorCampoAuditoria("imagem_url", null), "Vazio");
+});
+
+test("lista antiga, sem dados, não afirma valor nenhum", () => {
+  const c = aud.montarCartaoAuditoria({ id: "1", horario: "", staff: "Kaito", acao: "compra", acaoCodigo: "compra", alvoTabela: "compras", tipo: "compras" });
+  assert.deepEqual([c.linhas, c.mudancas, c.semAnterior, c.situacao], [[], [], false, null]);
+});
+
+test("compra com duas moedas não mostra total somado", () => {
+  const a = aud.analisarMudancaAuditoria({
+    acaoCodigo: "compra", alvoTabela: "compras", alvoId: "1", autor: "Kaito", dadosAntes: null,
+    dadosDepois: { item: "Kunai", total: 450, pago_sryo: 446, pago_stoken: 4 },
+  });
+  assert.ok(!a.registrados.some((c) => c.chave === "total"));
 });

@@ -1,32 +1,27 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { useAdminDados } from "@/app/admin/AdminDados";
+import { AuditoriaCartao } from "@/components/staff/AuditoriaCartao";
 import { AuditoriaDetalhe } from "@/components/staff/AuditoriaDetalhe";
+import { AuditoriaReverter } from "@/components/staff/AuditoriaReverter";
 import {
   CampoBusca,
   CampoSelect,
   Filtros,
   Resultado,
-  Selo,
   Vazio,
 } from "@/components/staff/ui";
-import {
-  categoriaVisualAuditoria,
-  descreverAcaoAuditoria,
-  descreverAlvoAuditoria,
-  formatarDataHoraAuditoria,
-  parsearAcaoAuditoria,
-  type ContextoResolucaoAuditoria,
-  type TipoAuditoria,
-} from "@/lib/auditoria";
+import { LOCAIS_AUDITORIA, type ContextoResolucaoAuditoria, type LocalAuditoria, type TipoAuditoria } from "@/lib/auditoria";
 import type { RegistroAuditoria, RegistroAuditoriaDetalhePayload } from "@/types";
 
 interface PaginaAuditoria {
   registros: RegistroAuditoria[];
   proximo: { antes: string; id: string } | null;
+  /** false = banco ainda sem a migration 0082. */
+  completa?: boolean;
 }
 
 const FMT_DATA_ISO_BR = new Intl.DateTimeFormat("en-CA", {
@@ -53,6 +48,7 @@ export default function AdminAuditoriaPage() {
   const [carregandoDetalhe, setCarregandoDetalhe] = useState<Record<string, boolean>>({});
   const [erroDetalhe, setErroDetalhe] = useState<Record<string, boolean>>({});
   const [abertos, setAbertos] = useState<Record<string, boolean>>({});
+  const [revertendo, setRevertendo] = useState<string | null>(null);
   const controllersDetalhe = useRef(new Map<string, AbortController>());
 
   const exportandoRef = useRef(false);
@@ -64,6 +60,8 @@ export default function AdminAuditoriaPage() {
   const [buscaDiferida, setBuscaDiferida] = useState("");
   const [staffFiltro, setStaffFiltro] = useState("todos");
   const [jogadorFiltro, setJogadorFiltro] = useState("todos");
+  const [localFiltro, setLocalFiltro] = useState<"todos" | LocalAuditoria>("todos");
+  const [soRetrocedidos, setSoRetrocedidos] = useState(false);
   const [de, setDe] = useState("");
   const [ate, setAte] = useState("");
   const [tipoFiltro, setTipoFiltro] = useState<TipoAuditoria>(() => {
@@ -80,7 +78,7 @@ export default function AdminAuditoriaPage() {
   }, [busca]);
 
   const temFiltroAtivo = Boolean(
-    buscaDiferida || staffFiltro !== "todos" || jogadorFiltro !== "todos" || tipoFiltro !== "todos" || de || ate,
+    buscaDiferida || staffFiltro !== "todos" || jogadorFiltro !== "todos" || tipoFiltro !== "todos" || localFiltro !== "todos" || soRetrocedidos || de || ate,
   );
 
   const limparFiltros = () => {
@@ -89,6 +87,8 @@ export default function AdminAuditoriaPage() {
     setStaffFiltro("todos");
     setJogadorFiltro("todos");
     setTipoFiltro("todos");
+    setLocalFiltro("todos");
+    setSoRetrocedidos(false);
     setDe("");
     setAte("");
   };
@@ -99,10 +99,12 @@ export default function AdminAuditoriaPage() {
     if (staffFiltro !== "todos") p.set("staff", staffFiltro);
     if (jogadorFiltro !== "todos") p.set("jogador", jogadorFiltro);
     if (tipoFiltro !== "todos") p.set("tipo", tipoFiltro);
+    if (localFiltro !== "todos") p.set("local", localFiltro);
+    if (soRetrocedidos) p.set("retrocedidos", "1");
     if (de) p.set("de", de);
     if (ate) p.set("ate", ate);
     return p.toString();
-  }, [buscaDiferida, staffFiltro, jogadorFiltro, tipoFiltro, de, ate]);
+  }, [buscaDiferida, staffFiltro, jogadorFiltro, tipoFiltro, localFiltro, soRetrocedidos, de, ate]);
   const filtroAnterior = useRef(filtros);
 
   useEffect(() => {
@@ -137,6 +139,7 @@ export default function AdminAuditoriaPage() {
         setPagina((atual) => ({
           registros: cursor ? [...atual.registros, ...recebidos.registros] : recebidos.registros,
           proximo: recebidos.proximo,
+          completa: recebidos.completa,
         }));
         setLeitura("pronta");
       } catch {
@@ -204,6 +207,7 @@ export default function AdminAuditoriaPage() {
     setCarregandoDetalhe({});
     setErroDetalhe({});
     setAbertos({});
+    setRevertendo(null);
     setLeitura("carregando");
     setCursor(null);
     setRevisao((valor) => valor + 1);
@@ -239,7 +243,7 @@ export default function AdminAuditoriaPage() {
   const membrosAutor = useMemo(
     () =>
       Array.from(
-        new Set(["Sistema", "Staff", ...jogadores.map((j) => j.nome), ...auditoria.map((a) => a.staff)]),
+        new Set(["Sistema", "Bot Iro", "Staff", ...jogadores.map((j) => j.nome), ...auditoria.map((a) => a.staff)]),
       ).sort((a, b) => a.localeCompare(b, "pt-BR")),
     [auditoria, jogadores],
   );
@@ -329,6 +333,18 @@ export default function AdminAuditoriaPage() {
               { valor: "garganta", rotulo: "Garganta" },
             ]}
           />
+          {pagina.completa !== false ? (
+            <CampoSelect
+              id="f-local-aud"
+              rotulo="Local"
+              valor={localFiltro}
+              aoMudar={setLocalFiltro}
+              opcoes={[
+                { valor: "todos", rotulo: "Todos os locais" },
+                ...(Object.entries(LOCAIS_AUDITORIA) as [LocalAuditoria, string][]).map(([valor, rotulo]) => ({ valor, rotulo })),
+              ]}
+            />
+          ) : null}
         </Filtros>
         <div className="stf-aud-topo-acoes">
           <button type="button" className="stf-btn sec sm" onClick={atualizar} disabled={leitura === "carregando"}>
@@ -368,15 +384,23 @@ export default function AdminAuditoriaPage() {
           >
             Últimos 7 dias
           </button>
+          {pagina.completa !== false ? (
+            <button
+              type="button"
+              className={`stf-aud-chip${soRetrocedidos ? " ativo" : ""}`}
+              aria-pressed={soRetrocedidos}
+              onClick={() => setSoRetrocedidos((v) => !v)}
+            >
+              Retrocedidos
+            </button>
+          ) : null}
           {temFiltroAtivo ? (
             <button type="button" className="stf-aud-chip limpar" onClick={limparFiltros}>
               Limpar filtros
             </button>
           ) : null}
         </div>
-        <span className="stf-aud-dica">
-          Clique em qualquer linha para ver <b>como era antes</b>, <b>o que mudou</b> e os valores. Horários em Brasília (UTC-3).
-        </span>
+        <span className="stf-aud-dica">Horário de Brasília</span>
       </div>
 
       {leitura === "carregando" && auditoria.length === 0 ? <p role="status">Carregando histórico…</p> : null}
@@ -403,123 +427,43 @@ export default function AdminAuditoriaPage() {
           )
         ) : null
       ) : (
-        <div className="stf-tabela-wrap" role="region" aria-label="Histórico de auditoria do site" tabIndex={0}>
-          <table className="stf-tabela stf-aud-tabela">
-            <caption className="sr">
-              Histórico completo de ações e mudanças no site com data, horário, autor, alvo e comparação antes e depois.
-            </caption>
-            <colgroup>
-              <col style={{ width: "11.5rem" }} />
-              <col />
-              <col className="so-largo" style={{ width: "9.5rem" }} />
-              <col style={{ width: "10.5rem" }} />
-              <col style={{ width: "9.5rem" }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th scope="col">Data e horário</th>
-                <th scope="col">O que aconteceu</th>
-                <th scope="col" className="so-largo">Categoria</th>
-                <th scope="col">Quem fez</th>
-                <th scope="col" className="dir">Mudanças</th>
-              </tr>
-            </thead>
-            <tbody>
-              {auditoria.map((l) => {
-                const aberto = Boolean(abertos[l.id]);
-                const detalhe = detalhes[l.id];
-                const partes = parsearAcaoAuditoria(l.acao);
-                const acaoCodigo = detalhe?.acaoCodigo ?? partes.acaoCodigo;
-                const alvoTabela = detalhe?.alvoTabela ?? partes.alvoTabela;
-                const alvoId = detalhe?.alvoId ?? partes.alvoId;
-
-                const cat = categoriaVisualAuditoria(acaoCodigo, alvoTabela, l.tipo);
-                const tituloAcao = descreverAcaoAuditoria(
-                  acaoCodigo,
-                  alvoTabela,
-                  detalhe?.dadosAntes,
-                  detalhe?.dadosDepois,
-                );
-                const contextoLinha: ContextoResolucaoAuditoria = detalhe?.perfisRelacionados
-                  ? { ...contextoResolucao, perfisRelacionados: detalhe.perfisRelacionados }
-                  : contextoResolucao;
-                const alvoTexto = descreverAlvoAuditoria(
-                  alvoTabela,
-                  alvoId,
-                  contextoLinha,
-                  detalhe?.dadosAntes,
-                  detalhe?.dadosDepois,
-                );
-                const dt = formatarDataHoraAuditoria(detalhe?.criadoEmIso ?? l.criadoEmIso);
-
-                return (
-                  <Fragment key={l.id}>
-                    <tr
-                      className={`abrivel stf-aud-linha${aberto ? " aberta" : ""}`}
-                      onClick={(e) => {
-                        if ((e.target as HTMLElement).closest("button,a,input,select,label")) return;
-                        alternarDetalhe(l.id);
-                      }}
-                    >
-                      <td>
-                        <span className="stf-celula-rotulo" aria-hidden="true">Data e horário</span>
-                        <div className="stf-aud-quando num" title={dt?.completa ?? l.horario}>
-                          <span className="stf-aud-data">{dt?.data ?? l.horario}</span>
-                          {dt ? (
-                            <span className="stf-aud-hora">
-                              {dt.hora}
-                              {dt.relativa !== dt.data ? <em className="stf-aud-rel"> · {dt.relativa}</em> : null}
-                            </span>
-                          ) : null}
-                        </div>
-                      </td>
-                      <td>
-                        <span className="stf-celula-rotulo" aria-hidden="true">O que aconteceu</span>
-                        <div className="stf-aud-acao">
-                          <b>{tituloAcao}</b>
-                          {alvoTexto ? <small className="stf-aud-alvo">{alvoTexto}</small> : null}
-                        </div>
-                      </td>
-                      <td className="so-largo">
-                        <span className="stf-celula-rotulo" aria-hidden="true">Categoria</span>
-                        <Selo tom={cat.tom}>{cat.rotulo}</Selo>
-                      </td>
-                      <td>
-                        <span className="stf-celula-rotulo" aria-hidden="true">Quem fez</span>
-                        <span className="stf-aud-autor">{l.staff}</span>
-                      </td>
-                      <td className="dir">
-                        <span className="stf-celula-rotulo" aria-hidden="true">Mudanças</span>
-                        <button
-                          type="button"
-                          className={`stf-btn ${aberto ? "" : "sec "}sm`}
-                          aria-expanded={aberto}
-                          onClick={() => alternarDetalhe(l.id)}
-                        >
-                          {aberto ? "Ocultar ▲" : "Ver detalhes ▼"}
-                        </button>
-                      </td>
-                    </tr>
-                    {aberto ? (
-                      <tr className="stf-aud-det-tr">
-                        <td colSpan={5} className="stf-aud-det-td">
-                          <AuditoriaDetalhe
-                            registro={l}
-                            detalhe={detalhe}
-                            carregando={Boolean(carregandoDetalhe[l.id])}
-                            erro={Boolean(erroDetalhe[l.id])}
-                            aoTentarNovamente={() => carregarDetalhe(l.id)}
-                            aoCopiar={copiarResumo}
-                            contexto={contextoResolucao}
-                          />
-                        </td>
-                      </tr>
-                    ) : null}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="stf-aud-lista" role="region" aria-label="Histórico de auditoria do site">
+          {auditoria.map((l) => {
+            const aberto = Boolean(abertos[l.id]);
+            return (
+              <AuditoriaCartao
+                key={l.id}
+                registro={l}
+                contexto={contextoResolucao}
+                aberto={aberto}
+                revertendo={revertendo === l.id}
+                aoAlternar={() => alternarDetalhe(l.id)}
+                aoReverter={() => setRevertendo((atual) => (atual === l.id ? null : l.id))}
+              >
+                {revertendo === l.id ? (
+                  <AuditoriaReverter
+                    registro={l}
+                    aoFechar={() => setRevertendo(null)}
+                    aoConcluir={(mensagem) => {
+                      mostrarToast(mensagem);
+                      atualizar();
+                    }}
+                  />
+                ) : null}
+                {aberto ? (
+                  <AuditoriaDetalhe
+                    registro={l}
+                    detalhe={detalhes[l.id]}
+                    carregando={Boolean(carregandoDetalhe[l.id])}
+                    erro={Boolean(erroDetalhe[l.id])}
+                    aoTentarNovamente={() => carregarDetalhe(l.id)}
+                    aoCopiar={copiarResumo}
+                    contexto={contextoResolucao}
+                  />
+                ) : null}
+              </AuditoriaCartao>
+            );
+          })}
         </div>
       )}
 

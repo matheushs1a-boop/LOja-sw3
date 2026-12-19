@@ -22,13 +22,17 @@ interface AuditoriaDetalheProps {
   contexto: ContextoResolucaoAuditoria;
 }
 
-function formatarJsonSeguro(valor: unknown): string {
-  if (valor === null || valor === undefined) return "null";
-  try {
-    return JSON.stringify(valor, null, 2);
-  } catch {
-    return String(valor);
+/** O registro completo traz só o número da categoria, do evento e da missão; a lista já trouxe o nome. */
+function comNomes(completo: unknown, daLista: unknown): unknown {
+  if (!completo || typeof completo !== "object" || Array.isArray(completo)) return completo;
+  const nomes = (daLista ?? {}) as Record<string, unknown>;
+  const saida = { ...(completo as Record<string, unknown>) };
+  for (const chave of ["categoria_id", "evento_id", "missao_id"]) {
+    if (!(chave in saida) || saida[chave] === null) continue;
+    if (typeof nomes[chave] === "string") saida[chave] = nomes[chave];
+    else delete saida[chave];
   }
+  return saida;
 }
 
 export function AuditoriaDetalhe({
@@ -92,16 +96,16 @@ export function AuditoriaDetalhe({
       alvoTabela: partes.alvoTabela,
       alvoId: partes.alvoId,
       autor: registro.staff,
-      dadosAntes: detalhe.dadosAntes,
-      dadosDepois: detalhe.dadosDepois,
+      dadosAntes: comNomes(detalhe.dadosAntes, registro.antes),
+      dadosDepois: comNomes(detalhe.dadosDepois, registro.depois),
       ctx: contextoCompleto,
     });
-  }, [contextoCompleto, detalhe, partes.acaoCodigo, partes.alvoId, partes.alvoTabela, registro.staff]);
+  }, [contextoCompleto, detalhe, partes.acaoCodigo, partes.alvoId, partes.alvoTabela, registro.antes, registro.depois, registro.staff]);
 
   if (carregando && !detalhe) {
     return (
       <div className="stf-aud-det" role="status">
-        <p className="stf-aud-det-estado">Carregando detalhes do registro #{registro.id}…</p>
+        <p className="stf-aud-det-estado">Carregando detalhes…</p>
       </div>
     );
   }
@@ -175,6 +179,10 @@ export function AuditoriaDetalhe({
         </div>
       ) : null}
 
+      {analise.semAnterior && analise.modo !== "sem_dados" ? (
+        <p className="stf-aud-vazio-det">Valor anterior não registrado.</p>
+      ) : null}
+
       {/* Bloco 1: Edição (Antes → Depois campo a campo) */}
       {analise.modo === "edicao" ? (
         <div className="stf-aud-secao">
@@ -214,16 +222,13 @@ export function AuditoriaDetalhe({
               ))}
             </div>
           ) : (
-            <p className="stf-aud-vazio-det">
-              Os valores gravados antes e depois são iguais (apenas atualização de carimbo/metadados).
-            </p>
+            <p className="stf-aud-vazio-det">Nenhum valor mudou.</p>
           )}
 
           {analise.inalterados.length > 0 ? (
             <details className="stf-aud-exp">
               <summary>
-                Como era completo ({analise.inalterados.length}{" "}
-                {analise.inalterados.length === 1 ? "campo inalterado" : "campos inalterados"})
+                O que não mudou ({analise.inalterados.length})
               </summary>
               <dl className="stf-aud-grade">
                 {analise.inalterados.map((c) => (
@@ -239,10 +244,10 @@ export function AuditoriaDetalhe({
       ) : null}
 
       {/* Bloco 2: Criação ou Evento (só depois) */}
-      {(analise.modo === "criacao" || analise.modo === "evento") && analise.registrados.length > 0 ? (
+      {analise.registrados.length > 0 ? (
         <div className="stf-aud-secao">
           <div className="stf-aud-secao-cab">
-            <h3>{analise.modo === "criacao" ? "Dados do novo registro" : "Detalhes registrados"}</h3>
+            <h3>{analise.modo === "criacao" ? "Como foi criado" : "Outros detalhes"}</h3>
             <span className="stf-aud-contagem">
               {analise.registrados.length} {analise.registrados.length === 1 ? "campo" : "campos"}
             </span>
@@ -281,39 +286,9 @@ export function AuditoriaDetalhe({
       {/* Bloco 4: Sem dados extras */}
       {analise.modo === "sem_dados" ? (
         <p className="stf-aud-vazio-det">
-          Este evento foi registrado sem campos adicionais de antes/depois no banco.
+          {analise.semAnterior ? "Valor anterior não registrado." : "Sem outros detalhes."}
         </p>
       ) : null}
-
-      {/* Rodapé técnico recolhível */}
-      <details className="stf-aud-exp tecnico">
-        <summary>Ver dados técnicos (JSON bruto)</summary>
-        <div className="stf-aud-tec-meta">
-          <span>
-            <b>Ação:</b> <code>{partes.acaoCodigo}</code>
-          </span>
-          {partes.alvoTabela ? (
-            <span>
-              <b>Tabela:</b> <code>{partes.alvoTabela}</code>
-            </span>
-          ) : null}
-          {partes.alvoId ? (
-            <span>
-              <b>Alvo ID:</b> <code>{partes.alvoId}</code>
-            </span>
-          ) : null}
-        </div>
-        <div className="stf-aud-json-par">
-          <div>
-            <span className="stf-aud-json-r">dados_antes</span>
-            <pre className="stf-aud-json">{formatarJsonSeguro(detalhe.dadosAntes)}</pre>
-          </div>
-          <div>
-            <span className="stf-aud-json-r">dados_depois</span>
-            <pre className="stf-aud-json">{formatarJsonSeguro(detalhe.dadosDepois)}</pre>
-          </div>
-        </div>
-      </details>
     </div>
   );
 }

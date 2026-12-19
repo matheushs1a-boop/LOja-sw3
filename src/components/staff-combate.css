@@ -4337,66 +4337,231 @@ html[data-mode="escuro"] .stf-aud-chip.limpar {
   color: var(--text-2);
 }
 
-.stf-aud-quando {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  line-height: 1.25;
+.stf-aud-lista {
+  display: grid;
+  gap: 12px;
 }
 
-.stf-aud-data {
-  font-weight: 800;
-  font-size: 13.5px;
-  color: var(--text);
-}
-
-.stf-aud-hora {
-  font-size: 12.5px;
-  color: var(--text-2);
-}
-
-.stf-aud-rel {
-  font-style: normal;
-  color: var(--text-3);
-}
-
-.stf-aud-acao {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.stf-aud-cartao {
+  display: grid;
+  gap: 10px;
   min-width: 0;
-}
-
-.stf-aud-acao b {
-  font-weight: 800;
+  padding: 12px 14px;
+  border: 2px solid var(--ol);
+  border-radius: 12px;
+  background: var(--surface);
   color: var(--text);
-  line-height: 1.3;
 }
 
-.stf-aud-alvo {
-  font-size: 12.5px;
-  color: var(--text-2);
-  line-height: 1.3;
+.stf-aud-cartao.desfeito {
+  border-style: dashed;
+}
+
+.stf-aud-cartao p {
+  margin: 0;
+  font-size: 13.5px;
   overflow-wrap: anywhere;
 }
 
-.stf-aud-autor {
-  font-weight: 700;
+.stf-aud-cartao-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px 12px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.stf-aud-cartao-tit {
+  font-weight: 800;
+}
+
+.stf-aud-cartao-corpo {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+
+.stf-aud-cartao-img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.stf-aud-cartao-texto {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.stf-aud-cartao .stf-aud-cartao-frase {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.stf-aud-cartao-mud {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.stf-aud-cartao-mud > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.stf-aud-cartao-mud dt {
+  min-width: 92px;
+  color: var(--text-2);
+}
+
+.stf-aud-cartao-mud dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stf-aud-cartao-mud .antes,
+.stf-aud-cartao .stf-aud-cartao-mais {
+  color: var(--text-2);
+}
+
+.stf-aud-cartao-mud i,
+.stf-aud-rev-val i {
+  font-style: normal;
+}
+
+.stf-aud-cartao-quem {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.stf-aud-cartao-quem b {
   color: var(--text);
 }
 
-.stf-aud-tabela tbody tr.stf-aud-linha.aberta {
+.stf-aud-cartao-quem a {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.stf-aud-cartao-quem .stf-selo {
+  white-space: normal;
+}
+
+.stf-aud-cartao-quem img,
+.stf-aud-cartao-ini {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.stf-aud-cartao-ini {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--line);
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.stf-aud-cartao-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stf-aud-rev {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1.5px solid var(--ol);
+  border-radius: 10px;
   background: var(--surface-3);
 }
 
-.stf-aud-tabela tbody tr.stf-aud-linha.aberta td {
-  border-bottom-color: transparent;
+.stf-aud-rev h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
 }
 
-.stf-aud-tabela tbody tr.stf-aud-det-tr td.stf-aud-det-td {
-  padding: 0 12px 14px;
-  background: var(--surface-3);
-  border-bottom: 2px solid var(--ol);
+.stf-aud-rev-campos,
+.stf-aud-rev-avisos {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+
+.stf-aud-rev-avisos {
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.stf-aud-rev-campos label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.stf-aud-rev-campos input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--acc);
+}
+
+.stf-aud-rev-val {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.stf-aud-rev-val em {
+  font-style: normal;
+  color: var(--text-2);
+}
+
+.stf-aud-rev .stf-aud-rev-nao {
+  display: block;
+  color: #9e1b13;
+  font-weight: 700;
+}
+
+html[data-mode="escuro"] .stf-aud-rev .stf-aud-rev-nao {
+  color: #ff9a91;
+}
+
+.stf-aud-rev-est {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.stf-aud-rev-est input {
+  width: 110px;
 }
 
 .stf-aud-det {
@@ -4783,71 +4948,7 @@ html[data-mode="escuro"] .stf-aud-grade.removidos .stf-aud-kv {
   color: var(--text);
 }
 
-.stf-aud-tec-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  font-size: 12.5px;
-  color: var(--text-2);
-  margin-bottom: 8px;
-}
-
-.stf-aud-tec-meta code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--surface-3);
-  color: var(--text);
-}
-
-.stf-aud-json-par {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.stf-aud-json-r {
-  display: block;
-  font-size: 11.5px;
-  font-weight: 800;
-  color: var(--text-2);
-  margin-bottom: 4px;
-}
-
-.stf-aud-json {
-  margin: 0;
-  padding: 10px;
-  border-radius: 7px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  color: var(--text);
-  font-size: 12px;
-  line-height: 1.45;
-  max-height: 280px;
-  overflow: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
 @media (max-width: 768px) {
-  .stf-aud-tabela tbody tr.stf-aud-linha.aberta {
-    margin-bottom: 0;
-    border-radius: 10px 10px 0 0;
-    border-bottom: 0;
-  }
-  .stf-aud-tabela tbody tr.stf-aud-det-tr {
-    display: block;
-    margin-top: 0;
-    padding: 0;
-    border-top: 0;
-    border-radius: 0 0 10px 10px;
-  }
-  .stf-aud-tabela tbody tr.stf-aud-det-tr td.stf-aud-det-td {
-    display: block;
-    padding: 8px;
-    border-bottom: 0;
-  }
   .stf-aud-det {
     padding: 10px;
   }
@@ -4858,9 +4959,6 @@ html[data-mode="escuro"] .stf-aud-grade.removidos .stf-aud-kv {
     transform: rotate(90deg);
     padding: 0;
     line-height: 1;
-  }
-  .stf-aud-json-par {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
