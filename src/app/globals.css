@@ -3058,6 +3058,7 @@ html[data-mode="escuro"] .ticket label {
   box-shadow: 3px 3px 0 var(--sombra);
   padding: 12px;
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
   font-size: 0.88rem;
@@ -3066,10 +3067,16 @@ html[data-mode="escuro"] .ticket label {
   min-width: 0;
 }
 
-.inv-item > span {
+/* O nome tem largura mínima; sem espaço, o selo e o botão descem para a linha de baixo. */
+.inv-item > span:not(.inv-fanmade-tag, [aria-hidden]) {
   min-width: 0;
-  flex: 1 1 0;
+  flex: 1 1 100px;
   overflow-wrap: break-word;
+}
+
+.inv-item > .btn {
+  flex: 1 1 100%;
+  white-space: normal;
 }
 
 .inv-item svg {
