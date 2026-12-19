@@ -256,6 +256,12 @@ export async function PATCH(request: Request) {
   }
 
   const service = createServiceSupabase();
+  // Guarda como estava, para a auditoria mostrar o antes.
+  const { data: anterior } = await service
+    .from("role_system_config")
+    .select("hp_chakra_conflict_policy, dojutsu_cascade_lower_stages, sync_ttl_seconds, updated_at")
+    .eq("id", true)
+    .maybeSingle();
   const { data, error } = await service
     .from("role_system_config")
     .upsert({ id: true, ...parsed.data }, { onConflict: "id" })
@@ -276,6 +282,7 @@ export async function PATCH(request: Request) {
     acao: "role_system_config_update",
     alvo_tabela: "role_system_config",
     alvo_id: "true",
+    dados_antes: anterior,
     dados_depois: data,
   });
 
