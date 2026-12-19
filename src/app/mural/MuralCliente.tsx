@@ -258,7 +258,7 @@ export function MuralCliente({
       const total = { apagados: 0, falhas: 0 };
       for (let i = 0; i < idsSelecionados.length; i += 40) {
         const ids = idsSelecionados.slice(i, i + 40);
-        const r = await apagarVariosMural({ ids });
+        const r = await apagarVariosMural({ ids }).catch(() => ({ ok: false as const, mensagem: ERRO_CONEXAO }));
         if (!r.ok && total.apagados === 0) return r;
         total.apagados += r.ok ? r.data.apagados : 0;
         total.falhas += r.ok ? r.data.falhas : ids.length;

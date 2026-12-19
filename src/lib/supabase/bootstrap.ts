@@ -1,4 +1,3 @@
-import { inicioDoDiaBrasilia } from "@/lib/format";
 import "server-only";
 import { cache } from "react";
 import { createPublicSupabase } from "@/lib/supabase/server";
@@ -583,7 +582,7 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
         cadastro_completo?: boolean | null;
       }) | null;
       const perfilErro = perfilRes?.error;
-      if (perfilErro || saldosErro) leituraFalhou = true;
+      if (perfilErro || fichaRes.error || saldosErro) leituraFalhou = true;
       const saldos = new Map<string, { sryo: number; stoken: number; ryoBot?: number }>();
       for (const s of (saldosData ?? []) as { jogador_id: string; sryo: number | string; s_token: number | string; ryo?: number | string | null }[]) {
         saldos.set(String(s.jogador_id), {
@@ -717,7 +716,7 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
             meuPerfilResInicial.error?.code === "42703"
               ? await service.from("profiles").select(PERFIL_SELECT_LEGADO).eq("id", conta.userId).maybeSingle()
               : meuPerfilResInicial;
-          if (psRes.error || pvRes.error || txRes.error) leituraFalhou = true;
+          if (meuPerfilRes.error || fichaRes.error || psRes.error || pvRes.error || txRes.error) leituraFalhou = true;
 
           const meuPerfil = meuPerfilRes.data as (Record<string, unknown> & {
             id: string;
@@ -894,12 +893,10 @@ export const carregarDadosIniciais = cache(async (catalogoFresco = false, pagina
 export async function carregarDadosStaffAdmin(): Promise<{
   ok: boolean;
   jogadores: JogadorPerfil[];
-  vendasHoje: number;
 }> {
   const { supabase } = await getStaffContext();
-  if (!supabase) return { ok: false, jogadores: [], vendasHoje: 0 };
+  if (!supabase) return { ok: false, jogadores: [] };
 
-  const inicioHoje = inicioDoDiaBrasilia();
   const { valor, esgotado } = await comTimeout(
     Promise.all([
       supabase
@@ -916,19 +913,15 @@ export async function carregarDadosStaffAdmin(): Promise<{
         )
         .order("created_at", { ascending: false })
         .limit(150),
-      supabase
-        .from("compras")
-        .select("id", { count: "exact", head: true })
-        .gte("created_at", inicioHoje.toISOString()),
     ]),
     TIMEOUT_CONSULTA_MS,
     null,
   );
-  if (esgotado || !valor) return { ok: false, jogadores: [], vendasHoje: 0 };
+  if (esgotado || !valor) return { ok: false, jogadores: [] };
 
-  const [perfisRes, saldosRes, xpRes, notasRes, vendasRes] = valor;
+  const [perfisRes, saldosRes, xpRes, notasRes] = valor;
   // Sem isto, uma falha parcial mostrava todo mundo com saldo 0 ou sem notas.
-  if (perfisRes.error || saldosRes.error || notasRes.error || vendasRes.error) return { ok: false, jogadores: [], vendasHoje: 0 };
+  if (perfisRes.error || saldosRes.error || notasRes.error) return { ok: false, jogadores: [] };
 
   const saldos = new Map<string, { sryo: number; stoken: number; ryoBot?: number }>();
   for (const s of (saldosRes.data ?? []) as {
@@ -990,5 +983,5 @@ export async function carregarDadosStaffAdmin(): Promise<{
     };
   });
 
-  return { ok: true, jogadores, vendasHoje: vendasRes.count ?? 0 };
+  return { ok: true, jogadores };
 }

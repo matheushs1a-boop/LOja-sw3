@@ -47,6 +47,11 @@ export function formatarResumoItem(item: ItemLoja): string {
   return limpo;
 }
 
+/** O que a staff liga e desliga na venda (`ativo` também depende do evento). */
+export function ligadoNaVenda(item: { ativo?: boolean; ativoCatalogo?: boolean; foraDeVenda?: boolean }): boolean {
+  return (item.ativoCatalogo ?? item.ativo) !== false && !item.foraDeVenda;
+}
+
 /** Sem controle de estoque, ou na faixa 80–99, que o bot trata como infinita (não baixa). */
 export function estoqueIlimitado(estoque: number | null | undefined): boolean {
   return estoque == null || (estoque >= 80 && estoque <= 99);

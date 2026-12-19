@@ -198,4 +198,22 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
 - **Banco (0075, aplicada em 19/12):** curva nova em `iro_xp_para_nivel`/`iro_nivel_por_xp`; `iro_definir_xp` grava só `xp`, sem teto (quem grava `nivel` é o bot); `xp_niveis` devolve `sem_teto` (Unlimited = `quebroulimite3`); `staff_ajustar_xp` aceita até 5.050.000 / nível 100, ou nível 1000 com Unlimited. Não altera XP de ninguém. Desfazer: `supabase/desfazer/20261219000075_xp_curva_nova_desfazer.sql`.
 - **Site:** `src/lib/nivel.ts` com a mesma curva; barra de nível, RG, perfil e painéis da staff passam do 100 para quem tem Unlimited; as actions da staff aceitavam no máximo 2.000.000 ao definir XP.
 - **Testes:** PGlite com as funções reais da produção (reproduz o corte, confirma a correção, compara banco e site nos níveis 0–1000, desfaz e reaplica); ensaio no banco real com rollback: nível calculado igual ao do bot nos 24 jogadores com XP.
-- **Falta:** conferir logado e decidir a devolução dos 10.000 XP dos 8 resgates.
+- **Devolução:** os 10.000 XP dos 8 resgates foram creditados em 19/12 (entregas 49–56).
+- **Falta:** conferir logado.
+
+## 14. Varredura geral (19/12/2026, Claude, branch `claude/varredura-1912`)
+
+- **Banco (0076):**
+  - estoque de 80 a 99 é infinito, como no bot: compra, entrega, ajuste e estorno não mexem nele;
+  - edição da staff marca `leth_shop_stock.editado`, senão o catálogo do bot desfaz nome, preço e venda;
+  - `staff_salvar_item_completo(p_manter)`: preço e estoque que a staff não mexeu não são regravados;
+  - edição rápida (`staff_atualizar_item_rapido`) mudava só `itens`; agora muda também `leth_shop_stock`, que é quem cobra;
+  - item retirado ou excluído no bot aparece como fora de venda e só volta se a staff religar (`foraDeVenda`, `ligadoNaVenda`);
+  - `leth_shop_log` aceita os tipos do bot (`consumo`, `devolucao`, `conversao`, `catalogo`) e linha sem item;
+  - Loja de Ryō confere o nível pelo `xp`, não pela coluna `nivel`;
+  - "marcar todas as notas como entregues" funciona (gravava colunas inexistentes);
+  - extrato da Garganta registra a moeda certa.
+- **Chave única (S4):** `operacao_unica(chave, operacao, args)` envolve `ajustar_ryo`, `staff_ajustar_xp`, `inventario_ajustar` e `garganta_comprar`. Na tela, `useChaveOperacao()`; no servidor, `rpcUnica()`. Se a 0048 for aplicada, acrescentar `p_moeda` na Garganta.
+- **Site:** redirecionamento aberto no login fechado; erros de rede tratados nos botões da staff e das missões; datas no fuso de Brasília; falha de leitura não aparece mais como saldo, nota ou venda vazia.
+- **Desfazer:** `supabase/desfazer/20261219000076_varredura_paridade_bot_desfazer.sql`, publicando antes a versão anterior do site.
+- **Esperando o dono:** preços divergentes de 8 itens (072, 073, 074, 087, 088, 089, 090, 093), item 002, cargo do item 1022, migrations 0046, 0048, 0050, 0059 e 0066 fora da produção.

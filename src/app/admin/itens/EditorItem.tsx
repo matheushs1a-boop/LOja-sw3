@@ -5,7 +5,7 @@ import "@/components/staff-combate.css";
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { useApp } from "@/context/AppContext";
-import { CATEGORIAS, OPCOES_ICONE, RARIDADE_LABEL } from "@/lib/format";
+import { ligadoNaVenda, CATEGORIAS, OPCOES_ICONE, RARIDADE_LABEL } from "@/lib/format";
 import { uploadMidiaItem } from "@/app/loja/staff-actions";
 import type { IconeItemId, ItemLoja } from "@/types";
 import { excluirItemIro, mudarVendaIro, salvarItemIro } from "./actions";
@@ -29,14 +29,15 @@ export function EditorItem({ item, fechar, concluido }: {
 }) {
   const { itens, eventos } = useApp();
   const [ocupado, setOcupado] = useState(false);
+  // Os campos nascem com estes valores; `item` pode mudar ao vivo (venda) com o editor aberto.
+  const [inicial] = useState(item);
   const [enviandoImg, setEnviandoImg] = useState(false);
   const [erro, setErro] = useState("");
   const [imagemUrl, setImagemUrl] = useState(item?.imagemUrl ?? "");
   const [icone, setIcone] = useState<IconeItemId>(item?.icone ?? "kunai");
-  const [ativo, setAtivo] = useState((item?.ativoCatalogo ?? item?.ativo) !== false);
+  const [ativo, setAtivo] = useState(!item || ligadoNaVenda(item));
   const fileRef = useRef<HTMLInputElement>(null);
-  // `ativo` também depende do evento e da venda; o que a staff liga e desliga é o do catálogo.
-  const naVenda = (item?.ativoCatalogo ?? item?.ativo) !== false;
+  const naVenda = !item || ligadoNaVenda(item);
 
   const codigoSugerido = useMemo(
     () => (item ? (item.lethItemId ?? "") : sugerirProximoCodigoIro(itens)),
@@ -81,9 +82,10 @@ export function EditorItem({ item, fechar, concluido }: {
     const precoRaw = String(form.get("preco") ?? "").trim();
     const estoque = estoqueRaw === "" && !codigoRaw ? null : Number(estoqueRaw || 0);
     // O que a staff não mexeu não é regravado: pode ter havido venda com o editor aberto.
-    const manter: ("preco" | "estoque")[] = [];
-    if (item && (precoRaw === "" || Number(precoRaw) === item.preco)) manter.push("preco");
-    if (item && estoque === item.estoque) manter.push("estoque");
+    const manter: ("preco" | "estoque" | "ativo")[] = [];
+    if (inicial && (precoRaw === "" || Number(precoRaw) === inicial.preco)) manter.push("preco");
+    if (inicial && estoque === inicial.estoque) manter.push("estoque");
+    if (inicial && ativo === ligadoNaVenda(inicial)) manter.push("ativo");
 
     if (imgLimpa && !/^(https:\/\/|\/).+/.test(imgLimpa)) {
       return setErro("A URL da imagem precisa começar com https:// ou /.");

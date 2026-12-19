@@ -107,7 +107,7 @@ export function RecompensaJogadorStaff({
       setAberto(false);
       onConcluido?.();
     } catch {
-      mostrarToast("Não foi possível falar com o servidor. Tente de novo: se já entrou, não repete.", { erro: true });
+      mostrarToast("Não foi possível falar com o servidor. Tente de novo sem mudar nada: se já entrou, não repete.", { erro: true });
     } finally {
       setEnviando(false);
     }

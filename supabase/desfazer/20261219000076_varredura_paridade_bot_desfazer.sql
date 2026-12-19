@@ -709,6 +709,37 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.staff_atualizar_item_rapido(p_item bigint, p_preco integer DEFAULT NULL::integer, p_estoque integer DEFAULT NULL::integer, p_ativo boolean DEFAULT NULL::boolean, p_limpar_estoque boolean DEFAULT false)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_uid uuid := auth.uid();
+  v_old public.itens%rowtype;
+  v_pr  integer;
+  v_est integer;
+  v_at  boolean;
+begin
+  if not public.is_staff() then raise exception 'sem_permissao' using detail = 'Área restrita à staff.'; end if;
+  select * into v_old from public.itens where id = p_item for update;
+  if not found then raise exception 'item_nao_encontrado' using detail = 'Item não encontrado.'; end if;
+  v_pr  := coalesce(p_preco, v_old.preco);
+  v_est := case when p_limpar_estoque then null else coalesce(p_estoque, v_old.estoque) end;
+  v_at  := coalesce(p_ativo, v_old.ativo);
+  if v_pr < 0 or v_pr > 10000000 then raise exception 'valor_invalido' using detail = 'Preço inválido.'; end if;
+  if v_est is not null and (v_est < 0 or v_est > 999999) then raise exception 'valor_invalido' using detail = 'Estoque inválido.'; end if;
+
+  update public.itens set preco = v_pr, estoque = v_est, ativo = v_at where id = p_item;
+  insert into public.audit_log (ator_id, acao, alvo_tabela, alvo_id, dados_antes, dados_depois)
+  values (
+    v_uid, 'item_editado', 'itens', p_item::text,
+    jsonb_build_object('nome', v_old.nome, 'preco', v_old.preco, 'estoque', v_old.estoque, 'ativo', v_old.ativo),
+    jsonb_build_object('nome', v_old.nome, 'preco', v_pr, 'estoque', v_est, 'ativo', v_at)
+  );
+end $function$;
+
 CREATE OR REPLACE FUNCTION public.staff_entregar_todas_notas()
  RETURNS integer
  LANGUAGE plpgsql

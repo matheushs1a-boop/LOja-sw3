@@ -1149,7 +1149,8 @@ export function AppProvider({
   const recarregarDadosStaff = useCallback(async () => {
     const r = await carregarDadosStaffAction().catch(() => null);
     if (r?.ok) setJogadores(r.data.jogadores);
-  }, []);
+    else mostrarToast("Salvo, mas a lista não atualizou. Recarregue a página.", { erro: true });
+  }, [mostrarToast]);
 
   const hidratarDadosStaff = useCallback((dados: { jogadores: JogadorPerfil[] }) => {
     setJogadores(dados.jogadores);
@@ -1260,7 +1261,7 @@ export function AppProvider({
         return;
       }
       if (novoStatus === "feito") Sons.tocar("missao_selo"); // entrega validada pela staff
-      await recarregarDadosStaff();
+      void recarregarDadosStaff();
       mostrarToast(`Nota marcada como ${labelNovo}`, {
         acao: {
           label: "Desfazer",

@@ -409,6 +409,7 @@ export async function comprarItemGargantaAction(
     saldo_sryo: number;
     saldo_stoken: number;
     estoque_restante: number | null;
+    idempotente?: boolean;
   };
 
   // Quem comprou: vem do perfil (S7). O user_metadata é editável pelo próprio usuário
@@ -431,7 +432,8 @@ export async function comprarItemGargantaAction(
       .filter(Boolean)
       .join(" · ") || `Conta ${user.id.slice(0, 8)}`;
 
-  notificarDiscordStaff({
+  // Repetição da mesma compra: a staff já foi avisada na primeira.
+  if (!r.idempotente) notificarDiscordStaff({
     tipo: "compra",
     titulo: "👁️ Compra na GARGANTA (Mercado Negro)",
     descricao: `**${r.item_nome}** (${r.quantidade}x) adquirido na fenda da Garganta.`,

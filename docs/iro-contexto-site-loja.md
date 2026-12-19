@@ -28,8 +28,8 @@ O site e o bot Iro leem e escrevem no mesmo Supabase; o bot é a fonte das regra
 | `player_vars` | `user_id` (FK para `player_status`, apaga em cascata) | Coluna `vars` (jsonb) com **todas as outras** variáveis do jogador: cargos `cargo_*`, limit break, inventário e contadores da loja. |
 | `server_vars` | `guild_id` + `name` | Variáveis do servidor. Exemplo: `xpboost` (boost de XP para todos, 1 a 100). |
 | `channel_vars`, `message_vars` | `channel_id` / `message_id` + `name` | Variáveis de canal e de mensagem. O site não precisa delas. |
-| `leth_shop_stock` | `item_id` | Estoque e preço de cada item da loja. |
-| `leth_shop_log` | sem chave; ordenar por `created_at` | Histórico de compras, entregas e remoções. |
+| `leth_shop_stock` | `item_id` | Estoque e preço de cada item da loja. `quantidade` de 80 a 99 é infinita (não baixa). Quem edita nome, preço ou venda grava `editado = true`, senão o catálogo do bot desfaz. |
+| `leth_shop_log` | sem chave; ordenar por `created_at` | Histórico. `tipo`: compra, entrega, remocao, estoque, consumo, devolucao, conversao ou catalogo. `item_id` pode ser nulo na conversão. |
 | `cc_arsenal`, `levelup_*`, `vazio_*` | várias | Comandos importados e embeds do bot. O site não usa. |
 
 **Colunas de `player_status`** (todas `text`, porque o bot guarda tudo como texto, como `"-0"`, `"1.10"` ou `"nenhum"`): `nome`, `clan`, `raca`, `racadesc`, `alignment`, `alignmenttitulo`, `olho`, `sryo`, `s_token`, `essencias`, `doces`, `xp`, `nivel`, `xpboost`, `hp`, `hpextra`, `hp_maximo`, `hp_maximo_base`, `chakra`, `chakraextra`, `chakra_maximo`, `chakra_maximo_base`, `danoextra`, `defesa`, `defesamax`, `subs`, `metadechakramax`, `umquartochakramax`, `rolldef`, `rolldefadd`, `rollofe`, `rollofeadd`, `modoum`, `mododois`, `modotres`, `modogigante`, `modo1`, `modo2`, `modo3`, `modog`, as colunas de bônus `chpextra1/2/g`, `cchextra1/2/g`, `cdanextra1/2/g`, `defextra1/2/g`, e ainda `chakrasabio`, `chakraeremitaativo`, `corbarrastatus`, `fotodorgshinobi`.

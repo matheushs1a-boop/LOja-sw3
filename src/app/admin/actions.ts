@@ -391,7 +391,7 @@ export async function atualizarItemRapidoAction(entrada: unknown): Promise<Resul
 
 const item = z
   .object({
-  chave: z.string().uuid().optional(),
+    chave: z.string().uuid().optional(),
     jogadorId: z.string().uuid(),
     itemId: z.number().int().positive().safe(),
     quantidade: z.number().int().min(-999).max(999).refine((v) => v !== 0),
@@ -515,11 +515,14 @@ export async function cancelarMissaoJogador(entrada: unknown): Promise<Resultado
   return { ok: true, data: null };
 }
 
-/** Carrega lista de jogadores, notas e vendas de hoje sob demanda (só dentro de /admin). */
+/** Carrega lista de jogadores, e notas sob demanda (só dentro de /admin). */
 export async function carregarDadosStaffAction(): Promise<
-  Resultado<{ jogadores: JogadorPerfil[]; vendasHoje: number }>
+  Resultado<{ jogadores: JogadorPerfil[] }>
 > {
   const res = await carregarDadosStaffAdmin();
-  if (!res.ok) return negado;
-  return { ok: true, data: { jogadores: res.jogadores, vendasHoje: res.vendasHoje } };
+  if (!res.ok) {
+    const { supabase } = await getStaffContext();
+    return supabase ? { ok: false, mensagem: "Não foi possível carregar os dados agora. Tente de novo." } : negado;
+  }
+  return { ok: true, data: { jogadores: res.jogadores } };
 }

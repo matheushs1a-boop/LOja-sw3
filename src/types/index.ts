@@ -196,6 +196,8 @@ export interface ItemLoja {
   novo?: boolean;
   ativo?: boolean;
   ativoCatalogo?: boolean;
+  /** true quando o estoque do bot não vende (retirado ou excluído lá), mesmo ligado no catálogo. */
+  foraDeVenda?: boolean;
   /** true quando a staff já importou/gerencia as técnicas no banco (substitui o JSON estático). */
   tecnicasGerenciadas?: boolean;
   /** Pode ir para troca/venda entre players (flag da staff, migration 0053). */

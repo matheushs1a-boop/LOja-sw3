@@ -80,7 +80,7 @@ export function atualizarVitrine(atual: InitialAppData, linhas: LinhaVitrine[], 
     const ativo = item.ativoCatalogo && aVenda && (!item.eventoId || eventoAtivo);
     const desconto = Math.max(item.descontoPct ?? 0, eventoAtivo ? (evento?.descontoPct ?? 0) : 0);
     const descontoEvento = desconto > 0 ? desconto : undefined;
-    if (item.preco === preco && item.estoque === estoque && item.ativo === ativo && item.descontoEvento === descontoEvento) return item;
-    return { ...item, preco, estoque, ativo, descontoEvento };
+    if (item.preco === preco && item.estoque === estoque && item.ativo === ativo && Boolean(item.foraDeVenda) === !aVenda && item.descontoEvento === descontoEvento) return item;
+    return { ...item, preco, estoque, ativo, foraDeVenda: !aVenda, descontoEvento };
   });
 }

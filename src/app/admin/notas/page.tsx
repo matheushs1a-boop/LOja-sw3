@@ -75,8 +75,8 @@ export default function AdminNotasPage() {
       if (editandoId !== null) {
         const r = await alterarNotaStaff({ id: editandoId, texto });
         if (!r.ok) return setErro(r.mensagem);
-        await recarregarDadosStaff();
         mostrarToast("Nota atualizada.");
+        await recarregarDadosStaff();
         setNovaAberta(false);
         return;
       }

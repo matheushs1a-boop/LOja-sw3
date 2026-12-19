@@ -645,6 +645,8 @@ declare
   v_stock       public.leth_shop_stock%rowtype;
   v_preco       integer := p_preco;
   v_estoque     integer := coalesce(p_estoque, 0);
+  v_manter_ativo boolean := 'ativo' = any (coalesce(p_manter, '{}'));
+  v_ativo       boolean := coalesce(p_ativo, true);
 begin
   if not public.is_moderador() then
     raise exception 'sem_permissao' using detail = 'Só a staff pode salvar itens.';
@@ -743,7 +745,8 @@ begin
              valor = coalesce(v_preco, valor),
              quantidade = v_estoque,
              editado = true,
-             ativo = coalesce(p_ativo, true),
+             excluido = excluido and (v_manter_ativo or not v_ativo),
+             ativo = case when v_manter_ativo then ativo else v_ativo end,
              atualizado_em = now(),
              atualizado_por = v_staff
        where item_id = v_codigo;
@@ -761,7 +764,7 @@ begin
            evento_id = p_evento_id,
            icone = v_icone,
            imagem_url = v_imagem_url,
-           ativo = coalesce(p_ativo, true)
+           ativo = case when v_manter_ativo then ativo else v_ativo end
      where id = p_id
      returning id into v_id;
   end if;
@@ -838,7 +841,7 @@ begin
   select leth_item_id into v_codigo from public.itens where id = p_id for update;
   if not found then raise exception 'item_nao_encontrado'; end if;
   if v_codigo is not null then
-    update public.leth_shop_stock set ativo = p_ativo, editado = true, atualizado_em = now(),
+    update public.leth_shop_stock set ativo = p_ativo, excluido = excluido and not p_ativo, editado = true, atualizado_em = now(),
       atualizado_por = public.iro_discord_id(auth.uid()) where item_id = v_codigo;
   end if;
   update public.itens set ativo = p_ativo where id = p_id;
@@ -889,6 +892,49 @@ begin
   return true;
 end;
 $function$;
+
+CREATE OR REPLACE FUNCTION public.staff_atualizar_item_rapido(p_item bigint, p_preco integer DEFAULT NULL::integer, p_estoque integer DEFAULT NULL::integer, p_ativo boolean DEFAULT NULL::boolean, p_limpar_estoque boolean DEFAULT false)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_uid uuid := auth.uid();
+  v_old public.itens%rowtype;
+  v_pr  integer;
+  v_est integer;
+  v_at  boolean;
+begin
+  if not public.is_staff() then raise exception 'sem_permissao' using detail = 'Área restrita à staff.'; end if;
+  select * into v_old from public.itens where id = p_item for update;
+  if not found then raise exception 'item_nao_encontrado' using detail = 'Item não encontrado.'; end if;
+  v_pr  := coalesce(p_preco, v_old.preco);
+  v_est := case when p_limpar_estoque then null else coalesce(p_estoque, v_old.estoque) end;
+  v_at  := coalesce(p_ativo, v_old.ativo);
+  if v_pr < 0 or v_pr > 10000000 then raise exception 'valor_invalido' using detail = 'Preço inválido.'; end if;
+  if v_est is not null and (v_est < 0 or v_est > 999999) then raise exception 'valor_invalido' using detail = 'Estoque inválido.'; end if;
+
+  update public.itens set preco = v_pr, estoque = v_est, ativo = v_at where id = p_item;
+  -- Quem cobra é leth_shop_stock: sem isto a edição rápida mudava só o catálogo.
+  if v_old.leth_item_id is not null then
+    update public.leth_shop_stock
+       set valor = coalesce(p_preco, valor),
+           quantidade = case when p_limpar_estoque then 99 else coalesce(p_estoque, quantidade) end,
+           ativo = coalesce(p_ativo, ativo),
+           excluido = excluido and not coalesce(p_ativo, false),
+           editado = true,
+           atualizado_em = now(),
+           atualizado_por = coalesce((select discord_id from public.profiles where id = v_uid), v_uid::text)
+     where item_id = v_old.leth_item_id;
+  end if;
+  insert into public.audit_log (ator_id, acao, alvo_tabela, alvo_id, dados_antes, dados_depois)
+  values (
+    v_uid, 'item_editado', 'itens', p_item::text,
+    jsonb_build_object('nome', v_old.nome, 'preco', v_old.preco, 'estoque', v_old.estoque, 'ativo', v_old.ativo),
+    jsonb_build_object('nome', v_old.nome, 'preco', v_pr, 'estoque', v_est, 'ativo', v_at)
+  );
+end $function$;
 
 -- ---------- 5. "Marcar todas como entregues" gravava colunas que não existem ----------
 CREATE OR REPLACE FUNCTION public.staff_entregar_todas_notas()
@@ -1068,7 +1114,8 @@ begin
     if v_op.operacao <> p_operacao or v_op.args <> p_args then
       raise exception 'chave_reutilizada' using detail = 'Os dados mudaram. Recarregue a página e tente de novo.';
     end if;
-    return v_op.resultado;
+    return case when jsonb_typeof(v_op.resultado) = 'object'
+      then v_op.resultado || '{"idempotente": true}'::jsonb else v_op.resultado end;
   end if;
 
   v_res := case p_operacao

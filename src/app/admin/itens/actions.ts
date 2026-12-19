@@ -19,7 +19,7 @@ const item = z.object({
   raridade: z.enum(["comum", "raro", "epico", "lendario"]),
   /** null só quando "preco" está em `manter`. */
   preco: z.number().int().min(1).max(10_000_000).nullable(),
-  manter: z.array(z.enum(["preco", "estoque"])).max(2).optional(),
+  manter: z.array(z.enum(["preco", "estoque", "ativo"])).max(3).optional(),
   estoque: z.number().int().min(0).max(999_999).nullable(),
   descontoPct: z.number().int().min(0).max(90).optional(),
   limitePorJogador: z.number().int().min(1).max(9999).nullable().optional(),

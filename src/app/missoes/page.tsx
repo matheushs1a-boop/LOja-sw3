@@ -79,6 +79,7 @@ export default function MissoesPage() {
 
   const [missoes, setMissoes] = useState<MissaoPainel[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [falhou, setFalhou] = useState(false);
   const [ocupadoId, setOcupadoId] = useState<number | null>(null);
   const [agoraMs, setAgoraMs] = useState(() => Date.now());
   const diferencaServidorRef = useRef(0);
@@ -98,10 +99,15 @@ export default function MissoesPage() {
         diferencaServidorRef.current = res.data.servidorAgoraMs - Date.now();
         setAgoraMs(res.data.servidorAgoraMs);
         setMissoes(res.data.missoes);
+        setFalhou(false);
       } else {
+        ultimaLeituraRef.current = 0;
+        setFalhou(true);
         mostrarToast(res.mensagem, { erro: true });
       }
     } catch {
+      ultimaLeituraRef.current = 0;
+      setFalhou(true);
       mostrarToast("Não foi possível carregar as missões agora. Tente de novo em instantes.", { erro: true });
     } finally {
       setCarregando(false);
@@ -354,6 +360,15 @@ export default function MissoesPage() {
           {[1, 2, 3].map((n) => (
             <div key={n} className="sk-manga" style={{ height: 185 }} />
           ))}
+        </div>
+      ) : missoesResolvidas.length === 0 && falhou ? (
+        <div className="empty" role="alert">
+          <b>
+            <NarutoText>Não deu para carregar as missões</NarutoText>
+          </b>
+          <button type="button" className="btn sm" onClick={() => void sincronizarServidor()}>
+            Tentar de novo
+          </button>
         </div>
       ) : missoesResolvidas.length === 0 ? (
         <div className="empty">
