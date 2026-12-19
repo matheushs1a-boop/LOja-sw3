@@ -29,17 +29,24 @@ const ModalEscolhaFanmade = dynamic(
 import { MoedaRyo, MoedaRyoBot } from "@/components/MoedaRyo";
 import { HistoricoRyoBot } from "@/components/HistoricoRyoBot";
 import {
-  ehItemFanmade,
+  CLAS_OPCOES,
   ehTipoGiroRoleta,
   FANMADES_OPCOES,
   GIROS,
+  ITEM_CLA_ESCOLHA,
   ITEM_FANMADE_ESCOLHA,
+  tipoEscolhaDoItem,
   tipoGiroDoItem,
+  type EscolhaSalva,
   type FanmadeSalva,
+  type TipoEscolhaDireta,
   type TipoGiro,
   type TipoGiroRoleta,
 } from "@/lib/giros";
-import { minhasFanmadesAction } from "@/app/perfil/giros-actions";
+import {
+  meusClasEscolhidosAction,
+  minhasFanmadesAction,
+} from "@/app/perfil/giros-actions";
 import { ITEM_TUBO_CELULAS, iconeEhImagem } from "@/lib/spin-clas";
 import { carregarSpinClasAction, girarClaAction } from "@/app/spin/actions";
 import type { FonteGiro } from "@/components/ModalGiro";
@@ -82,10 +89,15 @@ export default function PerfilPage() {
   const [sincronizandoDiscord, setSincronizandoDiscord] = useState(false);
   const router = useRouter();
   const [giro, setGiro] = useState<TipoGiroRoleta | null>(null);
-  const [fanmadeAberto, setFanmadeAberto] = useState(
-    () => searchParams.get("escolher") === "fanmade" || searchParams.get("girar") === "fanmade",
-  );
+  const [escolhaAberta, setEscolhaAberta] = useState<TipoEscolhaDireta | null>(() => {
+    const escolher = searchParams.get("escolher");
+    const tipo = searchParams.get("girar");
+    if (escolher === "fanmade" || tipo === "fanmade") return "fanmade";
+    if (escolher === "cla" || tipo === "cla") return "cla";
+    return null;
+  });
   const [fanmadesSalvas, setFanmadesSalvas] = useState<FanmadeSalva[]>([]);
+  const [clasSalvos, setClasSalvos] = useState<EscolhaSalva[]>([]);
   // Spin de Clãs: mesma roleta dos outros giros, com clãs e sorteio do banco (0045).
   const [spinCla, setSpinCla] = useState<{ fonte: FonteGiro; quantidade: number } | null>(null);
   const [abrindoSpinCla, setAbrindoSpinCla] = useState(false);
@@ -102,6 +114,11 @@ export default function PerfilPage() {
     minhasFanmadesAction()
       .then((r) => {
         if (vivo && r.ok) setFanmadesSalvas(r.fanmades);
+      })
+      .catch(() => {});
+    meusClasEscolhidosAction()
+      .then((r) => {
+        if (vivo && r.ok) setClasSalvos(r.clas);
       })
       .catch(() => {});
     return () => {
@@ -155,7 +172,13 @@ export default function PerfilPage() {
     const escolher = searchParams.get("escolher");
     const tipo = searchParams.get("girar");
     if (escolher === "fanmade" || tipo === "fanmade") {
-      const raf = requestAnimationFrame(() => setFanmadeAberto(true));
+      const raf = requestAnimationFrame(() => setEscolhaAberta("fanmade"));
+      router.replace("/perfil", { scroll: false });
+      router.refresh();
+      return () => cancelAnimationFrame(raf);
+    }
+    if (escolher === "cla" || tipo === "cla") {
+      const raf = requestAnimationFrame(() => setEscolhaAberta("cla"));
       router.replace("/perfil", { scroll: false });
       router.refresh();
       return () => cancelAnimationFrame(raf);
@@ -304,7 +327,8 @@ export default function PerfilPage() {
   );
   const totalItens =
     inventario.reduce((acc, item) => acc + item.quantidade, 0) +
-    fanmadesSalvas.length;
+    fanmadesSalvas.length +
+    clasSalvos.length;
 
   return (
     <section id="p-perfil">
@@ -602,12 +626,41 @@ export default function PerfilPage() {
                       </div>
                     </section>
                   ) : null}
+                  {clasSalvos.length > 0 ? (
+                    <section className="inv-fanmades" aria-label="Clãs escolhidos no inventário">
+                      <div className="inv-fanmades-topo">
+                        <h3>
+                          <NarutoText>Clãs no inventário</NarutoText>
+                          <span className="inv-fanmades-cont">
+                            {clasSalvos.length}/{CLAS_OPCOES.length}
+                          </span>
+                        </h3>
+                      </div>
+                      <div className="inv">
+                        {clasSalvos.map((cla) => (
+                          <div className="inv-item inv-item-cla" key={`cla-${cla.codigo}`}>
+                            <ThumbItem
+                              src={cla.imagem || null}
+                              size={44}
+                              className="inv-item-imagem"
+                              fallback={<SwIcon name="spiral" />}
+                            />
+                            <span>
+                              {cla.nome}
+                              <small>Clã · Salvo no inventário</small>
+                            </span>
+                            <span className="inv-fanmade-tag">Salvo</span>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  ) : null}
                   {inventario.length > 0 ? (
                     <>
                       <div className="inv">
                         {inventario.slice(0, limiteInv).map((item) => {
                           const tipo = tipoGiroDoItem(item.lethItemId);
-                          const ehFanmade = ehItemFanmade(item.lethItemId);
+                          const tipoEscolha = tipoEscolhaDoItem(item.lethItemId);
                           const tipoRoleta = ehTipoGiroRoleta(tipo) ? tipo : undefined;
                           const tuboCelulas = item.lethItemId === ITEM_TUBO_CELULAS;
                           return (
@@ -648,11 +701,11 @@ export default function PerfilPage() {
                                   <NarutoText>Girar</NarutoText>
                                 </button>
                               ) : null}
-                              {ehFanmade ? (
+                              {tipoEscolha ? (
                                 <button
                                   type="button"
                                   className="btn sm"
-                                  onClick={() => setFanmadeAberto(true)}
+                                  onClick={() => setEscolhaAberta(tipoEscolha)}
                                 >
                                   <NarutoText>Escolher</NarutoText>
                                 </button>
@@ -681,7 +734,7 @@ export default function PerfilPage() {
                         </div>
                       ) : null}
                     </>
-                  ) : fanmadesSalvas.length === 0 ? (
+                  ) : fanmadesSalvas.length === 0 && clasSalvos.length === 0 ? (
                     <div className="empty">
                       <b>
                         <NarutoText>Inventário vazio</NarutoText>
@@ -748,20 +801,33 @@ export default function PerfilPage() {
         </div>
       </div>
 
-      {fanmadeAberto ? (
+      {escolhaAberta ? (
         <ModalEscolhaFanmade
+          key={escolhaAberta}
+          tipo={escolhaAberta}
           quantidade={
-            inventario.find((item) => item.lethItemId === ITEM_FANMADE_ESCOLHA)
-              ?.quantidade ?? 0
+            inventario.find(
+              (item) =>
+                item.lethItemId ===
+                (escolhaAberta === "fanmade" ? ITEM_FANMADE_ESCOLHA : ITEM_CLA_ESCOLHA),
+            )?.quantidade ?? 0
           }
-          salvas={fanmadesSalvas}
-          onFechar={() => setFanmadeAberto(false)}
+          salvas={escolhaAberta === "fanmade" ? fanmadesSalvas : clasSalvos}
+          onFechar={() => setEscolhaAberta(null)}
           onEscolhida={(nova) => {
-            setFanmadesSalvas((anterior) =>
-              anterior.some((item) => item.codigo === nova.codigo)
-                ? anterior
-                : [nova, ...anterior],
-            );
+            if (escolhaAberta === "fanmade") {
+              setFanmadesSalvas((anterior) =>
+                anterior.some((item) => item.codigo === nova.codigo)
+                  ? anterior
+                  : [nova, ...anterior],
+              );
+            } else {
+              setClasSalvos((anterior) =>
+                anterior.some((item) => item.codigo === nova.codigo)
+                  ? anterior
+                  : [nova, ...anterior],
+              );
+            }
           }}
         />
       ) : null}

@@ -168,7 +168,7 @@
   },
   "cla": {
     "item": "002",
-    "titulo": "Giro de Clã",
+    "titulo": "Escolha de Clã",
     "opcoes": [
       {
         "id": "aburame",
@@ -189,16 +189,34 @@
         "imagem": "/giros/cla-akimichi.webp"
       },
       {
+        "id": "amagiri",
+        "nome": "Amagiri",
+        "peso": 1,
+        "imagem": "/giros/cla-amagiri.webp"
+      },
+      {
         "id": "bakurei",
         "nome": "Bakurei",
         "peso": 1,
         "imagem": "/giros/cla-bakurei.webp"
       },
       {
+        "id": "chinoike",
+        "nome": "Chinoike",
+        "peso": 1,
+        "imagem": "/giros/cla-chinoike.webp"
+      },
+      {
         "id": "funato",
         "nome": "Funato",
         "peso": 1,
         "imagem": "/giros/cla-funato.webp"
+      },
+      {
+        "id": "fuuma",
+        "nome": "Fuuma",
+        "peso": 1,
+        "imagem": "/giros/cla-fuuma.webp"
       },
       {
         "id": "haruno",
@@ -223,6 +241,12 @@
         "nome": "Hoshigaki",
         "peso": 1,
         "imagem": "/giros/cla-hoshigaki.webp"
+      },
+      {
+        "id": "hoshikage",
+        "nome": "Hoshikage",
+        "peso": 1,
+        "imagem": "/giros/cla-hoshikage.webp"
       },
       {
         "id": "hozuki",
@@ -273,10 +297,28 @@
         "imagem": "/giros/cla-kaguya.webp"
       },
       {
+        "id": "kamaitachi",
+        "nome": "Kamaitachi",
+        "peso": 1,
+        "imagem": "/giros/cla-kamaitachi.webp"
+      },
+      {
         "id": "kamizuru",
         "nome": "Kamizuru",
         "peso": 1,
         "imagem": "/giros/cla-kamizuru.webp"
+      },
+      {
+        "id": "kazekage",
+        "nome": "Kazekage",
+        "peso": 1,
+        "imagem": "/giros/cla-kazekage.webp"
+      },
+      {
+        "id": "kenichi",
+        "nome": "Kenichi",
+        "peso": 1,
+        "imagem": "/giros/cla-kenichi.webp"
       },
       {
         "id": "konihata",
@@ -297,16 +339,52 @@
         "imagem": "/giros/cla-lee.webp"
       },
       {
+        "id": "maito",
+        "nome": "Maito",
+        "peso": 1,
+        "imagem": "/giros/cla-maito.webp"
+      },
+      {
+        "id": "mitsash",
+        "nome": "Mitsash",
+        "peso": 1,
+        "imagem": "/giros/cla-mitsash.webp"
+      },
+      {
         "id": "momochi",
         "nome": "Momochi",
         "peso": 1,
         "imagem": "/giros/cla-momochi.webp"
       },
       {
+        "id": "namikaze",
+        "nome": "Namikaze",
+        "peso": 1,
+        "imagem": "/giros/cla-namikaze.webp"
+      },
+      {
         "id": "nara",
         "nome": "Nara",
         "peso": 1,
         "imagem": "/giros/cla-nara.webp"
+      },
+      {
+        "id": "onikuma",
+        "nome": "Onikuma",
+        "peso": 1,
+        "imagem": "/giros/cla-onikuma.webp"
+      },
+      {
+        "id": "otenki",
+        "nome": "Otenki",
+        "peso": 1,
+        "imagem": "/giros/cla-otenki.webp"
+      },
+      {
+        "id": "rinha",
+        "nome": "Rinha",
+        "peso": 1,
+        "imagem": "/giros/cla-rinha.webp"
       },
       {
         "id": "sarutobi",
@@ -325,6 +403,42 @@
         "nome": "Shiin",
         "peso": 1,
         "imagem": "/giros/cla-shiin.webp"
+      },
+      {
+        "id": "shimura",
+        "nome": "Shimura",
+        "peso": 1,
+        "imagem": "/giros/cla-shimura.webp"
+      },
+      {
+        "id": "shirogane",
+        "nome": "Shirogane",
+        "peso": 1,
+        "imagem": "/giros/cla-shirogane.webp"
+      },
+      {
+        "id": "suikazan",
+        "nome": "Suikazan",
+        "peso": 1,
+        "imagem": "/giros/cla-suikazan.webp"
+      },
+      {
+        "id": "taketori",
+        "nome": "Taketori",
+        "peso": 1,
+        "imagem": "/giros/cla-taketori.webp"
+      },
+      {
+        "id": "tatsushiru",
+        "nome": "Tatsushiru",
+        "peso": 1,
+        "imagem": "/giros/cla-tatsushiru.webp"
+      },
+      {
+        "id": "tenro",
+        "nome": "Tenro",
+        "peso": 1,
+        "imagem": "/giros/cla-tenro.webp"
       },
       {
         "id": "terumi",
@@ -351,16 +465,34 @@
         "imagem": "/giros/cla-uzumaki.webp"
       },
       {
+        "id": "watari",
+        "nome": "Watari Ninja",
+        "peso": 1,
+        "imagem": "/giros/cla-watari.webp"
+      },
+      {
         "id": "yamanaka",
         "nome": "Yamanaka",
         "peso": 1,
         "imagem": "/giros/cla-yamanaka.webp"
       },
       {
+        "id": "yamanazaki",
+        "nome": "Yamanazaki",
+        "peso": 1,
+        "imagem": "/giros/cla-yamanazaki.webp"
+      },
+      {
         "id": "yuki",
         "nome": "Yuki",
         "peso": 1,
         "imagem": "/giros/cla-yuki.webp"
+      },
+      {
+        "id": "yuuih",
+        "nome": "Yuuih",
+        "peso": 1,
+        "imagem": "/giros/cla-yuuih.webp"
       }
     ]
   },

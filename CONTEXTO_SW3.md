@@ -227,3 +227,24 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
   1. Revisão do Claude (O2) e teste da migration `0076` (e desfazer) em PGlite antes de aplicar no banco de produção (B1, B2, B5).
   2. Rodar `npm run test:consumo` completo e `npm run build` com Node 22 (máquina ainda está com Node 18.19.1).
   3. Teste visual ao vivo no navegador (390 px e desktop, claro e escuro) e fluxo completo logado com um item `004` real após aplicar a migration `0076`.
+
+## 16. Escolha direta de Clã no inventário — item 002 (19/12/2026, Antigravity, branch `feat/cla-escolha`)
+
+- **O que mudou e por quê:** a pedido do Matheus, o item `002` (*Escolher Clã*) também deixou de ser sorteio aleatório e passou a usar a janela de escolha direta com os **54 clãs** (todos os 53 clãs do Spin de Clãs + Hoshigaki, cada um com seu brasão em `public/giros/cla-*.webp`). O **Spin de Clãs** (item `005` / Tubo de Células / `spin_clas` / `girar_cla`) permanece intacto (regra E4).
+- **Banco (0077, pendente de aplicar — B5):**
+  - `supabase/migrations/20261219000077_cla_escolha.sql` + desfazer em `supabase/desfazer/20261219000077_cla_escolha_desfazer.sql`.
+  - Insere os 22 clãs adicionais em `giro_opcoes` (`tipo = 'cla'`, `on conflict do nothing`), somando 54 clãs sem alterar nenhum registro existente.
+  - RPC `escolher_cla(p_codigo text, p_chave uuid)`: transacional (`for update` em `profiles` e `player_vars`), idempotente por `p_chave`, bloqueia clã repetido (`cla_ja_obtido`), consome 1 unidade de `leth_shop_002`, salva em `giros_jogador` (`tipo = 'cla'`), abre nota para a staff em `player_notes` e grava em `audit_log`.
+  - RPC `clas_escolhidos_jogador(p_jogador uuid default null)`: devolve os clãs salvos do próprio jogador (ou de qualquer jogador para staff), deduplicados, `limit 60`.
+  - `executar_giro` passa a recusar também `p_tipo = 'cla'` no banco (mantendo apenas `kekkei` / item `072` no sorteio).
+- **Site:**
+  - `ModalEscolhaFanmade.tsx` + `fanmade-escolha.css`: reaproveitados para `tipo = "fanmade" | "cla"`, agora com campo de busca sem acento/maiúscula e rolagem interna para os 54 clãs.
+  - `src/app/perfil/page.tsx`: botão **Escolher** no item `002`, seção **Clãs no inventário** (`X/54`) e suporte a `/perfil?escolher=cla` (e `/perfil?girar=cla`).
+  - `src/app/perfil/giros-actions.ts`: `meusClasEscolhidosAction`, `escolherClaAction` (com fallback seguro enquanto a 0077 não rodar) e bloqueio de `cla` em `girarAction`.
+  - `src/lib/giros.ts`, `src/data/giros.json`, `src/data/golpes/complementos-iro.json`, `ModalCompra.tsx`, `LojaItemCliente.tsx`: catálogo dos 54 clãs e textos da loja/pós-compra atualizados para "Escolha de Clã" / "Escolher agora".
+- **Testes feitos:** `npm run typecheck` (0 erros), `eslint` nos arquivos alterados (0 erros, 0 avisos novos), `scripts/testar-egress.mjs` (5/5), verificações estáticas de consumo e conferência automatizada dos 54 clãs (JSON, imagens WebP e SQL 0014 + 0077).
+- **Não testado / falta:**
+  1. Revisão do Claude (O2), teste em PGlite e aplicação das migrations `0076` e `0077` no Supabase (B1, B2, B5).
+  2. Rodar `npm run test:consumo` completo e `npm run build` com Node 22.
+  3. Teste visual ao vivo (390 px e desktop, claro e escuro) e escolha real de item `002` após aplicar a `0077`.
+  4. O texto curto `"Roll de Clã Aleatório"` que aparece no cartão do item `002` na vitrine vem da descrição salva no banco (`public.itens`); a staff pode ajustar pelo editor do item na loja/painel.

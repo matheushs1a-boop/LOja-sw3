@@ -58,11 +58,56 @@
   font-size: 0.78rem;
 }
 
+.fm-busca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fm-busca input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 2.5px solid var(--ol);
+  background: var(--paper-2);
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.fm-busca input::placeholder {
+  color: var(--text-2);
+  opacity: 0.8;
+}
+
+.fm-busca input:focus-visible {
+  outline: 3px solid var(--acc-b);
+  outline-offset: 1px;
+}
+
+.fm-grid-scroll {
+  max-height: min(46dvh, 380px);
+  overflow-y: auto;
+  padding: 4px 4px 6px;
+  margin: -4px -4px -6px;
+}
+
 .fm-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   text-align: center;
+}
+
+.fm-vazio {
+  padding: 20px 12px;
+  border-radius: 12px;
+  border: 2px dashed var(--ol);
+  background: var(--paper-2);
+  color: var(--text-2);
+  font-size: 0.88rem;
+  font-weight: 600;
 }
 
 @media (min-width: 560px) {
@@ -273,7 +318,12 @@
   --rc: var(--epico);
 }
 
-.inv-item-fanmade .inv-item-imagem {
+.inv-item-cla {
+  --rc: var(--raro);
+}
+
+.inv-item-fanmade .inv-item-imagem,
+.inv-item-cla .inv-item-imagem {
   object-fit: contain;
   padding: 2px;
   background: var(--paper-2);
@@ -285,7 +335,7 @@
   padding: 3px 8px;
   border-radius: 7px;
   border: 2px solid var(--ol);
-  background: color-mix(in srgb, var(--epico) 18%, var(--paper-2));
+  background: color-mix(in srgb, var(--rc, var(--epico)) 18%, var(--paper-2));
   color: var(--text);
   font-size: 0.72rem;
   font-weight: 800;

@@ -91,6 +91,8 @@ export function ModalCompra({
 
   const tipoGiro = tipoGiroDoItem(item.lethItemId);
   const ehFanmade = tipoGiro === "fanmade";
+  const ehClaEscolha = tipoGiro === "cla";
+  const ehEscolha = ehFanmade || ehClaEscolha;
   const tuboCelulas = item.lethItemId === ITEM_TUBO_CELULAS;
   const precoFinal = calcularPrecoExibicao(item, descontoCupom);
   const total = precoFinal * quantidade;
@@ -217,9 +219,11 @@ export function ModalCompra({
             {" "}
             {ehFanmade
               ? "Gostaria de escolher sua Kekkei Fanmade agora ou guardar no inventário?"
-              : tipoGiro
-                ? "Gostaria de girar agora ou guardar no inventário?"
-                : "A staff recebeu a nota de entrega no RP."}
+              : ehClaEscolha
+                ? "Gostaria de escolher seu clã agora ou guardar no inventário?"
+                : tipoGiro
+                  ? "Gostaria de girar agora ou guardar no inventário?"
+                  : "A staff recebeu a nota de entrega no RP."}
           </p>
           <div className="acts">
             <button
@@ -234,8 +238,8 @@ export function ModalCompra({
               href={
                 tuboCelulas
                   ? "/perfil?girar=clas"
-                  : ehFanmade
-                    ? "/perfil?escolher=fanmade"
+                  : ehEscolha
+                    ? `/perfil?escolher=${tipoGiro}`
                     : tipoGiro
                       ? `/perfil?girar=${tipoGiro}`
                       : "/perfil"
@@ -243,7 +247,7 @@ export function ModalCompra({
               className="btn"
             >
               <NarutoText>
-                {ehFanmade
+                {ehEscolha
                   ? "Escolher agora"
                   : tipoGiro || tuboCelulas
                     ? "Girar agora"
@@ -513,9 +517,11 @@ export function ModalCompra({
                 ? "Escolha outra moeda ou use \"Juntar\" para pagar com S Ryō e S Token."
                 : ehFanmade
                   ? "Use uma unidade no inventário para escolher sua Kekkei Fanmade."
-                  : tipoGiro
-                    ? "Use os giros no inventário."
-                    : "A staff entrega o item no RP depois da compra."}
+                  : ehClaEscolha
+                    ? "Use uma unidade no inventário para escolher seu clã."
+                    : tipoGiro
+                      ? "Use os giros no inventário."
+                      : "A staff entrega o item no RP depois da compra."}
           </p>
 
           {!comprando && !compraPendente ? <p className="hint" style={{ marginTop: 8 }}>
