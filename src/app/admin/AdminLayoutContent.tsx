@@ -36,7 +36,7 @@ function Conteudo({ children }: { children: React.ReactNode }) {
             {SUBTITULOS[secao]
               ? SUBTITULOS[secao]
               : ehAuditoria
-              ? "Tudo o que a staff fez, com autor, horário e valores."
+              ? "Histórico do site: data, horário (Brasília), quem fez, compras e o que mudou (antes e depois)."
               : ehGarganta
                 ? "Configure o Mercado Negro clandestino do SW3 e spawne rachaduras da Garganta escondidas nas abas."
                 : "Conduza o combate/RAID ao vivo com Boss, passivas, roda de turnos e fichas."}

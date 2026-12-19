@@ -387,6 +387,23 @@ export interface RegistroAuditoria {
   criadoEmIso?: string;
 }
 
+export interface PerfilAuditoriaRelacionado {
+  nome: string;
+  usuario?: string | null;
+}
+
+export interface RegistroAuditoriaDetalhePayload {
+  valorAnterior: string;
+  valorNovo: string;
+  acaoCodigo?: string | null;
+  alvoTabela?: string | null;
+  alvoId?: string | null;
+  criadoEmIso?: string | null;
+  dadosAntes?: unknown;
+  dadosDepois?: unknown;
+  perfisRelacionados?: Record<string, PerfilAuditoriaRelacionado>;
+}
+
 export interface EventoAgenda {
   id: string;
   nome: string;
