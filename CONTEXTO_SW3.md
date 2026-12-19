@@ -285,3 +285,11 @@ A loja de S Ryō tinha página do item (descrição longa, notas, técnicas, edi
 - **Numeração:** havia duas 0076 e duas 0077. As da varredura viraram **0078** e **0079** (já aplicadas; só mudou o nome do arquivo).
 - **Testes:** bot: 89/89 em `test_levels.py` (7 novos). Site, com Node 22: `tsc`, `eslint` (0 erros), `test:consumo` 19/19, auditoria 7/7, build.
 - **Não testado:** telas logadas (auditoria, escolhas, painel da staff) e o bot no ar.
+
+## Imagem da moeda Ryō (19/12/2026, Claude, branch `claude/moeda-ryo`)
+
+- `/arte/ryo.webp` agora é a moeda dourada com furo quadrado (pedido do dono); a nota verde ficou em `/arte/ryo-nota.webp`. S Ryō e S Token não mudaram (E2).
+- Loja de Ryō, Modo Staff: botão **Moeda** (`EditorMoedaRyo.tsx`) troca a imagem no site inteiro: Moeda, Nota ou imagem enviada (`item-midia`).
+- **Migration `0083` (pendente):** coluna `loja_config.ryo_imagem_url` e `staff_ryo_imagem_salvar` (admin, dono e Mod, como o resto da Loja de Ryō). Sem ela o site mostra a moeda nova, mas o botão não salva. Não depende das 0080 a 0082.
+- A imagem vem junto do catálogo (mesmo cache): uma leitura pequena a mais por renovação.
+- **Testado:** 0083 em PGlite (permissão, endereço inválido, auditoria, desfazer), troca real no Firefox com duas contas, 390 px e computador, claro e escuro. **Não testado:** envio de arquivo ao Storage real.

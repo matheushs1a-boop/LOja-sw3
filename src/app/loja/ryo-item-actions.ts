@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { invalidarCachePublico } from "@/lib/supabase/cache-publico";
 import { getModeradorContext } from "@/lib/supabase/staff";
 import { mensagemDoErro, type Resultado } from "@/lib/supabase/erros";
 
@@ -259,5 +260,19 @@ export async function ordenarSecoesRyo(entrada: unknown): Promise<Resultado<null
   if (!supabase) return negado;
   const { error } = await supabase.rpc("staff_ryo_secoes_ordem", { p_ids: parsed.data.ids });
   if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível mudar a ordem.") };
+  return { ok: true, data: null };
+}
+
+// ---------------------------------------------------------------- Imagem da moeda Ryō (0083)
+/** null = imagem padrão. O endereço é conferido de novo no banco. */
+export async function salvarImagemRyo(entrada: unknown): Promise<Resultado<null>> {
+  const parsed = z.object({ url: z.string().trim().min(1).max(500).nullable() }).strict().safeParse(entrada);
+  if (!parsed.success) return invalido;
+  const { supabase } = await getModeradorContext();
+  if (!supabase) return negado;
+  const { error } = await supabase.rpc("staff_ryo_imagem_salvar", { p_url: parsed.data.url });
+  if (error) return { ok: false, mensagem: mensagemDoErro(error, "Não foi possível trocar a imagem da moeda.") };
+  await invalidarCachePublico(["catalogo"]);
+  revalidatePath("/", "layout");
   return { ok: true, data: null };
 }

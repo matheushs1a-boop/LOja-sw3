@@ -338,6 +338,46 @@ html[data-mode="escuro"] .ryo-sec-h h3 {
   width: 15px;
   height: 15px;
 }
+.ryo-moedas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 10px;
+}
+.ryo-moeda-op {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 112px;
+  padding: 10px;
+  border: 2.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.86rem;
+  text-align: center;
+  cursor: pointer;
+}
+.ryo-moeda-op[aria-pressed="true"] {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 2px var(--acc);
+}
+.ryo-moeda-op:focus-visible,
+.ryo-moeda-op:focus-within {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
+}
+.ryo-moeda-op img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+.ryo-moeda-op svg {
+  width: 32px;
+  height: 32px;
+}
 .ryo-secoes-lista {
   list-style: none;
   margin: 0 0 var(--esp-3, 12px);

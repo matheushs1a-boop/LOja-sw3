@@ -14,7 +14,7 @@ import { rotuloCategoria, textoRequisito, usosTexto } from "@/lib/loja-ryo";
 import { comprarItemRyo, type ContaRyo, type ItemRyo } from "@/app/loja/ryo-actions";
 import "./loja-ryo.css";
 
-/** Moeda Ryō do bot (nota verde). Não usa o ícone do S Ryō, para as moedas não se confundirem. */
+/** Moeda Ryō do bot. Não usa o ícone do S Ryō, para as moedas não se confundirem. */
 const Ryo = MoedaRyoBot;
 
 /** Thumb do item: a imagem cadastrada no bot ou, sem ela, a ilustração gerada pelo nome e pela descrição. */

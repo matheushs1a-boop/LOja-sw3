@@ -153,10 +153,13 @@ function enxugarItem(item: ItemLoja): ItemLoja {
 }
 
 async function montarCatalogo(supabase: SupabaseClient) {
-  const [{ itensRes, eventosRes }, vitrineRes] = await Promise.all([
+  const [{ itensRes, eventosRes }, vitrineRes, configRes] = await Promise.all([
     lerMetadados(supabase),
     supabase.rpc("vitrine_iro"),
+    // Só enfeite: se falhar (ou sem a 0083), a moeda Ryō usa a imagem padrão.
+    supabase.from("loja_config").select("ryo_imagem_url").limit(1).maybeSingle(),
   ]);
+  const ryoImagemUrl = (configRes.data?.ryo_imagem_url as string | null | undefined) ?? null;
   const catalogoIndisponivel = Boolean(itensRes.error || vitrineRes.error);
   const leituraFalhou = Boolean(catalogoIndisponivel || eventosRes.error);
   const nowMs = Date.now();
@@ -270,7 +273,7 @@ async function montarCatalogo(supabase: SupabaseClient) {
     };
   });
 
-  return { itens: itensBrutos, eventos, catalogoIndisponivel, leituraFalhou };
+  return { itens: itensBrutos, eventos, catalogoIndisponivel, leituraFalhou, ryoImagemUrl };
 }
 
 
