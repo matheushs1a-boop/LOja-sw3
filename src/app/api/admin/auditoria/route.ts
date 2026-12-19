@@ -1,7 +1,15 @@
 import { getStaffContext } from "@/lib/supabase/staff";
 import { getSupabaseSession } from "@/lib/supabase/server";
-import { rotuloAuditoria, TIPOS_AUDITORIA } from "@/lib/auditoria";
-import type { RegistroAuditoria } from "@/types";
+import {
+  analisarMudancaAuditoria,
+  categoriaVisualAuditoria,
+  descreverAcaoAuditoria,
+  descreverAlvoAuditoria,
+  formatarDataHoraAuditoria,
+  parsearAcaoAuditoria,
+  TIPOS_AUDITORIA,
+} from "@/lib/auditoria";
+import type { PerfilAuditoriaRelacionado, RegistroAuditoria, RegistroAuditoriaDetalhePayload } from "@/types";
 
 const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const exportacoes = new Map<string, AbortController>();
@@ -9,7 +17,14 @@ const ID = /^[1-9]\d{0,18}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const DATA_BR = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
+  timeZone: "America/Sao_Paulo",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
 });
 
 function dataValida(data: string | null) {
@@ -38,6 +53,40 @@ function celulaCsv(valor: string) {
   return `"${texto.replace(/"/g, '""')}"`;
 }
 
+function coletarUuids(registro: {
+  ator_id?: string | null;
+  alvo_id?: string | null;
+  dados_antes?: unknown;
+  dados_depois?: unknown;
+}): string[] {
+  const encontrados = new Set<string>();
+  const tentar = (valor: unknown) => {
+    if (typeof valor !== "string") return;
+    const limpo = valor.trim();
+    if (UUID.test(limpo)) {
+      encontrados.add(limpo);
+      return;
+    }
+    // Ex.: inventario "<uuid>:<item_id>"
+    const parte = limpo.split(":")[0];
+    if (parte && UUID.test(parte)) encontrados.add(parte);
+  };
+
+  tentar(registro.ator_id);
+  tentar(registro.alvo_id);
+
+  const explorarObjeto = (obj: unknown) => {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return;
+    for (const v of Object.values(obj as Record<string, unknown>)) {
+      if (encontrados.size >= 8) break;
+      tentar(v);
+    }
+  };
+  explorarObjeto(registro.dados_antes);
+  explorarObjeto(registro.dados_depois);
+  return Array.from(encontrados).slice(0, 8);
+}
+
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const modo = params.get("modo");
@@ -61,10 +110,45 @@ export async function GET(request: Request) {
   if (!supabase) return Response.json(null, { status: authenticated ? 403 : 401, headers });
 
   if (detalhe !== null) {
-    const { data, error } = await supabase.from("audit_log").select("dados_antes,dados_depois")
-      .eq("id", detalhe).abortSignal(request.signal).maybeSingle();
+    const { data, error } = await supabase
+      .from("audit_log")
+      .select("id,created_at,ator_id,acao,alvo_tabela,alvo_id,dados_antes,dados_depois")
+      .eq("id", detalhe)
+      .abortSignal(request.signal)
+      .maybeSingle();
     if (error || !data) return Response.json(null, { status: error ? 503 : 404, headers });
-    return Response.json({ valorAnterior: valorAuditado(data.dados_antes), valorNovo: valorAuditado(data.dados_depois) }, { headers });
+
+    const uuids = coletarUuids(data);
+    let perfisRelacionados: Record<string, PerfilAuditoriaRelacionado> | undefined;
+    if (uuids.length > 0) {
+      const { data: perfis } = await supabase
+        .from("profiles")
+        .select("id,nome_ninja,discord_username")
+        .in("id", uuids)
+        .abortSignal(request.signal);
+      if (perfis && perfis.length > 0) {
+        perfisRelacionados = {};
+        for (const p of perfis) {
+          perfisRelacionados[p.id] = {
+            nome: p.nome_ninja || p.discord_username || "Jogador",
+            usuario: p.discord_username ?? null,
+          };
+        }
+      }
+    }
+
+    const payload: RegistroAuditoriaDetalhePayload = {
+      valorAnterior: valorAuditado(data.dados_antes),
+      valorNovo: valorAuditado(data.dados_depois),
+      acaoCodigo: data.acao,
+      alvoTabela: data.alvo_tabela,
+      alvoId: data.alvo_id,
+      criadoEmIso: data.created_at,
+      dadosAntes: data.dados_antes,
+      dadosDepois: data.dados_depois,
+      perfisRelacionados,
+    };
+    return Response.json(payload, { headers });
   }
 
   const consultar = (cursorData: string | null, cursorId: string | null, exportar: boolean, signal: AbortSignal) =>
@@ -97,16 +181,73 @@ export async function GET(request: Request) {
       let enviados = 0;
       const stream = new ReadableStream<Uint8Array>({
         start(stream) {
-          stream.enqueue(encoder.encode("\uFEFF" + ["Quando", "Tipo", "Por", "Ação", "Antes", "Depois"].map(celulaCsv).join(";") + "\r\n"));
+          stream.enqueue(
+            encoder.encode(
+              "\uFEFF" +
+                [
+                  "Data (Brasília)",
+                  "Horário",
+                  "Categoria",
+                  "Quem fez",
+                  "Ação",
+                  "Alvo",
+                  "O que mudou / Resumo",
+                  "Como era antes",
+                  "Como ficou depois",
+                ]
+                  .map(celulaCsv)
+                  .join(";") +
+                "\r\n",
+            ),
+          );
         },
         async pull(stream) {
           try {
             if (signal.aborted || lote.error) throw new Error("Exportação interrompida.");
             const linhas = (lote.data ?? []) as LinhaAuditoria[];
-            const csv = linhas.map((l) => [
-              DATA_BR.format(new Date(l.created_at)), rotuloAuditoria(l.tipo), l.staff, l.acao,
-              valorAuditado(l.dados_antes), valorAuditado(l.dados_depois),
-            ].map(celulaCsv).join(";") + "\r\n").join("");
+            const csv = linhas
+              .map((l) => {
+                const dt = formatarDataHoraAuditoria(l.created_at);
+                const partes = parsearAcaoAuditoria(l.acao);
+                const cat = categoriaVisualAuditoria(partes.acaoCodigo, partes.alvoTabela, l.tipo);
+                const tituloAcao = descreverAcaoAuditoria(
+                  partes.acaoCodigo,
+                  partes.alvoTabela,
+                  l.dados_antes,
+                  l.dados_depois,
+                );
+                const alvo = descreverAlvoAuditoria(
+                  partes.alvoTabela,
+                  partes.alvoId,
+                  undefined,
+                  l.dados_antes,
+                  l.dados_depois,
+                );
+                const analise = analisarMudancaAuditoria({
+                  acaoCodigo: partes.acaoCodigo,
+                  alvoTabela: partes.alvoTabela,
+                  alvoId: partes.alvoId,
+                  autor: l.staff,
+                  dadosAntes: l.dados_antes,
+                  dadosDepois: l.dados_depois,
+                });
+                return (
+                  [
+                    dt?.data ?? DATA_BR.format(new Date(l.created_at)),
+                    dt?.hora ?? "",
+                    cat.rotulo,
+                    l.staff,
+                    tituloAcao,
+                    alvo ?? "—",
+                    analise.resumoCurto,
+                    valorAuditado(l.dados_antes),
+                    valorAuditado(l.dados_depois),
+                  ]
+                    .map(celulaCsv)
+                    .join(";") + "\r\n"
+                );
+              })
+              .join("");
             stream.enqueue(encoder.encode(csv));
             enviados += linhas.length;
             const ultima = linhas.at(-1);
@@ -141,8 +282,12 @@ export async function GET(request: Request) {
   if (error) return Response.json(null, { status: 503, headers });
   const linhas = ((data ?? []) as LinhaAuditoria[]).slice(0, 30);
   const registros: RegistroAuditoria[] = linhas.map((l) => ({
-    id: l.id, horario: DATA_BR.format(new Date(l.created_at)), staff: l.staff,
-    acao: l.acao, tipo: l.tipo,
+    id: l.id,
+    horario: DATA_BR.format(new Date(l.created_at)),
+    criadoEmIso: l.created_at,
+    staff: l.staff,
+    acao: l.acao,
+    tipo: l.tipo,
   }));
   const ultima = linhas.at(-1);
   const proximo = (data?.length ?? 0) > 30 && ultima ? { antes: ultima.created_at, id: ultima.id } : null;

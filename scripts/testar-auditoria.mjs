@@ -1,0 +1,182 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import ts from "typescript";
+
+const source = readFileSync(new URL("../src/lib/auditoria.ts", import.meta.url), "utf8");
+const { outputText } = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+});
+const aud = await import(
+  `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
+);
+
+test("parsearAcaoAuditoria extrai acao, tabela e alvoId", () => {
+  assert.deepEqual(aud.parsearAcaoAuditoria("update em itens #14"), {
+    acaoCodigo: "update",
+    alvoTabela: "itens",
+    alvoId: "14",
+  });
+  assert.deepEqual(aud.parsearAcaoAuditoria("compra_ryo em compras_ryo #99"), {
+    acaoCodigo: "compra_ryo",
+    alvoTabela: "compras_ryo",
+    alvoId: "99",
+  });
+  assert.deepEqual(aud.parsearAcaoAuditoria("garganta_aberta em garganta_config"), {
+    acaoCodigo: "garganta_aberta",
+    alvoTabela: "garganta_config",
+    alvoId: null,
+  });
+});
+
+test("formatarDataHoraAuditoria converte UTC para horário de Brasília (UTC-3, D1)", () => {
+  const agora = Date.parse("2026-12-19T13:30:05Z");
+  const dt = aud.formatarDataHoraAuditoria("2026-12-19T13:24:05Z", agora);
+  assert.equal(dt.data, "19/12/2026");
+  assert.equal(dt.hora, "10:24:05");
+  assert.equal(dt.completa, "19/12/2026 às 10:24:05 (Brasília)");
+  assert.equal(dt.relativa, "há 6 min");
+});
+
+test("compra na Loja mostra quem comprou, item, quantidade, valor em S Ryō + S Token e recibo (E2)", () => {
+  const analise = aud.analisarMudancaAuditoria({
+    acaoCodigo: "compra",
+    alvoTabela: "compras",
+    alvoId: "482",
+    autor: "Naruto",
+    dadosAntes: null,
+    dadosDepois: {
+      item: "Katana Relâmpago",
+      quantidade: 2,
+      total: 700,
+      pago_sryo: 500,
+      pago_stoken: 2,
+      cupom: "NINJA10",
+      codigo: "SW3-AB12",
+    },
+  });
+  assert.equal(analise.modo, "evento");
+  assert.deepEqual(
+    analise.destaques.map((d) => [d.rotulo, d.valor]),
+    [
+      ["Quem comprou", "Naruto"],
+      ["Item", "Katana Relâmpago"],
+      ["Quantidade", "2x"],
+      ["Valor pago", "500 S Ryō + 2 S Token"],
+      ["Cupom", "NINJA10"],
+      ["Recibo", "SW3-AB12"],
+    ],
+  );
+});
+
+test("compra na Loja de Ryō usa moeda Ryō e não S Ryō (E2)", () => {
+  const analise = aud.analisarMudancaAuditoria({
+    acaoCodigo: "compra_ryo",
+    alvoTabela: "compras_ryo",
+    alvoId: "19",
+    autor: "Sasuke",
+    dadosAntes: null,
+    dadosDepois: {
+      item: "Pílula de Chakra",
+      quantidade: 1,
+      total_ryo: 15000,
+      codigo: "RYO-77",
+    },
+  });
+  const valorPago = analise.destaques.find((d) => d.rotulo === "Valor pago");
+  assert.equal(valorPago?.valor, "15.000 Ryō");
+  assert.equal(aud.categoriaVisualAuditoria("compra_ryo", "compras_ryo", "compras").rotulo, "Compra Ryō");
+});
+
+test("ajuste de saldo distingue S Ryō, S Token e Ryō do bot com variação +/- (E2)", () => {
+  const uuid = "11111111-2222-3333-4444-555555555555";
+  const ctx = {
+    jogadoresPorId: new Map([[uuid, { nome: "Kakashi", usuario: "kakashi" }]]),
+  };
+
+  const sryo = aud.analisarMudancaAuditoria({
+    acaoCodigo: "ajuste_ryo",
+    alvoTabela: "player_status",
+    alvoId: uuid,
+    autor: "Matheus",
+    dadosAntes: { sryo: 1000 },
+    dadosDepois: { sryo: 1500, valor: 500, motivo: "Evento de natal" },
+    ctx,
+  });
+  assert.equal(aud.descreverAcaoAuditoria("ajuste_ryo", "player_status", { sryo: 1000 }, { sryo: 1500 }), "Ajustou saldo de S Ryō");
+  assert.equal(sryo.destaques.find((d) => d.rotulo === "Jogador")?.valor, "Kakashi (@kakashi)");
+  assert.equal(sryo.destaques.find((d) => d.rotulo === "S Ryō")?.valor, "1.000 → 1.500 S Ryō");
+  assert.equal(sryo.destaques.find((d) => d.rotulo === "Variação")?.valor, "+500 S Ryō");
+
+  const ryoBot = aud.analisarMudancaAuditoria({
+    acaoCodigo: "ajuste_ryo_bot",
+    alvoTabela: "player_vars",
+    alvoId: "999888777",
+    autor: "Matheus",
+    dadosAntes: { ryo: 20000 },
+    dadosDepois: { ryo: 15000, motivo: "Correção" },
+    ctx,
+  });
+  assert.equal(ryoBot.destaques.find((d) => d.rotulo === "Ryō")?.valor, "20.000 → 15.000 Ryō");
+  assert.equal(ryoBot.destaques.find((d) => d.rotulo === "Variação")?.valor, "-5.000 Ryō");
+});
+
+test("edição de item separa campos alterados dos inalterados e ignora updated_at no diff", () => {
+  const analise = aud.analisarMudancaAuditoria({
+    acaoCodigo: "update",
+    alvoTabela: "itens",
+    alvoId: "14",
+    autor: "Matheus",
+    dadosAntes: {
+      id: 14,
+      nome: "Katana Relâmpago",
+      preco: 500,
+      estoque: 10,
+      ativo: true,
+      updated_at: "2026-12-18T10:00:00Z",
+    },
+    dadosDepois: {
+      id: 14,
+      nome: "Katana Relâmpago",
+      preco: 650,
+      estoque: 8,
+      ativo: false,
+      updated_at: "2026-12-19T12:00:00Z",
+    },
+  });
+  assert.equal(analise.modo, "edicao");
+  assert.deepEqual(analise.alteracoes.map((c) => c.chave), ["preco", "estoque", "ativo"]);
+  assert.equal(analise.alteracoes[0].antes, "500 S Ryō");
+  assert.equal(analise.alteracoes[0].depois, "650 S Ryō");
+  assert.equal(analise.alteracoes[0].deltaTexto, "+150 S Ryō");
+  assert.equal(analise.alteracoes[1].deltaTexto, "-2");
+  assert.equal(analise.alteracoes[2].antes, "Sim");
+  assert.equal(analise.alteracoes[2].depois, "Não");
+  assert.ok(analise.inalterados.some((c) => c.chave === "nome"));
+  assert.ok(analise.inalterados.some((c) => c.chave === "updated_at"));
+});
+
+test("exclusão mostra como era antes e gerarResumoTextoAuditoria inclui data, autor e diff", () => {
+  const analise = aud.analisarMudancaAuditoria({
+    acaoCodigo: "garganta_item_arquivado",
+    alvoTabela: "garganta_itens",
+    alvoId: "3",
+    autor: "Matheus",
+    dadosAntes: { nome: "Orbe Sombrio", moeda: "stoken", preco: 5 },
+    dadosDepois: null,
+  });
+  assert.equal(analise.modo, "exclusao");
+  assert.equal(analise.removidos.find((c) => c.chave === "preco")?.valor, "5 S Token");
+
+  const texto = aud.gerarResumoTextoAuditoria({
+    id: "901",
+    dataHora: "19/12/2026 às 10:24:05 (Brasília)",
+    autor: "Matheus",
+    tituloAcao: "Arquivou item na Garganta",
+    alvo: "Orbe Sombrio (#3)",
+    analise,
+  });
+  assert.match(texto, /\[Auditoria SW3 #901\] Arquivou item na Garganta/);
+  assert.match(texto, /Quando: 19\/12\/2026 às 10:24:05 \(Brasília\)/);
+  assert.match(texto, /Preço: 5 S Token/);
+});
